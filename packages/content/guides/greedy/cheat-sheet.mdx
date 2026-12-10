@@ -1,0 +1,115 @@
+---
+status: draft
+patterns:
+  - clue: Match two lists so that as many as possible fit
+    approach: Sort both, and give the smallest that's enough
+    invariant: Some best solution contains all the matches so far
+    mistake: Giving the largest first without a reason
+  - clue: Find the best order of things
+    approach: Compare two neighbours, and sort with that
+    invariant: No two neighbours stand the wrong way round
+    mistake: Sorting by size
+  - clue: Divide things between two sides, with a price for each
+    approach: Sort by the difference between the two prices
+    invariant: Swapping any two wouldn't help
+    mistake: Taking the cheaper side for each
+  - clue: As many as possible that don't overlap
+    approach: Sort by end, take what ends first
+    invariant: No choice leaves more room
+    mistake: Sorting by start or by length
+  - clue: Cover a range with as few pieces as possible
+    approach: Among those that cover the next gap, take the one that reaches furthest
+    invariant: No other choice of the same number gets further
+    mistake: Taking what ends first
+  - clue: Can I get there, or with how few jumps?
+    approach: Keep the furthest point in reach, and count waves
+    invariant: Everything up to that point can be reached
+    mistake: Always taking the widest jump
+  - clue: The stretch with the largest sum
+    approach: Kadane, take the past along or start fresh
+    invariant: The running sum is the best one that ends here
+    mistake: Starting with 0
+  - clue: Where to start on a round trip
+    approach: One walk, and after a failure try the place behind it
+    invariant: Every start before the current one has been ruled out
+    mistake: Moving on by only one place
+  - clue: A decision that can't be judged yet
+    approach: Remember the choices in a heap, decide when forced
+    invariant: The heap holds every choice that can still be made
+    mistake: Deciding at once
+---
+
+## Is the greedy rule right?
+
+1. Say it in one sentence.
+2. Try to break it with 3 or 4 items: equal values, one very large one, one that just doesn't fit.
+3. Describe the swap: any best solution can be changed into mine without getting worse.
+4. If it breaks, use [dynamic programming](/learn/dp-foundations).
+
+## Templates
+
+<CodePair>
+
+```python
+def best_stretch(nums):
+    best = running = nums[0]
+    for n in nums[1:]:
+        running = max(n, running + n)
+        best = max(best, running)
+    return best
+
+def fewest_jumps(nums):
+    jumps = end = furthest = 0
+    for i in range(len(nums) - 1):
+        furthest = max(furthest, i + nums[i])
+        if i == end:
+            jumps, end = jumps + 1, furthest
+    return jumps
+```
+
+```typescript
+function bestStretch(nums: number[]): number {
+  let best = nums[0], running = nums[0];
+  for (const n of nums.slice(1)) {
+    running = Math.max(n, running + n);
+    best = Math.max(best, running);
+  }
+  return best;
+}
+
+function fewestJumps(nums: number[]): number {
+  let jumps = 0, end = 0, furthest = 0;
+  for (let i = 0; i < nums.length - 1; i++) {
+    furthest = Math.max(furthest, i + nums[i]);
+    if (i === end) {
+      jumps++;
+      end = furthest;
+    }
+  }
+  return jumps;
+}
+```
+
+</CodePair>
+
+```python check
+assert best_stretch([2, -5, 4, -1, 3, -8, 2, 3]) == 6
+assert best_stretch([-3, -1]) == -1
+assert fewest_jumps([2, 3, 1, 1, 4]) == 2
+```
+
+```typescript check
+assert.equal(bestStretch([2, -5, 4, -1, 3, -8, 2, 3]), 6);
+assert.equal(bestStretch([-3, -1]), -1);
+assert.equal(fewestJumps([2, 3, 1, 1, 4]), 2);
+```
+
+`fewest_jumps` assumes that the end can be reached.
+
+## Costs
+
+Nearly always one walk, $O(n)$, plus $O(n \log n)$ if you have to sort first. With a heap, $O(n \log n)$.
+
+## Ask first
+
+Can values be negative? May the answer be empty? Is there always a solution? What happens with equal values?

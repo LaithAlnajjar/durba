@@ -1,0 +1,146 @@
+---
+title: Exchange arguments
+summary: Take what looks best right now. Then show that nobody could have done better.
+minutes: 15
+status: draft
+---
+
+People are hungry, some more than others. You have plates with different portions. Each person gets at most one plate, and is happy if it's at least as large as their hunger. How many can you make happy?
+
+You could try every way of sharing out the plates. But you probably wouldn't. You'd give the **smallest** plate that's enough to the person who needs the **least**, and go on from there.
+
+That's a **greedy** algorithm: it builds the answer step by step, always takes what looks best right now, and never takes anything back.
+
+<Visualizer algo="share-out" />
+
+After sorting, it's one walk. Simple and fast. There's only one question: is it **right**?
+
+## Greedy is easy to write and easy to get wrong
+
+Here's another greedy idea. You have coins of 1, 3 and 4, and you want to pay 6 with as few coins as possible. Always take the largest coin that fits: 4, then 1, then 1. Three coins.
+
+But 3 and 3 are only two coins. The first choice looked good and was wrong, because it spoiled what came after.
+
+So a greedy rule needs a reason. "It sounds sensible" isn't one, and "it worked on the example" isn't either.
+
+## The reason: swap without losing
+
+The usual proof is always built the same way. It's called an **exchange argument**:
+
+1. Take **any** best solution. You know nothing about it.
+2. Look at the first place where it differs from what your rule does.
+3. Swap its choice for yours. Show that it's **still valid and no worse**.
+
+So there's a best solution that begins like yours. The rest is the same problem, only smaller, and the argument goes on from there.
+
+Let's do it for the plates. Your rule gives plate `P`, the smallest that is enough, to the person `A` with the least hunger. Say a best solution does something else:
+
+- `A` gets a larger plate `Q`, and `P` goes to nobody. Swap `Q` for `P`. `A` is still happy.
+- `A` gets `Q`, and `P` goes to `B`. Let them swap plates. `P` is enough for `A`. And `Q` is larger than `P`, so it's enough for `B` as well.
+- `A` gets nothing. Then take `P` from whoever has it, and give it to `A`. Still the same number of happy people.
+
+Each time, nothing is lost. So your rule is safe.
+
+<Callout kind="invariant">
+After each step, there's still a best solution that contains everything chosen so far.
+</Callout>
+
+Now try the same with the coins. The best solution is 3 + 3. Swap a 3 for your 4, and you have 7, which is too much. The swap fails, and it shows you exactly why the rule is wrong.
+
+## Finding the order by swapping neighbours
+
+Often the whole question is: **in which order?** Then look at two neighbours, and ask which of them should come first.
+
+Given are some numbers. Put them in a row so that they form the largest possible number. 3 and 30: is it 330 or 303? So 3 comes before 30, though 30 is larger.
+
+The rule is right there: `a` comes before `b` if `a + b`, written as text, is larger than `b + a`. Sort with that.
+
+<CodePair>
+
+```python
+from functools import cmp_to_key
+
+def largest(nums: list[int]) -> str:
+    texts = sorted(map(str, nums), key=cmp_to_key(lambda a, b: -1 if a + b > b + a else 1))
+    return "0" if texts[0] == "0" else "".join(texts)
+```
+
+```typescript
+function largest(nums: number[]): string {
+  const texts = nums.map(String).sort((a, b) => (a + b > b + a ? -1 : 1));
+  return texts[0] === '0' ? '0' : texts.join('');
+}
+```
+
+</CodePair>
+
+```python check
+assert largest([3, 30]) == "330"
+assert largest([3, 30, 34, 5, 9]) == "9534330"
+assert largest([0, 0]) == "0"
+```
+
+```typescript check
+assert.equal(largest([3, 30]), '330');
+assert.equal(largest([3, 30, 34, 5, 9]), '9534330');
+assert.equal(largest([0, 0]), '0');
+```
+
+If two neighbours stand the wrong way round, swapping them makes the result larger. So in the best row, no two neighbours stand the wrong way round. And that's what sorting gives you.
+
+## Sort by what a choice costs you
+
+`2n` people have to travel, half of them to city A, half to city B. You know the price of each ticket. What's the cheapest way to split them up?
+
+The cheapest ticket for each person doesn't work, since perhaps everyone would go to A. What matters isn't the price. It's **what it costs to change your mind**: price A minus price B.
+
+Sort by this difference. The half with the smallest differences goes to A, the rest to B. If someone in A had a larger difference than someone in B, the two could swap and you'd save money.
+
+This comes back again and again: when you have to divide things, sort by the **difference** between the two choices, not by one of them.
+
+## When you suspect greedy
+
+In an interview, do it in this order:
+
+1. **Say the rule in one sentence.** "I always take the … first."
+2. **Try to break it.** Small examples with 3 or 4 items: equal values, one very large, one that just doesn't fit. Two minutes are enough.
+3. **If it holds, describe the swap.** Two sentences.
+4. **If it breaks**, the example tells you what the choice spoils. Then you usually need [dynamic programming](/learn/dp-foundations), which tries every choice and remembers the results.
+
+<Callout kind="interview">
+Nobody expects a written proof. But "if a best solution does it differently, I can swap this for that and it's no worse" is the difference between a guess and an answer.
+</Callout>
+
+<Callout kind="insight">
+When you practise at home, you can let the computer look for a counterexample. Write the slow version that tries everything, and compare both on thousands of small random inputs. A wrong rule rarely survives that.
+</Callout>
+
+## Mistakes people make
+
+- **Trusting the example.** Examples in the task are often chosen so that wrong rules pass.
+- **Sorting by the obvious thing.** By size or price, when the end or the difference is what matters.
+- **Two rules at once.** "Largest first, but if two are equal…" is fine. "Largest first, except when…" means that the rule is wrong.
+
+## Wrap-up
+
+<Takeaways>
+
+- Greedy means: take what looks best, and never take it back.
+- It's right if any best solution can be changed into yours without getting worse.
+- For an order, compare two neighbours.
+- For dividing things up, sort by the difference between the choices.
+- Try to break the rule with small examples before you write code.
+
+</Takeaways>
+
+<SelfTest question="Coins of 1, 3 and 4. Why does always taking the largest coin fail for 6?">
+After the 4, only 2 are left, which takes two more coins. 3 and 3 need just two. The first choice looked good but made the rest worse.
+</SelfTest>
+
+<SelfTest question="What are the steps of an exchange argument?">
+Take any best solution, find where it first differs from your rule, and swap in your choice. If the result is still valid and no worse, your choice is safe.
+</SelfTest>
+
+<SelfTest question="Half of a group goes to city A and half to B, and every ticket has its own price. What do you sort by, and why?">
+By price A minus price B. That's what it costs to send someone to A instead of B. If two people stand the wrong way round, swapping them saves money.
+</SelfTest>

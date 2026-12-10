@@ -1,0 +1,171 @@
+---
+title: Composite keys
+summary: Combine several facts into one key to remember positions, pairs and combinations.
+minutes: 14
+status: draft
+---
+
+Sometimes one value isn't enough to say what you mean. "Row 3" isn't a place on a chessboard, but "row 3, column 5" is. "Ana logged in" isn't the same as "Ana logged in on Monday". When only a *combination* identifies something, the combination becomes the key.
+
+## Combining values
+
+In Python, use a tuple. It compares by content, so it just works:
+
+```python
+visited = {(3, 5), (3, 6)}
+print((3, 5) in visited)  # True
+```
+
+```python check
+assert (3, 5) in visited and (5, 3) not in visited
+```
+
+JavaScript compares arrays by identity, so `new Set([[3, 5]]).has([3, 5])` is false. You have two good options:
+
+```typescript
+const columns = 10;
+
+const asText = (row: number, column: number) => `${row},${column}`;
+const asNumber = (row: number, column: number) => row * columns + column;
+
+const visited = new Set([asText(3, 5), asText(3, 6)]);
+```
+
+```typescript check
+assert.equal(visited.has(asText(3, 5)), true);
+assert.equal(visited.has(asText(5, 3)), false);
+assert.equal(asNumber(3, 5), 35);
+assert.equal(new Set([[3, 5]]).has([3, 5]), false);
+```
+
+Text is easy to read and works for anything. The number is faster, and you can turn it back into a row and column with a division. It needs to know the number of columns.
+
+<Callout kind="trap">
+Always put a separator between the parts. Without one, (1, 23) and (12, 3) both become "123". If the parts are text that may contain your separator, use `JSON.stringify([a, b])`.
+</Callout>
+
+## Several rules at once
+
+A sudoku board is valid if no digit appears twice in any row, any column, or any of the nine 3 by 3 boxes. You have to check the filled cells only.
+
+Each rule is "have I seen this before?", just with a different meaning of *this*. "A 7 in row 2", "a 7 in column 4" and "a 7 in box 1" are three facts, so store all three:
+
+<CodePair>
+
+```python
+def is_valid_sudoku(board: list[list[str]]) -> bool:
+    seen = set()
+    for r in range(9):
+        for c in range(9):
+            digit = board[r][c]
+            if digit == ".":
+                continue
+            facts = [("row", r, digit), ("column", c, digit), ("box", r // 3, c // 3, digit)]
+            if any(fact in seen for fact in facts):
+                return False
+            seen.update(facts)
+    return True
+```
+
+```typescript
+function isValidSudoku(board: string[][]): boolean {
+  const seen = new Set<string>();
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const digit = board[r][c];
+      if (digit === '.') continue;
+      const box = `${Math.floor(r / 3)},${Math.floor(c / 3)}`;
+      const facts = [`row ${r}: ${digit}`, `column ${c}: ${digit}`, `box ${box}: ${digit}`];
+      if (facts.some((fact) => seen.has(fact))) return false;
+      for (const fact of facts) seen.add(fact);
+    }
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+empty = [["."] * 9 for _ in range(9)]
+assert is_valid_sudoku(empty)
+def with_digits(*cells):
+    board = [["."] * 9 for _ in range(9)]
+    for r, c, d in cells:
+        board[r][c] = d
+    return board
+assert not is_valid_sudoku(with_digits((0, 0, "7"), (0, 8, "7")))
+assert not is_valid_sudoku(with_digits((0, 4, "7"), (8, 4, "7")))
+assert not is_valid_sudoku(with_digits((3, 3, "7"), (5, 5, "7")))
+assert is_valid_sudoku(with_digits((2, 2, "7"), (3, 3, "7")))
+```
+
+```typescript check
+const withDigits = (...cells: [number, number, string][]) => {
+  const board = Array.from({ length: 9 }, () => Array<string>(9).fill('.'));
+  for (const [r, c, d] of cells) board[r][c] = d;
+  return board;
+};
+assert.equal(isValidSudoku(withDigits()), true);
+assert.equal(isValidSudoku(withDigits([0, 0, '7'], [0, 8, '7'])), false);
+assert.equal(isValidSudoku(withDigits([3, 3, '7'], [5, 5, '7'])), false);
+assert.equal(isValidSudoku(withDigits([2, 2, '7'], [3, 3, '7'])), true);
+```
+
+The word "row", "column" or "box" is part of the key. Without it, "7 in row 2" and "7 in column 2" would be the same entry, and a correct board could be rejected.
+
+**Where does the box number come from?** Rows 0, 1 and 2 belong to the first band, 3, 4 and 5 to the second. Whole-number division by 3 gives exactly that: `r // 3` is 0, 1 or 2. The same goes for columns. The pair of both names the box:
+
+| `r // 3`, `c // 3` | columns 0–2 | columns 3–5 | columns 6–8 |
+|---|---|---|---|
+| **rows 0–2** | 0, 0 | 0, 1 | 0, 2 |
+| **rows 3–5** | 1, 0 | 1, 1 | 1, 2 |
+| **rows 6–8** | 2, 0 | 2, 1 | 2, 2 |
+
+This is worth remembering on its own: **whole-number division turns a position into the block that contains it.**
+
+## Let the key carry the rule
+
+A good key can make a whole condition disappear. Some examples:
+
+| You need to know… | Key |
+|---|---|
+| whether two queens share a diagonal | `r - c` for one direction, `r + c` for the other ([why](/learn/arrays-strings/matrix-manipulation#the-mental-model)) |
+| how many rectangles have the same proportions | width and height divided by their greatest common divisor |
+| the value a key had at a certain time | the name, pointing to a list of times ([time-based store](/learn/binary-search)) |
+| whether you have been in this exact situation before | everything that describes the situation: position, keys held, steps left |
+
+The last row is the basis of search in [graphs](/learn/graph-traversal) and of [dynamic programming](/learn/dp-foundations). There, the hard part is deciding what belongs in the key. Leave something out, and two different situations are treated as one. Put too much in,
+and nothing ever repeats, so remembering doesn't help.
+
+For rectangles, use whole numbers and not `width / height`. Divisions give rounded results, and two values that should be equal can differ in the last digit, or the other way round.
+
+## Mistakes people make
+
+- **No separator**, so different combinations give the same text.
+- **Changing order.** (3, 5) and (5, 3) are different keys. That's right for positions. For friendships, where the order means nothing, store the smaller value first.
+- **Decimal numbers in a key.** `0.1 + 0.2` isn't exactly `0.3`. Use whole numbers.
+- **One set for different kinds of facts** without a label to tell them apart.
+
+## Wrap-up
+
+<Takeaways>
+
+- If only a combination identifies something, use the combination as the key.
+- Python: tuples. TypeScript: text with a separator, or a calculated number.
+- `r // 3` finds the block that holds a position.
+- Put everything in the key that makes two situations different, and nothing else.
+
+</Takeaways>
+
+<SelfTest question="You count how often each pair of products is bought together. Some orders list (tea, sugar), others (sugar, tea). How do you build the key?">
+Sort the pair first, so both become (sugar, tea). Then use the tuple, or the two names with a separator. Otherwise the same pair is counted under two keys.
+</SelfTest>
+
+<SelfTest question="For a sudoku of 16 by 16 with boxes of 4 by 4, what changes in the code?">
+The size 9 becomes 16 and the divisions by 3 become divisions by 4. The idea and the three facts stay the same.
+</SelfTest>
+
+<SelfTest question="Why is row * columns + column a safe key, but row * 10 + column isn't when there are 20 columns?">
+With 20 columns, (0, 15) and (1, 5) both give 15. Multiplying by the real number of columns leaves exactly enough room for every column, so no two cells share a number.
+</SelfTest>

@@ -1,0 +1,172 @@
+## Prerequisites
+
+Before attempting this problem, you should be comfortable with:
+
+- **Stack Data Structure** - Understanding push and pop operations and LIFO (Last-In-First-Out) behavior
+- **Simulation** - Mimicking a process step-by-step to verify if a sequence of operations is valid
+- **Two Pointers** - Using indices to track positions in multiple arrays simultaneously
+
+## 1. Stack
+
+### Intuition
+
+We can simulate the actual push and pop operations on a stack to verify if the sequences are valid. The key insight is that whenever we push an element, we should immediately try to pop as many elements as possible that match the expected pop sequence. If the simulation completes with an empty stack, the sequences are valid.
+
+### Algorithm
+
+1. Initialize an empty stack and a pointer `i` to track position in the `popped` array.
+2. Iterate through each element in the `pushed` array and push it onto the stack.
+3. After each push, check if the stack top matches the current element in `popped` (at index `i`).
+4. While there is a match, pop from the stack and increment the pointer `i`.
+5. Continue until no more matches are found or the stack is empty.
+6. After processing all elements, return `true` if the stack is empty, indicating all elements were successfully popped in the correct order.
+
+::tabs-start
+
+```python
+class Solution:
+    def validateStackSequences(self, pushed: List[int], popped: List[int]) -> bool:
+        i = 0
+        stack = []
+        for n in pushed:
+            stack.append(n)
+            while i < len(popped) and stack and popped[i] == stack[-1]:
+                stack.pop()
+                i += 1
+        return not stack
+```
+
+```java
+public class Solution {
+    public boolean validateStackSequences(int[] pushed, int[] popped) {
+        Stack<Integer> stack = new Stack<>();
+        int i = 0;
+        for (int n : pushed) {
+            stack.push(n);
+            while (i < popped.length && !stack.isEmpty() && popped[i] == stack.peek()) {
+                stack.pop();
+                i++;
+            }
+        }
+        return stack.isEmpty();
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {number[]} pushed
+   * @param {number[]} popped
+   * @return {boolean}
+   */
+  validateStackSequences(pushed: number[], popped: number[]): boolean {
+    const stack: number[] = [];
+    let i = 0;
+    for (const n of pushed) {
+      stack.push(n);
+      while (i < popped.length && stack.length > 0 && popped[i] === stack[stack.length - 1]) {
+        stack.pop();
+        i++;
+      }
+    }
+    return stack.length === 0;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$
+
+## 2. Two Pointers
+
+### Intuition
+
+Instead of using a separate stack, we can reuse the `pushed` array itself as the stack. The left portion of the array acts as our stack, eliminating the need for extra space. This works because as we process elements, we overwrite positions that are no longer needed.
+
+### Algorithm
+
+1. Use two pointers: `l` represents the top of our simulated stack within `pushed`, and `r` tracks position in `popped`.
+2. Iterate through each element in `pushed` and write it to position `l`, then increment `l`.
+3. After each write, check if the element at position `l-1` matches `popped[r]`.
+4. While there is a match and `l > 0`, increment `r` and decrement `l` to simulate popping.
+5. Continue processing all elements in `pushed`.
+6. Return `true` if `l` equals `0`, meaning all elements were successfully matched and popped.
+
+::tabs-start
+
+```python
+class Solution:
+    def validateStackSequences(self, pushed: List[int], popped: List[int]) -> bool:
+        l = r = 0
+        for num in pushed:
+            pushed[l] = num
+            l += 1
+            while l > 0 and pushed[l - 1] == popped[r]:
+                r += 1
+                l -= 1
+        return l == 0
+```
+
+```java
+public class Solution {
+    public boolean validateStackSequences(int[] pushed, int[] popped) {
+        int l = 0, r = 0;
+        for (int num : pushed) {
+            pushed[l++] = num;
+            while (l > 0 && pushed[l - 1] == popped[r]) {
+                r++;
+                l--;
+            }
+        }
+        return l == 0;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {number[]} pushed
+   * @param {number[]} popped
+   * @return {boolean}
+   */
+  validateStackSequences(pushed: number[], popped: number[]): boolean {
+    let l = 0,
+      r = 0;
+    for (const num of pushed) {
+      pushed[l++] = num;
+      while (l > 0 && pushed[l - 1] === popped[r]) {
+        r++;
+        l--;
+      }
+    }
+    return l === 0;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(1)$ extra space.
+
+## Common Pitfalls
+
+### Popping Without Checking Stack Emptiness
+
+When simulating stack operations, always verify the stack is non-empty before attempting to pop or access the top element. Failing to check this condition can lead to runtime errors or incorrect comparisons with an empty stack.
+
+### Not Popping Greedily After Each Push
+
+The key insight is that after each push, you should immediately pop as many elements as possible that match the expected pop sequence. Delaying pops or only checking once at the end will lead to incorrect results because the order of operations matters in stack simulations.
+
+### Forgetting to Verify Complete Stack Emptiness
+
+After processing all pushed elements, the stack must be completely empty for the sequences to be valid. If elements remain in the stack, it means not all pops could be matched, indicating an invalid sequence. Always check that the final stack size is zero.

@@ -1,7 +1,7 @@
 import { curriculum } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getChapters } from '@/features/curriculum/guides';
+import { getChapters } from '@/shared/guides';
 import { Sign } from '@/shared/sign';
 
 export const metadata: Metadata = { title: 'Guides' };

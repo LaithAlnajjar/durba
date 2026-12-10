@@ -528,6 +528,7 @@
 
 .viz-code {
   [data-code="python"] &[data-language="typescript"],
+  [data-code="java"] &[data-language="typescript"],
   [data-code="typescript"] &[data-language="python"] {
     display: none;
   }

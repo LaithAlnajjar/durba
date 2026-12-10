@@ -15,13 +15,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Link href="/" className="font-display text-3xl font-bold text-heading">
             Durba
           </Link>
-          <nav aria-label="Main">
-            <Link
-              href="/learn"
-              className="font-display text-xl font-semibold text-ink hover:text-heading"
-            >
-              Guides
-            </Link>
+          <nav aria-label="Main" className="flex gap-5">
+            {[
+              { href: '/learn', name: 'Guides' },
+              { href: '/problems', name: 'Problems' },
+            ].map(({ href, name }) => (
+              <Link
+                key={href}
+                href={href}
+                className="font-display text-xl font-semibold text-ink hover:text-heading"
+              >
+                {name}
+              </Link>
+            ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <SearchDialog />

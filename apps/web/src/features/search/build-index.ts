@@ -1,4 +1,4 @@
-import { type Chapter, topics } from '@lt/content';
+import { type Chapter, type Problem, topics } from '@lt/content';
 import { splitSections } from '../reader/sections';
 
 export interface SearchDoc {
@@ -9,7 +9,7 @@ export interface SearchDoc {
   text: string;
 }
 
-export function buildSearchDocs(chapters: Chapter[]): SearchDoc[] {
+export function buildSearchDocs(chapters: Chapter[], problems: Problem[]): SearchDoc[] {
   const topicDocs = topics.map((t) => ({
     id: `/learn/${t.slug}`,
     href: `/learn/${t.slug}`,
@@ -29,5 +29,12 @@ export function buildSearchDocs(chapters: Chapter[]): SearchDoc[] {
       };
     }),
   );
-  return [...topicDocs, ...sectionDocs];
+  const problemDocs = problems.map((p) => ({
+    id: `/problems/${p.slug}`,
+    href: `/problems/${p.slug}`,
+    title: p.title,
+    context: `Problem · ${p.difficulty}`,
+    text: `${p.number ?? ''} ${p.pattern}`,
+  }));
+  return [...topicDocs, ...sectionDocs, ...problemDocs];
 }

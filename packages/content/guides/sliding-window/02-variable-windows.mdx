@@ -1,0 +1,179 @@
+---
+title: Variable windows
+summary: Let the window grow on the right and shrink on the left to find the longest or shortest stretch.
+minutes: 24
+status: draft
+---
+
+Find the longest stretch of a text in which no letter repeats. In "lantern" it's "lanter", with 6 letters.
+
+Now nobody tells you how long the window is. That length is the question. Trying every start and every end gives $O(n^2)$ stretches, and checking each one costs even more.
+
+## Grow on the right, repair on the left
+
+Let the window take in one letter at a time. As long as nothing repeats, it just grows. When a new letter is already inside, the window is broken. Repair it by letting letters leave on the left, until the earlier copy is gone:
+
+<Visualizer algo="longest-unique" />
+
+### Why going back is never needed
+
+When "n" comes in for the second time, we give up on every start before the first "n". Is that safe? Yes. Any window that begins there and reaches the new "n" holds both of them. Making it **longer** can't fix that, because a repeat never goes away by adding letters. So those starts are finished for good.
+
+<Callout kind="invariant">
+`left` is the earliest start for which the window ending at `right` is fine. So the window is the longest one that ends here.
+</Callout>
+
+We look at the longest fine window for **every** end, so the best of them is the answer.
+
+### Why it's linear
+
+There's a loop inside a loop. But `left` only moves forward, and it can move at most $n$ times in the whole run. Every letter comes in once and leaves at most once. That's at most $2n$ steps, so $O(n)$.
+
+## Longest or shortest
+
+There are two kinds of question, and they differ in one detail: **when you write down the answer**.
+
+| | Longest window that is fine | Shortest window that has enough |
+|---|---|---|
+| Growing can… | break it | complete it |
+| Shrink while… | it is **broken** | it is **complete** |
+| Note the answer | **after** shrinking, when it's fine again | **while** shrinking, before each removal |
+
+Here's the second kind. All numbers are positive. Find the shortest stretch that adds up to at least 8:
+
+<Visualizer algo="shortest-with-sum" />
+
+As soon as the window has enough, we try to make it smaller. Each smaller window that still has enough is a better answer. When it no longer has enough, we go back to growing.
+
+Read the table again after watching both runs. If you remember one thing from this chapter, make it that table.
+
+## When a window is allowed
+
+The method skips most stretches without looking at them. It's only right if this holds:
+
+- **Longest:** if a window is broken, every larger window around it is broken too.
+- **Shortest:** if a window has enough, every larger window around it has enough too.
+
+"No repeats" passes the test: adding letters can't remove a repeat. "The sum is at least 8" passes too, **if all numbers are positive**.
+
+<Callout kind="trap">
+With negative numbers, sums can go down when the window grows. In `[5, -4, 6]` with target 6, the method looks at 5, then 1, then 7, and notes the length 3. Then 5 leaves, the total drops to 2, and it stops shrinking. It never sees that the 6 alone is enough. For sums with negative numbers, use [prefix
+sums](/learn/prefix-sums).
+</Callout>
+
+## A window with a budget
+
+You may change up to `k` letters of a text. How long can you make a run of one repeated letter? For "AABABBA" and `k = 1`, the answer is 4: change the "B" in "AABA".
+
+Don't think about changing letters. Think about which windows you could **afford**. In any window, you'd keep the most common letter and change all the others. So the price is:
+
+$$
+\text{window length} - \text{count of its most common letter}
+$$
+
+A window is fine if its price is at most `k`. Now it's an ordinary "longest" problem:
+
+<CodePair>
+
+```python
+def longest_after_changes(text: str, k: int) -> int:
+    counts: dict[str, int] = {}
+    left = best = 0
+    for right, letter in enumerate(text):
+        counts[letter] = counts.get(letter, 0) + 1
+        while right - left + 1 - max(counts.values()) > k:
+            counts[text[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+```
+
+```typescript
+function longestAfterChanges(text: string, k: number): number {
+  const counts = new Map<string, number>();
+  let [left, best] = [0, 0];
+  for (let right = 0; right < text.length; right++) {
+    counts.set(text[right], (counts.get(text[right]) ?? 0) + 1);
+    while (right - left + 1 - Math.max(...counts.values()) > k) {
+      counts.set(text[left], counts.get(text[left])! - 1);
+      left++;
+    }
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert longest_after_changes("AABABBA", 1) == 4
+assert longest_after_changes("ABAB", 2) == 4
+assert longest_after_changes("", 1) == 0
+```
+
+```typescript check
+assert.equal(longestAfterChanges('AABABBA', 1), 4);
+assert.equal(longestAfterChanges('ABAB', 2), 4);
+assert.equal(longestAfterChanges('', 1), 0);
+```
+
+Finding the largest count takes up to 26 steps each time, so this is $O(26 \cdot n)$, which is still $O(n)$.
+
+<Callout kind="insight">
+You'll often see a version that keeps the largest count in a variable and never lowers it when letters leave. It looks wrong, but it returns the right answer. A count that's too high can only let the window stay at a length it has already reached before. To beat the best length, the window needs a larger count than ever before, and then the variable is
+updated. Use the simple version unless you're asked for more, since you have to be able to explain it.
+</Callout>
+
+## The hardest of the family
+
+Given a text and some wanted letters, find the shortest stretch that contains all of them, including repeats. For the text "acbbaca" and the letters "aab", it's "baca".
+
+It's a "shortest" problem, so the plan is clear: grow until everything is inside, then shrink while it stays that way. The only question is how to know quickly whether everything is inside.
+
+Keep a map `need` with how many more of each letter you want. A letter that comes in lowers its number, and one that leaves raises it. **A number below zero means you have spares.** Beside it, keep a single number, `missing`: how many letters are still to be found.
+
+<Visualizer algo="minimum-window" />
+
+Watch the step where "c" leaves. It was never wanted, so `missing` doesn't change. When a letter with a number below zero leaves, it was a spare and also does no harm. Only when a number rises **above** zero is something missing again.
+
+It takes $O(n + m)$ time for a text of length $n$ and $m$ wanted letters.
+
+## How to recognise it
+
+- The prompt asks for the **longest**, **shortest** or **largest** part, and the part has to be in one piece. Look for "substring" or "subarray".
+- There's a condition that growing can only break, or only fulfil.
+- The brute force is "try every start and every end".
+
+"**Subsequence**" is a different word: there you may skip items. Windows don't help with that. Think of [dynamic programming](/learn/dp-foundations) instead.
+
+## Mistakes people make
+
+- **`if` in place of `while` for shrinking.** One new item can force several to leave.
+- **Noting the answer at the wrong moment.** See the table.
+- **The length.** It's `right - left + 1`.
+- **Using it with negative numbers** for sums.
+- **Forgetting the case where no window works.** For "shortest", start the best at infinity and turn it into the agreed answer at the end.
+
+## Wrap-up
+
+<Takeaways>
+
+- Longest: grow, shrink while broken, then note. Shortest: grow, and while complete, note and shrink.
+- `left` never goes back, so the two loops together are $O(n)$.
+- The method is right only if growing pushes the condition in one direction.
+- Turn "you may change k items" into "the window may contain at most k bad items".
+
+</Takeaways>
+
+<SelfTest question="A list holds only 0 and 1. You may flip up to k zeros. What's the longest run of ones you can get?">
+Don't flip anything. Find the longest window with at most `k` zeros. Count zeros when they come in, and shrink while there are more than `k`.
+</SelfTest>
+
+<SelfTest question="You walk past a row of fruit trees with two baskets, and each basket holds only one kind of fruit. You take one from each tree until you meet a third kind. What is the longest stretch?">
+It's the longest window with at most two different values. Keep a map of counts, shrink while it has more than two keys, and delete a key when its count reaches 0.
+</SelfTest>
+
+<SelfTest question="In the longest stretch without repeats, could you jump left directly to the right place instead of moving it step by step?">
+Yes. Remember the last position of every letter. When a letter was last seen at position `p` and `p` is inside the window, set `left = p + 1`. Be careful with letters seen before the window: `left` must never move back, so use `max(left, p + 1)`. "abba" is a good test.
+</SelfTest>

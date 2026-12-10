@@ -20,5 +20,9 @@ export function PatternTable({ patterns, short }: { patterns: Pattern[]; short?:
     line(columns.map(() => '---')),
     ...patterns.map((p) => line(columns.map((c) => p[c].replaceAll('|', '\\|')))),
   ].join('\n');
-  return <CompiledText source={source} format="md" components={{ table: Table }} />;
+  return (
+    <div className="pattern-table" data-full={!short || undefined}>
+      <CompiledText source={source} format="md" components={{ table: Table }} />
+    </div>
+  );
 }

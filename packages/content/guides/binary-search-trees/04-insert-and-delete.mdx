@@ -1,0 +1,170 @@
+---
+title: Insert and delete
+summary: Adding is a search that ends in an empty place. Removing has three cases, and only one is hard.
+minutes: 15
+status: draft
+---
+
+Changing a search tree means two things: the new set of values has to be right, and the **order** has to hold everywhere afterwards. If you remember the second one, the code follows.
+
+## Adding a value
+
+Where does 7 belong? Search for it. You'll end at an empty place, and that's exactly where it goes. Every comparison on the way there has checked that 7 is on the right side of that node.
+
+<CodePair>
+
+```python
+def insert(node: TreeNode | None, value: int) -> TreeNode:
+    if node is None:
+        return TreeNode(value)
+    if value < node.val:
+        node.left = insert(node.left, value)
+    else:
+        node.right = insert(node.right, value)
+    return node
+```
+
+```typescript
+function insert(node: TreeNode | null, value: number): TreeNode {
+  if (node === null) return new TreeNode(value);
+  if (value < node.val) node.left = insert(node.left, value);
+  else node.right = insert(node.right, value);
+  return node;
+}
+```
+
+</CodePair>
+
+```python check
+assert tree_to_array(insert(tree_from([8, 3, 12, 1, 6]), 7)) == [8, 3, 12, 1, 6, None, None, None, None, None, 7]
+assert tree_to_array(insert(None, 5)) == [5]
+```
+
+```typescript check
+assert.deepEqual(treeToArray(insert(treeFrom([8, 3, 12, 1, 6]), 7)), [8, 3, 12, 1, 6, null, null, null, null, null, 7]);
+assert.deepEqual(treeToArray(insert(null, 5)), [5]);
+```
+
+Look at the pattern: the function returns **what should stand in this place**, and the caller stores it. Most calls return the node they were given. Only at the empty place does something new come back. You met it when [removing leaves](/learn/binary-trees/top-down-and-bottom-up#both-directions-at-once), and you'll use it for deleting too.
+
+A new value always becomes a leaf. It may make the tree deeper, but it's never wrong.
+
+## Removing a value
+
+First search for it. Then there are three cases, depending on its children:
+
+1. **None.** Take it away.
+2. **One.** The child moves up into its place. Everything below that child was on the right side of everything above already, so the order holds.
+3. **Two.** Two subtrees, but only one place. Now what?
+
+### The case with two children
+
+Something has to stand there that's larger than the whole left side and smaller than the whole right side. The deleted value was exactly that. Which other value is?
+
+Think of the sorted order. It's one of the two **neighbours**: the next smaller or the next larger value. Let's take the next larger one. It's the smallest value on the right: one step right, then left as far as possible.
+
+Write that value into the node. Now it's in the tree twice, so delete the old one from the right side. And that's easy, because it has **no left child**. If it had one, that child would be smaller, and the search for the smallest would have gone there. So it's case 1 or 2.
+
+<Visualizer algo="delete-from-search-tree" />
+
+<Callout kind="invariant">
+The next larger value is smaller than everything else on the right, and larger than everything on the left. So it can take the place without breaking any comparison.
+</Callout>
+
+Searching goes down once, finding the neighbour goes on from there, so it's $O(h)$ in total.
+
+<Callout kind="trap">
+Writing `delete(node.right, value)` with the **old** value after the copy. The old value is gone. You have to remove the one that was copied, `following.val`.
+</Callout>
+
+## Cutting off everything outside a range
+
+Keep only the values from `low` to `high`. It looks like many deletions, but the order makes it simple.
+
+If a node is too small, so is its whole left side. So nothing from there survives, and what belongs in this place is whatever remains of the **right** side:
+
+<CodePair>
+
+```python
+def trim(node: TreeNode | None, low: int, high: int) -> TreeNode | None:
+    if node is None:
+        return None
+    if node.val < low:
+        return trim(node.right, low, high)
+    if node.val > high:
+        return trim(node.left, low, high)
+    node.left = trim(node.left, low, high)
+    node.right = trim(node.right, low, high)
+    return node
+```
+
+```typescript
+function trim(node: TreeNode | null, low: number, high: number): TreeNode | null {
+  if (node === null) return null;
+  if (node.val < low) return trim(node.right, low, high);
+  if (node.val > high) return trim(node.left, low, high);
+  node.left = trim(node.left, low, high);
+  node.right = trim(node.right, low, high);
+  return node;
+}
+```
+
+</CodePair>
+
+```python check
+assert tree_to_array(trim(tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5]), 4, 12)) == [8, 6, 12, 5]
+assert trim(tree_from([2, 1, 3]), 5, 9) is None
+```
+
+```typescript check
+assert.deepEqual(treeToArray(trim(treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5]), 4, 12)), [8, 6, 12, 5]);
+assert.equal(trim(treeFrom([2, 1, 3]), 5, 9), null);
+```
+
+3 is too small. Its left side, 1, goes with it. Its right side starts with 6 and moves up to where 3 was.
+
+Don't return the right child itself. It may be too small as well, so it has to be trimmed first.
+
+## What happens to the shape?
+
+Nothing here keeps the tree balanced. After many insertions in sorted order, it's a chain. If the interviewer asks what a real library does: it measures heights or colours on the way back up, and **rotates** nodes when one side gets too high. A rotation lifts a child above its parent and keeps the sorted order.
+
+```text
+      3                 2
+     /                 / \
+    2        →        1   3
+   /
+  1
+```
+
+Being able to draw this is enough. Writing a balanced tree by hand is hardly ever asked.
+
+## Mistakes people make
+
+- **Forgetting to store what comes back.** `insert(node.left, value)` without `node.left =` changes nothing when that side is empty.
+- **Returning nothing for an unchanged node.** Every path has to return what stands there, otherwise whole parts get lost.
+- **Replacing with the child** in the case of two children. Its own children then collide with the other side.
+- **Forgetting that the root can go.** If the caller ignores the returned root, it keeps a node that isn't in the tree any more.
+
+## Wrap-up
+
+<Takeaways>
+
+- Insert: search until you reach an empty place, and put it there.
+- Delete: none, one or two children. With two, the next larger value takes over.
+- Let the function return what should stand in this place, and always store it.
+- All of them cost $O(h)$.
+
+</Takeaways>
+
+<SelfTest question="Why can the next larger value of a node with two children be removed easily?">
+It's the leftmost node on the right side, so it has no left child. Removing it is the case with no child or one.
+</SelfTest>
+
+<SelfTest question="Could you use the next smaller value instead?">
+Yes. It's the rightmost node on the left side, and it fits just as well. It has no right child, so it's also easy to remove.
+</SelfTest>
+
+<SelfTest question="When trimming, a node is too large. Why is it safe to drop its whole right side without looking?">
+Everything there is larger than the node, and the node is already above the limit.
+</SelfTest>

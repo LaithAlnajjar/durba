@@ -1,0 +1,148 @@
+---
+title: Find the objects
+summary: Which classes do you need? Follow the knowledge, not the nouns.
+minutes: 12
+status: draft
+---
+
+"Design the lending part of a library. Members borrow books for two weeks. Nobody may have more than five."
+
+The usual advice is: underline the nouns. Library, member, book, week. So you write four classes, and `Library` has every method, and `Week` has nothing to do. Nouns are a start, but they don't tell you which ones deserve a class.
+
+Ask something else: **who knows what, and who decides?**
+
+## Follow the knowledge
+
+Write down what the program has to know and what it has to decide:
+
+- Which copies does the library own? Which are out?
+- Who has which one, and since when?
+- Is this one late?
+- May this member take another?
+
+Now give each to somebody. The **date** is neither about the book nor about the member. The same member borrows many books, and the same book goes to many people. The date belongs to the **loan**. And that noun wasn't in the text.
+
+That happens all the time: the most useful object is the one nobody mentions. It's often an **event** or a **connection**: a loan, a booking, a payment, a shift.
+
+## A loan
+
+```typescript
+const DAY = 24 * 60 * 60 * 1000;
+
+class Loan {
+  readonly copyId: string;
+  readonly memberId: string;
+  readonly dueAt: Date;
+
+  constructor(copyId: string, memberId: string, from: Date) {
+    this.copyId = copyId;
+    this.memberId = memberId;
+    this.dueAt = new Date(from.getTime() + 14 * DAY);
+  }
+
+  isLate(now: Date): boolean {
+    return now > this.dueAt;
+  }
+}
+```
+
+It knows three things and answers one question with them. Everything it needs is in the object itself. That's a good sign.
+
+## Ask, don't dig
+
+Compare two ways to find out whether something is late:
+
+```typescript fragment
+// digging
+if (now.getTime() > loan.from.getTime() + 14 * DAY) remind();
+
+// asking
+if (loan.isLate(now)) remind();
+```
+
+With the first, the rule "two weeks" is in the place that asks. The second place that asks writes it again. When it becomes three weeks, you change one and forget the other.
+
+So: **whoever has the data does the work with it**. It's sometimes called *tell, don't ask*. If you find yourself pulling three values out of an object to calculate something, then the calculation wants to move in.
+
+## Who decides?
+
+"Nobody may have more than five." Who checks that? The member could count their loans. But a loan is made at the desk, and the desk must also know whether the copy is there. It needs both at once. So the decision belongs to whoever sees **all loans**:
+
+```typescript
+class Lending {
+  readonly #loans = new Map<string, Loan>(); // by copy
+
+  borrow(copyId: string, memberId: string, now: Date): Loan {
+    if (this.#loans.has(copyId)) throw new Error('This copy is out');
+    if (this.loansOf(memberId).length >= 5) throw new Error('Five is the limit');
+    const loan = new Loan(copyId, memberId, now);
+    this.#loans.set(copyId, loan);
+    return loan;
+  }
+
+  giveBack(copyId: string): void {
+    if (!this.#loans.delete(copyId)) throw new Error('This copy is not out');
+  }
+
+  loansOf(memberId: string): Loan[] {
+    return [...this.#loans.values()].filter((loan) => loan.memberId === memberId);
+  }
+}
+```
+
+```typescript check
+const monday = new Date('2026-12-07T10:00:00Z');
+const desk = new Lending();
+const loan = desk.borrow('c1', 'anna', monday);
+assert.equal(loan.isLate(new Date('2026-12-21T10:00:00Z')), false);
+assert.equal(loan.isLate(new Date('2026-12-21T10:00:01Z')), true);
+assert.throws(() => desk.borrow('c1', 'ben', monday), /out/);
+for (const c of ['c2', 'c3', 'c4', 'c5']) desk.borrow(c, 'anna', monday);
+assert.throws(() => desk.borrow('c6', 'anna', monday), /limit/);
+desk.giveBack('c1');
+assert.equal(desk.loansOf('anna').length, 4);
+assert.throws(() => desk.giveBack('c1'), /not out/);
+desk.borrow('c1', 'ben', monday);
+```
+
+<Diagram id="library-classes" caption="Two classes. Member and book are only ids here, because this part never asks anything else about them." />
+
+Where are `Member` and `Book`? This part of the program only needs their ids. Once there's a question about them, such as "what's this book called?", they get a class. Not earlier.
+
+<Callout kind="interview">
+Say one sentence for each class before you write it: "A `Loan` knows who has what and until when. `Lending` decides who may borrow." If you need an "and" for two different jobs, split it. If you can't find a sentence, leave the class out.
+</Callout>
+
+## Two kinds of things
+
+It helps to know which kind you have:
+
+- Some have an **identity**. Two members called Anna are still two people. You compare them by id, and they can change.
+- Some are only a **value**. Five euros are five euros, and today is today. You compare them by what's in them, and they **never change**. If you want another one, you make a new one.
+
+Make everything a value that can be one: money, dates, positions, cards. Something that can't change can't be changed behind your back.
+
+<Callout kind="trap">
+`LibraryManager`, `BookHelper`, `DataProcessor`. A name like that says that you don't know what the class is responsible for. It'll collect everything that has no home. Look for the decision it makes, and name it after that.
+</Callout>
+
+<Takeaways>
+
+- Ask who knows what and who decides, not which nouns there are.
+- The missing object is often an event: a loan, a booking.
+- Whoever has the data does the work with it.
+- One sentence for each class. Make values that never change where you can.
+
+</Takeaways>
+
+<SelfTest question="Where do you store the date on which a book has to be back?">
+
+In the loan. It belongs neither to the book nor to the member, as both have many loans. The connection between the two is a thing of its own.
+
+</SelfTest>
+
+<SelfTest question="Three places in your code compute “price × quantity − discount” from an order line. What do you do?">
+
+Move it into the order line as a method, since that's where the three values are. Then the rule stands in one place, and the others just ask.
+
+</SelfTest>

@@ -1,0 +1,24 @@
+---
+status: draft
+patterns:
+  - clue: A result depends on the time of day
+    approach: Take “now” as a parameter, or a clock in the constructor
+    invariant: The same input always gives the same answer
+    mistake: A test that sleeps
+  - clue: Something is random
+    approach: Pass in the source of chance, and with real chance test what always holds
+    invariant: The rule holds for every roll of the dice
+    mistake: Testing one lucky result
+  - clue: Something is hard to test
+    approach: Split deciding from doing, and test the part that decides
+    invariant: The deciding part touches nothing outside
+    mistake: Replacing ten things with fakes
+  - clue: There's an “await” between a check and a change
+    approach: Reserve first, then do the slow part, and give it back if that fails
+    invariant: Nobody can get in between looking and taking
+    mistake: “JavaScript has only one thread”
+  - clue: Calls must run one after the other
+    approach: A lock for each shared thing
+    invariant: A failure doesn't stop those who wait
+    mistake: Forgetting that each server has its own lock
+---

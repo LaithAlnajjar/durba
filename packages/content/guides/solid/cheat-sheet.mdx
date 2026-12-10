@@ -1,0 +1,24 @@
+---
+status: draft
+patterns:
+  - clue: Different people ask for changes to the same class
+    approach: Split it along the reasons, so that each change has one home (S)
+    invariant: One change touches one place
+    mistake: Splitting by kind, with all checks here and all texts there
+  - clue: Each new kind means editing the same “if”
+    approach: Make the part that varies something you can plug in (O)
+    invariant: Adding a kind changes no old code
+    mistake: Building for it before there are three examples
+  - clue: Code asks “instanceof” to treat one kind differently
+    approach: Make every kind keep the promise, or make the promise smaller (L)
+    invariant: Any kind can stand in without anyone noticing
+    mistake: Throwing “not supported”
+  - clue: A class must have methods that it can't do
+    approach: Cut the interface where someone needs only one half (I)
+    invariant: Everyone depends only on what they use
+    mistake: Cutting every interface into single methods
+  - clue: A rule can't be tested without a real service
+    approach: Say what the rule needs in its own words, and pass it in (D)
+    invariant: The rules don't know the details
+    mistake: An interface that copies the library's shape
+---

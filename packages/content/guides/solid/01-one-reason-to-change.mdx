@@ -1,0 +1,134 @@
+---
+title: One reason to change
+summary: A class that answers to three people is changed by three people.
+minutes: 10
+status: draft
+---
+
+**SOLID** is five rules for classes, one for each letter. You can learn the definitions in ten minutes, and they won't help you. They're all about the same thing: **what happens when something changes?** So in this topic, every rule comes with a change.
+
+We start with the S.
+
+## One class, three bosses
+
+Here's an invoice. It works.
+
+```typescript
+interface Line {
+  name: string;
+  cents: number;
+}
+
+class Invoice {
+  readonly lines: Line[];
+  constructor(lines: Line[]) {
+    this.lines = lines;
+  }
+
+  total(): number {
+    const net = this.lines.reduce((sum, line) => sum + line.cents, 0);
+    return Math.round(net * 1.19);
+  }
+
+  toHtml(): string {
+    const rows = this.lines.map((l) => `<li>${l.name}: ${l.cents / 100}</li>`);
+    return `<ul>${rows.join('')}</ul><b>${this.total() / 100}</b>`;
+  }
+
+  save(database: Map<string, string>, id: string): void {
+    database.set(id, JSON.stringify(this.lines));
+  }
+}
+```
+
+```typescript check
+const inv = new Invoice([{ name: 'Seat', cents: 1000 }]);
+assert.equal(inv.total(), 1190);
+assert.equal(inv.toHtml(), '<ul><li>Seat: 10</li></ul><b>11.9</b>');
+```
+
+Now three things are asked for:
+
+- **Accounting**: the tax is different for books.
+- **Design**: the total should be at the top.
+- **Operations**: we're changing the database.
+
+All three change this class. They don't know about each other. The designer's change can break the tax. And if you want to test the tax, you have to build an invoice that also knows about HTML and databases.
+
+That's what the **single responsibility principle** says: a class should have **one reason to change**. Not "do one thing", as that can mean anything. Ask *who* would want it changed. One person, or one department, is one reason.
+
+## Split along the reasons
+
+```typescript
+interface Line {
+  name: string;
+  cents: number;
+  taxPercent: number;
+}
+
+/** What accounting decides. */
+function totalOf(lines: Line[]): number {
+  return lines.reduce(
+    (sum, line) => sum + Math.round((line.cents * (100 + line.taxPercent)) / 100),
+    0,
+  );
+}
+
+/** What design decides. */
+function invoiceHtml(lines: Line[]): string {
+  const rows = lines.map((l) => `<li>${l.name}: ${l.cents / 100}</li>`);
+  return `<b>${totalOf(lines) / 100}</b><ul>${rows.join('')}</ul>`;
+}
+```
+
+```typescript check
+const lines = [
+  { name: 'Seat', cents: 1000, taxPercent: 19 },
+  { name: 'Book', cents: 1000, taxPercent: 7 },
+];
+assert.equal(totalOf(lines), 1190 + 1070);
+assert.equal(invoiceHtml(lines), '<b>22.6</b><ul><li>Seat: 10</li><li>Book: 10</li></ul>');
+```
+
+The tax has changed, and so has the page, each in its own place. `totalOf` can be tested with one line of data. Saving went into a third place that knows the database.
+
+You see that it doesn't have to be classes. Two functions are fine when there's no state to protect.
+
+## How far do you split?
+
+You can overdo it. Twenty classes with one method each, and to understand one purchase you have to open twenty files. That isn't simpler, it's the same knot in smaller pieces.
+
+Here's a good test. Take the last five changes to your program, or five that you expect. **How many places did each one touch?**
+
+- One change touches **many** places: things that belong together have been torn apart.
+- Many different changes touch **one** place: things that don't belong together have been put together.
+
+Good is when each change has one home.
+
+<Callout kind="trap">
+Splitting by **kind**, not by reason: all the checks in one file, all the calculations in another, all the messages in a third. It looks tidy. But a new rule for invoices now touches three files. Keep together what changes together, even if it's of different kinds.
+</Callout>
+
+<Callout kind="interview">
+Don't say "because of single responsibility". Say which change you're thinking of: "The price rules will change more often than the parking, so I keep them apart." That shows that you understand the rule and don't just know its name.
+</Callout>
+
+<Takeaways>
+
+- One reason to change means one person or department that would ask for it.
+- Think of real changes and count the places they touch.
+- Splitting too much is as bad as not splitting.
+
+</Takeaways>
+
+<SelfTest question="How can you tell that a class has more than one responsibility?">
+
+Think of who would ask for a change to it. If accounting, design and operations would all change the same class for different reasons, it has three. Another sign is a test that has to set up things which have nothing to do with what you're testing.
+
+</SelfTest>
+
+<SelfTest question="Adding one field to a form means changes in seven files. What's the likely mistake?">
+
+Things that change together have been separated, perhaps by kind: checks here, types there, texts somewhere else. Bring together what belongs to this one form.
+
+</SelfTest>

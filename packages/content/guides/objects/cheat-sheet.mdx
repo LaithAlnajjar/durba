@@ -1,0 +1,28 @@
+---
+status: draft
+patterns:
+  - clue: You don't know which classes you need
+    approach: List what must be known and decided, and give each to one owner
+    invariant: Each class can be explained in one sentence
+    mistake: One class for each noun in the text
+  - clue: A date or a price belongs to neither of two things
+    approach: Make the connection an object, such as a loan or a booking
+    invariant: The fact stands where it's true
+    mistake: Squeezing it into one of the two
+  - clue: The same calculation on an object's data is in several places
+    approach: Move it into the object as a method
+    invariant: The rule is written once
+    mistake: Getters for everything, and the logic outside
+  - clue: Something must never happen
+    approach: Make the data private, with one method that checks and changes
+    invariant: The rule holds after every public method
+    mistake: A getter that hands out the real list
+  - clue: Flags that don't make sense together
+    approach: One type with a case for each state, holding only what that state has
+    invariant: A wrong combination can't be written down
+    mistake: A check for each combination
+  - clue: A class for every combination of extras
+    approach: Wrap an object in another of the same shape
+    invariant: Each extra is written once and works with every kind
+    mistake: Inheriting in order to share code
+---

@@ -1,0 +1,175 @@
+---
+title: Build from parts
+summary: Inheritance looks like the natural way to share code. Then the third kind arrives.
+minutes: 11
+status: draft
+---
+
+Your app sends messages. E-mails and text messages share a lot, so you write a base class and two that inherit from it. It's neat.
+
+Then they want e-mails that are tried again on failure. And text messages that are logged. And e-mails that are logged **and** tried again. So: `RetryingEmail`, `LoggedSms`, `LoggedRetryingEmail`, …
+
+Two kinds and two extras make eight classes. A third kind makes twelve, and a third extra doubles it again.
+
+## One tree, two questions
+
+Inheritance gives a class **one** parent. So it can sort things by **one** question. But here are two: *how is it sent?* and *what happens around it?* Two independent questions don't fit into one tree.
+
+So don't make one thing that **is** everything. Make small parts, and put them together:
+
+```typescript
+interface Sender {
+  send(to: string, text: string): Promise<void>;
+}
+
+class Logged implements Sender {
+  readonly #inner: Sender;
+  readonly #log: (line: string) => void;
+
+  constructor(inner: Sender, log: (line: string) => void) {
+    this.#inner = inner;
+    this.#log = log;
+  }
+
+  async send(to: string, text: string): Promise<void> {
+    await this.#inner.send(to, text);
+    this.#log(`sent to ${to}`);
+  }
+}
+
+class Retrying implements Sender {
+  readonly #inner: Sender;
+  readonly #tries: number;
+
+  constructor(inner: Sender, tries: number) {
+    this.#inner = inner;
+    this.#tries = tries;
+  }
+
+  async send(to: string, text: string): Promise<void> {
+    for (let left = this.#tries; ; left--) {
+      try {
+        return await this.#inner.send(to, text);
+      } catch (error) {
+        if (left <= 1) throw error;
+      }
+    }
+  }
+}
+```
+
+Each has a `Sender` inside, and **is** a `Sender` itself. So you can stack them in any order:
+
+```typescript fragment
+const email = new Logged(new Retrying(new Email(), 3), console.log);
+const sms = new Logged(new Sms(), console.log);
+```
+
+```typescript check
+let failures = 2;
+const flaky: Sender = { async send() { if (failures-- > 0) throw new Error('down'); } };
+const lines: string[] = [];
+await new Logged(new Retrying(flaky, 3), (l) => lines.push(l)).send('anna', 'hi');
+assert.deepEqual(lines, ['sent to anna']);
+failures = 5;
+await assert.rejects(new Logged(new Retrying(flaky, 3), (l) => lines.push(l)).send('ben', 'hi'));
+assert.equal(lines.length, 1);
+assert.equal(failures, 2);
+```
+
+A new extra is **one** class, and it works with all kinds. Something wrapped in something of the same shape is called a **decorator**. The general idea is **composition**: an object *has* parts, and doesn't *inherit* them.
+
+## Why inheritance ties so tightly
+
+A subclass sees the inside of its parent and depends on it. A well-known example: a list that counts how many things were ever added.
+
+```typescript
+class Bag {
+  protected items: string[] = [];
+  add(item: string): void {
+    this.items.push(item);
+  }
+  addAll(items: string[]): void {
+    for (const item of items) this.add(item);
+  }
+}
+
+class CountingBag extends Bag {
+  added = 0;
+  override add(item: string): void {
+    this.added += 1;
+    super.add(item);
+  }
+  override addAll(items: string[]): void {
+    this.added += items.length;
+    super.addAll(items);
+  }
+}
+
+const bag = new CountingBag();
+bag.addAll(['a', 'b', 'c']); // added is now 6
+```
+
+```typescript check
+assert.equal(bag.added, 6);
+```
+
+Why 6? The parent's `addAll` calls `add`, and that's **your** `add`. So everything is counted twice. You can fix it by deleting your `addAll`. But then it depends on the parent going on to do it this way. If somebody makes `addAll` quicker, your count is wrong, and they've never heard of your class.
+
+With a bag **inside**, this can't happen. You only use what it promises to the outside.
+
+## When inheritance is fine
+
+It isn't forbidden. It fits if all of these are true:
+
+- It really **is** a special kind of the other, and [can stand in for it everywhere](/learn/solid/promises-a-subtype-keeps).
+- There's only one question to sort by.
+- Both belong to you and change together.
+
+A library's `class MyError extends Error` is fine. So are the components of some frameworks that ask for it. But "they share some code" isn't a reason. For that, a function that both call is enough.
+
+<Callout kind="insight">
+Think of the sentence. "A car **is** a vehicle" sounds like inheritance, and "a car **has** an engine" like composition. Then ask whether it will always be. "An employee **is** a manager", until they change jobs. An object can swap a part, but never its class.
+</Callout>
+
+## Behaviour as a part
+
+A part doesn't have to be a class. If it only has one job, a function will do:
+
+```typescript
+type Pricing = (hours: number) => number;
+
+const perHour = (cents: number): Pricing => (hours) => Math.ceil(hours) * cents;
+const atMost = (limit: number, inner: Pricing): Pricing => (hours) =>
+  Math.min(limit, inner(hours));
+
+const cityCentre = atMost(2000, perHour(300));
+```
+
+```typescript check
+assert.equal(cityCentre(1.5), 600);
+assert.equal(cityCentre(10), 2000);
+```
+
+In books, this is the **strategy** pattern: how something is done gets passed in. In TypeScript and Python, it's often just a function in a parameter. Say the name if you know it, and write the simple version.
+
+<Takeaways>
+
+- Inheritance sorts by one question. Two questions give you an explosion of classes.
+- Wrap something in something of the same shape, and you can stack extras.
+- A subclass depends on how its parent works inside. A part is only used from the outside.
+- A function is often enough of a part.
+
+</Takeaways>
+
+<SelfTest question="You have three kinds of reports and four formats to export them in. How many classes with inheritance, and how many with parts?">
+
+With inheritance, one for each combination: 12. With parts, 3 reports and 4 exporters: 7. And a fifth format is one more class, not three.
+
+</SelfTest>
+
+<SelfTest question="Two classes share ten lines of code. Is that a reason for a common parent?">
+
+No. Put the ten lines into a function that both call. A common parent would tie the two together, though they may have nothing else in common.
+
+</SelfTest>

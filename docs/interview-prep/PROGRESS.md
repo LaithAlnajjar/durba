@@ -26,16 +26,19 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
-- **System design, in progress.** `/design` is a second track beside the algorithms: guides for whole
-  systems and for classes, and problems to practise. A problem has a clock with a plan, answers you
-  would get from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2
-  points for each thing) saved to the account. Written so far: The design interview, Requirements and
-  goals, and the URL shortener.
+- **System design.** `/design` is a second track beside the algorithms. 11 topics with 36 chapters: the
+  design interview, seven topics for whole systems (goals, requests, data,
+  scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Seven
+  problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications, and
+  the rate limiter as a class and as a service. A problem has a clock with a plan, answers you would get
+  from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points for
+  each thing) saved to the account. The code in it runs in the tests, and the SQL was run on Postgres by
+  hand.
 
 ## Next
 
-1. System design: the remaining topics in `curriculum.ts` (`systemDesign`), then the practice problems
-   deck of cards, export jobs, parking lot, email notifications, rate limiter (class, then service).
+The planned list is finished. What comes next is your choice: a review pass over the drafts, or one of the
+pieces under "On their own".
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 

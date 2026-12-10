@@ -1,0 +1,135 @@
+---
+title: Email notifications
+kind: high-level
+summary: Millions of messages, a provider that fails, and people who must never get one twice.
+prompt: Design the service that sends e-mails for our product. Order confirmations, password resets, and once a week a newsletter to everyone.
+answers:
+  - ask: How many e-mails?
+    answer: About one million a day for single events. The newsletter goes to ten million people.
+  - ask: How quickly must they arrive?
+    answer: A password reset within seconds. A confirmation within a minute. The newsletter may take some hours.
+  - ask: Do we run our own mail server?
+    answer: No. We use a provider with an HTTP API. It takes 500 e-mails a second from us, and it's down now and then.
+  - ask: Is twice worse, or not at all?
+    answer: For a password reset, not at all is worse. For the newsletter, twice is worse.
+  - ask: Can people unsubscribe?
+    answer: From the newsletter, yes, and it must take effect at once. Not from password resets.
+uses: [queues, scaling, operations]
+status: draft
+---
+
+## Scope and goals
+
+**It does:** take an order to send something, send it, and know what became of it.
+
+**Left out:** writing the texts, other channels such as text messages, and statistics about who opened what.
+
+**Goals**, and here they're different for each kind, which is the point of this problem:
+
+| | How quickly | If in doubt |
+| --- | --- | --- |
+| Password reset | 10 seconds | rather twice |
+| Order confirmation | a minute | rather twice |
+| Newsletter | some hours | rather not at all |
+
+## Rough numbers
+
+```text
+single:      1 million a day        ≈ 12 a second, 50 when it's busy
+newsletter:  10 million ÷ 500/s     = 20,000 s ≈ 5.5 hours
+storage:     1 kB each, 90 days     ≈ 90 GB, plus 10 GB for each newsletter
+```
+
+What follows: the bottleneck is **not ours**. It's the provider's 500 a second. Our own numbers are small. And if the newsletter uses all 500, then a password reset waits for five hours. So the whole design is about **who gets to go first**.
+
+```python check
+assert round(1_000_000 / 86_400) == 12
+assert 10_000_000 / 500 == 20_000 and round(20_000 / 3600, 1) == 5.6
+assert 1_000_000 * 90 * 1000 / 1e9 == 90
+```
+
+## API and data
+
+Other services call us, not the browser:
+
+```text
+POST /emails
+  { "key": "order-17-confirmed", "kind": "confirmation",
+    "user": 5, "data": { "order": 17 } }
+  202 accepted
+  200 if we've had this key already
+```
+
+The **key** comes from the sender, and it names the reason: this order was confirmed. If the order service asks twice because it got no answer, there's still only one e-mail.
+
+They send the **kind** and the data, and not a finished text. Then all the texts are in one place, and the service can decide by kind what's urgent.
+
+```sql
+create table emails (
+  key         text primary key,
+  user_id     bigint not null,
+  kind        text not null,
+  data        jsonb not null,
+  status      text not null default 'waiting'
+              check (status in ('waiting', 'sending', 'sent', 'failed', 'skipped')),
+  tries       integer not null default 0,
+  provider_id text,
+  created_at  timestamptz not null default now(),
+  sent_at     timestamptz
+);
+
+create table unsubscribed (
+  user_id bigint not null,
+  kind    text not null,
+  primary key (user_id, kind)
+);
+```
+
+## The whole path
+
+<Diagram id="emails" caption="Two queues and one shared limit. The urgent queue always goes first." />
+
+1. The app writes a row. If the key is new, it also goes into the right queue, through an [outbox](/learn/queues/saved-but-never-sent).
+2. There are **two queues**: urgent and bulk.
+3. The workers always look into the urgent queue first, and take from the other one only if there's room.
+4. Before sending, the worker checks three things: has it been sent already? Has the person unsubscribed? Is there room at the provider?
+5. It sends, and notes the provider's id and `sent`.
+
+**Why check "unsubscribed" so late?** The newsletter waits in the queue for hours. If someone unsubscribes in the meantime, it has to count. So we ask at the last moment, and not when we fill the queue.
+
+## Going deeper: one limit for everyone
+
+The provider takes 500 a second, however many workers we have. So the workers need a **common** limit, kept in a place that all of them can reach. (How to build one is the [rate limiter](/design/rate-limiter-service).)
+
+We split it up: 100 a second are kept for urgent ones, and bulk gets at most 400. Then the newsletter takes a bit longer, 7 hours instead of 5.5. In return, a password reset never waits behind it. When nothing is urgent, those 100 are unused. I could lend them out, but this is simpler, and nobody's waiting for the newsletter.
+
+```python check
+assert round(10_000_000 / 400 / 3600, 1) == 6.9
+```
+
+## Going deeper: twice or not at all
+
+The worker sends, and the provider doesn't answer. [Was it sent?](/learn/queues/retries-without-harm) We don't know.
+
+- If the provider takes an **idempotency key**, we send ours along and simply try again. Then the problem is gone. I'd ask about that when choosing a provider.
+- If not, the goals decide. **Urgent**: try again, and perhaps it arrives twice. **Newsletter**: don't, mark it as `failed` and leave it.
+
+So "twice or not at all" isn't one decision for the whole system. It depends on the kind.
+
+**If the provider is down**, the [circuit breaker](/learn/operations/when-a-part-is-slow) stops asking, and the messages wait. A password reset that's an hour old is of no use to anyone, as its link has run out. So urgent ones have an **end**: after ten minutes they're `skipped`. For password resets, I'd pay for a second provider that takes over.
+
+**If an address doesn't exist**, the provider tells us later, by calling us. We note it and don't write there again. If you keep writing to dead addresses, the mail companies take you for a spammer, and then nothing arrives any more, also not the password resets.
+
+## Going deeper: ten million at once
+
+Nobody should make ten million rows in one request. The newsletter is a job of its own: it goes through the users in parts of 1,000, by id, and remembers how far it got. If it crashes, it goes on from there. The key is `news-2026-50-user-5`, so that a repeated part doesn't send anything twice.
+
+And it fills the queue only as quickly as it empties. Otherwise there'd be ten million messages lying around, and if somebody finds a typo after 10,000, you want to be able to stop it.
+
+## Wrap up
+
+**What fails first?** The provider. The user sees nothing of it, except that the e-mail is late. For password resets, the page says "this can take a minute", with a button to send it again.
+
+**What do I watch?** The age of the oldest **urgent** message, with an alarm after one minute. The share of e-mails that are refused or come back. And the number sent per kind: if confirmations fall to zero and orders don't, something's broken.
+
+**With more time:** other channels. Then "what happened" and "how do we tell them" should be separated: one part decides who hears about what, and each channel has its own queue behind it.

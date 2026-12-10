@@ -5,12 +5,12 @@ import type { ProblemProgress } from '@lt/shared';
 import { Play, Search, SquareArrowOutUpRight, Star } from 'lucide-react';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useState } from 'react';
+import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
+import { resultNames } from '@/shared/problems/results';
+import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
 import { Sign } from '@/shared/sign';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
-import { leetcodeUrl, youtubeUrl } from './links';
-import { resultNames } from './results';
-import { StatusWindow } from './status-window';
 
 const LISTS = [...Object.entries(listNames), ['all', 'All']] as [ListId | 'all', string][];
 const DIFFICULTIES: Filters['difficulty'][] = ['any', 'Easy', 'Medium', 'Hard'];

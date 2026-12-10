@@ -8,6 +8,8 @@ export interface Topic {
   arabic?: string;
   /** A shorter name for small labels, when the title is long. */
   short?: string;
+  /** Slugs of the topics this one builds on directly. */
+  needs: string[];
 }
 
 export interface Part {
@@ -32,13 +34,55 @@ const SHORT: Record<string, string> = {
   'advanced-graphs': 'Advanced graphs',
 };
 
+const NEEDS: Record<string, string[]> = {
+  complexity: ['solving-problems'],
+  'language-toolkit': ['complexity'],
+  'arrays-strings': ['language-toolkit'],
+  hashing: ['arrays-strings'],
+  'two-pointers': ['arrays-strings'],
+  'sliding-window': ['two-pointers', 'hashing'],
+  'prefix-sums': ['hashing'],
+  'binary-search': ['two-pointers'],
+  'stacks-queues': ['arrays-strings'],
+  'linked-lists': ['two-pointers'],
+  intervals: ['prefix-sums'],
+  recursion: ['stacks-queues'],
+  'binary-trees': ['recursion'],
+  'binary-search-trees': ['binary-trees', 'binary-search'],
+  heaps: ['binary-trees'],
+  tries: ['binary-trees'],
+  backtracking: ['recursion'],
+  'graph-traversal': ['binary-trees'],
+  'topological-sort': ['graph-traversal'],
+  'union-find': ['graph-traversal'],
+  'shortest-paths': ['graph-traversal', 'heaps'],
+  'spanning-trees': ['union-find', 'heaps'],
+  greedy: ['intervals'],
+  'dp-foundations': ['backtracking'],
+  'dp-grids-strings': ['dp-foundations'],
+  'dp-advanced': ['dp-grids-strings'],
+  bits: ['arrays-strings'],
+  'maths-geometry': ['arrays-strings'],
+  'range-trees': ['prefix-sums', 'binary-trees'],
+  'string-algorithms': ['hashing'],
+  'advanced-graphs': ['graph-traversal'],
+};
+
 const topic = (
   slug: string,
   title: string,
   summary: string,
   outline: string[],
   arabic?: string,
-): Topic => ({ slug, title, summary, outline, arabic, short: SHORT[slug] });
+): Topic => ({
+  slug,
+  title,
+  summary,
+  outline,
+  arabic,
+  short: SHORT[slug],
+  needs: NEEDS[slug] ?? [],
+});
 
 /** Study order: each topic only relies on topics above it. */
 export const curriculum: Part[] = [

@@ -3,12 +3,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
-import { PracticeList } from '@/features/problems/practice-list';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
 import { Street } from '@/features/reader/street';
 import { Toc } from '@/features/reader/toc';
 import { getChapters } from '@/shared/guides';
+import { PracticeList } from '@/shared/problems/practice-list';
 import { START, splitSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
 

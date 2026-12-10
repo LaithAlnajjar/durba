@@ -4,13 +4,16 @@ import { useSyncExternalStore } from 'react';
 
 export type CodeLanguage = 'python' | 'typescript' | 'both' | 'java';
 export type Theme = 'dark' | 'light';
+/** The problem list the roadmap counts. */
+export type RoadList = 'neetcode150' | 'neetcode250' | 'blind75';
 
 interface Preferences {
   code: CodeLanguage;
   theme: Theme;
+  list: RoadList;
 }
 
-const DEFAULTS: Preferences = { code: 'python', theme: 'dark' };
+const DEFAULTS: Preferences = { code: 'python', theme: 'dark', list: 'neetcode150' };
 const listeners = new Set<() => void>();
 
 /**

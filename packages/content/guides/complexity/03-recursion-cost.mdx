@@ -1,0 +1,233 @@
+---
+title: Recursion cost
+summary: Count the calls, then multiply by the work each one does.
+minutes: 16
+status: draft
+---
+
+Loops are easy to count, because you can see how often they run. A function that calls itself hides the
+count. One such function can finish instantly, and another, just as short, can run longer than you will
+live.
+
+This chapter gives you a way to tell them apart. If recursion itself is new to you, the next section has all
+you need here. The [recursion topic](/learn/recursion) teaches how to write it.
+
+## A function that calls itself
+
+<CodePair>
+
+```python
+def total(nums: list[int], start: int = 0) -> int:
+    if start == len(nums):
+        return 0
+    return nums[start] + total(nums, start + 1)
+```
+
+```typescript
+function total(nums: number[], start = 0): number {
+  if (start === nums.length) return 0;
+  return nums[start] + total(nums, start + 1);
+}
+```
+
+</CodePair>
+
+```python check
+assert total([4, 1, 6]) == 11
+assert total([]) == 0
+```
+
+```typescript check
+assert.equal(total([4, 1, 6]), 11);
+assert.equal(total([]), 0);
+```
+
+To add up a list from some position, take the number there and ask the same function for the rest. The call
+that reaches the end returns 0 without calling anything. That is the **base case**, and it is what makes
+the calls stop.
+
+Each call **waits** until the call below it returns. The computer keeps the waiting calls in a pile named the
+**call stack**.
+
+## The rule
+
+> **Time** = the work done in all the calls together.<br/>
+> **Space** = the most calls that are waiting at the same time, times what each one stores.
+
+For `total` on $n$ numbers:
+
+- There are $n + 1$ calls, and each does a fixed amount of work. Time is $O(n)$.
+- When the last call runs, all the others are still waiting. Space is $O(n)$, although we created no list.
+
+<Callout kind="trap">
+The call stack counts as memory. A recursive solution with no extra data structures still uses space equal
+to its depth, and interviewers ask about exactly this.
+</Callout>
+
+## Two calls: draw the tree
+
+The Fibonacci numbers start with 0 and 1, and each later one is the sum of the two before it: 0, 1, 1, 2, 3,
+5, 8. The definition turns straight into code with **two** calls inside. Step through it and watch the
+calls spread out:
+
+<Visualizer algo="fibonacci-calls" />
+
+The drawing is called a **recursion tree**: one box per call, with the calls it made below it. It answers
+both questions.
+
+**Time is the number of boxes.** `fib(4)` needs 9 calls, and the number explodes from there:
+
+| n | Calls |
+|---|---|
+| 5 | 15 |
+| 10 | 177 |
+| 20 | 21,891 |
+| 30 | 2,692,537 |
+| 40 | 331,160,281 |
+
+Each call makes up to two more, so every level can have twice as many boxes as the one above. With $n$ levels,
+that gives at most $2^n$ calls. We say the time is $O(2^n)$. (The real count grows a little more slowly, by a
+factor of about 1.6 per step. $O(2^n)$ is an upper limit, and it is the answer interviewers expect.)
+
+**Space is the height of the tree.** Look at "most open at once" in the walkthrough. It is 4, not 9. While
+the left side runs, the right side hasn't started. When the right side runs, the left has finished and its
+memory is free again. Only one path from the top to the current box is ever open, so space is $O(n)$.
+
+<Callout kind="invariant">
+The calls waiting at any moment form one path in the tree. Time counts every box. Space counts the longest
+path.
+</Callout>
+
+### Why it is so slow, and the fix
+
+Look at the tree again. `fib(2)` appears twice, with the same work below it each time. This is the repeated
+work from [the first topic](/learn/solving-problems/brute-force-then-optimise#find-the-wasted-work) in a new
+shape, and it has the same cure. Remember each answer:
+
+<CodePair>
+
+```python
+def fib(n: int, known: dict[int, int]) -> int:
+    if n <= 1:
+        return n
+    if n not in known:
+        known[n] = fib(n - 1, known) + fib(n - 2, known)
+    return known[n]
+```
+
+```typescript
+function fib(n: number, known: Map<number, number>): number {
+  if (n <= 1) return n;
+  const before = known.get(n);
+  if (before !== undefined) return before;
+  const answer = fib(n - 1, known) + fib(n - 2, known);
+  known.set(n, answer);
+  return answer;
+}
+```
+
+</CodePair>
+
+```python check
+assert fib(40, {}) == 102334155
+assert fib(1, {}) == 1
+```
+
+```typescript check
+assert.equal(fib(40, new Map()), 102334155);
+assert.equal(fib(1, new Map()), 1);
+```
+
+Now each value from 2 to $n$ is worked out once, so the time drops from $O(2^n)$ to $O(n)$. Remembering
+answers this way is called **memoisation**, and it is the start of
+[dynamic programming](/learn/dp-foundations).
+
+## Splitting in half
+
+Many good algorithms cut the input in half. There are two common shapes.
+
+**One call on one half.** Binary search looks at the middle and continues in one half only. The input goes
+from $n$ to $n/2$ to $n/4$ and so on, which takes $\log n$ calls with constant work each. Time is $O(\log n)$,
+and so is space.
+
+**Two calls, one on each half, plus a walk over everything.** Merge sort works this way: sort the left half,
+sort the right half, then merge them by walking over all the items. Add the work up level by level, here for
+8 items:
+
+| Level | Calls | Items per call | Work on this level |
+|---|---|---|---|
+| 0 | 1 | 8 | 8 |
+| 1 | 2 | 4 | 8 |
+| 2 | 4 | 2 | 8 |
+| 3 | 8 | 1 | 8 |
+
+The calls double and the pieces halve, so **every level costs the same $n$**. There are about $\log n$ levels.
+The total is $O(n \log n)$. That is where the cost of sorting comes from.
+
+## The slice that doubles as a loop
+
+Here is `total` written in a way that looks neater:
+
+<CodePair>
+
+```python
+def total_sliced(nums: list[int]) -> int:
+    if not nums:
+        return 0
+    return nums[0] + total_sliced(nums[1:])
+```
+
+```typescript
+function totalSliced(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  return nums[0] + totalSliced(nums.slice(1));
+}
+```
+
+</CodePair>
+
+```python check
+assert total_sliced([4, 1, 6]) == 11
+```
+
+```typescript check
+assert.equal(totalSliced([4, 1, 6]), 11);
+```
+
+`nums[1:]` copies the rest of the list. The first call copies $n - 1$ items, the next $n - 2$, and so on.
+There are still $n + 1$ calls, but the work *per call* is no longer constant, and the total is $O(n^2)$. Pass a
+position instead of a copy, as the first version did.
+
+<Callout kind="language">
+Python stops with an error after about 1,000 nested calls. JavaScript usually manages around 10,000,
+depending on the function. If the depth can reach the length of a long list, say so and offer a loop
+instead.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- Draw the recursion tree. Time is all the boxes times the work in each.
+- Space is the longest path, because only one path is open at a time.
+- Two calls that each shrink the input by one give up to $2^n$ calls. One call on half gives $\log n$.
+- Two halves plus a linear walk give $n \log n$.
+- Passing a slice adds a hidden loop to every call.
+
+</Takeaways>
+
+<SelfTest question="A function calls itself three times with n - 1 and stops at 0. How many calls can it make, and how deep does it go?">
+The number of calls grows like $3^n$, because every level has three times as many boxes as the one above. The
+depth is only $n$, so space is $O(n)$.
+</SelfTest>
+
+<SelfTest question="A function does constant work and calls itself on both halves of its input. Is that n log n?">
+No, it is $O(n)$. The levels have 1, 2, 4, 8, up to $n$ calls, each with constant work. The last level is as big
+as all the others together, so the total is about $2n$. It becomes $n \log n$ only when each call also walks
+over its whole piece.
+</SelfTest>
+
+<SelfTest question="Memoised fib(n) runs in O(n) time. What is its space?">
+$O(n)$, for two reasons: the stored answers, and the call stack, which still goes $n$ deep before the first
+answer comes back.
+</SelfTest>

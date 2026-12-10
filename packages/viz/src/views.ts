@@ -57,4 +57,25 @@ export interface PileView {
   tones?: Record<number, Tone>;
 }
 
-export type View = RowView | StreetView | VarsView | MapView | PileView;
+/** One node of a tree. Without a parent it is a root. */
+export interface TreeItem {
+  id: string;
+  value: Value;
+  parent?: string;
+  /** Set on every child in a binary tree. */
+  side?: 'left' | 'right';
+  tone?: Tone;
+  /** A short label under the node, such as what a call returned. */
+  note?: string;
+  /** Keeps the node's place without showing it yet. */
+  hidden?: boolean;
+}
+
+/** A tree seen from above: lanes that fork. Also used for recursive calls. */
+export interface TreeView {
+  kind: 'tree';
+  label?: string;
+  nodes: TreeItem[];
+}
+
+export type View = RowView | StreetView | VarsView | MapView | PileView | TreeView;

@@ -7,6 +7,7 @@ import { buildTree } from './build-tree';
 import { countAtMost } from './count-at-most';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
+import { deleteFromSearchTree } from './delete-from-search-tree';
 import { fewestRemovals } from './fewest-removals';
 import { fibonacciCalls } from './fibonacci-calls';
 import { firstAtLeast } from './first-at-least';
@@ -15,6 +16,7 @@ import { growingArray } from './growing-array';
 import { hasDuplicate } from './has-duplicate';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
+import { kthSmallest } from './kth-smallest';
 import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
 import { longestConsecutive } from './longest-consecutive';
@@ -52,6 +54,7 @@ import { treeDiameter } from './tree-diameter';
 import { treeOrders } from './tree-orders';
 import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
+import { validateSearchTree } from './validate-search-tree';
 import { windowMaximum } from './window-maximum';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
@@ -64,6 +67,7 @@ export const algorithms: Record<string, Algorithm> = {
   'count-at-most': countAtMost,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
+  'delete-from-search-tree': deleteFromSearchTree,
   'fewest-removals': fewestRemovals,
   'fibonacci-calls': fibonacciCalls,
   'first-at-least': firstAtLeast,
@@ -72,6 +76,7 @@ export const algorithms: Record<string, Algorithm> = {
   'has-duplicate': hasDuplicate,
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
+  'kth-smallest': kthSmallest,
   'largest-rectangle': largestRectangle,
   'level-order': levelOrder,
   'longest-consecutive': longestConsecutive,
@@ -109,5 +114,6 @@ export const algorithms: Record<string, Algorithm> = {
   'tree-orders': treeOrders,
   'two-sum': twoSum,
   'unique-sorted': uniqueSorted,
+  'validate-search-tree': validateSearchTree,
   'window-maximum': windowMaximum,
 };

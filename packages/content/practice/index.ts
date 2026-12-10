@@ -1,6 +1,7 @@
 import type { TopicPractice } from '../src/practice';
 import { arraysStrings } from './arrays-strings';
 import { binarySearch } from './binary-search';
+import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
 import { complexity } from './complexity';
 import { hashing } from './hashing';
@@ -28,4 +29,5 @@ export const practice: TopicPractice[] = [
   intervals,
   recursion,
   binaryTrees,
+  binarySearchTrees,
 ];

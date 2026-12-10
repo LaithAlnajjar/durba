@@ -65,6 +65,8 @@
   --door-here: #f2c46d;
   --post: #4a7078;
   --lane: #4a7078;
+  --lane-quiet: #2c525a;
+  --block: #17373e;
   --nav: #0b2026;
   --nav-muted: #93b0b3;
 
@@ -118,6 +120,8 @@
   --door-here: #12323a;
   --post: #5d7f82;
   --lane: #9db5b4;
+  --lane-quiet: #a9bfba;
+  --block: #2b8377;
   --nav: #12323a;
   --nav-muted: #b4c9cb;
 

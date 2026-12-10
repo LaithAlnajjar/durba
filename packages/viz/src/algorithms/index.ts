@@ -3,6 +3,7 @@ import { bestTrade } from './best-trade';
 import { bestWindowSum } from './best-window-sum';
 import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
+import { buildTree } from './build-tree';
 import { countAtMost } from './count-at-most';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
@@ -15,8 +16,10 @@ import { hasDuplicate } from './has-duplicate';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
 import { largestRectangle } from './largest-rectangle';
+import { levelOrder } from './level-order';
 import { longestConsecutive } from './longest-consecutive';
 import { longestUnique } from './longest-unique';
+import { lowestCommonAncestor } from './lowest-common-ancestor';
 import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
 import { mergeIntervals } from './merge-intervals';
@@ -26,6 +29,7 @@ import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
 import { pairInSorted } from './pair-in-sorted';
+import { pathsWithSum } from './paths-with-sum';
 import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
@@ -44,6 +48,8 @@ import { threeSum } from './three-sum';
 import { toBinary } from './to-binary';
 import { topKFrequent } from './top-k-frequent';
 import { trapRain } from './trap-rain';
+import { treeDiameter } from './tree-diameter';
+import { treeOrders } from './tree-orders';
 import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
 import { windowMaximum } from './window-maximum';
@@ -54,6 +60,7 @@ export const algorithms: Record<string, Algorithm> = {
   'best-window-sum': bestWindowSum,
   'binary-search': binarySearch,
   'block-sum': blockSum,
+  'build-tree': buildTree,
   'count-at-most': countAtMost,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
@@ -66,8 +73,10 @@ export const algorithms: Record<string, Algorithm> = {
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
   'largest-rectangle': largestRectangle,
+  'level-order': levelOrder,
   'longest-consecutive': longestConsecutive,
   'longest-unique': longestUnique,
+  'lowest-common-ancestor': lowestCommonAncestor,
   'lru-cache': lruCache,
   'matching-brackets': matchingBrackets,
   'merge-intervals': mergeIntervals,
@@ -77,6 +86,7 @@ export const algorithms: Record<string, Algorithm> = {
   'minimum-window': minimumWindow,
   'most-water': mostWater,
   'pair-in-sorted': pairInSorted,
+  'paths-with-sum': pathsWithSum,
   'product-except-self': productExceptSelf,
   'range-sum': rangeSum,
   'range-updates': rangeUpdates,
@@ -95,6 +105,8 @@ export const algorithms: Record<string, Algorithm> = {
   'to-binary': toBinary,
   'top-k-frequent': topKFrequent,
   'trap-rain': trapRain,
+  'tree-diameter': treeDiameter,
+  'tree-orders': treeOrders,
   'two-sum': twoSum,
   'unique-sorted': uniqueSorted,
   'window-maximum': windowMaximum,

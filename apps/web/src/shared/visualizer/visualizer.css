@@ -498,9 +498,14 @@
   }
 }
 .viz-tree {
-  min-width: calc(var(--columns) * 3rem);
+  --narrowest: 3rem;
+  min-width: calc(var(--columns) * var(--narrowest));
   max-width: calc(var(--columns) * 7rem);
   height: calc(var(--levels) * 5rem);
+  /* Nodes on one level are at least two columns apart, so a large tree still fits on a phone. */
+  &[data-binary] {
+    --narrowest: 2.05rem;
+  }
 }
 
 .viz-list {

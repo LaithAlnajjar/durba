@@ -1,0 +1,120 @@
+'use client';
+
+import type {
+  ChapterProgress,
+  NewAttempt,
+  PrepProgress,
+  ProblemNotes,
+  ProblemProgress,
+} from '@lt/shared';
+import { useEffect, useSyncExternalStore } from 'react';
+import { addPending, clearPending, type PendingRead, pendingReads } from './pending-reads';
+
+interface Progress {
+  /** `offline` means the API can't be reached. Pages still work, without saved progress. */
+  state: 'loading' | 'ready' | 'offline';
+  problems: ReadonlyMap<string, ProblemProgress>;
+  /** By `topic/chapter`. */
+  chapters: ReadonlyMap<string, ChapterProgress>;
+}
+
+const EMPTY: Progress = { state: 'loading', problems: new Map(), chapters: new Map() };
+
+let progress = EMPTY;
+let loading: Promise<void> | undefined;
+const listeners = new Set<() => void>();
+
+const chapterKey = (c: { topic: string; chapter: string }) => `${c.topic}/${c.chapter}`;
+
+/** Everything saved for this account. Loaded once, then kept up to date by the functions below. */
+export function useProgress(): Progress {
+  useEffect(() => {
+    if (!loading) loading = load();
+  }, []);
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => progress,
+    () => EMPTY,
+  );
+}
+
+async function load(): Promise<void> {
+  const waiting = pendingReads();
+  for (const read of waiting) mergeChapter(read, new Date().toISOString());
+  try {
+    const saved = await request<PrepProgress>('GET', '/prep/progress');
+    update({
+      state: 'ready',
+      problems: new Map(saved.problems.map((p) => [p.slug, p])),
+      chapters: new Map(saved.chapters.map((c) => [chapterKey(c), c])),
+    });
+    await Promise.all(waiting.map(saveReading));
+  } catch {
+    update({ state: 'offline' });
+    loading = undefined;
+  }
+}
+
+/** Marks sections as read. With none, it only records that the chapter was opened. */
+export async function readSections(read: PendingRead): Promise<void> {
+  mergeChapter(read, new Date().toISOString());
+  await saveReading(addPending(read));
+}
+
+async function saveReading(read: PendingRead): Promise<void> {
+  try {
+    const { topic, chapter, sections } = read;
+    const saved = await request<ChapterProgress>(
+      'POST',
+      `/prep/chapters/${topic}/${chapter}/read`,
+      { sections },
+    );
+    clearPending(read);
+    mergeChapter(saved, saved.lastReadAt);
+  } catch {
+    // Still in the browser, and sent again the next time progress loads.
+  }
+}
+
+function mergeChapter({ topic, chapter, sections }: PendingRead, lastReadAt: string): void {
+  const key = chapterKey({ topic, chapter });
+  const known = progress.chapters.get(key)?.sections ?? [];
+  const merged = { topic, chapter, sections: [...new Set([...known, ...sections])], lastReadAt };
+  update({ chapters: new Map(progress.chapters).set(key, merged) });
+}
+
+// The functions below throw when saving fails, so the form that called them can say so.
+
+export async function addAttempt(slug: string, attempt: NewAttempt): Promise<void> {
+  setProblem(await request('POST', `/prep/problems/${slug}/attempts`, attempt));
+}
+
+export async function removeAttempt(slug: string, id: string): Promise<void> {
+  setProblem(await request('DELETE', `/prep/problems/${slug}/attempts/${id}`));
+}
+
+export async function saveNotes(slug: string, change: ProblemNotes): Promise<void> {
+  setProblem(await request('PATCH', `/prep/problems/${slug}`, change));
+}
+
+function setProblem(problem: ProblemProgress): void {
+  update({ problems: new Map(progress.problems).set(problem.slug, problem) });
+}
+
+function update(change: Partial<Progress>): void {
+  progress = { ...progress, ...change };
+  for (const listener of listeners) listener();
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
+  return (await response.json()) as T;
+}

@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getChapters } from '@/shared/guides';
+import { ChapterLights } from '@/shared/progress/chapter-lights';
+import { mainSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
 
 export const dynamicParams = false;
@@ -49,6 +51,7 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
                   </span>
                 </span>
                 <span className="mt-0.5 block text-muted">{c.summary}</span>
+                <ChapterLights topic={c.topic} chapter={c.slug} sections={mainSections(c.body)} />
               </Link>
             </li>
           ))}

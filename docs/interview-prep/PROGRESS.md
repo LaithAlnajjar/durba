@@ -11,10 +11,12 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 - **Problem bank.** 436 problems from neetcode-gh/leetcode (Python, TypeScript, Java) plus the 20 Core
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
+- **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
+  Home shows the town, with the next chapter and problem to open.
 
 ## Next
 
-1. Progress and the town home screen.
+1. Part 0 guides, starting with "How to solve interview problems".
 
 ## Decisions
 
@@ -30,6 +32,8 @@ Where the build stands. Updated with each finished piece; details are in the git
 - What we write about a problem (summary, example, lesson, walkthrough) lives in
   `packages/content/practice/<topic>.ts`, next to the topic that teaches it. Problems outside those
   lists link to LeetCode for the task.
+- A problem's status and confidence come from its attempts, so they can't disagree with the history.
+- Sections read while the API is down wait in the browser and are sent the next time it answers.
 
 ## Needs you
 

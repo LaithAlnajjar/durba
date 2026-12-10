@@ -1,0 +1,59 @@
+import { attemptResults } from '@lt/shared';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  pgSchema,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { users } from '../auth/auth.schema';
+
+export const prep = pgSchema('prep');
+
+const userId = () =>
+  uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' });
+
+/** Problems and chapters are named by their slugs in packages/content, which the API doesn't read. */
+export const problemNotes = prep.table(
+  'problem_notes',
+  {
+    userId: userId(),
+    slug: text('slug').notNull(),
+    starred: boolean('starred').notNull().default(false),
+    notes: text('notes').notNull().default(''),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.slug] })],
+);
+
+/** Every try at a problem. Status and confidence are worked out from these, never stored. */
+export const attempts = prep.table(
+  'attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    slug: text('slug').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    result: text('result', { enum: attemptResults }).notNull(),
+    confidence: smallint('confidence'),
+    minutes: smallint('minutes'),
+  },
+  (t) => [index('attempts_user_id_at_idx').on(t.userId, t.at)],
+);
+
+export const chapterReading = prep.table(
+  'chapter_reading',
+  {
+    userId: userId(),
+    topic: text('topic').notNull(),
+    chapter: text('chapter').notNull(),
+    sections: text('sections').array().notNull().default(sql`'{}'`),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.topic, t.chapter] })],
+);

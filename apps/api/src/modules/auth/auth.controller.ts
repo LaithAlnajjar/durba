@@ -13,7 +13,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { ENV, type Env } from '../../platform/config/env';
-import { ZodBodyPipe } from '../../platform/http/zod-body.pipe';
+import { ZodPipe } from '../../platform/http/zod.pipe';
 import { AuthService } from './auth.service';
 import type { AuthenticatedRequest, AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
@@ -31,7 +31,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(
-    @Body(new ZodBodyPipe(loginRequestSchema)) body: LoginRequest,
+    @Body(new ZodPipe(loginRequestSchema)) body: LoginRequest,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {

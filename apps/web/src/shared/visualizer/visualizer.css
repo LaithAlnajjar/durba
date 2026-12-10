@@ -506,7 +506,7 @@
 .viz-list {
   display: block;
   width: 100%;
-  min-width: calc(var(--columns) * 2.6rem);
+  min-width: calc(var(--columns) * 3.4rem);
   max-width: calc(var(--columns) * 5rem);
   & rect {
     fill: var(--tone-ground);
@@ -531,10 +531,17 @@
     text-anchor: middle;
     dominant-baseline: central;
   }
+  & [data-long] {
+    font-size: 15px;
+  }
+  /* Outlined in the ground colour, so an arrow passing behind doesn't cross the letters. */
   & .viz-list-pointer {
     fill: var(--heading);
+    stroke: var(--code);
+    stroke-width: 4;
+    paint-order: stroke;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
   }
   & .viz-arrow {

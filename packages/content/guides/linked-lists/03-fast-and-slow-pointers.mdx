@@ -1,0 +1,182 @@
+---
+title: Fast and slow pointers
+summary: Two fingers at different speeds find the middle, detect a loop, and find where it starts.
+minutes: 20
+status: draft
+---
+
+Find the middle of a list without knowing its length.
+
+Send two runners along the same road, one twice as fast as the other. When the fast one reaches the end, the slow one is halfway. That's all.
+
+## The middle
+
+<CodePair>
+
+```python
+def middle(head: ListNode | None) -> ListNode | None:
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+```
+
+```typescript
+function middle(head: ListNode | null): ListNode | null {
+  let slow = head;
+  let fast = head;
+  while (fast?.next) {
+    slow = slow!.next;
+    fast = fast.next.next;
+  }
+  return slow;
+}
+```
+
+</CodePair>
+
+```python check
+assert middle(list_from([1, 2, 3, 4, 5])).val == 3
+assert middle(list_from([1, 2, 3, 4])).val == 3
+assert middle(None) is None
+```
+
+```typescript check
+assert.equal(middle(listFrom([1, 2, 3, 4, 5]))?.val, 3);
+assert.equal(middle(listFrom([1, 2, 3, 4]))?.val, 3);
+assert.equal(middle(null), null);
+```
+
+The condition has two parts, because the fast one jumps two. With an odd number of nodes it lands on the last one (`fast.next` is nothing). With an even number it runs past the end (`fast` is nothing).
+
+With an even number there are two middles, and this gives the **second**. If you need the first, for example to cut the list into halves, begin with `fast = head.next`.
+
+## Does it loop?
+
+Some lists have no end: the last node points back to an earlier one. Walking along would never stop. How do you notice?
+
+You could remember every node in a set. If you meet one again, there's a loop. It needs $O(n)$ memory, and is a perfectly good first answer.
+
+The runners do it without memory. If the road ends, the fast one reaches the end. If it goes round in a circle, the fast one enters the circle first, and then it **must** catch the slow one from behind.
+
+**Why can't it jump over the slow one?** Look at the gap between them, measured in the direction of running. Each step, the fast one moves 2 and the slow one 1, so the gap shrinks by exactly 1. It goes 3, 2, 1, 0. It can't skip 0.
+
+Once both are in the circle, the gap is smaller than the length of the circle. So they meet within one more round, and the whole thing is $O(n)$.
+
+## Where does the loop begin?
+
+They met somewhere in the circle, but not necessarily at the entrance. To find the entrance: **put the slow one back at the head, and let both go one step at a time. They meet at the entrance.**
+
+<Visualizer algo="cycle-start" />
+
+It looks like magic, so here's why it works. Call the distances:
+
+- $a$: from the head to the entrance,
+- $b$: from the entrance to the meeting point,
+- $c$: from the meeting point on to the entrance again.
+
+A full round is $b + c$. When they met, the slow one had walked $a + b$. The fast one had walked twice as far, and the difference must be made of full rounds in the circle:
+
+$$
+2(a + b) - (a + b) = a + b = \text{some number of full rounds}
+$$
+
+So from the meeting point, after $a$ more steps you've walked $a + b$ past the entrance, which is a number of full rounds. That means you're **at the entrance**. And someone who starts at the head is also at the entrance after $a$ steps. They arrive together.
+
+<Callout kind="interview">
+You're rarely expected to find this proof yourself. But you should be able to say the key sentence: "Slow walked a + b, fast walked twice that, so a + b is a whole number of rounds."
+</Callout>
+
+## A list in disguise
+
+A list of $n + 1$ numbers contains only values from 1 to $n$. So at least one value repeats. Find it, without changing the list and without extra memory.
+
+There's no linked list here. But read each number as an arrow: from position `i`, go to position `nums[i]`. For `[1, 3, 4, 2, 2]`, starting at 0: 0 → 1 → 3 → 2 → 4 → 2 → 4 → …
+
+A repeated value means that **two positions point to the same place**. That place is the entrance of a loop. Nobody points to position 0, as 0 isn't among the values, so we start outside the loop:
+
+<CodePair>
+
+```python
+def find_duplicate(nums: list[int]) -> int:
+    slow = fast = 0
+    while True:
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    slow = 0
+    while slow != fast:
+        slow = nums[slow]
+        fast = nums[fast]
+    return slow
+```
+
+```typescript
+function findDuplicate(nums: number[]): number {
+  let [slow, fast] = [0, 0];
+  do {
+    slow = nums[slow];
+    fast = nums[nums[fast]];
+  } while (slow !== fast);
+  slow = 0;
+  while (slow !== fast) {
+    slow = nums[slow];
+    fast = nums[fast];
+  }
+  return slow;
+}
+```
+
+</CodePair>
+
+```python check
+assert find_duplicate([1, 3, 4, 2, 2]) == 2
+assert find_duplicate([3, 1, 3, 4, 2]) == 3
+assert find_duplicate([2, 2, 2, 2]) == 2
+```
+
+```typescript check
+assert.equal(findDuplicate([1, 3, 4, 2, 2]), 2);
+assert.equal(findDuplicate([3, 1, 3, 4, 2]), 3);
+assert.equal(findDuplicate([2, 2, 2, 2]), 2);
+```
+
+Whenever each item leads to exactly one other, you have arrows, and this method works. Another example: replace a number by the sum of the squares of its digits, again and again. Does it end in a circle?
+
+## How to recognise it
+
+- You need the **middle**, or a split into halves.
+- Something may **repeat forever**.
+- Each state leads to exactly one next state.
+- "With constant memory" follows a solution that uses a set.
+
+## Mistakes people make
+
+- **Checking only `fast.next`.** If `fast` is nothing, that fails.
+- **Comparing values.** Two nodes can hold the same value. Compare the nodes: `is` in Python, `===` in TypeScript.
+- **Testing `slow == fast` before the first step.** They start at the same place, so it would always be true.
+
+## Wrap-up
+
+<Takeaways>
+
+- Double speed: when fast is at the end, slow is in the middle.
+- In a circle the gap shrinks by one each step, so they can't miss each other.
+- For the entrance, send slow back to the head and walk at the same speed.
+- An array of positions can be read as a linked list.
+
+</Takeaways>
+
+<SelfTest question="Could the fast one move three steps at a time and still detect a loop?">
+It isn't safe to assume. The gap then shrinks by 2 each step, so it can jump from 1 past 0, and depending on the length of the circle it may take longer or need another argument. With a difference of 1, the proof is simple.
+</SelfTest>
+
+<SelfTest question="How long is the loop? You have the meeting point.">
+Leave one finger there, walk on with the other until it's back, and count the steps.
+</SelfTest>
+
+<SelfTest question="Two lists share the same end part. How do you find the first common node without extra memory?">
+Let one finger walk through list A and then list B, and the other through B and then A. Both walk the same total distance, so they reach the common node at the same time. If there's none, both end at nothing together.
+</SelfTest>

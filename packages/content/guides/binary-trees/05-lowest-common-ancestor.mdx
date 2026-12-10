@@ -1,0 +1,223 @@
+---
+title: Lowest common ancestor
+summary: Where two nodes meet on the way up, and what that gives you for distances.
+minutes: 15
+status: draft
+---
+
+Two cousins ask who their closest shared relative is. They both go up their family tree. The parents are different, but then they reach the same grandmother. All of her ancestors are shared too, but she's the closest.
+
+In a tree, an **ancestor** of a node is any node on the way from it up to the root, and the node itself counts too. The **lowest common ancestor** of two nodes is the lowest node that's an ancestor of both.
+
+```text
+            3
+         /     \
+        5       1
+       / \     / \
+      6   2   0   8
+         / \
+        7   4
+```
+
+For 6 and 4 it's 5. For 6 and 8 it's 3. For 5 and 4 it's 5 itself, because a node counts as its own ancestor.
+
+## Ask both sides
+
+Let each node answer one question: **have you seen one of the two?** It asks its left and its right side, and there are three cases.
+
+<Visualizer algo="lowest-common-ancestor" />
+
+- **Both sides say yes.** Then one is on the left and the other on the right, and this is where they meet.
+- **One side says yes.** Pass on what it said.
+- **Neither does.** Say so.
+
+Why does the **first** node that hears from both have to be the lowest? Any lower node has at most one of them below it. If both were below a lower node, that node would have heard from both already.
+
+### Why stop at the first match?
+
+When you reach one of the two, you return at once, without looking below. What if the other one is down there?
+
+Then this node is the answer anyway: it's an ancestor of the other, and of itself. The other side of the tree finds nothing, so the node is passed up to the top unchanged.
+
+<Callout kind="trap">
+This relies on both nodes **being in the tree**. If one might be missing, you'd get the other one as a wrong answer. Ask. If they can be missing, look through the whole tree, count how many you found, and only trust the result if it's 2.
+</Callout>
+
+It visits each node at most once, so $O(n)$ time and $O(h)$ space.
+
+## When nodes know their parent
+
+Sometimes a node has a link to its **parent**, and you aren't given the root at all. Then each node is the start of a linked list that runs up to the root. Both lists end in the same part, and you want the first shared node.
+
+So it's a question about [linked lists](/learn/linked-lists) now. Walk up from both. When one reaches the end, continue from the start of the **other**:
+
+<CodePair>
+
+```python
+class Person:
+    def __init__(self, name: str, parent: "Person | None" = None):
+        self.name = name
+        self.parent = parent
+
+def meeting_point(p: Person, q: Person) -> Person | None:
+    a, b = p, q
+    while a is not b:
+        a = a.parent if a else q
+        b = b.parent if b else p
+    return a
+```
+
+```typescript
+class Person {
+  name: string;
+  parent: Person | null;
+  constructor(name: string, parent: Person | null = null) {
+    this.name = name;
+    this.parent = parent;
+  }
+}
+
+function meetingPoint(p: Person, q: Person): Person | null {
+  let a: Person | null = p;
+  let b: Person | null = q;
+  while (a !== b) {
+    a = a ? a.parent : q;
+    b = b ? b.parent : p;
+  }
+  return a;
+}
+```
+
+</CodePair>
+
+```python check
+root = Person("root")
+left, right = Person("left", root), Person("right", root)
+deep = Person("deep", Person("middle", left))
+assert meeting_point(deep, right) is root
+assert meeting_point(deep, left) is left
+assert meeting_point(left, left) is left
+```
+
+```typescript check
+const top = new Person('root');
+const left = new Person('left', top);
+const right = new Person('right', top);
+const deep = new Person('deep', new Person('middle', left));
+assert.equal(meetingPoint(deep, right), top);
+assert.equal(meetingPoint(deep, left), left);
+assert.equal(meetingPoint(left, left), left);
+```
+
+Both walk the same total distance: their own way up plus the other's. So they arrive at the shared part together. It needs no extra memory. Putting one node's ancestors into a set and walking up from the other is just as good if memory doesn't matter, and easier to explain.
+
+## Distances
+
+How many steps are there between two nodes? Between two nodes of a tree there's exactly one way: up to where they meet, then down.
+
+$$
+\text{distance}(p, q) = \text{depth}(p) + \text{depth}(q) - 2 \cdot \text{depth}(\text{meeting point})
+$$
+
+The depth is the number of steps from the root. Both depths contain the way from the root to the meeting point, which isn't walked, so it's taken off twice.
+
+## Everything at distance k
+
+Given a node, find all nodes exactly $k$ steps away. Below it, that's easy. But a step can also go **up**, and then down the other side.
+
+The only thing missing is the link to the parent. So add it: walk the tree once and store each node's parent in a map. Now each node has up to three neighbours, and you can search level by level from the given node:
+
+<CodePair>
+
+```python
+def at_distance(root: TreeNode, start: int, k: int) -> list[int]:
+    neighbours: dict[int, list[int]] = {root.val: []}
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        for child in (node.left, node.right):
+            if child:
+                neighbours[node.val].append(child.val)
+                neighbours[child.val] = [node.val]
+                stack.append(child)
+
+    level, seen = [start], {start}
+    for _ in range(k):
+        level = [n for value in level for n in neighbours[value] if n not in seen]
+        seen.update(level)
+    return level
+```
+
+```typescript
+function atDistance(root: TreeNode, start: number, k: number): number[] {
+  const neighbours = new Map<number, number[]>([[root.val, []]]);
+  const stack = [root];
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    for (const child of [node.left, node.right]) {
+      if (!child) continue;
+      neighbours.get(node.val)!.push(child.val);
+      neighbours.set(child.val, [node.val]);
+      stack.push(child);
+    }
+  }
+
+  let level = [start];
+  const seen = new Set(level);
+  for (let step = 0; step < k; step++) {
+    level = level.flatMap((value) => neighbours.get(value)!).filter((n) => !seen.has(n));
+    for (const value of level) seen.add(value);
+  }
+  return level;
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([3, 5, 1, 6, 2, 0, 8, None, None, 7, 4])
+assert sorted(at_distance(tree, 5, 2)) == [1, 4, 7]
+assert at_distance(tree, 5, 0) == [5]
+assert at_distance(tree, 5, 9) == []
+```
+
+```typescript check
+const tree = treeFrom([3, 5, 1, 6, 2, 0, 8, null, null, 7, 4])!;
+assert.deepEqual(atDistance(tree, 5, 2).sort(), [1, 4, 7]);
+assert.deepEqual(atDistance(tree, 5, 0), [5]);
+assert.deepEqual(atDistance(tree, 5, 9), []);
+```
+
+This code uses the values as names, so it needs them to be different. With repeated values, store the nodes themselves.
+
+With the way up added, the tree has become a **graph**, and this is the search you'll use in [Part 3](/learn/graph-traversal). `seen` is now necessary: from a child you could step straight back to its parent.
+
+## Mistakes people make
+
+- **Comparing values when they can repeat.** Compare the nodes: `node is p`.
+- **Forgetting that a node is its own ancestor.** For 5 and 4 the answer is 5, not 3.
+- **Finding both paths from the root and comparing them.** It's right, but needs two walks and two lists. It's a good first answer, and then improve it.
+- **Using this in a search tree.** There the order tells you which side to go to, and [it's much shorter](/learn/binary-search-trees).
+
+## Wrap-up
+
+<Takeaways>
+
+- The first node that hears back from both sides is the lowest common ancestor.
+- A node that is one of the two reports itself at once.
+- With parent links, it's two lists that join.
+- Two nodes are joined by exactly one path, which turns at their meeting point.
+
+</Takeaways>
+
+<SelfTest question="Both nodes are in the left side of the root. What does the root receive, and what does it return?">
+The left side returns their meeting point, the right side returns nothing. The root passes the meeting point on unchanged.
+</SelfTest>
+
+<SelfTest question="How would you find the lowest common ancestor of three nodes?">
+Take the meeting point of the first two, then the meeting point of that and the third.
+</SelfTest>
+
+<SelfTest question="Why does the search for nodes at distance k need a set of seen nodes, when a walk down a tree doesn't?">
+With links up and down you can go back to where you came from. Going only down, you never meet a node twice.
+</SelfTest>

@@ -1,0 +1,240 @@
+---
+title: Top-down and bottom-up
+summary: Information can flow down as an argument or up as a return value. Decide which before you code.
+minutes: 17
+status: draft
+---
+
+Most tree problems can be solved with one question, asked while you stand at a single node: **what do I need to know here that I can't see?**
+
+There are two places it can come from:
+
+- **From above.** "What's the largest value on the way to me?" The parent has to tell you. That's an **argument**.
+- **From below.** "How high are my sides?" The children have to tell you. That's a **return value**.
+
+Once you know the direction, the code nearly writes itself.
+
+## Down: hand it to the children
+
+A node is **good** if no node above it, on the way from the root, is larger. Count the good ones.
+
+```text
+        3
+      /   \
+     1     4
+    /     / \
+   3     1   5
+```
+
+Standing at a node, you need the largest value above it. So pass it along, and update it on the way:
+
+<CodePair>
+
+```python
+def good_nodes(root: TreeNode | None) -> int:
+    def count(node: TreeNode | None, largest: int) -> int:
+        if node is None:
+            return 0
+        good = 1 if node.val >= largest else 0
+        largest = max(largest, node.val)
+        return good + count(node.left, largest) + count(node.right, largest)
+
+    return count(root, root.val) if root else 0
+```
+
+```typescript
+function goodNodes(root: TreeNode | null): number {
+  function count(node: TreeNode | null, largest: number): number {
+    if (node === null) return 0;
+    const good = node.val >= largest ? 1 : 0;
+    largest = Math.max(largest, node.val);
+    return good + count(node.left, largest) + count(node.right, largest);
+  }
+
+  return count(root, -Infinity);
+}
+```
+
+</CodePair>
+
+```python check
+assert good_nodes(tree_from([3, 1, 4, 3, None, 1, 5])) == 4
+assert good_nodes(None) == 0
+```
+
+```typescript check
+assert.equal(goodNodes(treeFrom([3, 1, 4, 3, null, 1, 5])), 4);
+assert.equal(goodNodes(null), 0);
+```
+
+Good here are 3, 4, 5, and the lower 3, because it isn't smaller than the 3 at the top.
+
+**Why doesn't the left side disturb the right?** `largest` belongs to the call. Each call has its own, so what the left side changes is gone when the right side starts. With a shared variable you'd have to undo every change.
+
+## Up: let the children report
+
+A tree is **balanced** if at every node the heights of the two sides differ by at most 1. Is this one?
+
+The obvious code calls `height` at every node. But `height` walks over the whole subtree each time, and the work repeats at every level. On a tree that leans to one side it's $O(n^2)$.
+
+The heights are already being worked out on the way up. So let each node report two things at once: its height, and whether something below it was out of balance. One number can carry both, because a height is never negative:
+
+<CodePair>
+
+```python
+def is_balanced(root: TreeNode | None) -> bool:
+    def height(node: TreeNode | None) -> int:
+        """The height, or -1 if something in here is out of balance."""
+        if node is None:
+            return 0
+        left = height(node.left)
+        right = height(node.right)
+        if left == -1 or right == -1 or abs(left - right) > 1:
+            return -1
+        return 1 + max(left, right)
+
+    return height(root) != -1
+```
+
+```typescript
+function isBalanced(root: TreeNode | null): boolean {
+  /** The height, or -1 if something in here is out of balance. */
+  function height(node: TreeNode | null): number {
+    if (node === null) return 0;
+    const left = height(node.left);
+    const right = height(node.right);
+    if (left === -1 || right === -1 || Math.abs(left - right) > 1) return -1;
+    return 1 + Math.max(left, right);
+  }
+
+  return height(root) !== -1;
+}
+```
+
+</CodePair>
+
+```python check
+assert is_balanced(tree_from([1, 2, 3, 4, 5]))
+assert not is_balanced(tree_from([1, 2, None, 3]))
+assert is_balanced(None)
+assert not is_balanced(tree_from([1, 2, 2, 3, None, None, 3, 4, None, None, 4]))
+```
+
+```typescript check
+assert.ok(isBalanced(treeFrom([1, 2, 3, 4, 5])));
+assert.ok(!isBalanced(treeFrom([1, 2, null, 3])));
+assert.ok(isBalanced(null));
+assert.ok(!isBalanced(treeFrom([1, 2, 2, 3, null, null, 3, 4, null, null, 4])));
+```
+
+Now every node is visited once: $O(n)$.
+
+<Callout kind="insight">
+A special value like -1 is short, but it has to be impossible as a real answer. If there's no such value, return two things: `(height, balanced)`.
+</Callout>
+
+## What you return isn't always the answer
+
+This is the step that separates medium problems from easy ones. The question was "is it balanced?", yet the function returns a **height**. The parent needs the height. The yes or no is a by-product.
+
+So separate the two:
+
+1. **What does my parent need from me?** That's the return value.
+2. **What does the question ask?** That's recorded on the way, in an outer variable or as a second value.
+
+You'll need this for [paths](/learn/binary-trees/paths), where the two are never the same.
+
+## Both directions at once
+
+Nothing stops you from passing something down **and** getting something back. For the largest difference between a node and one above it, you can do either:
+
+- pass down the smallest and largest value so far, and compare at every node, or
+- return the smallest and largest below, and compare with yourself.
+
+Both are $O(n)$. If you have the choice, take **down**. A single value to pass along is simpler than several to combine.
+
+Sometimes there's no choice. To remove every leaf with the value 2, and then those that **become** leaves because of it, children have to go first:
+
+<CodePair>
+
+```python
+def remove_leaves(node: TreeNode | None, target: int) -> TreeNode | None:
+    if node is None:
+        return None
+    node.left = remove_leaves(node.left, target)
+    node.right = remove_leaves(node.right, target)
+    if node.left is None and node.right is None and node.val == target:
+        return None
+    return node
+```
+
+```typescript
+function removeLeaves(node: TreeNode | null, target: number): TreeNode | null {
+  if (node === null) return null;
+  node.left = removeLeaves(node.left, target);
+  node.right = removeLeaves(node.right, target);
+  if (!node.left && !node.right && node.val === target) return null;
+  return node;
+}
+```
+
+</CodePair>
+
+```python check
+assert tree_to_array(remove_leaves(tree_from([1, 2, 3, 2, None, 2, 4]), 2)) == [1, None, 3, None, 4]
+assert remove_leaves(tree_from([2, 2]), 2) is None
+```
+
+```typescript check
+assert.deepEqual(treeToArray(removeLeaves(treeFrom([1, 2, 3, 2, null, 2, 4]), 2)), [1, null, 3, null, 4]);
+assert.equal(removeLeaves(treeFrom([2, 2]), 2), null);
+```
+
+Notice how a node is removed. It isn't deleted from inside. It returns `None`, and the **parent** stores that as its new child. Whenever a problem changes the shape of a tree, let the function return what should stand in its place.
+
+## A recursion inside a recursion
+
+Does tree A contain tree B as a subtree? At every node of A, ask whether the tree starting here is the **same** as B. That's `same` from the [first chapter](/learn/binary-trees/depth-first-orders#small-steps-and-trust), called by another walk.
+
+With $n$ nodes in A and $m$ in B, that's $O(n \cdot m)$ at worst. It's the expected answer. Writing both trees down as text and searching one in the other is faster, and the chapter on [serialising](/learn/binary-trees/building-and-serialising) shows how.
+
+## How to decide
+
+| The question at a node | Direction |
+|---|---|
+| Am I larger than all above me? | down |
+| How many steps from the root? | down |
+| Is everything below me valid? | up |
+| How many nodes are below me? | up |
+| Should this node still be here? | up, returning the new child |
+| What do I need from both sides? | up |
+
+## Mistakes people make
+
+- **Working out a height again at every node**, when the recursion already passes it by.
+- **A shared variable for something that belongs to one branch.** Pass it as an argument.
+- **Returning the answer to the question when the parent needs something else.**
+- **Starting with `largest = 0`.** With negative values, the root wouldn't count as good. Start with the root's value or minus infinity.
+
+## Wrap-up
+
+<Takeaways>
+
+- Ask what a node can't see, and whether it comes from above or from below.
+- From above: an argument. From below: a return value.
+- What the parent needs and what the question asks can be two things.
+- To change the shape, return what should stand in this place.
+
+</Takeaways>
+
+<SelfTest question="Count the nodes whose value equals the sum of everything below them. Which direction, and what does a call return?">
+Up. A call returns the sum of its whole subtree, itself included. At the node, compare its value with the two sums that came back, and count in an outer variable.
+</SelfTest>
+
+<SelfTest question="Why doesn't passing 'largest' as an argument need any undoing?">
+A number is copied into each call. Changing it there doesn't touch the caller's one, so the next branch starts with the right value.
+</SelfTest>
+
+<SelfTest question="In the balance check, why isn't it enough to compare the two heights at the root?">
+Both sides can have the same height, while something deep inside one of them leans heavily. Every node has to pass the test.
+</SelfTest>

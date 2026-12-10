@@ -266,13 +266,15 @@ function Grid({ view }: { view: GridView }) {
 /** Lanes that fork, seen from above, with a house where each node is. */
 function Tree({ view: { label, nodes } }: { view: TreeView }) {
   const { places, columns, levels } = layoutTree(nodes);
-  const left = (x: number) => `${((x + 0.5) / columns) * 100}%`;
+  // A little room at both ends, or the outer nodes would be cut off when columns are narrow.
+  const left = (x: number) => `${((x + 0.7) / (columns + 0.4)) * 100}%`;
   const top = (y: number) => `${((y + 0.5) / levels) * 100}%`;
   const shown = nodes.filter((n) => !n.hidden);
   return (
     <Panel label={label} className="viz-map-view">
       <div
         className="viz-ground viz-tree"
+        data-binary={nodes.some((n) => n.side) || undefined}
         style={{ '--columns': columns, '--levels': levels } as CSSProperties}
       >
         <svg aria-hidden="true">

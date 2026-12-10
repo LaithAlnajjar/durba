@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../shared/visualizer/visualizer.css" layer(components);
+@import "../features/town/town.css" layer(components);
 
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
@@ -62,6 +63,9 @@
   --pavement-here: #4a4a35;
   --on-pavement-here: #ffffff;
   --door-here: #f2c46d;
+  --post: #4a7078;
+  --nav: #0b2026;
+  --nav-muted: #93b0b3;
 
   --on-here: #14333a;
   --on-window: #b4c9cb;
@@ -111,6 +115,9 @@
   --pavement-here: #12323a;
   --on-pavement-here: #ffffff;
   --door-here: #12323a;
+  --post: #5d7f82;
+  --nav: #12323a;
+  --nav-muted: #b4c9cb;
 
   --on-here: #ffffff;
   --on-window: #ffffff;
@@ -164,6 +171,63 @@
     &:hover {
       color: var(--ink);
       background: var(--raised);
+    }
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  .main-nav {
+    display: flex;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    & a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 0.75rem;
+      color: var(--muted);
+      &:hover,
+      &[aria-current] {
+        color: var(--heading);
+      }
+    }
+    @media (width < 40rem) {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 20;
+      justify-content: space-around;
+      padding: 0.15rem 0.5rem max(0.4rem, env(safe-area-inset-bottom));
+      background: var(--nav);
+      & a {
+        color: var(--nav-muted);
+        &:hover,
+        &[aria-current] {
+          color: #ffffff;
+        }
+      }
+    }
+  }
+  /* Room for the phone's bottom bar. */
+  body:has(.main-nav) {
+    @media (width < 40rem) {
+      padding-bottom: 3.75rem;
+    }
+  }
+
+  .chapter-lights {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.6rem;
+    & > span {
+      width: 0.7rem;
+      height: 0.95rem;
+      border-radius: 0.35rem 0.35rem 0 0;
+      background: var(--unread);
+      &[data-lit] {
+        background: var(--read);
+      }
     }
   }
 
@@ -710,6 +774,111 @@
     width: 4rem;
     color: var(--muted);
     font-size: 0.9375rem;
+  }
+
+  .status-window {
+    flex: none;
+    width: 1.05rem;
+    height: 1.45rem;
+    color: var(--unread);
+    fill: currentColor;
+    &[data-status="solved"] {
+      color: var(--read);
+    }
+    &[data-status="helped"] > path:last-child {
+      color: var(--read);
+    }
+    &[data-status="attempted"] {
+      fill: none;
+      color: var(--read);
+      stroke: currentColor;
+      stroke-width: 5;
+      overflow: visible;
+      scale: 0.86;
+      & > path:last-child {
+        stroke: none;
+      }
+    }
+  }
+
+  .my-progress {
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.4rem 1.5rem 1.5rem;
+    border-radius: 0.25rem;
+    background: var(--raised);
+    & legend {
+      margin-bottom: 0.6rem;
+      color: var(--heading);
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    & input[type="number"],
+    & textarea {
+      border: 1px solid var(--line);
+      border-radius: 0.25rem;
+      background: var(--page);
+      color: var(--ink);
+    }
+    & .notes textarea {
+      width: 100%;
+      margin-top: 0.4rem;
+      padding: 0.75rem 0.9rem;
+      resize: vertical;
+    }
+  }
+  .result-choice > .quiet-button {
+    min-height: 2.75rem;
+    margin: 0 0.5rem 0.5rem 0;
+    padding: 0 1rem;
+    font-size: 1.25rem;
+    &[aria-pressed="true"] {
+      background: var(--here);
+      color: var(--on-here);
+    }
+  }
+  .result-details {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    margin-top: 1rem;
+    & .minutes input {
+      display: block;
+      width: 7rem;
+      min-height: 2.75rem;
+      margin-top: 0.3rem;
+      padding: 0 0.75rem;
+    }
+  }
+  .confidence {
+    & legend {
+      font-size: 1.25rem;
+    }
+    & label {
+      display: inline-block;
+      width: 2.1rem;
+      height: 2.9rem;
+      margin-right: 0.4rem;
+      border-radius: 1.05rem 1.05rem 0 0;
+      background: var(--unread);
+      vertical-align: middle;
+      cursor: pointer;
+      &[data-lit] {
+        background: var(--read);
+      }
+      &:has(:focus-visible) {
+        outline: 3px solid var(--here);
+        outline-offset: 3px;
+      }
+    }
+  }
+  .attempts > li {
+    display: flex;
+    align-items: center;
+    gap: 0 1rem;
+    line-height: 1.3;
+    border-top: 1px solid var(--line);
   }
 
   .code-block {

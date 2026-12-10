@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
-import { currentHeading, parseRead, SECONDS_TO_READ, START, sectionState } from './reading-rules';
+import { readSections, useProgress } from '@/shared/progress/progress';
+import { START } from '@/shared/sections';
+import { currentHeading, SECONDS_TO_READ, sectionState } from './reading-rules';
 import type { TocEntry } from './toc';
 
 interface Reading {
@@ -17,27 +19,27 @@ const ReadingContext = createContext<Reading>({ heading: START, section: START, 
 /** Where the header ends, plus some room to breathe. */
 const LINE = 120;
 
-/**
- * Follows you through a guide. Which sections you've read is kept in this browser only, until
- * progress is stored by the API.
- */
+/** Follows you through a guide and lights each section you've read. */
 export function ReadingProvider({
-  href,
+  topic,
+  chapter,
   entries,
   children,
 }: {
-  href: string;
+  topic: string;
+  chapter: string;
   entries: TocEntry[];
   children: ReactNode;
 }) {
   const [heading, setHeading] = useState(START);
-  const [read, setRead] = useState<ReadonlySet<string>>(new Set());
-  const key = `lt:read:${href}`;
+  const { chapters } = useProgress();
+  const read = new Set(chapters.get(`${topic}/${chapter}`)?.sections);
   const section = sectionOf(heading, entries);
 
+  // Opening a guide counts as a visit, so home can bring you back to it.
   useEffect(() => {
-    setRead(parseRead(localStorage.getItem(key), sectionIds(entries)));
-  }, [key, entries]);
+    void readSections({ topic, chapter, sections: [] });
+  }, [topic, chapter]);
 
   useEffect(() => {
     const update = () => {
@@ -60,12 +62,10 @@ export function ReadingProvider({
       seconds += 1;
       if (seconds < SECONDS_TO_READ) return;
       clearInterval(timer);
-      const saved = parseRead(localStorage.getItem(key), sectionIds(entries)).add(section);
-      localStorage.setItem(key, JSON.stringify([...saved]));
-      setRead(saved);
+      void readSections({ topic, chapter, sections: [section] });
     }, 1000);
     return () => clearInterval(timer);
-  }, [key, entries, section]);
+  }, [topic, chapter, section]);
 
   return (
     <ReadingContext.Provider value={{ heading, section, read }}>{children}</ReadingContext.Provider>
@@ -79,10 +79,6 @@ export function useHeading(): string {
 export function useSectionState() {
   const { section, read } = useContext(ReadingContext);
   return (id: string) => sectionState(id, section, read);
-}
-
-function sectionIds(entries: TocEntry[]): string[] {
-  return [START, ...entries.filter((e) => e.level === 2).map((e) => e.id)];
 }
 
 function sectionOf(heading: string, entries: TocEntry[]): string {

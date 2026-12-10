@@ -12,12 +12,13 @@ const problem = (p: Partial<ListedProblem>): ListedProblem => ({
   ...p,
 });
 const bank = [
-  problem({ title: 'Two Sum', number: 1, lists: ['blind75', 'neetcode150'] }),
+  problem({ slug: 'two-sum', title: 'Two Sum', number: 1, lists: ['blind75', 'neetcode150'] }),
   problem({ title: '3Sum', number: 15, difficulty: 'Medium', lists: ['neetcode150'] }),
   problem({ title: 'Sort Colors', number: 75, difficulty: 'Medium' }),
 ];
+const progress = new Map([['two-sum', { status: 'helped' as const, starred: true }]]);
 const titles = (filters: object) =>
-  filterProblems(bank, { ...noFilters, ...filters }).map((p) => p.title);
+  filterProblems(bank, { ...noFilters, ...filters }, progress).map((p) => p.title);
 
 it('shows the chosen list and difficulty', () => {
   expect(titles({})).toEqual(['Two Sum', '3Sum']);
@@ -29,4 +30,10 @@ it('searches names and exact numbers across every list', () => {
   expect(titles({ search: 'sort' })).toEqual(['Sort Colors']);
   expect(titles({ search: '1' })).toEqual(['Two Sum']);
   expect(titles({ search: 'sum', difficulty: 'Medium' })).toEqual(['3Sum']);
+});
+
+it('filters by how it went', () => {
+  expect(titles({ status: 'helped' })).toEqual(['Two Sum']);
+  expect(titles({ status: 'starred' })).toEqual(['Two Sum']);
+  expect(titles({ status: 'untried' })).toEqual(['3Sum']);
 });

@@ -1,8 +1,8 @@
 'use client';
 
 import { House } from '@/shared/house';
+import { START } from '@/shared/sections';
 import { useSectionState } from './reading';
-import { START } from './reading-rules';
 import type { TocEntry } from './toc';
 
 /** A guide seen as a street: one house per main section, lit once you've read it. */

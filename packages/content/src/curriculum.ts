@@ -6,6 +6,8 @@ export interface Topic {
   outline: string[];
   /** Arabic name for the topic's street sign. Left out until it has been checked. */
   arabic?: string;
+  /** A shorter name for small labels, when the title is long. */
+  short?: string;
 }
 
 export interface Part {
@@ -14,13 +16,29 @@ export interface Part {
   topics: Topic[];
 }
 
+const SHORT: Record<string, string> = {
+  'solving-problems': 'Solving problems',
+  complexity: 'Complexity',
+  intervals: 'Intervals',
+  'binary-search-trees': 'Search trees',
+  heaps: 'Heaps',
+  'graph-traversal': 'Traversal',
+  'spanning-trees': 'Spanning trees',
+  'dp-foundations': 'DP: foundations',
+  'dp-grids-strings': 'DP: grids, strings',
+  'dp-advanced': 'DP: advanced',
+  bits: 'Bits',
+  'range-trees': 'Range trees',
+  'advanced-graphs': 'Advanced graphs',
+};
+
 const topic = (
   slug: string,
   title: string,
   summary: string,
   outline: string[],
   arabic?: string,
-): Topic => ({ slug, title, summary, outline, arabic });
+): Topic => ({ slug, title, summary, outline, arabic, short: SHORT[slug] });
 
 /** Study order: each topic only relies on topics above it. */
 export const curriculum: Part[] = [

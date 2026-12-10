@@ -6,6 +6,7 @@ import { getArticle, getHints, getNotes, getProblems } from '@/features/problems
 import { Hints } from '@/features/problems/hints';
 import { leetcodeUrl, youtubeUrl } from '@/features/problems/links';
 import { Markdown } from '@/features/problems/markdown';
+import { MyProgress, StarButton } from '@/features/problems/my-progress';
 import { LanguageSwitch } from '@/shared/language-switch';
 import { Sign } from '@/shared/sign';
 import { Visualizer } from '@/shared/visualizer/visualizer';
@@ -39,7 +40,10 @@ export default async function ProblemPage({ params }: Props) {
       <p className="text-xl">
         <Sign>{problem.pattern}</Sign>
       </p>
-      <h1 className="mt-4 text-5xl font-bold sm:text-6xl">{problem.title}</h1>
+      <div className="mt-4 flex items-start gap-3">
+        <h1 className="text-5xl font-bold sm:text-6xl">{problem.title}</h1>
+        <StarButton slug={slug} />
+      </div>
       <p className="mt-3 text-muted">
         {[
           problem.difficulty,
@@ -112,6 +116,10 @@ export default async function ProblemPage({ params }: Props) {
           ))}
         </p>
       )}
+
+      <section className="mt-12" aria-label="My progress">
+        <MyProgress slug={slug} />
+      </section>
 
       {hints && (
         <section className="mt-14">

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LogoutButton } from '@/features/auth/logout-button';
 import { SearchDialog } from '@/features/search/search-dialog';
+import { MainNav } from '@/shared/main-nav';
 import { ThemeToggle } from '@/shared/theme-toggle';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -15,20 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Link href="/" className="font-display text-3xl font-bold text-heading">
             Durba
           </Link>
-          <nav aria-label="Main" className="flex gap-5">
-            {[
-              { href: '/learn', name: 'Guides' },
-              { href: '/problems', name: 'Problems' },
-            ].map(({ href, name }) => (
-              <Link
-                key={href}
-                href={href}
-                className="font-display text-xl font-semibold text-ink hover:text-heading"
-              >
-                {name}
-              </Link>
-            ))}
-          </nav>
+          <MainNav />
           <div className="ml-auto flex items-center gap-1">
             <SearchDialog />
             <ThemeToggle />

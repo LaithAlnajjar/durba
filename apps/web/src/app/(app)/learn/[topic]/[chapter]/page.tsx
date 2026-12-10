@@ -2,14 +2,12 @@ import { findTopic } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { RememberChapter } from '@/features/reader/last-read';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
-import { START } from '@/features/reader/reading-rules';
-import { splitSections } from '@/features/reader/sections';
 import { Street } from '@/features/reader/street';
 import { Toc } from '@/features/reader/toc';
 import { getChapters } from '@/shared/guides';
+import { START, splitSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
 
 type Props = PageProps<'/learn/[topic]/[chapter]'>;
@@ -46,9 +44,8 @@ export default async function ChapterPage({ params }: Props) {
   const siblings = chapters.filter((c) => c.topic === current.topic);
 
   return (
-    <ReadingProvider key={current.href} href={current.href} entries={toc}>
+    <ReadingProvider key={current.href} topic={current.topic} chapter={current.slug} entries={toc}>
       <div className="reading-progress" aria-hidden />
-      <RememberChapter href={current.href} title={current.title} />
       <main id="main">
         <div className="guide-hero">
           <header>

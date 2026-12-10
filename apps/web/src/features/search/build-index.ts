@@ -1,5 +1,5 @@
 import { type Chapter, type Problem, topics } from '@lt/content';
-import { splitSections } from '../reader/sections';
+import { splitSections } from '@/shared/sections';
 
 export interface SearchDoc {
   id: string;

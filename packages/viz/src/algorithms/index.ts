@@ -6,6 +6,7 @@ import { blockSum } from './block-sum';
 import { countAtMost } from './count-at-most';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
+import { fewestRemovals } from './fewest-removals';
 import { fibonacciCalls } from './fibonacci-calls';
 import { firstAtLeast } from './first-at-least';
 import { groupAnagrams } from './group-anagrams';
@@ -18,6 +19,7 @@ import { longestConsecutive } from './longest-consecutive';
 import { longestUnique } from './longest-unique';
 import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
+import { mergeIntervals } from './merge-intervals';
 import { mergeLists } from './merge-lists';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
@@ -28,6 +30,7 @@ import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
 import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
+import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
 import { searchRotated } from './search-rotated';
 import { shortestWithSum } from './shortest-with-sum';
@@ -51,6 +54,7 @@ export const algorithms: Record<string, Algorithm> = {
   'count-at-most': countAtMost,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
+  'fewest-removals': fewestRemovals,
   'fibonacci-calls': fibonacciCalls,
   'first-at-least': firstAtLeast,
   'group-anagrams': groupAnagrams,
@@ -63,6 +67,7 @@ export const algorithms: Record<string, Algorithm> = {
   'longest-unique': longestUnique,
   'lru-cache': lruCache,
   'matching-brackets': matchingBrackets,
+  'merge-intervals': mergeIntervals,
   'merge-lists': mergeLists,
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
@@ -73,6 +78,7 @@ export const algorithms: Record<string, Algorithm> = {
   'range-updates': rangeUpdates,
   'remove-from-end': removeFromEnd,
   'reverse-list': reverseList,
+  'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
   'search-rotated': searchRotated,
   'shortest-with-sum': shortestWithSum,

@@ -14,6 +14,7 @@ import {
 import type { CSSProperties, ReactNode } from 'react';
 import { House } from '../house';
 import { LinkedList } from './linked-list';
+import { Timeline } from './timeline';
 
 /** Draws the current step. The other steps are only used to reserve room for things that grow. */
 export function Views({ steps, at }: { steps: Step[]; at: number }) {
@@ -37,6 +38,7 @@ function sizeOf(view: View | undefined): number {
     const at = Map.groupBy(view.pointers ?? [], (p) => p.at);
     return Math.max(0, ...[...at.values()].map((names) => names.length));
   }
+  if (view?.kind === 'timeline') return Math.max(0, ...view.spans.map((s) => s.line + 1));
   return 0;
 }
 
@@ -55,6 +57,8 @@ function Widget({ view, room }: { view: View; room: number }) {
       return <Pile view={view} room={room} />;
     case 'list':
       return <LinkedList view={view} names={room} />;
+    case 'timeline':
+      return <Timeline view={view} lines={room} />;
     case 'grid':
       return <Grid view={view} />;
     case 'tree':

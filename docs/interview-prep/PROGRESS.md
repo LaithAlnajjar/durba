@@ -17,18 +17,13 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Next
 
-1. Linked lists. Its drawing (`linked-list.tsx`, `list-layout.ts`) and five walkthroughs
-   (`reverse-list`, `remove-from-end`, `cycle-start`, `merge-lists`, `lru-cache`) exist and match their
-   code, but nobody has looked at them in the browser yet. Still to write: the five chapters, the cheat
-   sheet and the practice list.
-2. Intervals and sweep line, the last topic of Part 1.
-3. Roadmap ([§4.9](REQUIREMENTS.md#49-roadmap-p1)), on the lists we have now.
-4. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
+1. Roadmap ([§4.9](REQUIREMENTS.md#49-roadmap-p1)), on the lists we have now.
+2. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
    the first company batch.
-5. Spaced review and quizzes. Reviews then show up on the roadmap.
-6. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
+3. Spaced review and quizzes. Reviews then show up on the roadmap.
+4. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
    parts.
-7. System design.
+5. System design.
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 

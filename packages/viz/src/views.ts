@@ -120,7 +120,29 @@ export interface ListView {
   twoWay?: boolean;
 }
 
+/** One range on a timeline. */
+export interface Span {
+  from: number;
+  to: number;
+  /** Which line of the drawing it lies on, from 0. */
+  line: number;
+  label?: string;
+  tone?: Tone;
+}
+
+/** Ranges over a shared scale: meetings, bookings, anything with a start and an end. */
+export interface TimelineView {
+  kind: 'timeline';
+  label?: string;
+  /** The ends of the scale. Keep them the same in every step. */
+  scale: { from: number; to: number };
+  spans: Span[];
+  /** A line across everything, such as the moment being looked at. */
+  moment?: { at: number; name: string };
+}
+
 export type View =
+  | TimelineView
   | ListView
   | GridView
   | RowView

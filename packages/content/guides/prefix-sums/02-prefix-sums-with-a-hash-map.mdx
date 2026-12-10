@@ -1,0 +1,160 @@
+---
+title: Prefix sums with a hash map
+summary: Find or count stretches with a given sum, even when the numbers can be negative.
+minutes: 18
+status: draft
+---
+
+How many stretches of a list add up to exactly `k`? The numbers may be negative.
+
+A [sliding window](/learn/sliding-window/variable-windows#when-a-window-is-allowed) fails here. With negative numbers, a longer window can have a smaller sum, so you never know whether to grow or to shrink.
+
+But we know how to write the sum of any stretch: as the difference of two running totals. So the question becomes: **which two totals differ by `k`?** And that's an old friend.
+
+## Two sum in disguise
+
+Walk through the list and keep the running total. At some position the total is 5, and you're looking for stretches that add up to 3 and end right here. Where could such a stretch begin? At any point where the total was $5 - 3 = 2$. From there to here, exactly 3 was added.
+
+So at each step, ask: **how many times has the total been `total - k` before?** A map of counts answers that:
+
+<Visualizer algo="sum-equals-k" />
+
+That's one pass: $O(n)$ time and $O(n)$ memory.
+
+<Callout kind="invariant">
+`seen` holds how often each running total has appeared before the current number. The total before the first number, 0, is included.
+</Callout>
+
+### The 0 that everyone forgets
+
+Why does the map start with `{0: 1}`? Take `[3]` and `k = 3`. After the first number the total is 3, and we look for an earlier total of 0. It existed: before the list began. Without that entry, every stretch starting at position 0 would be missed.
+
+### Look first, then store
+
+For `k = 0` we'd look for the current total itself. If it had been stored already, it would count the empty stretch. So the order is the same as in [two sum](/learn/hashing/how-a-hash-map-finds-things#pattern-2-have-i-seen-what-i-need): ask first, store second.
+
+## What the map should remember
+
+The same idea answers three kinds of question. Only the value in the map changes:
+
+| Question | Store for each total |
+|---|---|
+| How many stretches? | how often it appeared |
+| The longest stretch? | the **first** position where it appeared |
+| Is there one at all? | nothing, a set is enough |
+
+For the longest stretch, never overwrite a position. The earlier it starts, the longer it is.
+
+## Stretches divisible by a number
+
+Is there a stretch whose sum is a multiple of `k`?
+
+If two running totals leave the **same remainder** when divided by `k`, then their difference is a multiple of `k`. For `k = 6`, the totals 8 and 20 both leave 2, and the stretch between them adds up to 12.
+
+So store remainders, not totals:
+
+<CodePair>
+
+```python
+def has_multiple_of(nums: list[int], k: int) -> bool:
+    """Is there a stretch of at least two numbers whose sum is a multiple of k?"""
+    first_seen = {0: -1}
+    total = 0
+    for i, n in enumerate(nums):
+        total += n
+        rest = total % k
+        if rest in first_seen:
+            if i - first_seen[rest] >= 2:
+                return True
+        else:
+            first_seen[rest] = i
+    return False
+```
+
+```typescript
+/** Is there a stretch of at least two numbers whose sum is a multiple of k? */
+function hasMultipleOf(nums: number[], k: number): boolean {
+  const firstSeen = new Map([[0, -1]]);
+  let total = 0;
+  for (const [i, n] of nums.entries()) {
+    total += n;
+    const rest = total % k;
+    const start = firstSeen.get(rest);
+    if (start === undefined) firstSeen.set(rest, i);
+    else if (i - start >= 2) return true;
+  }
+  return false;
+}
+```
+
+</CodePair>
+
+```python check
+assert has_multiple_of([23, 2, 4, 6, 7], 6) is True
+assert has_multiple_of([23, 2, 6, 4, 7], 13) is False
+assert has_multiple_of([5, 0, 0], 3) is True
+assert has_multiple_of([6], 6) is False
+```
+
+```typescript check
+assert.equal(hasMultipleOf([23, 2, 4, 6, 7], 6), true);
+assert.equal(hasMultipleOf([23, 2, 6, 4, 7], 13), false);
+assert.equal(hasMultipleOf([5, 0, 0], 3), true);
+assert.equal(hasMultipleOf([6], 6), false);
+```
+
+Here we store positions, because the stretch has to have at least two numbers. The total before the list gets position -1, so a stretch from the beginning has the right length.
+
+<Callout kind="language">
+For a negative total, the languages disagree: `-1 % 5` is 4 in Python and -1 in JavaScript and Java. Then -1 and 4 look different although they belong together. Use `((total % k) + k) % k` if totals can be negative.
+</Callout>
+
+## Make it a sum
+
+Some questions don't mention sums at all, and become one with a small change.
+
+**The longest stretch with as many zeros as ones.** Read each 0 as -1. Now "equally many" means "adds up to 0". Find the longest stretch with the sum 0: the same total at two positions.
+
+| Question | Replace | Then look for |
+|---|---|---|
+| as many 0 as 1 | 0 by -1 | sum 0 |
+| more of one kind than of the other | +1 and -1 | sum above 0 |
+| exactly `k` odd numbers | odd by 1, even by 0 | sum `k` |
+
+The trick is to give each item a number so that the condition turns into a fixed sum.
+
+## How to recognise it
+
+- "Subarray" or "stretch" together with an **exact** sum, a multiple, or a balance.
+- Negative numbers are allowed. That rules out the window.
+- You catch yourself comparing all pairs of prefixes.
+
+## Mistakes people make
+
+- **Forgetting the starting 0.**
+- **Looking for `k - total`** and not `total - k`. Derive it: now minus before is `k`, so before is now minus `k`.
+- **Keeping the last position** when you want the longest stretch.
+- **Using a set for counting.** The same total can appear several times, and each time counts.
+
+## Wrap-up
+
+<Takeaways>
+
+- The sum of a stretch is the difference of two running totals.
+- At each step, ask the map for `total - k`. Start with `{0: 1}`.
+- Equal remainders mean the difference is a multiple.
+- Recast conditions as sums, for example by counting 0 as -1.
+
+</Takeaways>
+
+<SelfTest question="All numbers are positive. Would you still use the map to find stretches with sum k?">
+It works, but a sliding window does it too, and needs no extra memory. Use the map when there are negative numbers, or zeros that make several starts possible.
+</SelfTest>
+
+<SelfTest question="For nums = [0, 0] and k = 0, what is the answer, and how does the map get there?">
+3: both single zeros, and the two together. The map starts with total 0 once. At the first 0 it finds 1 and stores it, so total 0 has now appeared twice. At the second 0 it finds 2. Together that's 3.
+</SelfTest>
+
+<SelfTest question="In a wall made of rows of bricks, you want a vertical line through as many gaps as possible. Where are the prefix sums?">
+A gap is at the running total of the brick widths in its row. Count in a map how often each running total appears over all rows, leaving out the last one, which is the edge of the wall. The most frequent total is the best place for the line.
+</SelfTest>

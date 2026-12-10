@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
-import { getProblems, slugsWithVisualizer } from '@/features/problems/bank';
+import {
+  getProblemsInStudyOrder,
+  getTopicName,
+  slugsWithVisualizer,
+} from '@/features/problems/bank';
 import { ProblemList } from '@/features/problems/problem-list';
 
 export const metadata: Metadata = { title: 'Problems' };
 
 export default function ProblemsPage() {
   const walkthroughs = slugsWithVisualizer();
-  const problems = getProblems().map(({ premium, ...p }) => ({
+  const problems = getProblemsInStudyOrder().map(({ premium, pattern, ...p }) => ({
     ...p,
+    topic: getTopicName(p.slug),
     leetcode: !p.lists.includes('coreSkills'),
     hasVisualizer: walkthroughs.has(p.slug),
   }));

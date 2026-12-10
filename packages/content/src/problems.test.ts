@@ -1,10 +1,20 @@
 import { join } from 'node:path';
-import { pythonSyntaxErrors, typeScriptSyntaxErrors } from '@lt/code-check';
+import {
+  pythonSyntaxErrors,
+  runPython,
+  runTypeScript,
+  typeScriptSyntaxErrors,
+} from '@lt/code-check';
 import { describe, expect, it } from 'vitest';
-import { loadArticle, loadHints, loadProblems, parseArticle } from './problems';
+import { practice } from '../practice';
+import { durbaList } from '../problems/durba';
+import { topics } from './curriculum';
+import { codeUnits } from './guide-code';
+import { loadArticle, loadHints, loadOwnProblems, loadProblems, parseArticle } from './problems';
 
 const dir = join(import.meta.dirname, '../problems');
 const problems = loadProblems(dir);
+const own = loadOwnProblems(dir);
 
 it('reads the parts of a write-up and ignores headings inside code', () => {
   const article = parseArticle(
@@ -71,4 +81,54 @@ describe('problem bank', () => {
     expect(pythonSyntaxErrors(units.filter((u) => u.language === 'python'))).toEqual([]);
     expect(typeScriptSyntaxErrors(units.filter((u) => u.language === 'typescript'))).toEqual([]);
   }, 60_000);
+});
+
+describe('problems we wrote ourselves', () => {
+  it('have an explained solution with its cost, in both languages', () => {
+    for (const { slug, body } of own) {
+      const { approaches, pitfalls } = parseArticle(body);
+      expect(approaches.length, slug).toBeGreaterThan(0);
+      for (const a of approaches) {
+        expect([a.intuition, a.algorithm, a.complexity].every(Boolean), `${slug}: ${a.title}`).toBe(
+          true,
+        );
+      }
+      const languages = new Set(approaches.flatMap((a) => a.code.map((c) => c.language)));
+      expect([...languages].sort(), slug).toEqual(['python', 'typescript']);
+      expect(pitfalls, slug).not.toBe('');
+    }
+  });
+
+  const units = own.flatMap((p) => codeUnits(`${p.slug}.md`, p.body));
+
+  it('run in Python', () => {
+    expect(runPython(units.filter((u) => u.language === 'python'))).toEqual([]);
+  }, 120_000);
+
+  it('type check and run in TypeScript', () => {
+    expect(runTypeScript(units.filter((u) => u.language === 'typescript'))).toEqual([]);
+  }, 240_000);
+});
+
+describe('our own list', () => {
+  const lessons = new Set(
+    practice.flatMap((t) => t.stages.flatMap((s) => s.problems)).map((p) => p.slug),
+  );
+
+  it('holds problems we have, once each, under topics that exist', () => {
+    const known = new Set(problems.map((p) => p.slug));
+    expect(durbaList.filter((e) => !known.has(e.slug))).toEqual([]);
+    expect(new Set(durbaList.map((e) => e.slug)).size).toBe(durbaList.length);
+    const slugs = topics.map((t) => t.slug);
+    expect(durbaList.filter((e) => !slugs.includes(e.topic))).toEqual([]);
+  });
+
+  it('says what each problem teaches, in one place only', () => {
+    expect(durbaList.filter((e) => Boolean(e.teaches) === lessons.has(e.slug))).toEqual([]);
+  });
+
+  it('contains every problem we took the trouble to write', () => {
+    const listed = new Set(durbaList.map((e) => e.slug));
+    expect(own.filter((p) => !listed.has(p.slug)).map((p) => p.slug)).toEqual([]);
+  });
 });

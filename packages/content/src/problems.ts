@@ -1,6 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import matter from 'gray-matter';
 import { z } from 'zod';
+import { durbaList } from '../problems/durba';
+import type { ListId } from './lists';
+import { ownListsOf } from './own-list';
 
 const problemSchema = z.object({
   slug: z.string(),
@@ -14,7 +18,24 @@ const problemSchema = z.object({
   /** Only open to LeetCode Premium members. */
   premium: z.boolean().optional(),
 });
-export type Problem = z.infer<typeof problemSchema>;
+export interface Problem extends Omit<z.infer<typeof problemSchema>, 'lists'> {
+  lists: ListId[];
+}
+
+const ownProblemSchema = problemSchema.omit({ slug: true, lists: true, video: true }).extend({
+  /** The task in our own words. Never copied from LeetCode. */
+  summary: z.string(),
+  example: z.object({ input: z.string(), output: z.string(), why: z.string().optional() }),
+  complexity: z.string(),
+  hints: z.array(z.string()).min(2),
+});
+
+/** A problem the import doesn't have. We wrote everything about it ourselves. */
+export interface OwnProblem extends z.infer<typeof ownProblemSchema> {
+  slug: string;
+  /** The write-up, with hidden checks after its code. */
+  body: string;
+}
 
 const coreSkillSchema = z.object({
   slug: z.string(),
@@ -41,14 +62,36 @@ export function loadProblems(dir: string): Problem[] {
     .coreSkills.map(
       ({ group, ...p }): Problem => ({ ...p, pattern: `Core: ${group}`, lists: ['coreSkills'] }),
     );
-  return [...imported, ...core];
+  const own = loadOwnProblems(dir).map(
+    ({ slug, number, title, difficulty, pattern, premium }): Problem => ({
+      ...{ slug, number, title, difficulty, pattern, premium },
+      lists: [],
+    }),
+  );
+  const inOwnList = new Map(durbaList.map((entry) => [entry.slug, entry]));
+  return [...imported, ...own, ...core].map((p) => ({
+    ...p,
+    lists: [...ownListsOf(inOwnList.get(p.slug)), ...p.lists],
+  }));
+}
+
+/** One file per problem in problems/own, in the same shape as the imported write-ups. */
+export function loadOwnProblems(dir: string): OwnProblem[] {
+  return readdirSync(join(dir, 'own'))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => {
+      const { data, content } = matter.read(join(dir, 'own', file));
+      const problem = ownProblemSchema.safeParse(data);
+      if (!problem.success) throw new Error(`${file}: ${z.prettifyError(problem.error)}`);
+      return { slug: file.replace(/\.md$/, ''), ...problem.data, body: content };
+    });
 }
 
 export function loadHints(dir: string): Record<string, Hints> {
   return hintsSchema.parse(readJson(dir, 'hints.json'));
 }
 
-/** The imported write-up, or undefined for core skills, which the guides teach instead. */
+/** The imported write-up. Core skills have none, because the guides teach them instead. */
 export function loadArticle(dir: string, slug: string): Article | undefined {
   const path = join(dir, 'articles', `${slug}.md`);
   return existsSync(path) ? parseArticle(readFileSync(path, 'utf8')) : undefined;

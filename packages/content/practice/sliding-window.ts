@@ -114,6 +114,17 @@ export const slidingWindow: TopicPractice = {
           },
           chapter: 'counting-with-at-most-k',
         },
+        {
+          slug: 'max-consecutive-ones-iii',
+          lesson: 'Turn "flip at most k" into "a window with at most k zeros"',
+          must: true,
+          chapter: 'variable-windows',
+        },
+        {
+          slug: 'subarray-product-less-than-k',
+          lesson: 'Count the windows that end here',
+          chapter: 'counting-with-at-most-k',
+        },
       ],
     },
     {
@@ -132,6 +143,12 @@ export const slidingWindow: TopicPractice = {
           },
           chapter: 'variable-windows',
           visualizer: 'minimum-window',
+        },
+        {
+          slug: 'subarrays-with-k-different-integers',
+          lesson: 'Exactly k is at most k minus at most k - 1',
+          must: true,
+          chapter: 'counting-with-at-most-k',
         },
       ],
     },

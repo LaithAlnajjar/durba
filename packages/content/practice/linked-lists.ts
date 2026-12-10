@@ -162,6 +162,11 @@ export const linkedLists: TopicPractice = {
           chapter: 'lru-cache',
           visualizer: 'lru-cache',
         },
+        {
+          slug: 'linked-list-cycle-ii',
+          lesson: 'Why the two walkers meet at the entrance',
+          chapter: 'fast-and-slow-pointers',
+        },
       ],
     },
     {

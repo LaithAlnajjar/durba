@@ -128,6 +128,11 @@ export const binarySearch: TopicPractice = {
           },
           chapter: 'searching-on-the-answer',
         },
+        {
+          slug: 'kth-missing-positive-number',
+          lesson: 'Count what is missing up to each position',
+          chapter: 'finding-boundaries',
+        },
       ],
     },
     {
@@ -162,6 +167,16 @@ export const binarySearch: TopicPractice = {
             output: '2.5',
             why: 'The two middle values are 2 and 3.',
           },
+          chapter: 'searching-on-the-answer',
+        },
+        {
+          slug: 'random-pick-with-weight',
+          lesson: 'Running totals turn chance into a search',
+          chapter: 'finding-boundaries',
+        },
+        {
+          slug: 'kth-smallest-element-in-a-sorted-matrix',
+          lesson: 'Search over values and count how many are below',
           chapter: 'searching-on-the-answer',
         },
       ],

@@ -1,11 +1,21 @@
-import { listNames } from '@lt/content/lists';
+import { namesOfLists } from '@lt/content/lists';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getArticle, getHints, getNotes, getProblems } from '@/features/problems/bank';
+import {
+  getArticle,
+  getHints,
+  getNotes,
+  getOwnProblem,
+  getProblems,
+  getProblemsInStudyOrder,
+  getReason,
+  getTopicName,
+} from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
 import { Markdown } from '@/features/problems/markdown';
 import { MyProgress, StarButton } from '@/features/problems/my-progress';
+import { Reason } from '@/features/problems/reason';
 import { LanguageSwitch } from '@/shared/language-switch';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
 import { Sign } from '@/shared/sign';
@@ -30,15 +40,16 @@ export default async function ProblemPage({ params }: Props) {
   if (!problem) notFound();
   const hints = getHints(slug);
   const article = getArticle(slug);
-  const { problem: notes, taughtIn } = getNotes(slug);
-  const related = getProblems().filter((p) => p.pattern === problem.pattern);
+  const { summary, example, visualizer, taughtIn } = getNotes(slug);
+  const topic = getTopicName(slug);
+  const related = getProblemsInStudyOrder().filter((p) => getTopicName(p.slug) === topic);
   const position = related.indexOf(problem);
   const isCoreSkill = problem.lists.includes('coreSkills');
 
   return (
     <main id="main" className="mx-auto max-w-[42.5rem] px-5 py-12 sm:py-16">
       <p className="text-xl">
-        <Sign>{problem.pattern}</Sign>
+        <Sign>{topic}</Sign>
       </p>
       <div className="mt-4 flex items-start gap-3">
         <h1 className="text-5xl font-bold sm:text-6xl">{problem.title}</h1>
@@ -48,7 +59,7 @@ export default async function ProblemPage({ params }: Props) {
         {[
           problem.difficulty,
           problem.number && `LeetCode ${problem.number}`,
-          ...problem.lists.map((l) => listNames[l]),
+          ...namesOfLists(problem.lists),
           problem.premium && 'Needs LeetCode Premium',
         ]
           .filter(Boolean)
@@ -56,22 +67,22 @@ export default async function ProblemPage({ params }: Props) {
       </p>
 
       <div className="prose mt-8">
-        {notes ? (
+        {summary && example ? (
           <>
-            <Markdown source={notes.summary} />
+            <Markdown source={summary} />
             <dl className="example">
               <dt>Input</dt>
               <dd>
-                <code>{notes.example.input}</code>
+                <code>{example.input}</code>
               </dd>
               <dt>Output</dt>
               <dd>
-                <code>{notes.example.output}</code>
+                <code>{example.output}</code>
               </dd>
-              {notes.example.why && (
+              {example.why && (
                 <>
                   <dt>Why</dt>
-                  <dd>{notes.example.why}</dd>
+                  <dd>{example.why}</dd>
                 </>
               )}
             </dl>
@@ -117,6 +128,12 @@ export default async function ProblemPage({ params }: Props) {
         </p>
       )}
 
+      {problem.lists.includes('durbaFull') && (
+        <section className="mt-8" aria-label="Why this problem">
+          <Reason slug={slug} {...getReason(slug)} />
+        </section>
+      )}
+
       <section className="mt-12" aria-label="My progress">
         <MyProgress slug={slug} />
       </section>
@@ -134,11 +151,11 @@ export default async function ProblemPage({ params }: Props) {
       {article && (
         <section className="mt-14">
           <h2 className="mb-4 text-3xl">Solutions</h2>
-          {notes?.visualizer && (
+          {visualizer && (
             <details className="reveal">
               <summary>Walk through the best approach</summary>
               <div>
-                <Visualizer algo={notes.visualizer} />
+                <Visualizer algo={visualizer} />
               </div>
             </details>
           )}
@@ -167,7 +184,7 @@ export default async function ProblemPage({ params }: Props) {
                   </>
                 )}
                 <div className="code-pair">
-                  <LanguageSwitch java />
+                  <LanguageSwitch java={approach.code.some((c) => c.language === 'java')} />
                   <div className="code-pair-body">
                     <Markdown
                       source={approach.code
@@ -193,21 +210,23 @@ export default async function ProblemPage({ params }: Props) {
               </div>
             </details>
           )}
-          <p className="mt-6 text-sm text-muted">
-            Hints and solutions from{' '}
-            <a
-              href="https://github.com/neetcode-gh/leetcode"
-              className="underline underline-offset-2"
-            >
-              neetcode-gh/leetcode
-            </a>{' '}
-            (MIT, © 2022 neetcode-gh).
-          </p>
+          {getOwnProblem(slug) ? null : (
+            <p className="mt-6 text-sm text-muted">
+              Hints and solutions from{' '}
+              <a
+                href="https://github.com/neetcode-gh/leetcode"
+                className="underline underline-offset-2"
+              >
+                neetcode-gh/leetcode
+              </a>{' '}
+              (MIT, © 2022 neetcode-gh).
+            </p>
+          )}
         </section>
       )}
 
-      <nav aria-label={`More ${problem.pattern}`} className="mt-20">
-        <h2 className="mb-2 text-2xl">More {problem.pattern}</h2>
+      <nav aria-label={`More ${topic}`} className="mt-20">
+        <h2 className="mb-2 text-2xl">More {topic}</h2>
         <ul className="divide-y divide-line">
           {related.slice(Math.max(0, position - 2), position + 5).map((p) => (
             <li key={p.slug}>

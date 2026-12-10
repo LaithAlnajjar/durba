@@ -1,11 +1,12 @@
 'use client';
 
+import { DEFAULT_LIST, type ListId } from '@lt/content/lists';
 import { useSyncExternalStore } from 'react';
 
 export type CodeLanguage = 'python' | 'typescript' | 'both' | 'java';
 export type Theme = 'dark' | 'light';
 /** The problem list the roadmap counts. */
-export type RoadList = 'neetcode150' | 'neetcode250' | 'blind75';
+export type RoadList = Exclude<ListId, 'coreSkills'>;
 
 interface Preferences {
   code: CodeLanguage;
@@ -13,7 +14,7 @@ interface Preferences {
   list: RoadList;
 }
 
-const DEFAULTS: Preferences = { code: 'python', theme: 'dark', list: 'neetcode150' };
+const DEFAULTS: Preferences = { code: 'python', theme: 'dark', list: DEFAULT_LIST };
 const listeners = new Set<() => void>();
 
 /**

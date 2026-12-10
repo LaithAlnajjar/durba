@@ -18,14 +18,17 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
+- **Our own problem list.** Durba Core (112), Main (260) and Full (344), sorted by our topics. It is the
+  default on the problems page and the roadmap. 34 problems that the import lacks have hints, solutions
+  and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
+  the list. Interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber and Bloomberg.
+
 ## Next
 
-1. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
-   the first company batch.
-2. Spaced review and quizzes. Reviews then show up on the roadmap.
-3. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
+1. Spaced review and quizzes. Reviews then show up on the roadmap.
+2. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
    parts.
-4. System design.
+3. System design.
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 
@@ -57,6 +60,12 @@ In scope, but not part of the list above. Start each one only when you ask for i
   A review pass over the existing content may come later.
 - Solving happens on LeetCode. There will be no editor or judge.
 
+- Our list lives in `packages/content/problems/durba.ts`, the reports in `packages/content/evidence`, and
+  our own write-ups in `packages/content/problems/own`. Reports older than two years stop counting.
+- The first batch of reports is small. Most problems are on the list for what they teach, and the page
+  says so. Netflix is still missing, and Reddit can't be read by our tools. LeetCode Discuss posts were
+  opened one at a time.
+
 - Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
   map is placed by hand (`places.ts`), and tests check that it matches the curriculum.
 
@@ -66,4 +75,5 @@ In scope, but not part of the list above. Start each one only when you ask for i
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
-- Later, company evidence to approve. Unapproved entries are labelled and don't hold up the work.
+- Interview reports to approve: 30 in `packages/content/evidence/reports.ts`, each with its link. Set
+  `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet".

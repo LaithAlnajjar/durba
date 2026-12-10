@@ -1,0 +1,87 @@
+---
+status: draft
+patterns:
+  - clue: Everything appears twice, except for one
+    approach: XOR over all the numbers
+    invariant: A place is on if it was pressed an odd number of times
+    mistake: Using it when the others appear three times
+  - clue: Two numbers have no partner
+    approach: XOR of everything, then split by a place where the two differ
+    invariant: Equal numbers stay in the same group
+    mistake: Stopping at the mixture of the two
+  - clue: One of the numbers from 0 to n is missing
+    approach: XOR with all the positions, or the expected sum
+    invariant: Everything else now has a partner
+    mistake: Forgetting n itself
+  - clue: Count the ones, or check for a power of two
+    approach: Remove the lowest 1 with n & (n - 1)
+    invariant: Everything further left stays the same
+    mistake: Counting 0 as a power of two
+  - clue: The count for every number up to n
+    approach: ones[i] = ones[i >> 1] + (i & 1)
+    invariant: The smaller number has been done already
+    mistake: Counting each on its own
+  - clue: AND, OR or XOR over many numbers or pairs
+    approach: Look at each of the 32 places on its own
+    invariant: The places don't influence each other
+    mistake: Going through all the pairs
+  - clue: Add without a plus sign
+    approach: XOR for the digits, AND moved left for the carries
+    invariant: The sum of both numbers never changes
+    mistake: An endless loop for negative numbers in Python
+---
+
+## The moves
+
+| What you want | Code |
+|---|---|
+| Look at place `i` | `(n >> i) & 1` |
+| Switch it on | `n \| (1 << i)` |
+| Switch it off | `n & ~(1 << i)` |
+| Turn it round | `n ^ (1 << i)` |
+| Remove the lowest 1 | `n & (n - 1)` |
+| Keep only the lowest 1 | `n & -n` |
+| `n` ones | `(1 << n) - 1` |
+
+## XOR
+
+`a ^ a` is 0, `a ^ 0` is `a`, and the order doesn't matter. If `a ^ b` is `c`, then `a ^ c` is `b`.
+
+## Languages
+
+| | Python | TypeScript |
+|---|---|---|
+| Size | no limit | 32 bits with a sign |
+| Count the ones | `n.bit_count()` | a loop |
+| Without a sign | `n & 0xFFFFFFFF` | `n >>> 0` |
+| In binary | `f"{n:b}"` | `n.toString(2)` |
+
+```python
+def count_ones(n: int) -> int:
+    count = 0
+    while n:
+        n &= n - 1
+        count += 1
+    return count
+```
+
+```python check
+assert count_ones(44) == 3 and count_ones(0) == 0
+```
+
+```typescript
+function countOnes(n: number): number {
+  let count = 0;
+  for (; n !== 0; n &= n - 1) count++;
+  return count;
+}
+```
+
+```typescript check
+assert.equal(countOnes(44), 3);
+assert.equal(countOnes(-1), 32);
+```
+
+## Ask first
+
+Can the numbers be negative? How many bits? How often do the others appear? Is extra space allowed?

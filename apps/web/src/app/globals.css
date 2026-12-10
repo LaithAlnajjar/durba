@@ -537,6 +537,181 @@
     }
   }
 
+  .main-button,
+  .quiet-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0 1.4rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1;
+    &:hover {
+      filter: brightness(1.12);
+    }
+  }
+  .main-button {
+    background: var(--lamp);
+    color: var(--on-lamp);
+  }
+  .quiet-button {
+    background: var(--control);
+    color: var(--heading);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .prose-small {
+    font-size: 1.125rem;
+    & > p:first-child {
+      color: inherit;
+      font-size: inherit;
+    }
+    & h3 {
+      font-size: 1.5rem;
+    }
+  }
+
+  .example {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.25rem;
+    padding: 1.1rem 1.4rem;
+    border-radius: 0.25rem;
+    background: var(--raised);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    & dt {
+      color: var(--muted);
+    }
+    & dd {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .hints {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    & .callout {
+      width: 100%;
+    }
+  }
+
+  .reveal {
+    border-top: 1px solid var(--line);
+    &:last-of-type {
+      border-bottom: 1px solid var(--line);
+    }
+    & > summary {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      min-height: 3.5rem;
+      cursor: pointer;
+      color: var(--heading);
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.2;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      /* A small door: dark until you open it. */
+      &::before {
+        content: "";
+        flex: none;
+        width: 1.05rem;
+        height: 1.45rem;
+        border-radius: 0.6rem 0.6rem 0 0;
+        background: var(--unread);
+      }
+      &:hover {
+        color: var(--accent);
+      }
+    }
+    &[open] > summary::before {
+      background: var(--here);
+    }
+    & > div {
+      padding: 0.5rem 0 2.5rem;
+    }
+  }
+
+  .problem-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    & .code-switch {
+      flex-basis: 100%;
+      flex-wrap: wrap;
+      gap: 0 1.5rem;
+      margin: 0;
+    }
+    & input,
+    & select {
+      min-height: 2.75rem;
+      border: 1px solid var(--line);
+      border-radius: 0.25rem;
+      background: var(--raised);
+      color: var(--ink);
+    }
+    & select {
+      padding: 0 0.75rem;
+    }
+  }
+  .problem-search {
+    position: relative;
+    flex: 1 1 16rem;
+    & > svg {
+      position: absolute;
+      top: 50%;
+      left: 0.9rem;
+      translate: 0 -50%;
+      color: var(--muted);
+    }
+    & input {
+      width: 100%;
+      padding: 0 0.75rem 0 2.5rem;
+    }
+  }
+  .problem-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-height: 3.25rem;
+    & > a:first-of-type {
+      flex: 1;
+      padding: 0.6rem 0;
+      color: var(--heading);
+      font-family: var(--font-display);
+      font-size: 1.3125rem;
+      font-weight: 600;
+      line-height: 1.15;
+      &:hover {
+        color: var(--accent);
+      }
+    }
+  }
+  .problem-badge {
+    padding: 0.1rem 0.5rem;
+    border-radius: 0.2rem;
+    background: var(--raised);
+    color: var(--muted);
+    font-size: 0.875rem;
+    @media (width < 40rem) {
+      display: none;
+    }
+  }
+  .problem-difficulty {
+    width: 4rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
   .code-block {
     position: relative;
     & pre {
@@ -605,8 +780,13 @@
     & > * {
       min-width: 0;
     }
-    [data-code="python"] & > .code-block:has(code.language-typescript),
-    [data-code="typescript"] & > .code-block:has(code.language-python) {
+    [data-code="python"] & > .code-block:not(:has(code.language-python)),
+    [data-code="typescript"] & > .code-block:not(:has(code.language-typescript)),
+    [data-code="both"] & > .code-block:has(code.language-java),
+    [data-code="java"] &:has(code.language-java) > .code-block:not(:has(code.language-java)),
+    [data-code="java"]
+      &:not(:has(code.language-java))
+      > .code-block:not(:has(code.language-python)) {
       display: none;
     }
   }

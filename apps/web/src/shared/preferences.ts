@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type CodeLanguage = 'python' | 'typescript' | 'both';
+export type CodeLanguage = 'python' | 'typescript' | 'both' | 'java';
 export type Theme = 'dark' | 'light';
 
 interface Preferences {

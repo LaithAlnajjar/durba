@@ -7,17 +7,19 @@ const OPTIONS: { value: CodeLanguage; label: string }[] = [
   { value: 'typescript', label: 'TypeScript' },
   { value: 'both', label: 'Both' },
 ];
+const JAVA = { value: 'java', label: 'Java' } as const;
 
-export function LanguageSwitch() {
+/** Java is only offered where there is Java to show. Elsewhere, choosing it shows Python. */
+export function LanguageSwitch({ java = false }: { java?: boolean }) {
   const [language, setLanguage] = usePreference('code');
   return (
     <fieldset className="code-switch">
       <legend className="sr-only">Code language</legend>
-      {OPTIONS.map(({ value, label }) => (
+      {(java ? [...OPTIONS, JAVA] : OPTIONS).map(({ value, label }) => (
         <button
           key={value}
           type="button"
-          aria-pressed={language === value}
+          aria-pressed={value === (language === 'java' && !java ? 'python' : language)}
           onClick={() => setLanguage(value)}
         >
           {label}

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 const CALLOUTS = {
   invariant: 'Key invariant',
@@ -38,14 +38,5 @@ export function SelfTest({ question, children }: { question: string; children: R
       </summary>
       <div>{children}</div>
     </details>
-  );
-}
-
-/** Wide tables scroll on their own instead of stretching the page. */
-export function Table(props: ComponentProps<'table'>) {
-  return (
-    <div className="table-scroll">
-      <table {...props} />
-    </div>
   );
 }

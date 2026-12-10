@@ -102,8 +102,8 @@ export function SearchDialog() {
             aria-expanded={hits.length > 0}
             aria-controls="search-results"
             aria-activedescendant={hits[selected] ? `search-hit-${selected}` : undefined}
-            aria-label="Search topics and chapters"
-            placeholder="Search topics and chapters"
+            aria-label="Search guides and problems"
+            placeholder="Search guides and problems"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);

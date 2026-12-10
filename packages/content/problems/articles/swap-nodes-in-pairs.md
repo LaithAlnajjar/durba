@@ -1,0 +1,347 @@
+## Prerequisites
+
+Before attempting this problem, you should be comfortable with:
+
+- **Linked List Fundamentals** - Understanding node structure, traversal, and pointer manipulation in singly linked lists
+- **In-Place Pointer Manipulation** - Reversing or reordering nodes by changing next pointers without extra data structures
+- **Dummy Node Technique** - Using a sentinel node to simplify edge cases when the head of the list changes
+
+## 1. Convert To Array
+
+### Intuition
+
+The simplest approach is to convert the linked list to an array, where swapping elements is straightforward using index-based access. Once we swap adjacent elements in the array, we rebuild the linked list connections. This trades space efficiency for implementation simplicity.
+
+### Algorithm
+
+1. Traverse the linked list and store all nodes in an array.
+2. Iterate through the array in steps of `2`, swapping adjacent elements.
+3. Reconnect all nodes by setting each node's `next` pointer to the following node in the array.
+4. Set the last node's `next` to `null` and return the first element as the new head.
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head:
+            return None
+        arr = []
+        cur = head
+
+        while cur:
+            arr.append(cur)
+            cur = cur.next
+
+        for i in range(0, len(arr) - 1, 2):
+            arr[i], arr[i + 1] = arr[i + 1], arr[i]
+
+        for i in range(len(arr) - 1):
+            arr[i].next = arr[i + 1]
+
+        arr[-1].next = None
+        return arr[0]
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode swapPairs(ListNode head) {
+        if (head == null) return null;
+
+        List<ListNode> arr = new ArrayList<>();
+        ListNode cur = head;
+
+        while (cur != null) {
+            arr.add(cur);
+            cur = cur.next;
+        }
+
+        for (int i = 0; i < arr.size() - 1; i += 2) {
+            ListNode temp = arr.get(i);
+            arr.set(i, arr.get(i + 1));
+            arr.set(i + 1, temp);
+        }
+
+        for (int i = 0; i < arr.size() - 1; i++) {
+            arr.get(i).next = arr.get(i + 1);
+        }
+
+        arr.get(arr.size() - 1).next = null;
+        return arr.get(0);
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  swapPairs(head: ListNode | null): ListNode | null {
+    if (!head) return null;
+
+    let arr: ListNode[] = [];
+    let cur: ListNode | null = head;
+
+    while (cur) {
+      arr.push(cur);
+      cur = cur.next;
+    }
+
+    for (let i = 0; i + 1 < arr.length; i += 2) {
+      [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+    }
+
+    for (let i = 0; i + 1 < arr.length; i++) {
+      arr[i].next = arr[i + 1];
+    }
+
+    arr[arr.length - 1].next = null;
+    return arr[0];
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$
+
+## 2. Recursion
+
+### Intuition
+
+We can think of the problem recursively: swap the first two nodes, then let recursion handle the rest. The first node should point to the result of swapping the remaining list (starting from the third node). The second node becomes the new head of this pair and points to the first node. This recursive structure naturally handles lists of any length.
+
+### Algorithm
+
+1. Base case: if the list is empty or has only one node, return the head as-is.
+2. Save references to the first node (`cur`) and second node (`nxt`).
+3. Recursively swap the sublist starting from the third node and connect it to `cur`.
+4. Point `nxt` to `cur`.
+5. Return `nxt` as the new head of this swapped pair.
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        cur = head
+        nxt = head.next
+        cur.next = self.swapPairs(nxt.next)
+        nxt.next = cur
+        return nxt
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode swapPairs(ListNode head) {
+        if (head == null || head.next == null) {
+            return head;
+        }
+
+        ListNode cur = head;
+        ListNode nxt = head.next;
+        cur.next = swapPairs(nxt.next);
+        nxt.next = cur;
+
+        return nxt;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  swapPairs(head: ListNode | null): ListNode | null {
+    if (!head || !head.next) {
+      return head;
+    }
+
+    let cur = head;
+    let nxt = head.next;
+    cur.next = this.swapPairs(nxt.next);
+    nxt.next = cur;
+
+    return nxt;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$ for recursion stack.
+
+## 3. Iteration
+
+### Intuition
+
+We can swap pairs in place by carefully managing pointers. A dummy node simplifies handling the head change. For each pair, we need to: save the reference to the next pair, reverse the current pair's pointers, and connect the previous node to the new first node of the swapped pair. Moving two nodes at a time ensures we process each pair exactly once.
+
+### Algorithm
+
+1. Create a dummy node pointing to the head, and initialize `prev` to dummy and `curr` to head.
+2. While `curr` and `curr.next` both exist:
+   - Save the start of the next pair: `nxtPair = curr.next.next`.
+   - Identify the second node in the pair.
+   - Reverse the pair: point second to first, first to the next pair.
+   - Connect previous node to the new first (second node).
+   - Update `prev` to be `curr` and move `curr` to `nxtPair`.
+3. Return `dummy.next`.
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0, head)
+        prev, curr = dummy, head
+
+        while curr and curr.next:
+            nxtPair = curr.next.next
+            second = curr.next
+
+            # Reverse this pair
+            second.next = curr
+            curr.next = nxtPair
+            prev.next = second
+
+            # Update pointers
+            prev = curr
+            curr = nxtPair
+
+        return dummy.next
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode swapPairs(ListNode head) {
+        ListNode dummy = new ListNode(0, head);
+        ListNode prev = dummy, curr = head;
+
+        while (curr != null && curr.next != null) {
+            ListNode nxtPair = curr.next.next;
+            ListNode second = curr.next;
+
+            // Reverse this pair
+            second.next = curr;
+            curr.next = nxtPair;
+            prev.next = second;
+
+            // Update pointers
+            prev = curr;
+            curr = nxtPair;
+        }
+
+        return dummy.next;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  swapPairs(head: ListNode | null): ListNode | null {
+    let dummy = new ListNode(0, head);
+    let prev: ListNode = dummy,
+      curr = head;
+
+    while (curr && curr.next) {
+      let nxtPair = curr.next.next;
+      let second = curr.next;
+
+      // Reverse this pair
+      second.next = curr;
+      curr.next = nxtPair;
+      prev.next = second;
+
+      // Update pointers
+      prev = curr;
+      curr = nxtPair;
+    }
+
+    return dummy.next;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(1)$
+
+## Common Pitfalls
+
+### Losing Reference to the Next Pair
+
+When swapping a pair of nodes, you must save a reference to the node after the pair (`curr.next.next`) before modifying any pointers. If you swap the current pair first, `curr.next` changes and you lose access to the remaining list. Always store `nxtPair = curr.next.next` at the beginning of each iteration.
+
+### Forgetting to Update the Previous Node's Next Pointer
+
+After swapping a pair, the previous node (or dummy node for the first pair) must point to the new first node of the swapped pair. A common mistake is correctly swapping the pair internally but failing to connect it back to the rest of the list, resulting in a broken chain or lost nodes.
+
+### Not Handling Odd-Length Lists
+
+When the list has an odd number of nodes, the last node has no partner to swap with and should remain in place. Your loop condition must check that both `curr` and `curr.next` exist before attempting a swap. Failing to check both conditions can cause null pointer exceptions or incorrect behavior on the final unpaired node.

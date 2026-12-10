@@ -1,0 +1,422 @@
+## Prerequisites
+
+Before attempting this problem, you should be comfortable with:
+
+- **Min-Heap (Priority Queue)** - Essential for efficiently selecting the task with minimum processing time among available tasks
+- **Sorting** - Tasks must be processed in order of enqueue time, requiring initial sorting or a heap
+- **Simulation** - Understanding how to model a single-threaded CPU processing tasks over time
+- **Index Tracking** - Preserving original task indices after sorting to return the correct execution order
+
+## 1. Two Min-Heaps
+
+### Intuition
+
+A single-threaded CPU processes one task at a time. At any moment, we need to know which tasks are available (enqueue time has passed) and pick the one with the shortest processing time. A min-heap efficiently gives us the task with minimum processing time among available tasks. We use two heaps: one for pending tasks (sorted by enqueue time) and one for available tasks (sorted by processing time, then by index).
+
+### Algorithm
+
+1. Store all tasks with their original indices in a min-heap ordered by enqueue time.
+2. Initialize the current time and an empty result list.
+3. While there are pending or available tasks:
+   - Move all tasks from the pending heap to the available heap if their enqueue time has been reached.
+   - If no tasks are available, jump the current time to the next pending task's enqueue time.
+   - Otherwise, pop the task with the shortest processing time from the available heap, add its index to the `result`, and advance time by its processing duration.
+4. Return the `result` list.
+
+::tabs-start
+
+```python
+class Solution:
+    def getOrder(self, tasks: List[List[int]]) -> List[int]:
+        available = []
+        pending = []
+        for i, (enqueueTime, processTime) in enumerate(tasks):
+            heapq.heappush(pending, (enqueueTime, processTime, i))
+
+        time = 0
+        res = []
+        while pending or available:
+            while pending and pending[0][0] <= time:
+                enqueueTime, processTime, i = heapq.heappop(pending)
+                heapq.heappush(available, (processTime, i))
+
+            if not available:
+                time = pending[0][0]
+                continue
+
+            processTime, i = heapq.heappop(available)
+            time += processTime
+            res.append(i)
+
+        return res
+```
+
+```java
+public class Solution {
+    public int[] getOrder(int[][] tasks) {
+        PriorityQueue<int[]> available = new PriorityQueue<>((a, b) ->
+            a[0] == b[0] ? Integer.compare(a[1], b[1]) : Integer.compare(a[0], b[0])
+        );
+        PriorityQueue<int[]> pending = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
+
+        int n = tasks.length;
+        for (int i = 0; i < n; i++) {
+            pending.offer(new int[]{tasks[i][0], tasks[i][1], i});
+        }
+
+        long time = 0;
+        int idx = 0;
+        int[] res = new int[n];
+        while (!pending.isEmpty() || !available.isEmpty()) {
+            while (!pending.isEmpty() && pending.peek()[0] <= time) {
+                int[] task = pending.poll();
+                available.offer(new int[]{task[1], task[2]});
+            }
+
+            if (available.isEmpty()) {
+                time = pending.peek()[0];
+                continue;
+            }
+
+            int[] task = available.poll();
+            time += task[0];
+            res[idx++] = task[1];
+        }
+
+        return res;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {number[][]} tasks
+   * @return {number[]}
+   */
+  getOrder(tasks: number[][]): number[] {
+    const available = new PriorityQueue((a: number[], b: number[]) =>
+      a[0] === b[0] ? a[1] - b[1] : a[0] - b[0],
+    );
+    const pending = new PriorityQueue((a: number[], b: number[]) => a[0] - b[0]);
+
+    tasks.forEach(([enqueueTime, processTime], i) => {
+      pending.enqueue([enqueueTime, processTime, i]);
+    });
+
+    let time = 0;
+    const res: number[] = [];
+    while (!pending.isEmpty() || !available.isEmpty()) {
+      while (!pending.isEmpty() && pending.front()[0] <= time) {
+        const [enqueueTime, processTime, i]: number[] = pending.dequeue();
+        available.enqueue([processTime, i]);
+      }
+
+      if (available.isEmpty()) {
+        time = pending.front()[0];
+        continue;
+      }
+
+      const [processTime, i]: number[] = available.dequeue();
+      time += processTime;
+      res.push(i);
+    }
+
+    return res;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n \log n)$
+- Space complexity: $O(n)$
+
+## 2. Sorting + Min-Heap
+
+### Intuition
+
+Instead of using two heaps, we can sort the tasks by enqueue time first. This allows us to iterate through tasks in order and add them to the available heap as they become ready. We only need one heap for available tasks, simplifying the implementation while maintaining the same logic.
+
+### Algorithm
+
+1. Attach the original index to each task and sort all tasks by enqueue time.
+2. Initialize the current time to the first task's enqueue time and an empty min-heap for available tasks.
+3. Use an index `i` to track which tasks have been considered.
+4. While tasks remain or the heap is not empty:
+   - Add all tasks with enqueue time at or before the current time to the heap.
+   - If the heap is empty, jump time to the next task's enqueue time.
+   - Otherwise, pop the task with the shortest processing time, update `time`, and record the `index`.
+5. Return the result.
+
+::tabs-start
+
+```python
+class Solution:
+    def getOrder(self, tasks: List[List[int]]) -> List[int]:
+        for i, t in enumerate(tasks):
+            t.append(i)
+        tasks.sort(key=lambda t: t[0])
+
+        res, minHeap = [], []
+        i, time = 0, tasks[0][0]
+
+        while minHeap or i < len(tasks):
+            while i < len(tasks) and time >= tasks[i][0]:
+                heapq.heappush(minHeap, [tasks[i][1], tasks[i][2]])
+                i += 1
+            if not minHeap:
+                time = tasks[i][0]
+            else:
+                procTime, index = heapq.heappop(minHeap)
+                time += procTime
+                res.append(index)
+        return res
+```
+
+```java
+public class Solution {
+    public int[] getOrder(int[][] tasks) {
+        int n = tasks.length;
+        for (int i = 0; i < n; i++) {
+            tasks[i] = new int[] {tasks[i][0], tasks[i][1], i};
+        }
+        Arrays.sort(tasks, Comparator.comparingInt(t -> t[0]));
+
+        int[] res = new int[n];
+        PriorityQueue<int[]> minHeap = new PriorityQueue<>((a, b) ->
+            a[0] == b[0] ? Integer.compare(a[1], b[1]) : Integer.compare(a[0], b[0])
+        );
+
+        int i = 0, idx = 0;
+        long time = tasks[0][0];
+        while (!minHeap.isEmpty() || i < n) {
+            while (i < n && time >= tasks[i][0]) {
+                minHeap.offer(new int[]{tasks[i][1], tasks[i][2]});
+                i++;
+            }
+            if (minHeap.isEmpty()) {
+                time = tasks[i][0];
+            } else {
+                int[] task = minHeap.poll();
+                time += task[0];
+                res[idx++] = task[1];
+            }
+        }
+        return res;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {number[][]} tasks
+   * @return {number[]}
+   */
+  getOrder(tasks: number[][]): number[] {
+    const n = tasks.length;
+    tasks = tasks.map((t, i) => [...t, i]);
+    tasks.sort((a, b) => a[0] - b[0]);
+
+    const res: number[] = [];
+    const minHeap = new PriorityQueue((a: number[], b: number[]) =>
+      a[0] === b[0] ? a[1] - b[1] : a[0] - b[0],
+    );
+
+    let i = 0,
+      time = tasks[0][0];
+    while (minHeap.size() || i < n) {
+      while (i < n && time >= tasks[i][0]) {
+        minHeap.enqueue([tasks[i][1], tasks[i][2]]);
+        i++;
+      }
+      if (minHeap.isEmpty()) {
+        time = tasks[i][0];
+      } else {
+        const [procTime, index]: number[] = minHeap.dequeue();
+        time += procTime;
+        res.push(index);
+      }
+    }
+    return res;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n \log n)$
+- Space complexity: $O(n)$
+
+## 3. Sorting + Min-Heap (Optimal)
+
+### Intuition
+
+This solution optimizes memory by not modifying the original tasks array. Instead of copying task data, we sort an array of indices by enqueue time. The heap stores only indices and uses the original tasks array for comparisons. This approach is more memory efficient while maintaining the same time complexity.
+
+### Algorithm
+
+1. Create an array of indices `[0, 1, 2, ..., n-1]` and sort it based on the tasks' enqueue times.
+2. Initialize `time` to `0`, and create a min-heap that compares indices by their task's processing time (then by `index` for ties).
+3. Iterate through sorted indices:
+   - Push indices of tasks that have become available onto the heap.
+   - If the heap is empty and tasks remain, jump `time` forward.
+   - Otherwise, pop the best task, update `time`, and record the result.
+4. Return the execution order.
+
+::tabs-start
+
+```python
+class Solution:
+    def getOrder(self, tasks: List[List[int]]) -> List[int]:
+        n = len(tasks)
+        indices = list(range(n))
+        indices.sort(key=lambda i: (tasks[i][0], i))
+
+        class Task:
+            def __init__(self, idx):
+                self.idx = idx
+
+            def __lt__(self, other):
+                if tasks[self.idx][1] != tasks[other.idx][1]:
+                    return tasks[self.idx][1] < tasks[other.idx][1]
+                return self.idx < other.idx
+
+        minHeap = []
+        res = []
+        time = i = 0
+        while minHeap or i < n:
+            while i < n and tasks[indices[i]][0] <= time:
+                heapq.heappush(minHeap, Task(indices[i]))
+                i += 1
+
+            if not minHeap:
+                time = tasks[indices[i]][0]
+            else:
+                next_task = heapq.heappop(minHeap)
+                time += tasks[next_task.idx][1]
+                res.append(next_task.idx)
+
+        return res
+```
+
+```java
+public class Solution {
+    public int[] getOrder(int[][] tasks) {
+        int n = tasks.length;
+        Integer[] indices = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            indices[i] = i;
+        }
+
+        Arrays.sort(indices, (a, b) ->
+            tasks[a][0] != tasks[b][0] ? tasks[a][0] - tasks[b][0] : a - b
+        );
+
+        PriorityQueue<Integer> minHeap = new PriorityQueue<>((a, b) ->
+            tasks[a][1] != tasks[b][1] ? tasks[a][1] - tasks[b][1] : a - b
+        );
+
+        int[] result = new int[n];
+        long time = 0;
+        int i = 0, resIndex = 0;
+        while (!minHeap.isEmpty() || i < n) {
+            while (i < n && tasks[indices[i]][0] <= time) {
+                minHeap.offer(indices[i]);
+                i++;
+            }
+
+            if (minHeap.isEmpty()) {
+                time = tasks[indices[i]][0];
+            } else {
+                int nextIndex = minHeap.poll();
+                time += tasks[nextIndex][1];
+                result[resIndex++] = nextIndex;
+            }
+        }
+
+        return result;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {number[][]} tasks
+   * @return {number[]}
+   */
+  getOrder(tasks: number[][]): number[] {
+    const n = tasks.length;
+    const indices = Array.from({ length: n }, (_, i) => i);
+    indices.sort((a, b) => {
+      if (tasks[a][0] !== tasks[b][0]) {
+        return tasks[a][0] - tasks[b][0];
+      }
+      return a - b;
+    });
+
+    const minHeap = new PriorityQueue((a: number, b: number) => {
+      if (tasks[a][1] !== tasks[b][1]) {
+        return tasks[a][1] - tasks[b][1];
+      }
+      return a - b;
+    });
+
+    const res: number[] = [];
+    let time = 0;
+    let i = 0;
+
+    while (!minHeap.isEmpty() || i < n) {
+      while (i < n && tasks[indices[i]][0] <= time) {
+        minHeap.enqueue(indices[i]);
+        i++;
+      }
+
+      if (minHeap.size() === 0) {
+        time = tasks[indices[i]][0];
+      } else {
+        const nextIndex: number = minHeap.dequeue();
+        time += tasks[nextIndex][1];
+        res.push(nextIndex);
+      }
+    }
+
+    return res;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n \log n)$
+- Space complexity: $O(n)$
+
+## Common Pitfalls
+
+### Losing Track of Original Indices
+
+After sorting tasks by enqueue time, the original indices get shuffled. Failing to preserve and correctly reference the original task indices leads to returning the wrong execution order. Always attach the original index to each task before any sorting operation.
+
+### Incorrect Heap Comparison Priority
+
+The heap must prioritize by processing time first, then by original index for ties. Reversing this order or forgetting the tiebreaker causes incorrect task selection when multiple tasks have the same processing time.
+
+### Integer Overflow in Time Calculation
+
+When summing processing times, the cumulative time can exceed the 32-bit integer range for large inputs. Using a `long` or 64-bit integer for the time variable prevents overflow errors that lead to incorrect task availability checks.
+
+### Not Handling CPU Idle Time
+
+When no tasks are available in the heap but tasks remain pending, the CPU must jump forward in time to the next task's enqueue time. Forgetting this case causes an infinite loop or incorrect scheduling when there are gaps between task arrivals.
+
+### Inefficient Available Task Selection
+
+Using a list and sorting it each iteration instead of a proper min-heap results in $O(n^2 \log n)$ time complexity. The heap data structure is essential for efficiently selecting the minimum processing time task in $O(\log n)$ time.

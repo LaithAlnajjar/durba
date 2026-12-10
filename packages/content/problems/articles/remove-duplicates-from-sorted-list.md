@@ -1,0 +1,261 @@
+## Prerequisites
+
+Before attempting this problem, you should be comfortable with:
+
+- **Linked List Fundamentals** - Understanding node structure, traversal, and pointer manipulation
+- **Recursion** - Processing linked lists recursively from the tail back to the head
+- **Sorted Data Structures** - Leveraging the fact that duplicates are adjacent in sorted lists
+
+## 1. Recursion
+
+### Intuition
+
+We solve the problem from the end of the list backward. First, we recursively remove duplicates from the rest of the list, then check if the current node duplicates its (now cleaned) next node. If so, we skip the current node by returning its next. This naturally handles chains of duplicates.
+
+### Algorithm
+
+1. Base case: if the list is empty or has one node, return it.
+2. Recursively clean the rest of the list starting from `head.next`.
+3. Update `head.next` to point to the cleaned sublist.
+4. If the current node's value equals the next node's value, return `head.next` (skip current).
+5. Otherwise, return `head` (keep current).
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        head.next = self.deleteDuplicates(head.next)
+        return head if head.val != head.next.val else head.next
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode deleteDuplicates(ListNode head) {
+        if (head == null || head.next == null) return head;
+
+        head.next = deleteDuplicates(head.next);
+        return head.val != head.next.val ? head : head.next;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  deleteDuplicates(head: ListNode | null): ListNode | null {
+    if (!head || !head.next) return head;
+
+    head.next = this.deleteDuplicates(head.next);
+    return head.val !== head.next!.val ? head : head.next;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$ for recursion stack.
+
+## 2. Iteration - I
+
+### Intuition
+
+Since the list is sorted, duplicates are consecutive. At each node, we skip over all following nodes with the same value by adjusting the `next` pointer. This removes entire chains of duplicates in one pass through the list.
+
+### Algorithm
+
+1. Start with a pointer `cur` at the head.
+2. While `cur` is not `null`, check if the next node has the same value.
+3. If so, skip the next node by setting `cur.next = cur.next.next`.
+4. Continue skipping until the next node has a different value.
+5. Move `cur` to the next node and repeat.
+6. Return the head.
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        cur = head
+        while cur:
+            while cur.next and cur.next.val == cur.val:
+                cur.next = cur.next.next
+            cur = cur.next
+        return head
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode deleteDuplicates(ListNode head) {
+        ListNode cur = head;
+        while (cur != null) {
+            while (cur.next != null && cur.next.val == cur.val) {
+                cur.next = cur.next.next;
+            }
+            cur = cur.next;
+        }
+        return head;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  deleteDuplicates(head: ListNode | null): ListNode | null {
+    let cur = head;
+    while (cur) {
+      while (cur.next && cur.next.val === cur.val) {
+        cur.next = cur.next.next;
+      }
+      cur = cur.next;
+    }
+    return head;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(1)$ extra space.
+
+## 3. Iteration - II
+
+### Intuition
+
+A slightly different structure: instead of a nested loop, we use a single loop with a conditional. If the current and next values match, we skip the next node. If they differ, we advance the pointer. This achieves the same result with cleaner control flow.
+
+### Algorithm
+
+1. Start with a pointer `cur` at the head.
+2. While both `cur` and `cur.next` exist:
+   - If they have the same value, skip the next node by updating `cur.next`.
+   - Otherwise, advance `cur` to the next node.
+3. Return the head.
+
+::tabs-start
+
+```python
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        cur = head
+        while cur and cur.next:
+            if cur.val == cur.next.val:
+                cur.next = cur.next.next
+            else:
+                cur = cur.next
+        return head
+```
+
+```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+public class Solution {
+    public ListNode deleteDuplicates(ListNode head) {
+        ListNode cur = head;
+        while (cur != null && cur.next != null) {
+            if (cur.next.val == cur.val) {
+                cur.next = cur.next.next;
+            } else {
+                cur = cur.next;
+            }
+        }
+        return head;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {ListNode} head
+   * @return {ListNode}
+   */
+  deleteDuplicates(head: ListNode | null): ListNode | null {
+    let cur = head;
+    while (cur && cur.next) {
+      if (cur.next.val === cur.val) {
+        cur.next = cur.next.next;
+      } else {
+        cur = cur.next;
+      }
+    }
+    return head;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(1)$ extra space.
+
+## Common Pitfalls
+
+### Advancing the Pointer Incorrectly
+
+When removing a duplicate, you should only update `cur.next` to skip the duplicate node, but not advance `cur` itself. If you move `cur` forward after removing a node, you might skip checking whether the new next node is also a duplicate. Only advance `cur` when the next node has a different value.
+
+### Not Handling Null Pointers
+
+When accessing `cur.next.val`, you must first verify that `cur.next` is not null. Forgetting this check leads to null pointer exceptions on the last node or empty lists. Always structure your loop condition as `while cur and cur.next` or check `cur.next != null` before accessing its value.

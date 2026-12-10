@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { getChapters } from '@/features/curriculum/guides';
 import { ContinueReading } from '@/features/reader/last-read';
+import { getChapters } from '@/shared/guides';
 
 export default function HomePage() {
   const chapters = getChapters().map(({ href, title }) => ({ href, title }));

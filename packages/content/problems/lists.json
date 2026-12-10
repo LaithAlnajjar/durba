@@ -1,0 +1,1856 @@
+{
+  "note": "Which problems are in which public NeetCode list. Read from neetcode.io/practice on 2026-12-10. `article` is the name of the write-up in github.com/neetcode-gh/leetcode.",
+  "neetcode250": [
+    {
+      "title": "Concatenation of Array",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "concatenation-of-array"
+    },
+    {
+      "title": "Contains Duplicate",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "duplicate-integer"
+    },
+    {
+      "title": "Valid Anagram",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "is-anagram"
+    },
+    {
+      "title": "Two Sum",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "two-integer-sum"
+    },
+    {
+      "title": "Longest Common Prefix",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "longest-common-prefix"
+    },
+    {
+      "title": "Group Anagrams",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "anagram-groups"
+    },
+    {
+      "title": "Remove Element",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "remove-element"
+    },
+    {
+      "title": "Majority Element",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "majority-element"
+    },
+    {
+      "title": "Design HashSet",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "design-hashset"
+    },
+    {
+      "title": "Design HashMap",
+      "difficulty": "Easy",
+      "pattern": "Arrays & Hashing",
+      "article": "design-hashmap"
+    },
+    {
+      "title": "Sort an Array",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "sort-an-array"
+    },
+    {
+      "title": "Sort Colors",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "sort-colors"
+    },
+    {
+      "title": "Top K Frequent Elements",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "top-k-elements-in-list"
+    },
+    {
+      "title": "Encode and Decode Strings",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "string-encode-and-decode"
+    },
+    {
+      "title": "Range Sum Query 2D Immutable",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "range-sum-query-2d-immutable"
+    },
+    {
+      "title": "Product of Array Except Self",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "products-of-array-discluding-self"
+    },
+    {
+      "title": "Valid Sudoku",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "valid-sudoku"
+    },
+    {
+      "title": "Longest Consecutive Sequence",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "longest-consecutive-sequence"
+    },
+    {
+      "title": "Best Time to Buy And Sell Stock II",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "best-time-to-buy-and-sell-stock-ii"
+    },
+    {
+      "title": "Majority Element II",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "majority-element-ii"
+    },
+    {
+      "title": "Subarray Sum Equals K",
+      "difficulty": "Medium",
+      "pattern": "Arrays & Hashing",
+      "article": "subarray-sum-equals-k"
+    },
+    {
+      "title": "First Missing Positive",
+      "difficulty": "Hard",
+      "pattern": "Arrays & Hashing",
+      "article": "first-missing-positive"
+    },
+    {
+      "title": "Reverse String",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "reverse-string"
+    },
+    {
+      "title": "Valid Palindrome",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "is-palindrome"
+    },
+    {
+      "title": "Valid Palindrome II",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "valid-palindrome-ii"
+    },
+    {
+      "title": "Merge Strings Alternately",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "merge-strings-alternately"
+    },
+    {
+      "title": "Merge Sorted Array",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "merge-sorted-array"
+    },
+    {
+      "title": "Remove Duplicates From Sorted Array",
+      "difficulty": "Easy",
+      "pattern": "Two Pointers",
+      "article": "remove-duplicates-from-sorted-array"
+    },
+    {
+      "title": "Two Sum II Input Array Is Sorted",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "two-integer-sum-ii"
+    },
+    {
+      "title": "3Sum",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "three-integer-sum"
+    },
+    {
+      "title": "4Sum",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "4sum"
+    },
+    {
+      "title": "Rotate Array",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "rotate-array"
+    },
+    {
+      "title": "Container With Most Water",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "max-water-container"
+    },
+    {
+      "title": "Boats to Save People",
+      "difficulty": "Medium",
+      "pattern": "Two Pointers",
+      "article": "boats-to-save-people"
+    },
+    {
+      "title": "Trapping Rain Water",
+      "difficulty": "Hard",
+      "pattern": "Two Pointers",
+      "article": "trapping-rain-water"
+    },
+    {
+      "title": "Contains Duplicate II",
+      "difficulty": "Easy",
+      "pattern": "Sliding Window",
+      "article": "contains-duplicate-ii"
+    },
+    {
+      "title": "Best Time to Buy And Sell Stock",
+      "difficulty": "Easy",
+      "pattern": "Sliding Window",
+      "article": "buy-and-sell-crypto"
+    },
+    {
+      "title": "Longest Substring Without Repeating Characters",
+      "difficulty": "Medium",
+      "pattern": "Sliding Window",
+      "article": "longest-substring-without-duplicates"
+    },
+    {
+      "title": "Longest Repeating Character Replacement",
+      "difficulty": "Medium",
+      "pattern": "Sliding Window",
+      "article": "longest-repeating-substring-with-replacement"
+    },
+    {
+      "title": "Permutation In String",
+      "difficulty": "Medium",
+      "pattern": "Sliding Window",
+      "article": "permutation-string"
+    },
+    {
+      "title": "Minimum Size Subarray Sum",
+      "difficulty": "Medium",
+      "pattern": "Sliding Window",
+      "article": "minimum-size-subarray-sum"
+    },
+    {
+      "title": "Find K Closest Elements",
+      "difficulty": "Medium",
+      "pattern": "Sliding Window",
+      "article": "find-k-closest-elements"
+    },
+    {
+      "title": "Minimum Window Substring",
+      "difficulty": "Hard",
+      "pattern": "Sliding Window",
+      "article": "minimum-window-with-characters"
+    },
+    {
+      "title": "Sliding Window Maximum",
+      "difficulty": "Hard",
+      "pattern": "Sliding Window",
+      "article": "sliding-window-maximum"
+    },
+    {
+      "title": "Binary Search",
+      "difficulty": "Easy",
+      "pattern": "Binary Search",
+      "article": "binary-search"
+    },
+    {
+      "title": "Search Insert Position",
+      "difficulty": "Easy",
+      "pattern": "Binary Search",
+      "article": "search-insert-position"
+    },
+    {
+      "title": "Guess Number Higher Or Lower",
+      "difficulty": "Easy",
+      "pattern": "Binary Search",
+      "article": "guess-number-higher-or-lower"
+    },
+    {
+      "title": "Sqrt(x)",
+      "difficulty": "Easy",
+      "pattern": "Binary Search",
+      "article": "sqrtx"
+    },
+    {
+      "title": "Search a 2D Matrix",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "search-2d-matrix"
+    },
+    {
+      "title": "Koko Eating Bananas",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "eating-bananas"
+    },
+    {
+      "title": "Capacity to Ship Packages Within D Days",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "capacity-to-ship-packages-within-d-days"
+    },
+    {
+      "title": "Find Minimum In Rotated Sorted Array",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "find-minimum-in-rotated-sorted-array"
+    },
+    {
+      "title": "Search In Rotated Sorted Array",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "find-target-in-rotated-sorted-array"
+    },
+    {
+      "title": "Search In Rotated Sorted Array II",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "search-in-rotated-sorted-array-ii"
+    },
+    {
+      "title": "Time Based Key Value Store",
+      "difficulty": "Medium",
+      "pattern": "Binary Search",
+      "article": "time-based-key-value-store"
+    },
+    {
+      "title": "Split Array Largest Sum",
+      "difficulty": "Hard",
+      "pattern": "Binary Search",
+      "article": "split-array-largest-sum"
+    },
+    {
+      "title": "Median of Two Sorted Arrays",
+      "difficulty": "Hard",
+      "pattern": "Binary Search",
+      "article": "median-of-two-sorted-arrays"
+    },
+    {
+      "title": "Find in Mountain Array",
+      "difficulty": "Hard",
+      "pattern": "Binary Search",
+      "article": "find-in-mountain-array"
+    },
+    {
+      "title": "Reverse Linked List",
+      "difficulty": "Easy",
+      "pattern": "Linked List",
+      "article": "reverse-a-linked-list"
+    },
+    {
+      "title": "Merge Two Sorted Lists",
+      "difficulty": "Easy",
+      "pattern": "Linked List",
+      "article": "merge-two-sorted-linked-lists"
+    },
+    {
+      "title": "Linked List Cycle",
+      "difficulty": "Easy",
+      "pattern": "Linked List",
+      "article": "linked-list-cycle-detection"
+    },
+    {
+      "title": "Reorder List",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "reorder-linked-list"
+    },
+    {
+      "title": "Remove Nth Node From End of List",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "remove-node-from-end-of-linked-list"
+    },
+    {
+      "title": "Copy List With Random Pointer",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "copy-linked-list-with-random-pointer"
+    },
+    {
+      "title": "Add Two Numbers",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "add-two-numbers"
+    },
+    {
+      "title": "Find The Duplicate Number",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "find-duplicate-integer"
+    },
+    {
+      "title": "Reverse Linked List II",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "reverse-linked-list-ii"
+    },
+    {
+      "title": "Design Circular Queue",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "design-circular-queue"
+    },
+    {
+      "title": "LRU Cache",
+      "difficulty": "Medium",
+      "pattern": "Linked List",
+      "article": "lru-cache"
+    },
+    {
+      "title": "LFU Cache",
+      "difficulty": "Hard",
+      "pattern": "Linked List",
+      "article": "lfu-cache"
+    },
+    {
+      "title": "Merge K Sorted Lists",
+      "difficulty": "Hard",
+      "pattern": "Linked List",
+      "article": "merge-k-sorted-linked-lists"
+    },
+    {
+      "title": "Reverse Nodes In K Group",
+      "difficulty": "Hard",
+      "pattern": "Linked List",
+      "article": "reverse-nodes-in-k-group"
+    },
+    {
+      "title": "Baseball Game",
+      "difficulty": "Easy",
+      "pattern": "Stack",
+      "article": "baseball-game"
+    },
+    {
+      "title": "Valid Parentheses",
+      "difficulty": "Easy",
+      "pattern": "Stack",
+      "article": "validate-parentheses"
+    },
+    {
+      "title": "Implement Stack Using Queues",
+      "difficulty": "Easy",
+      "pattern": "Stack",
+      "article": "implement-stack-using-queues"
+    },
+    {
+      "title": "Implement Queue using Stacks",
+      "difficulty": "Easy",
+      "pattern": "Stack",
+      "article": "implement-queue-using-stacks"
+    },
+    {
+      "title": "Min Stack",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "minimum-stack"
+    },
+    {
+      "title": "Evaluate Reverse Polish Notation",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "evaluate-reverse-polish-notation"
+    },
+    {
+      "title": "Asteroid Collision",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "asteroid-collision"
+    },
+    {
+      "title": "Daily Temperatures",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "daily-temperatures"
+    },
+    {
+      "title": "Online Stock Span",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "online-stock-span"
+    },
+    {
+      "title": "Car Fleet",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "car-fleet"
+    },
+    {
+      "title": "Simplify Path",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "simplify-path"
+    },
+    {
+      "title": "Decode String",
+      "difficulty": "Medium",
+      "pattern": "Stack",
+      "article": "decode-string"
+    },
+    {
+      "title": "Maximum Frequency Stack",
+      "difficulty": "Hard",
+      "pattern": "Stack",
+      "article": "maximum-frequency-stack"
+    },
+    {
+      "title": "Largest Rectangle In Histogram",
+      "difficulty": "Hard",
+      "pattern": "Stack",
+      "article": "largest-rectangle-in-histogram"
+    },
+    {
+      "title": "Binary Tree Inorder Traversal",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "binary-tree-inorder-traversal"
+    },
+    {
+      "title": "Binary Tree Preorder Traversal",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "binary-tree-preorder-traversal"
+    },
+    {
+      "title": "Binary Tree Postorder Traversal",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "binary-tree-postorder-traversal"
+    },
+    {
+      "title": "Invert Binary Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "invert-a-binary-tree"
+    },
+    {
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "depth-of-binary-tree"
+    },
+    {
+      "title": "Diameter of Binary Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "binary-tree-diameter"
+    },
+    {
+      "title": "Balanced Binary Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "balanced-binary-tree"
+    },
+    {
+      "title": "Same Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "same-binary-tree"
+    },
+    {
+      "title": "Subtree of Another Tree",
+      "difficulty": "Easy",
+      "pattern": "Trees",
+      "article": "subtree-of-a-binary-tree"
+    },
+    {
+      "title": "Lowest Common Ancestor of a Binary Search Tree",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "lowest-common-ancestor-in-binary-search-tree"
+    },
+    {
+      "title": "Insert into a Binary Search Tree",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "insert-into-a-binary-search-tree"
+    },
+    {
+      "title": "Delete Node in a BST",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "delete-node-in-a-bst"
+    },
+    {
+      "title": "Binary Tree Level Order Traversal",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "level-order-traversal-of-binary-tree"
+    },
+    {
+      "title": "Binary Tree Right Side View",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "binary-tree-right-side-view"
+    },
+    {
+      "title": "Construct Quad Tree",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "construct-quad-tree"
+    },
+    {
+      "title": "Count Good Nodes In Binary Tree",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "count-good-nodes-in-binary-tree"
+    },
+    {
+      "title": "Validate Binary Search Tree",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "valid-binary-search-tree"
+    },
+    {
+      "title": "Kth Smallest Element In a Bst",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "kth-smallest-integer-in-bst"
+    },
+    {
+      "title": "Construct Binary Tree From Preorder And Inorder Traversal",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "binary-tree-from-preorder-and-inorder-traversal"
+    },
+    {
+      "title": "House Robber III",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "house-robber-iii"
+    },
+    {
+      "title": "Delete Leaves With a Given Value",
+      "difficulty": "Medium",
+      "pattern": "Trees",
+      "article": "delete-leaves-with-a-given-value"
+    },
+    {
+      "title": "Binary Tree Maximum Path Sum",
+      "difficulty": "Hard",
+      "pattern": "Trees",
+      "article": "binary-tree-maximum-path-sum"
+    },
+    {
+      "title": "Serialize And Deserialize Binary Tree",
+      "difficulty": "Hard",
+      "pattern": "Trees",
+      "article": "serialize-and-deserialize-binary-tree"
+    },
+    {
+      "title": "Implement Trie Prefix Tree",
+      "difficulty": "Medium",
+      "pattern": "Tries",
+      "article": "implement-prefix-tree"
+    },
+    {
+      "title": "Design Add And Search Words Data Structure",
+      "difficulty": "Medium",
+      "pattern": "Tries",
+      "article": "design-word-search-data-structure"
+    },
+    {
+      "title": "Extra Characters in a String",
+      "difficulty": "Medium",
+      "pattern": "Tries",
+      "article": "extra-characters-in-a-string"
+    },
+    {
+      "title": "Word Search II",
+      "difficulty": "Hard",
+      "pattern": "Tries",
+      "article": "search-for-word-ii"
+    },
+    {
+      "title": "Sum of All Subsets XOR Total",
+      "difficulty": "Easy",
+      "pattern": "Backtracking",
+      "article": "sum-of-all-subset-xor-totals"
+    },
+    {
+      "title": "Subsets",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "subsets"
+    },
+    {
+      "title": "Combination Sum",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "combination-target-sum"
+    },
+    {
+      "title": "Combination Sum II",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "combination-target-sum-ii"
+    },
+    {
+      "title": "Combinations",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "combinations"
+    },
+    {
+      "title": "Permutations",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "permutations"
+    },
+    {
+      "title": "Subsets II",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "subsets-ii"
+    },
+    {
+      "title": "Permutations II",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "permutations-ii"
+    },
+    {
+      "title": "Generate Parentheses",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "generate-parentheses"
+    },
+    {
+      "title": "Word Search",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "search-for-word"
+    },
+    {
+      "title": "Palindrome Partitioning",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "palindrome-partitioning"
+    },
+    {
+      "title": "Letter Combinations of a Phone Number",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "combinations-of-a-phone-number"
+    },
+    {
+      "title": "Matchsticks to Square",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "matchsticks-to-square"
+    },
+    {
+      "title": "Partition to K Equal Sum Subsets",
+      "difficulty": "Medium",
+      "pattern": "Backtracking",
+      "article": "partition-to-k-equal-sum-subsets"
+    },
+    {
+      "title": "N Queens",
+      "difficulty": "Hard",
+      "pattern": "Backtracking",
+      "article": "n-queens"
+    },
+    {
+      "title": "N Queens II",
+      "difficulty": "Hard",
+      "pattern": "Backtracking",
+      "article": "n-queens-ii"
+    },
+    {
+      "title": "Word Break II",
+      "difficulty": "Hard",
+      "pattern": "Backtracking",
+      "article": "word-break-ii"
+    },
+    {
+      "title": "Kth Largest Element In a Stream",
+      "difficulty": "Easy",
+      "pattern": "Heap / Priority Queue",
+      "article": "kth-largest-integer-in-a-stream"
+    },
+    {
+      "title": "Last Stone Weight",
+      "difficulty": "Easy",
+      "pattern": "Heap / Priority Queue",
+      "article": "last-stone-weight"
+    },
+    {
+      "title": "K Closest Points to Origin",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "k-closest-points-to-origin"
+    },
+    {
+      "title": "Kth Largest Element In An Array",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "kth-largest-element-in-an-array"
+    },
+    {
+      "title": "Task Scheduler",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "task-scheduling"
+    },
+    {
+      "title": "Design Twitter",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "design-twitter-feed"
+    },
+    {
+      "title": "Single Threaded CPU",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "single-threaded-cpu"
+    },
+    {
+      "title": "Reorganize String",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "reorganize-string"
+    },
+    {
+      "title": "Longest Happy String",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "longest-happy-string"
+    },
+    {
+      "title": "Car Pooling",
+      "difficulty": "Medium",
+      "pattern": "Heap / Priority Queue",
+      "article": "car-pooling"
+    },
+    {
+      "title": "Find Median From Data Stream",
+      "difficulty": "Hard",
+      "pattern": "Heap / Priority Queue",
+      "article": "find-median-in-a-data-stream"
+    },
+    {
+      "title": "IPO",
+      "difficulty": "Hard",
+      "pattern": "Heap / Priority Queue",
+      "article": "ipo"
+    },
+    {
+      "title": "Island Perimeter",
+      "difficulty": "Easy",
+      "pattern": "Graphs",
+      "article": "island-perimeter"
+    },
+    {
+      "title": "Verifying An Alien Dictionary",
+      "difficulty": "Easy",
+      "pattern": "Graphs",
+      "article": "verifying-an-alien-dictionary"
+    },
+    {
+      "title": "Find the Town Judge",
+      "difficulty": "Easy",
+      "pattern": "Graphs",
+      "article": "find-the-town-judge"
+    },
+    {
+      "title": "Number of Islands",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "count-number-of-islands"
+    },
+    {
+      "title": "Max Area of Island",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "max-area-of-island"
+    },
+    {
+      "title": "Clone Graph",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "clone-graph"
+    },
+    {
+      "title": "Walls And Gates",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "islands-and-treasure"
+    },
+    {
+      "title": "Rotting Oranges",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "rotting-fruit"
+    },
+    {
+      "title": "Pacific Atlantic Water Flow",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "pacific-atlantic-water-flow"
+    },
+    {
+      "title": "Surrounded Regions",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "surrounded-regions"
+    },
+    {
+      "title": "Open The Lock",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "open-the-lock"
+    },
+    {
+      "title": "Course Schedule",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "course-schedule"
+    },
+    {
+      "title": "Course Schedule II",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "course-schedule-ii"
+    },
+    {
+      "title": "Graph Valid Tree",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "valid-tree"
+    },
+    {
+      "title": "Course Schedule IV",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "course-schedule-iv"
+    },
+    {
+      "title": "Number of Connected Components In An Undirected Graph",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "count-connected-components"
+    },
+    {
+      "title": "Redundant Connection",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "redundant-connection"
+    },
+    {
+      "title": "Accounts Merge",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "accounts-merge"
+    },
+    {
+      "title": "Evaluate Division",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "evaluate-division"
+    },
+    {
+      "title": "Minimum Height Trees",
+      "difficulty": "Medium",
+      "pattern": "Graphs",
+      "article": "minimum-height-trees"
+    },
+    {
+      "title": "Word Ladder",
+      "difficulty": "Hard",
+      "pattern": "Graphs",
+      "article": "word-ladder"
+    },
+    {
+      "title": "Path with Minimum Effort",
+      "difficulty": "Medium",
+      "pattern": "Advanced Graphs",
+      "article": "path-with-minimum-effort"
+    },
+    {
+      "title": "Network Delay Time",
+      "difficulty": "Medium",
+      "pattern": "Advanced Graphs",
+      "article": "network-delay-time"
+    },
+    {
+      "title": "Reconstruct Itinerary",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "reconstruct-flight-path"
+    },
+    {
+      "title": "Min Cost to Connect All Points",
+      "difficulty": "Medium",
+      "pattern": "Advanced Graphs",
+      "article": "min-cost-to-connect-points"
+    },
+    {
+      "title": "Swim In Rising Water",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "swim-in-rising-water"
+    },
+    {
+      "title": "Alien Dictionary",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "foreign-dictionary"
+    },
+    {
+      "title": "Cheapest Flights Within K Stops",
+      "difficulty": "Medium",
+      "pattern": "Advanced Graphs",
+      "article": "cheapest-flight-path"
+    },
+    {
+      "title": "Find Critical and Pseudo Critical Edges in Minimum Spanning Tree",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree"
+    },
+    {
+      "title": "Build a Matrix With Conditions",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "build-a-matrix-with-conditions"
+    },
+    {
+      "title": "Greatest Common Divisor Traversal",
+      "difficulty": "Hard",
+      "pattern": "Advanced Graphs",
+      "article": "greatest-common-divisor-traversal"
+    },
+    {
+      "title": "Climbing Stairs",
+      "difficulty": "Easy",
+      "pattern": "1-D Dynamic Programming",
+      "article": "climbing-stairs"
+    },
+    {
+      "title": "Min Cost Climbing Stairs",
+      "difficulty": "Easy",
+      "pattern": "1-D Dynamic Programming",
+      "article": "min-cost-climbing-stairs"
+    },
+    {
+      "title": "N-th Tribonacci Number",
+      "difficulty": "Easy",
+      "pattern": "1-D Dynamic Programming",
+      "article": "n-th-tribonacci-number"
+    },
+    {
+      "title": "House Robber",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "house-robber"
+    },
+    {
+      "title": "House Robber II",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "house-robber-ii"
+    },
+    {
+      "title": "Longest Palindromic Substring",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "longest-palindromic-substring"
+    },
+    {
+      "title": "Palindromic Substrings",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "palindromic-substrings"
+    },
+    {
+      "title": "Decode Ways",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "decode-ways"
+    },
+    {
+      "title": "Coin Change",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "coin-change"
+    },
+    {
+      "title": "Maximum Product Subarray",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "maximum-product-subarray"
+    },
+    {
+      "title": "Word Break",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "word-break"
+    },
+    {
+      "title": "Longest Increasing Subsequence",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "longest-increasing-subsequence"
+    },
+    {
+      "title": "Partition Equal Subset Sum",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "partition-equal-subset-sum"
+    },
+    {
+      "title": "Combination Sum IV",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "combination-sum-iv"
+    },
+    {
+      "title": "Perfect Squares",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "perfect-squares"
+    },
+    {
+      "title": "Integer Break",
+      "difficulty": "Medium",
+      "pattern": "1-D Dynamic Programming",
+      "article": "integer-break"
+    },
+    {
+      "title": "Stone Game III",
+      "difficulty": "Hard",
+      "pattern": "1-D Dynamic Programming",
+      "article": "stone-game-iii"
+    },
+    {
+      "title": "Unique Paths",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "count-paths"
+    },
+    {
+      "title": "Unique Paths II",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "unique-paths-ii"
+    },
+    {
+      "title": "Minimum Path Sum",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "minimum-path-sum"
+    },
+    {
+      "title": "Longest Common Subsequence",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "longest-common-subsequence"
+    },
+    {
+      "title": "Last Stone Weight II",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "last-stone-weight-ii"
+    },
+    {
+      "title": "Best Time to Buy And Sell Stock With Cooldown",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "buy-and-sell-crypto-with-cooldown"
+    },
+    {
+      "title": "Coin Change II",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "coin-change-ii"
+    },
+    {
+      "title": "Target Sum",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "target-sum"
+    },
+    {
+      "title": "Interleaving String",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "interleaving-string"
+    },
+    {
+      "title": "Stone Game",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "stone-game"
+    },
+    {
+      "title": "Stone Game II",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "stone-game-ii"
+    },
+    {
+      "title": "Longest Increasing Path In a Matrix",
+      "difficulty": "Hard",
+      "pattern": "2-D Dynamic Programming",
+      "article": "longest-increasing-path-in-matrix"
+    },
+    {
+      "title": "Distinct Subsequences",
+      "difficulty": "Hard",
+      "pattern": "2-D Dynamic Programming",
+      "article": "count-subsequences"
+    },
+    {
+      "title": "Edit Distance",
+      "difficulty": "Medium",
+      "pattern": "2-D Dynamic Programming",
+      "article": "edit-distance"
+    },
+    {
+      "title": "Burst Balloons",
+      "difficulty": "Hard",
+      "pattern": "2-D Dynamic Programming",
+      "article": "burst-balloons"
+    },
+    {
+      "title": "Regular Expression Matching",
+      "difficulty": "Hard",
+      "pattern": "2-D Dynamic Programming",
+      "article": "regular-expression-matching"
+    },
+    {
+      "title": "Lemonade Change",
+      "difficulty": "Easy",
+      "pattern": "Greedy",
+      "article": "lemonade-change"
+    },
+    {
+      "title": "Maximum Subarray",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "maximum-subarray"
+    },
+    {
+      "title": "Maximum Sum Circular Subarray",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "maximum-sum-circular-subarray"
+    },
+    {
+      "title": "Longest Turbulent Subarray",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "longest-turbulent-subarray"
+    },
+    {
+      "title": "Jump Game",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "jump-game"
+    },
+    {
+      "title": "Jump Game II",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "jump-game-ii"
+    },
+    {
+      "title": "Jump Game VII",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "jump-game-vii"
+    },
+    {
+      "title": "Gas Station",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "gas-station"
+    },
+    {
+      "title": "Hand of Straights",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "hand-of-straights"
+    },
+    {
+      "title": "Dota2 Senate",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "dota2-senate"
+    },
+    {
+      "title": "Merge Triplets to Form Target Triplet",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "merge-triplets-to-form-target"
+    },
+    {
+      "title": "Partition Labels",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "partition-labels"
+    },
+    {
+      "title": "Valid Parenthesis String",
+      "difficulty": "Medium",
+      "pattern": "Greedy",
+      "article": "valid-parenthesis-string"
+    },
+    {
+      "title": "Candy",
+      "difficulty": "Hard",
+      "pattern": "Greedy",
+      "article": "candy"
+    },
+    {
+      "title": "Insert Interval",
+      "difficulty": "Medium",
+      "pattern": "Intervals",
+      "article": "insert-new-interval"
+    },
+    {
+      "title": "Merge Intervals",
+      "difficulty": "Medium",
+      "pattern": "Intervals",
+      "article": "merge-intervals"
+    },
+    {
+      "title": "Non Overlapping Intervals",
+      "difficulty": "Medium",
+      "pattern": "Intervals",
+      "article": "non-overlapping-intervals"
+    },
+    {
+      "title": "Meeting Rooms",
+      "difficulty": "Easy",
+      "pattern": "Intervals",
+      "article": "meeting-schedule"
+    },
+    {
+      "title": "Meeting Rooms II",
+      "difficulty": "Medium",
+      "pattern": "Intervals",
+      "article": "meeting-schedule-ii"
+    },
+    {
+      "title": "Meeting Rooms III",
+      "difficulty": "Hard",
+      "pattern": "Intervals",
+      "article": "meeting-rooms-iii"
+    },
+    {
+      "title": "Minimum Interval to Include Each Query",
+      "difficulty": "Hard",
+      "pattern": "Intervals",
+      "article": "minimum-interval-including-query"
+    },
+    {
+      "title": "Single Number",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "single-number"
+    },
+    {
+      "title": "Number of 1 Bits",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "number-of-one-bits"
+    },
+    {
+      "title": "Counting Bits",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "counting-bits"
+    },
+    {
+      "title": "Add Binary",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "add-binary"
+    },
+    {
+      "title": "Reverse Bits",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "reverse-bits"
+    },
+    {
+      "title": "Missing Number",
+      "difficulty": "Easy",
+      "pattern": "Bit Manipulation",
+      "article": "missing-number"
+    },
+    {
+      "title": "Sum of Two Integers",
+      "difficulty": "Medium",
+      "pattern": "Bit Manipulation",
+      "article": "sum-of-two-integers"
+    },
+    {
+      "title": "Reverse Integer",
+      "difficulty": "Medium",
+      "pattern": "Bit Manipulation",
+      "article": "reverse-integer"
+    },
+    {
+      "title": "Bitwise AND of Numbers Range",
+      "difficulty": "Medium",
+      "pattern": "Bit Manipulation",
+      "article": "bitwise-and-of-numbers-range"
+    },
+    {
+      "title": "Minimum Array End",
+      "difficulty": "Medium",
+      "pattern": "Bit Manipulation",
+      "article": "minimum-array-end"
+    },
+    {
+      "title": "Excel Sheet Column Title",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "excel-sheet-column-title"
+    },
+    {
+      "title": "Greatest Common Divisor of Strings",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "greatest-common-divisor-of-strings"
+    },
+    {
+      "title": "Insert Greatest Common Divisors in Linked List",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "insert-greatest-common-divisors-in-linked-list"
+    },
+    {
+      "title": "Transpose Matrix",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "transpose-matrix"
+    },
+    {
+      "title": "Rotate Image",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "rotate-matrix"
+    },
+    {
+      "title": "Spiral Matrix",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "spiral-matrix"
+    },
+    {
+      "title": "Set Matrix Zeroes",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "set-zeroes-in-matrix"
+    },
+    {
+      "title": "Happy Number",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "non-cyclical-number"
+    },
+    {
+      "title": "Plus One",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "plus-one"
+    },
+    {
+      "title": "Roman to Integer",
+      "difficulty": "Easy",
+      "pattern": "Math & Geometry",
+      "article": "roman-to-integer"
+    },
+    {
+      "title": "Pow(x, n)",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "pow-x-n"
+    },
+    {
+      "title": "Multiply Strings",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "multiply-strings"
+    },
+    {
+      "title": "Detect Squares",
+      "difficulty": "Medium",
+      "pattern": "Math & Geometry",
+      "article": "count-squares"
+    }
+  ],
+  "neetcode150": [
+    "duplicate-integer",
+    "is-anagram",
+    "two-integer-sum",
+    "anagram-groups",
+    "top-k-elements-in-list",
+    "string-encode-and-decode",
+    "products-of-array-discluding-self",
+    "valid-sudoku",
+    "longest-consecutive-sequence",
+    "is-palindrome",
+    "two-integer-sum-ii",
+    "three-integer-sum",
+    "max-water-container",
+    "trapping-rain-water",
+    "buy-and-sell-crypto",
+    "longest-substring-without-duplicates",
+    "longest-repeating-substring-with-replacement",
+    "permutation-string",
+    "minimum-window-with-characters",
+    "sliding-window-maximum",
+    "binary-search",
+    "search-2d-matrix",
+    "eating-bananas",
+    "find-minimum-in-rotated-sorted-array",
+    "find-target-in-rotated-sorted-array",
+    "time-based-key-value-store",
+    "median-of-two-sorted-arrays",
+    "reverse-a-linked-list",
+    "merge-two-sorted-linked-lists",
+    "linked-list-cycle-detection",
+    "reorder-linked-list",
+    "remove-node-from-end-of-linked-list",
+    "copy-linked-list-with-random-pointer",
+    "add-two-numbers",
+    "find-duplicate-integer",
+    "lru-cache",
+    "merge-k-sorted-linked-lists",
+    "reverse-nodes-in-k-group",
+    "validate-parentheses",
+    "minimum-stack",
+    "evaluate-reverse-polish-notation",
+    "daily-temperatures",
+    "car-fleet",
+    "largest-rectangle-in-histogram",
+    "invert-a-binary-tree",
+    "depth-of-binary-tree",
+    "binary-tree-diameter",
+    "balanced-binary-tree",
+    "same-binary-tree",
+    "subtree-of-a-binary-tree",
+    "lowest-common-ancestor-in-binary-search-tree",
+    "level-order-traversal-of-binary-tree",
+    "binary-tree-right-side-view",
+    "count-good-nodes-in-binary-tree",
+    "valid-binary-search-tree",
+    "kth-smallest-integer-in-bst",
+    "binary-tree-from-preorder-and-inorder-traversal",
+    "binary-tree-maximum-path-sum",
+    "serialize-and-deserialize-binary-tree",
+    "implement-prefix-tree",
+    "design-word-search-data-structure",
+    "search-for-word-ii",
+    "subsets",
+    "combination-target-sum",
+    "combination-target-sum-ii",
+    "permutations",
+    "subsets-ii",
+    "generate-parentheses",
+    "search-for-word",
+    "palindrome-partitioning",
+    "combinations-of-a-phone-number",
+    "n-queens",
+    "kth-largest-integer-in-a-stream",
+    "last-stone-weight",
+    "k-closest-points-to-origin",
+    "kth-largest-element-in-an-array",
+    "task-scheduling",
+    "design-twitter-feed",
+    "find-median-in-a-data-stream",
+    "count-number-of-islands",
+    "max-area-of-island",
+    "clone-graph",
+    "islands-and-treasure",
+    "rotting-fruit",
+    "pacific-atlantic-water-flow",
+    "surrounded-regions",
+    "course-schedule",
+    "course-schedule-ii",
+    "valid-tree",
+    "count-connected-components",
+    "redundant-connection",
+    "word-ladder",
+    "network-delay-time",
+    "reconstruct-flight-path",
+    "min-cost-to-connect-points",
+    "swim-in-rising-water",
+    "foreign-dictionary",
+    "cheapest-flight-path",
+    "climbing-stairs",
+    "min-cost-climbing-stairs",
+    "house-robber",
+    "house-robber-ii",
+    "longest-palindromic-substring",
+    "palindromic-substrings",
+    "decode-ways",
+    "coin-change",
+    "maximum-product-subarray",
+    "word-break",
+    "longest-increasing-subsequence",
+    "partition-equal-subset-sum",
+    "count-paths",
+    "longest-common-subsequence",
+    "buy-and-sell-crypto-with-cooldown",
+    "coin-change-ii",
+    "target-sum",
+    "interleaving-string",
+    "longest-increasing-path-in-matrix",
+    "count-subsequences",
+    "edit-distance",
+    "burst-balloons",
+    "regular-expression-matching",
+    "maximum-subarray",
+    "jump-game",
+    "jump-game-ii",
+    "gas-station",
+    "hand-of-straights",
+    "merge-triplets-to-form-target",
+    "partition-labels",
+    "valid-parenthesis-string",
+    "insert-new-interval",
+    "merge-intervals",
+    "non-overlapping-intervals",
+    "meeting-schedule",
+    "meeting-schedule-ii",
+    "minimum-interval-including-query",
+    "single-number",
+    "number-of-one-bits",
+    "counting-bits",
+    "reverse-bits",
+    "missing-number",
+    "sum-of-two-integers",
+    "reverse-integer",
+    "rotate-matrix",
+    "spiral-matrix",
+    "set-zeroes-in-matrix",
+    "non-cyclical-number",
+    "plus-one",
+    "pow-x-n",
+    "multiply-strings",
+    "count-squares"
+  ],
+  "blind75": [
+    "duplicate-integer",
+    "is-anagram",
+    "two-integer-sum",
+    "anagram-groups",
+    "top-k-elements-in-list",
+    "string-encode-and-decode",
+    "products-of-array-discluding-self",
+    "longest-consecutive-sequence",
+    "is-palindrome",
+    "three-integer-sum",
+    "max-water-container",
+    "buy-and-sell-crypto",
+    "longest-substring-without-duplicates",
+    "longest-repeating-substring-with-replacement",
+    "minimum-window-with-characters",
+    "find-minimum-in-rotated-sorted-array",
+    "find-target-in-rotated-sorted-array",
+    "reverse-a-linked-list",
+    "merge-two-sorted-linked-lists",
+    "linked-list-cycle-detection",
+    "reorder-linked-list",
+    "remove-node-from-end-of-linked-list",
+    "merge-k-sorted-linked-lists",
+    "validate-parentheses",
+    "invert-a-binary-tree",
+    "depth-of-binary-tree",
+    "same-binary-tree",
+    "subtree-of-a-binary-tree",
+    "lowest-common-ancestor-in-binary-search-tree",
+    "level-order-traversal-of-binary-tree",
+    "valid-binary-search-tree",
+    "kth-smallest-integer-in-bst",
+    "binary-tree-from-preorder-and-inorder-traversal",
+    "binary-tree-maximum-path-sum",
+    "serialize-and-deserialize-binary-tree",
+    "implement-prefix-tree",
+    "design-word-search-data-structure",
+    "search-for-word-ii",
+    "combination-target-sum",
+    "search-for-word",
+    "find-median-in-a-data-stream",
+    "count-number-of-islands",
+    "clone-graph",
+    "pacific-atlantic-water-flow",
+    "course-schedule",
+    "valid-tree",
+    "count-connected-components",
+    "foreign-dictionary",
+    "climbing-stairs",
+    "house-robber",
+    "house-robber-ii",
+    "longest-palindromic-substring",
+    "palindromic-substrings",
+    "decode-ways",
+    "coin-change",
+    "maximum-product-subarray",
+    "word-break",
+    "longest-increasing-subsequence",
+    "count-paths",
+    "longest-common-subsequence",
+    "maximum-subarray",
+    "jump-game",
+    "insert-new-interval",
+    "merge-intervals",
+    "non-overlapping-intervals",
+    "meeting-schedule",
+    "meeting-schedule-ii",
+    "number-of-one-bits",
+    "counting-bits",
+    "reverse-bits",
+    "missing-number",
+    "sum-of-two-integers",
+    "rotate-matrix",
+    "spiral-matrix",
+    "set-zeroes-in-matrix"
+  ],
+  "coreSkills": [
+    {
+      "slug": "design-dynamic-array",
+      "title": "Design a dynamic array",
+      "difficulty": "Easy",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-singly-linked-list",
+      "title": "Design a singly linked list",
+      "difficulty": "Easy",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-deque",
+      "title": "Design a double-ended queue",
+      "difficulty": "Easy",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-binary-search-tree",
+      "title": "Design a binary search tree",
+      "difficulty": "Medium",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-hash-table",
+      "title": "Design a hash table",
+      "difficulty": "Medium",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-heap",
+      "title": "Design a heap",
+      "difficulty": "Medium",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-graph",
+      "title": "Design a graph",
+      "difficulty": "Medium",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-union-find",
+      "title": "Design Union-Find",
+      "difficulty": "Medium",
+      "group": "Data structures"
+    },
+    {
+      "slug": "design-segment-tree",
+      "title": "Design a segment tree",
+      "difficulty": "Hard",
+      "group": "Data structures"
+    },
+    {
+      "slug": "insertion-sort",
+      "title": "Insertion sort",
+      "difficulty": "Easy",
+      "group": "Sorting"
+    },
+    {
+      "slug": "merge-sort",
+      "title": "Merge sort",
+      "difficulty": "Medium",
+      "group": "Sorting"
+    },
+    {
+      "slug": "quick-sort",
+      "title": "Quick sort",
+      "difficulty": "Medium",
+      "group": "Sorting"
+    },
+    {
+      "slug": "matrix-dfs",
+      "title": "Depth-first search on a matrix",
+      "difficulty": "Medium",
+      "group": "Graphs"
+    },
+    {
+      "slug": "matrix-bfs",
+      "title": "Breadth-first search on a matrix",
+      "difficulty": "Medium",
+      "group": "Graphs"
+    },
+    {
+      "slug": "dijkstra",
+      "title": "Dijkstra's algorithm",
+      "difficulty": "Medium",
+      "group": "Graphs"
+    },
+    {
+      "slug": "prim",
+      "title": "Prim's algorithm",
+      "difficulty": "Hard",
+      "group": "Graphs"
+    },
+    {
+      "slug": "kruskal",
+      "title": "Kruskal's algorithm",
+      "difficulty": "Hard",
+      "group": "Graphs"
+    },
+    {
+      "slug": "topological-sort",
+      "title": "Topological sort",
+      "difficulty": "Hard",
+      "group": "Graphs"
+    },
+    {
+      "slug": "knapsack-01",
+      "title": "0/1 knapsack",
+      "difficulty": "Medium",
+      "group": "Dynamic programming"
+    },
+    {
+      "slug": "knapsack-unbounded",
+      "title": "Unbounded knapsack",
+      "difficulty": "Medium",
+      "group": "Dynamic programming"
+    }
+  ]
+}

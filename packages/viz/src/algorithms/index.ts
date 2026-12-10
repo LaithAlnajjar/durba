@@ -11,10 +11,12 @@ import { countIslands } from './count-islands';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
 import { deleteFromSearchTree } from './delete-from-search-tree';
+import { dijkstra } from './dijkstra';
 import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
 import { extraEdge } from './extra-edge';
 import { fewestRemovals } from './fewest-removals';
+import { fewestWalls } from './fewest-walls';
 import { fibonacciCalls } from './fibonacci-calls';
 import { finishOrder } from './finish-order';
 import { finishTimes } from './finish-times';
@@ -33,6 +35,7 @@ import { kahn } from './kahn';
 import { kthSmallest } from './kth-smallest';
 import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
+import { limitedFlights } from './limited-flights';
 import { longestConsecutive } from './longest-consecutive';
 import { longestUnique } from './longest-unique';
 import { lowestCommonAncestor } from './lowest-common-ancestor';
@@ -100,10 +103,12 @@ export const algorithms: Record<string, Algorithm> = {
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
   'delete-from-search-tree': deleteFromSearchTree,
+  dijkstra: dijkstra,
   'directed-cycle': directedCycle,
   'edges-to-lists': edgesToLists,
   'extra-edge': extraEdge,
   'fewest-removals': fewestRemovals,
+  'fewest-walls': fewestWalls,
   'fibonacci-calls': fibonacciCalls,
   'finish-order': finishOrder,
   'finish-times': finishTimes,
@@ -122,6 +127,7 @@ export const algorithms: Record<string, Algorithm> = {
   'kth-smallest': kthSmallest,
   'largest-rectangle': largestRectangle,
   'level-order': levelOrder,
+  'limited-flights': limitedFlights,
   'longest-consecutive': longestConsecutive,
   'longest-unique': longestUnique,
   'lowest-common-ancestor': lowestCommonAncestor,

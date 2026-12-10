@@ -1,0 +1,196 @@
+---
+title: Bellman-Ford and limited stops
+summary: Go over all edges again and again. Each round allows one more step.
+minutes: 15
+status: draft
+---
+
+You want to fly from one city to another, as cheaply as possible, but with **at most two stops**.
+
+Dijkstra keeps only one thing per city: the cheapest price. Say you can get to city 2 for 5 with a direct flight, or for 2 with a stop on the way. Dijkstra keeps the 2 and forgets the 5. But perhaps you need that stop later. The cheapest way to a city isn't always part of the best allowed one.
+
+So you need an algorithm that counts the steps.
+
+## One more flight per round
+
+Ask a smaller question: what's the cheapest price to each city with **at most 1 flight**? Then with at most 2, and so on.
+
+If you know all the prices for at most `k` flights, the next round is easy. To get to `b` with at most `k + 1` flights, either nothing changes, or you take a last flight from some `a` to `b`. And you know the price to `a` already. So go over all the flights once, and for each one ask: **is it cheaper to come this way?**
+
+<Visualizer algo="limited-flights" />
+
+Read the table from top to bottom. City 2 costs 5 with one flight, and 2 with two. Each row is built from the row above it, and from nothing else.
+
+<Callout kind="invariant">
+After round `k`, `best[x]` is the cheapest price to `x` with at most `k` flights.
+</Callout>
+
+## Why the copy?
+
+In each round, the code reads from `before`, a copy of the prices from the last round. What if you leave it out, and read and write in the same list?
+
+Then a price that was improved in this round could be used again **in the same round**. In the example, the flight 0 → 1 gives city 1 a price, and the next flight 1 → 2 already builds on it. That's two flights in round 1. The prices are possible, but the number of flights is wrong.
+
+<Callout kind="trap">
+"At most `k` stops" means at most `k + 1` **flights**. With 0 stops, you fly once. Check this number before anything else. It's the most common mistake in this problem.
+</Callout>
+
+## Without a limit: Bellman-Ford
+
+How many flights can the cheapest way need at most? If no loop makes things cheaper, you never visit a city twice. With `n` cities, that's at most $n - 1$ flights.
+
+So after $n - 1$ rounds, all the prices are final. That's the **Bellman-Ford** algorithm. Without a limit, you don't need the copy: using a new price early only gets you there faster. You can also stop as soon as a round changes nothing.
+
+The cost is $O(V \cdot E)$. That's slower than Dijkstra, and there's only one reason to accept it:
+
+**It allows negative costs.** Nowhere did we say that a place is final before the rounds are over. A discount at the end of a detour is found, because every round looks at every edge again.
+
+<CodePair>
+
+```python
+def shortest(n: int, edges: list[list[int]], start: int) -> list[float] | None:
+    """None if some loop gets cheaper each time you go round."""
+    best = [float("inf")] * n
+    best[start] = 0
+    for _ in range(n):
+        changed = False
+        for a, b, cost in edges:
+            if best[a] + cost < best[b]:
+                best[b] = best[a] + cost
+                changed = True
+        if not changed:
+            return best
+    return None
+```
+
+```typescript
+// null if some loop gets cheaper each time you go round
+function shortest(n: number, edges: number[][], start: number): number[] | null {
+  const best: number[] = new Array(n).fill(Infinity);
+  best[start] = 0;
+  for (let round = 0; round < n; round++) {
+    let changed = false;
+    for (const [a, b, cost] of edges) {
+      if (best[a] + cost >= best[b]) continue;
+      best[b] = best[a] + cost;
+      changed = true;
+    }
+    if (!changed) return best;
+  }
+  return null;
+}
+```
+
+</CodePair>
+
+```python check
+assert shortest(4, [[0, 1, 4], [0, 2, 5], [2, 1, -3], [1, 3, 1]], 0) == [0, 2, 5, 3]
+assert shortest(3, [[0, 1, 1], [1, 2, -2], [2, 1, 1]], 0) is None
+assert shortest(2, [], 0) == [0, float("inf")]
+```
+
+```typescript check
+assert.deepEqual(shortest(4, [[0, 1, 4], [0, 2, 5], [2, 1, -3], [1, 3, 1]], 0), [0, 2, 5, 3]);
+assert.equal(shortest(3, [[0, 1, 1], [1, 2, -2], [2, 1, 1]], 0), null);
+assert.deepEqual(shortest(2, [], 0), [0, Infinity]);
+```
+
+Look at the last line. After $n - 1$ rounds, everything should be final. If round `n` **still** finds something cheaper, then there's a loop that costs less than nothing. You could go round for ever and get cheaper each time, so "the cheapest way" doesn't exist.
+
+## Another way: steps as part of the state
+
+You can also keep Dijkstra, and change what a node is. Not "city 2", but "**city 2, with one flight used**". That's the trick from [state as a node](/learn/graph-traversal/state-as-a-node). Both prices for city 2 are kept, since they belong to different nodes.
+
+It's a good answer too. But for a limit on steps, the rounds are shorter to write and harder to get wrong.
+
+## Every pair at once
+
+Sometimes you need the distance between **all** pairs. You can run Dijkstra from each place. Or, if there are few places, use three loops:
+
+<CodePair>
+
+```python
+def all_pairs(dist: list[list[float]]) -> None:
+    """dist[a][b] starts as the direct road, or infinity. It's changed in place."""
+    n = len(dist)
+    for via in range(n):
+        for a in range(n):
+            for b in range(n):
+                dist[a][b] = min(dist[a][b], dist[a][via] + dist[via][b])
+```
+
+```typescript
+// dist[a][b] starts as the direct road, or Infinity. It's changed in place.
+function allPairs(dist: number[][]): void {
+  const n = dist.length;
+  for (let via = 0; via < n; via++) {
+    for (let a = 0; a < n; a++) {
+      for (let b = 0; b < n; b++) {
+        dist[a][b] = Math.min(dist[a][b], dist[a][via] + dist[via][b]);
+      }
+    }
+  }
+}
+```
+
+</CodePair>
+
+```python check
+inf = float("inf")
+d = [[0, 3, inf, inf], [3, 0, 1, 4], [inf, 1, 0, 1], [inf, 4, 1, 0]]
+all_pairs(d)
+assert d == [[0, 3, 4, 5], [3, 0, 1, 2], [4, 1, 0, 1], [5, 2, 1, 0]]
+```
+
+```typescript check
+const inf = Infinity;
+const d = [[0, 3, inf, inf], [3, 0, 1, 4], [inf, 1, 0, 1], [inf, 4, 1, 0]];
+allPairs(d);
+assert.deepEqual(d, [[0, 3, 4, 5], [3, 0, 1, 2], [4, 1, 0, 1], [5, 2, 1, 0]]);
+```
+
+This is **Floyd-Warshall**. After the round for `via`, the table holds the shortest ways that use only the places up to `via` as stops. The order of the loops matters: `via` has to be the **outer** one. It costs $O(V^3)$, so it's for up to a few hundred places.
+
+## Which one do I take?
+
+| What do the steps cost? | Use | Time |
+|---|---|---|
+| All the same | [BFS](/learn/graph-traversal/bfs-and-dfs) | $O(V + E)$ |
+| 0 or 1 | [0-1 BFS](/learn/shortest-paths/0-1-bfs) | $O(V + E)$ |
+| Anything from 0 up | [Dijkstra](/learn/shortest-paths/dijkstra) | $O(E \log V)$ |
+| Anything, but there are no loops | [in topological order](/learn/topological-sort/dynamic-programming-on-dags) | $O(V + E)$ |
+| Some are negative | Bellman-Ford | $O(V \cdot E)$ |
+| A limit on the number of steps | `k` rounds with a copy | $O(k \cdot E)$ |
+| All pairs, few places | Floyd-Warshall | $O(V^3)$ |
+
+Read the table from the top and take the first line that fits.
+
+## Mistakes people make
+
+- **No copy when the steps are limited.** Then one round can use several flights.
+- **Stops and flights mixed up.**
+- **Returning infinity.** Problems usually want -1 for "can't be reached".
+- **Taking Bellman-Ford to be safe.** It's right, but too slow for large graphs. If no cost is negative, take Dijkstra.
+
+## Wrap-up
+
+<Takeaways>
+
+- Each round goes over all edges and allows one more step.
+- With a limit, read from a copy of the last round.
+- Without a limit, $n - 1$ rounds are enough. If round `n` still changes something, there's a loop with a negative cost.
+- Let the costs of the steps choose the algorithm.
+
+</Takeaways>
+
+<SelfTest question="At most 3 stops are allowed. How many rounds do you run?">
+4. Three stops in between means four flights, and each round allows one more.
+</SelfTest>
+
+<SelfTest question="Why isn't it enough to remember the cheapest price for each city when the stops are limited?">
+The cheapest way may have used many stops. A more expensive way with fewer stops can be the only one that still lets you reach the goal within the limit.
+</SelfTest>
+
+<SelfTest question="After n minus 1 rounds, another round still finds a cheaper price. What does that mean?">
+There's a loop whose costs add up to less than 0. You can always go round once more and get cheaper, so there's no cheapest way.
+</SelfTest>

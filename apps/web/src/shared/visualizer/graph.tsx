@@ -2,14 +2,17 @@ import type { GraphItem, GraphView } from '@lt/viz';
 
 const COLUMN = 112;
 const ROW = 92;
+/** With costs there has to be room for a note and a cost below each other. */
+const ROW_WITH_COSTS = 112;
 const EDGE = 34;
 const HALF = { width: 22, height: 18 };
 
 /** A graph as a map of streets: nodes are places, edges the streets between them. */
 export function GraphMap({ view: { label, nodes, edges, arrows } }: { view: GraphView }) {
-  const at = new Map(nodes.map((n) => [n.id, { x: n.x * COLUMN + EDGE, y: n.y * ROW + EDGE }]));
+  const row = edges.some((e) => e.label !== undefined) ? ROW_WITH_COSTS : ROW;
+  const at = new Map(nodes.map((n) => [n.id, { x: n.x * COLUMN + EDGE, y: n.y * row + EDGE }]));
   const width = Math.max(0, ...nodes.map((n) => n.x)) * COLUMN + 2 * EDGE;
-  const height = Math.max(0, ...nodes.map((n) => n.y)) * ROW + 2 * EDGE + 14;
+  const height = Math.max(0, ...nodes.map((n) => n.y)) * row + 2 * EDGE + 14;
   const pairs = new Set(edges.map((e) => `${e.from} ${e.to}`));
 
   return (
@@ -28,7 +31,12 @@ export function GraphMap({ view: { label, nodes, edges, arrows } }: { view: Grap
             const [ox, oy] = [-uy * aside, ux * aside];
             const gap = arrows ? reach(ux, uy) + 9 : 0;
             const end = { x: to.x - ux * gap + ox, y: to.y - uy * gap + oy };
-            const middle = { x: (from.x + to.x) / 2 + ox, y: (from.y + to.y) / 2 + oy };
+            // A little below the middle, because notes stand under the upper node.
+            const down = uy < 0 ? -11 * Math.abs(uy) : 11 * Math.abs(uy);
+            const middle = {
+              x: (from.x + to.x) / 2 + ux * down + ox,
+              y: (from.y + to.y) / 2 + uy * down + oy,
+            };
             return (
               <g key={`${edge.from} ${edge.to}`} data-tone={edge.tone}>
                 <line x1={from.x + ox} y1={from.y + oy} x2={end.x} y2={end.y} />

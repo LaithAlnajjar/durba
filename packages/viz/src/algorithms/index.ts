@@ -14,6 +14,7 @@ import { deleteFromSearchTree } from './delete-from-search-tree';
 import { dijkstra } from './dijkstra';
 import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
+import { everyEdgeOnce } from './every-edge-once';
 import { extraEdge } from './extra-edge';
 import { fewestRemovals } from './fewest-removals';
 import { fewestWalls } from './fewest-walls';
@@ -32,6 +33,7 @@ import { insertionSort } from './insertion-sort';
 import { joinGroups } from './join-groups';
 import { kLargest } from './k-largest';
 import { kahn } from './kahn';
+import { kruskal } from './kruskal';
 import { kthSmallest } from './kth-smallest';
 import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
@@ -52,6 +54,7 @@ import { nQueens } from './n-queens';
 import { pairInSorted } from './pair-in-sorted';
 import { pathsWithSum } from './paths-with-sum';
 import { permutations } from './permutations';
+import { prim } from './prim';
 import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
@@ -106,6 +109,7 @@ export const algorithms: Record<string, Algorithm> = {
   dijkstra: dijkstra,
   'directed-cycle': directedCycle,
   'edges-to-lists': edgesToLists,
+  'every-edge-once': everyEdgeOnce,
   'extra-edge': extraEdge,
   'fewest-removals': fewestRemovals,
   'fewest-walls': fewestWalls,
@@ -124,6 +128,7 @@ export const algorithms: Record<string, Algorithm> = {
   'join-groups': joinGroups,
   'k-largest': kLargest,
   kahn: kahn,
+  kruskal: kruskal,
   'kth-smallest': kthSmallest,
   'largest-rectangle': largestRectangle,
   'level-order': levelOrder,
@@ -144,6 +149,7 @@ export const algorithms: Record<string, Algorithm> = {
   'pair-in-sorted': pairInSorted,
   'paths-with-sum': pathsWithSum,
   permutations: permutations,
+  prim: prim,
   'product-except-self': productExceptSelf,
   'range-sum': rangeSum,
   'range-updates': rangeUpdates,

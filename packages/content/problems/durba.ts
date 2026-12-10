@@ -353,17 +353,12 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance', 'full'],
   ],
   'spanning-trees': [
-    ['min-cost-to-connect-all-points', 'core', 'Always add the cheapest link to something new'],
-    [
-      'find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree',
-      'full',
-      'Leave an edge out, or force it in',
-    ],
-    [
-      'remove-max-number-of-edges-to-keep-graph-fully-traversable',
-      'full',
-      'Shared edges first, for two graphs at once',
-    ],
+    ['min-cost-to-connect-all-points', 'core'],
+    ['find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree', 'full'],
+    ['remove-max-number-of-edges-to-keep-graph-fully-traversable', 'full'],
+    ['reconstruct-itinerary', 'main'],
+    ['optimize-water-distribution-in-a-village', 'main'],
+    ['valid-arrangement-of-pairs', 'full'],
   ],
   greedy: [
     ['maximum-subarray', 'core', 'Start again when the past only costs you'],

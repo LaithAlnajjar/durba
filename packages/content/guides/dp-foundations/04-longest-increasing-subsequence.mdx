@@ -1,0 +1,110 @@
+---
+title: Longest increasing subsequence
+summary: First compare with everyone before you. Then find out that a short list of ends is enough.
+minutes: 15
+status: draft
+---
+
+Here's a row of numbers: `4 6 2 5 8 3 7`. Cross some out, so that the rest **rises** from left to right. How many can you keep?
+
+The ones you keep don't have to stand next to each other, but they stay in their order. That's called a **subsequence**. One answer here is `4 6 8`, another is `2 5 7`. The length is 3.
+
+## Who could stand just before me?
+
+Say a rising row ends with 8. What came just before it? Some **smaller** number that stands **further left**: 4, 6, 2 or 5. And whichever it was, the row up to there should be as long as possible.
+
+As the next number depends on the last one, the state has to say what the row ends with:
+
+> `best[i]` is the length of the longest rising row that **ends with** number `i`.
+
+<Visualizer algo="longest-rising" />
+
+The answer is the largest value in the table, not the last one. In the example, the row doesn't have to end with 7.
+
+There are `n` questions, and each looks at everything before it: $O(n^2)$. That's fine for up to about 5,000 numbers.
+
+If you want the row itself, remember for each number **which one came before it**. Then start at the end of the longest one, and go back.
+
+## Faster: which ends are worth keeping?
+
+Can you do better? Look at what you're comparing with.
+
+After `4 6 2 5`, there are two rising rows of length 2: `4 6` and `2 5`. Which would you rather build on? The one that ends with **5**. Every number that can follow 6 can follow 5 as well. So nobody needs `4 6` any more.
+
+That's the idea: for **each length**, keep only the **smallest number that a row of this length can end with**.
+
+<Visualizer algo="smallest-ends" />
+
+When a new number `n` comes, there are two cases:
+
+- It's larger than all the ends. Then it makes the longest row one longer. Add it at the back.
+- Otherwise, find the **first end that isn't smaller than `n`**, and put `n` there. A row of that length can now end with something smaller, or equal.
+
+<Callout kind="invariant">
+`ends[i]` is the smallest number that a rising row of length `i + 1` can end with. The list always rises.
+</Callout>
+
+**Why does the list always rise?** Take a row of length 5, and drop its last number. You have a row of length 4 that ends with something smaller. So the smallest end for 4 is smaller than the one for 5.
+
+And because it rises, you can use [binary search](/learn/binary-search) to find the place. That makes it $O(n \log n)$.
+
+<Callout kind="trap">
+The list `ends` is **not** a rising row from the input. In the walkthrough, it ends up as `2 3 7`, which happens to be one. But after `1 5 2` it's `1 2`, and if a 0 comes next, it becomes `0 2`, though the 0 comes after the 2. Only the **length** is right.
+</Callout>
+
+## Equal numbers
+
+Does `2 2` count as rising? Usually not. Then look for the first end that's **not smaller** than `n`, which is `bisect_left`. An equal number then replaces its twin, and nothing gets longer.
+
+If equal numbers are allowed, look for the first end that's **larger**, so `bisect_right`. Then the second 2 goes behind the first one.
+
+Ask about it before you start. It's a single word in the code.
+
+## Where it hides
+
+You'll rarely be asked for exactly this. But often you can turn another question into it:
+
+- **The fewest numbers to remove, so that the rest rises.** That's `n` minus the longest rising row.
+- **Boxes inside boxes.** Each box has a width and a height, and must be smaller in both to fit in another. Sort by width. Then look for the longest rising row of heights. For boxes of the **same width**, put the **taller first**, so that two of them can never be in the same row.
+- **A mountain.** Numbers that first rise and then fall. Work out the longest rising row that ends at each place, from the left and from the right, and add the two.
+- **How many longest rows are there?** In the slower version, keep a second number: in how many ways this length can be reached. If you find a longer one, take over its count. If you find an equally long one, add its count. It's the same as [counting shortest ways](/learn/shortest-paths/dijkstra).
+
+<Callout kind="insight">
+When things have two sizes, sorting by one of them often leaves a problem with only the other.
+</Callout>
+
+## Which one in an interview?
+
+Start with the $O(n^2)$ version. It's clear, quickly written, and easy to extend. Then say: "I can get this down to $n \log n$ by keeping the smallest end for each length." Most interviewers will want to hear that, and some will want to see it.
+
+If the question isn't about the length, but about the sum, the number of ways, or the row itself, stay with the first version. It can be adapted easily. The second can't.
+
+## Mistakes people make
+
+- **Returning the last value of the table.** It has to be the largest.
+- **Giving back `ends` as the answer.** See above.
+- **`bisect_right` where equal numbers aren't allowed.**
+- **Thinking of neighbouring numbers.** A subsequence may have gaps. If it can't, it's a much easier problem: one walk with a counter.
+
+## Wrap-up
+
+<Takeaways>
+
+- State: the longest rising row that ends exactly here.
+- The simple version compares with everything before it, in $O(n^2)$.
+- The fast one keeps the smallest end for each length, and uses binary search, in $O(n \log n)$.
+- With two sizes, sort by one and look for a rising row in the other.
+
+</Takeaways>
+
+<SelfTest question="Why does best[i] say that the row ends with number i, and not that it lies in the first i numbers?">
+To add another number, you have to know what the row ends with. The longest row somewhere up to i doesn't tell you that.
+</SelfTest>
+
+<SelfTest question="Two rising rows have length 3. One ends with 9 and the other with 6. Why can you forget the first?">
+Every number that can follow 9 can also follow 6. So the row that ends with 6 is at least as good for everything that comes.
+</SelfTest>
+
+<SelfTest question="In the list of smallest ends, are the numbers themselves a longest rising row?">
+Not necessarily. A later number may have replaced an earlier end. Only the length of the list is reliable.
+</SelfTest>

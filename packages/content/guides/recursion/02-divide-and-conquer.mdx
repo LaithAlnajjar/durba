@@ -1,0 +1,236 @@
+---
+title: Divide and conquer
+summary: Cut the problem in pieces, solve each, and put the answers together. The work is in the joining.
+minutes: 19
+status: draft
+---
+
+What's $3^{16}$? You could multiply by 3 fifteen times. Or you could square: $3^2 = 9$, then $9^2 = 3^4$, then $3^8$, then $3^{16}$. That's four multiplications.
+
+Squaring works because $3^{16}$ consists of two equal halves, $3^8 \cdot 3^8$, and you only have to work out one of them.
+
+**Divide and conquer** means: cut the problem in pieces, solve each piece with the same function, then combine the answers.
+
+## Fast powers
+
+For an even exponent, $x^n = x^{n/2} \cdot x^{n/2}$. For an odd one, there's one `x` left over: $3^5 = 3^2 \cdot 3^2 \cdot 3$.
+
+<CodePair>
+
+```python
+def power(x: float, n: int) -> float:
+    if n < 0:
+        return 1 / power(x, -n)
+    if n == 0:
+        return 1
+    half = power(x, n // 2)
+    return half * half if n % 2 == 0 else half * half * x
+```
+
+```typescript
+function power(x: number, n: number): number {
+  if (n < 0) return 1 / power(x, -n);
+  if (n === 0) return 1;
+  const half = power(x, Math.floor(n / 2));
+  return n % 2 === 0 ? half * half : half * half * x;
+}
+```
+
+</CodePair>
+
+```python check
+assert power(3, 16) == 3 ** 16
+assert power(3, 5) == 243
+assert power(2, -2) == 0.25
+assert power(7, 0) == 1
+```
+
+```typescript check
+assert.equal(power(3, 16), 3 ** 16);
+assert.equal(power(3, 5), 243);
+assert.equal(power(2, -2), 0.25);
+assert.equal(power(7, 0), 1);
+```
+
+For $3^{13}$ the exponents are 13, 6, 3, 1, 0. Each call halves it, so there are about $\log n$ calls. An exponent of a billion takes about 30.
+
+<Callout kind="trap">
+Writing `power(x, n // 2) * power(x, n // 2)`. It gives the right answer, but asks the same question twice. Two calls on half each make $O(n)$ calls in total, so all the gain is gone. Ask once, and store the answer.
+</Callout>
+
+## Sort the halves, then merge
+
+Merge sort is the best-known example. You met [its code](/learn/arrays-strings/sorting-and-comparators#how-computers-sort-merge-sort) among the sorting algorithms. Here is the order in which it happens:
+
+<Visualizer algo="merge-sort" />
+
+Notice that nothing is sorted on the way **down**. Cutting is trivial. All the work happens on the way back, when two sorted halves are merged. Each level costs $n$, and there are $\log n$ levels: $O(n \log n)$.
+
+## Three places an answer can be
+
+Many problems about a list ask for something that **lies somewhere**: the best stretch, the best pair, the number of pairs. Cut the list in the middle. Then there are exactly three places:
+
+1. entirely in the left half,
+2. entirely in the right half,
+3. **across the middle**.
+
+The first two are recursive calls. You only have to think about the third.
+
+<Callout kind="invariant">
+Left, right and crossing together cover every possibility, and no pair or stretch is in two of them. So the best of the three is the best of all, and a count is the sum of the three.
+</Callout>
+
+Let's use this to count.
+
+### How far from sorted?
+
+In `[3, 1, 2]` two pairs are in the wrong order: (3, 1) and (3, 2). Such a pair, with a larger number standing before a smaller one, is called an **inversion**. How many does a list have?
+
+Checking all pairs is $O(n^2)$. Now cut in the middle. The pairs inside each half are counted by the recursive calls. What's left are the **crossing** pairs: the larger number on the left, the smaller one on the right.
+
+Counting those is slow if the halves are in any order. But suppose both halves are **sorted**. Merge them, and look at the moment when you take a number from the right:
+
+```text
+left:   4  7  9        right:   5  6  8
+           ↑                    ↑
+```
+
+4 was taken already. Now 5 is smaller than 7. Then it's also smaller than 9, because the left half is sorted. So 5 forms a pair with **everything still waiting on the left**: 2 pairs, found in one step.
+
+Sorting a half doesn't change its crossing pairs. Every number on the left still comes before every number on the right, only the order inside changes. And the pairs inside were already counted, before it was sorted.
+
+So let the function do both: sort, and count.
+
+<CodePair>
+
+```python
+def count_inversions(nums: list[int]) -> int:
+    def sort(items: list[int]) -> tuple[list[int], int]:
+        if len(items) <= 1:
+            return items, 0
+        middle = len(items) // 2
+        left, in_left = sort(items[:middle])
+        right, in_right = sort(items[middle:])
+
+        merged, crossing = [], 0
+        i = j = 0
+        while i < len(left) and j < len(right):
+            if left[i] <= right[j]:
+                merged.append(left[i])
+                i += 1
+            else:
+                merged.append(right[j])
+                j += 1
+                crossing += len(left) - i  # all that wait on the left are larger
+        merged += left[i:] + right[j:]
+        return merged, in_left + in_right + crossing
+
+    return sort(nums)[1]
+```
+
+```typescript
+function countInversions(nums: number[]): number {
+  function sort(items: number[]): [sorted: number[], pairs: number] {
+    if (items.length <= 1) return [items, 0];
+    const middle = Math.floor(items.length / 2);
+    const [left, inLeft] = sort(items.slice(0, middle));
+    const [right, inRight] = sort(items.slice(middle));
+
+    const merged: number[] = [];
+    let crossing = 0;
+    let [i, j] = [0, 0];
+    while (i < left.length && j < right.length) {
+      if (left[i] <= right[j]) {
+        merged.push(left[i++]);
+      } else {
+        merged.push(right[j++]);
+        crossing += left.length - i; // all that wait on the left are larger
+      }
+    }
+    merged.push(...left.slice(i), ...right.slice(j));
+    return [merged, inLeft + inRight + crossing];
+  }
+
+  return sort(nums)[1];
+}
+```
+
+</CodePair>
+
+```python check
+import random
+assert count_inversions([3, 1, 2]) == 2
+assert count_inversions([4, 7, 9, 5, 6, 8]) == 5
+assert count_inversions([2, 2, 2]) == 0
+for _ in range(50):
+    nums = [random.randint(0, 9) for _ in range(random.randint(0, 12))]
+    slow = sum(nums[i] > nums[j] for j in range(len(nums)) for i in range(j))
+    assert count_inversions(nums) == slow
+```
+
+```typescript check
+assert.equal(countInversions([3, 1, 2]), 2);
+assert.equal(countInversions([4, 7, 9, 5, 6, 8]), 5);
+assert.equal(countInversions([2, 2, 2]), 0);
+assert.equal(countInversions([5, 4, 3, 2, 1]), 10);
+```
+
+It does the work of merge sort plus one addition per step, so it's $O(n \log n)$.
+
+The trick is worth remembering: **a recursive function can return more than was asked**. Here the question was only "how many", but the caller needs the halves sorted to count quickly. So the promise becomes: "returns the items sorted, and the number of pairs".
+
+## What does it cost?
+
+Look at the pieces and at the work outside the calls:
+
+| Shape | Example | Cost |
+|---|---|---|
+| One call on half, constant work | fast power, binary search | $O(\log n)$ |
+| One call on half, walks over all | quickselect, on average | $O(n)$ |
+| Two calls on halves, constant work | largest number in a list | $O(n)$ |
+| Two calls on halves, walks over all | merge sort, inversions | $O(n \log n)$ |
+
+You don't need to learn the table. Draw the levels and add them up, as in [recursion cost](/learn/complexity/recursion-cost#splitting-in-half). In the second row the levels cost $n + n/2 + n/4 + \dots$, which stays below $2n$.
+
+## When cutting helps
+
+Ask two things:
+
+- **Are the pieces independent?** The left half must be solvable without knowing the right one.
+- **Is joining cheaper than starting over?** If combining two halves takes $O(n^2)$, nothing is gained.
+
+If the pieces overlap, so that the same question comes up again and again, cutting alone is far too slow. That's the [next chapter](/learn/recursion/from-recursion-to-memoisation).
+
+<Callout kind="interview">
+Often there's a simpler $O(n)$ solution. The largest sum of a stretch can be found by cutting in the middle, but one pass with a running sum is shorter and faster. Divide and conquer is the better choice when you need sorted halves, when the input is a tree or a set of sorted lists, or when an interviewer asks for it.
+</Callout>
+
+## Mistakes people make
+
+- **Forgetting the crossing part.** The code looks complete with its two calls, and misses every answer that spans the middle.
+- **Halves that don't shrink.** With two items, `middle` must be 1. If you cut by positions `low` and `high`, recurse on `low..middle` and `middle + 1..high`. With `low..middle - 1` and `middle..high`, two items never get smaller.
+- **`<` in place of `<=`** while counting inversions. Equal numbers aren't in the wrong order, so the left one goes first.
+- **Slicing** costs memory and time on every level. Here the merge walks over everything anyway, so it doesn't matter. In a fast power or a binary search it would.
+
+## Wrap-up
+
+<Takeaways>
+
+- Divide, solve the pieces by trust, combine. Put your thinking into the combining.
+- An answer is on the left, on the right, or across the middle.
+- A call may return more than was asked, if that makes combining fast.
+- Ask for each piece once, and store the answer.
+
+</Takeaways>
+
+<SelfTest question="Why is power(x, n/2) * power(x, n/2) slow, although it halves the exponent?">
+It makes two calls per level, so level by level there are 1, 2, 4, 8 calls, down to about n. With the half stored, there's one call per level and only log n in total.
+</SelfTest>
+
+<SelfTest question="While counting inversions, you take a number from the right half. How many pairs does that add, and why?">
+As many as are still waiting on the left. The left half is sorted, so if the first one waiting is larger, all after it are too.
+</SelfTest>
+
+<SelfTest question="You look for the largest difference between a later and an earlier number by cutting the list in the middle. What's the crossing part, and what should each call return?">
+The largest number on the right minus the smallest on the left. So each call returns three things: its best difference, its smallest and its largest number. Then joining takes constant time, and the total is $O(n)$.
+</SelfTest>

@@ -6,6 +6,7 @@ import { hashing } from './hashing';
 import { intervals } from './intervals';
 import { linkedLists } from './linked-lists';
 import { prefixSums } from './prefix-sums';
+import { recursion } from './recursion';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
 import { stacksQueues } from './stacks-queues';
@@ -24,4 +25,5 @@ export const practice: TopicPractice[] = [
   stacksQueues,
   linkedLists,
   intervals,
+  recursion,
 ];

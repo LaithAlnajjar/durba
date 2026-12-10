@@ -1,5 +1,38 @@
 # life-tracker
 
-A personal platform for learning and life improvement. The first module is **interview prep**: DSA guides, a problem bank with step-through visualizations, progress and spaced review, company tags, and later system design.
+A personal platform for learning and life improvement. The first module is **interview prep**: guides,
+a problem bank with step-through visualizations, spaced review and company tags.
 
-- Requirements: [docs/interview-prep/REQUIREMENTS.md](docs/interview-prep/REQUIREMENTS.md)
+## Run it
+
+Needs Node 24, pnpm 10 and Docker.
+
+```bash
+pnpm install
+pnpm setup:env                                  # writes local .env files with a fresh secret
+pnpm db:up && pnpm db:migrate
+pnpm user:create -- --email you@example.com     # asks for a password; run again to reset it
+pnpm dev                                        # web: http://localhost:3100
+```
+
+| Port | Service                                             |
+| ---- | --------------------------------------------------- |
+| 3100 | Web (Next.js)                                       |
+| 4100 | API (NestJS), reached through the web app at `/api` |
+| 5442 | Postgres                                            |
+
+## Check it
+
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. After changing a `*.schema.ts` file, run
+`pnpm db:generate` and commit the migration.
+
+## Write a guide
+
+Add `packages/content/guides/<topic>/<order>-<slug>.mdx`. Topics are listed in
+`packages/content/src/curriculum.ts`. Bad names or missing frontmatter fail the build.
+
+## Docs
+
+- [Identity: Durba](docs/brand/identity.md)
+- [Architecture](docs/architecture.md)
+- [Interview prep requirements](docs/interview-prep/REQUIREMENTS.md)

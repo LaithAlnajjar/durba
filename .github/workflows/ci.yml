@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: lt
+          POSTGRES_PASSWORD: lt_ci_password
+          POSTGRES_DB: life_tracker
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lt -d life_tracker"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://lt:lt_ci_password@localhost:5432/life_tracker
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Migrations apply to an empty database
+        run: pnpm db:migrate
+      - name: Schema changes have a migration
+        run: pnpm db:generate && git diff --exit-code -- apps/api/drizzle && test -z "$(git status --porcelain apps/api/drizzle)"

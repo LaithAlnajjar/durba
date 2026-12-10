@@ -1,0 +1,118 @@
+---
+title: How a hash map finds things
+summary: Why lookup is fast, what it costs, and how to spot a problem that needs one.
+minutes: 8
+status: draft
+---
+
+You are given a list of numbers and asked whether any value appears twice. The slow way compares
+every pair. The fast way walks the list once and asks a single question at each step: *have I seen
+this before?* A hash map (or a set, when you only need the keys) answers that question almost for free.
+
+## The mental model
+
+Picture a wall of numbered lockers. To store a key, you run it through a **hash function**, which turns
+it into a locker number. To find the key later, you run the same function and walk straight to that
+locker. You never search the wall.
+
+<Callout kind="invariant">
+Equal keys always get the same locker number. That is the whole reason lookup works.
+</Callout>
+
+Two different keys can land in the same locker. This is a **collision**. The map handles it by checking
+the few keys that share the locker, which stays cheap while the lockers are mostly empty. When they
+fill up, the map moves everything to a bigger wall.
+
+## What it costs
+
+With $n$ stored keys:
+
+| Operation | Expected | Worst case |
+|---|---|---|
+| Look up | $O(1)$ | $O(n)$ |
+| Insert | $O(1)$ | $O(n)$ |
+| Delete | $O(1)$ | $O(n)$ |
+| Memory | $O(n)$ | $O(n)$ |
+
+Moving to a bigger wall costs $O(n)$, but it happens rarely enough that the cost spread over all
+inserts is still constant:
+
+$$
+\frac{n + \frac{n}{2} + \frac{n}{4} + \dots}{n} < 2
+$$
+
+<Callout kind="interview">
+Say "expected constant time", not just "constant time". It shows you know collisions exist.
+</Callout>
+
+## The pattern: have I seen this?
+
+Walk the list once. Before storing each value, check whether it is already there.
+
+<CodePair>
+
+```python
+def has_duplicate(nums: list[int]) -> bool:
+    seen: set[int] = set()
+    for n in nums:
+        if n in seen:
+            return True
+        seen.add(n)
+    return False
+```
+
+```typescript
+function hasDuplicate(nums: number[]): boolean {
+  const seen = new Set<number>();
+  for (const n of nums) {
+    if (seen.has(n)) return true;
+    seen.add(n);
+  }
+  return false;
+}
+```
+
+</CodePair>
+
+Here is the same run on `[4, 7, 1, 7]`:
+
+| Step | Value | Seen before this step | Result |
+|---|---|---|---|
+| 1 | 4 | empty | store 4 |
+| 2 | 7 | 4 | store 7 |
+| 3 | 1 | 4, 7 | store 1 |
+| 4 | 7 | 4, 7, 1 | found, return true |
+
+**Why it is correct.** Before each step, `seen` holds exactly the values to the left. If the current
+value is in it, there is a duplicate. If the loop ends, every value was new when we reached it.
+
+### Order matters
+
+Check first, then store. If you store first, every value finds itself and the answer is always true.
+
+## Where the languages differ
+
+<Callout kind="language">
+Python compares tuples by content, so `(2, 3)` works as a key. JavaScript compares arrays by identity,
+so two separate `[2, 3]` arrays are different keys. Use a string such as `"2,3"` instead.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- A hash map trades $O(n)$ memory for expected $O(1)$ lookup.
+- Reach for one when the slow solution keeps searching for something it already passed.
+- Decide what the key is before writing code. Most hashing problems are really about the key.
+
+</Takeaways>
+
+<SelfTest question="When would sorting be a better choice than a hash map here?">
+When memory matters more than speed. Sorting in place and checking neighbours takes $O(n \log n)$ time,
+with little extra memory, though it changes the order of the input.
+</SelfTest>
+
+<SelfTest question="Why can a list not be a key in a Python dictionary?">
+A list can change after it is stored. Its hash would change too, and the map would look in the wrong
+locker. Python avoids this by refusing to hash lists.
+</SelfTest>

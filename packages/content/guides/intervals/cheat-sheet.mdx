@@ -1,0 +1,117 @@
+---
+status: draft
+patterns:
+  - clue: Join overlapping ranges
+    approach: Sort by start, compare with the last merged one
+    invariant: The merged ones are separate and in order
+    mistake: "Taking the new end, not the larger one"
+  - clue: Add one range to a sorted list
+    approach: Before, overlapping, after
+    invariant: The new range has absorbed everything it touched
+    mistake: Adding it only if something overlapped
+  - clue: Common parts of two sorted lists
+    approach: Later start, earlier end, then move the one that ends first
+    invariant: The one that moved on can't meet anything later
+    mistake: Moving both
+  - clue: Remove the fewest, keep the most
+    approach: Sort by end, keep what fits
+    invariant: What's kept ends as early as possible
+    mistake: Sorting by start
+  - clue: The fewest points that touch all ranges
+    approach: Sort by end, shoot at the end
+    invariant: Every range so far is hit
+    mistake: "`>=` where touching counts as a hit"
+  - clue: Most at the same time, rooms needed
+    approach: Events with +1 and -1, sorted, running sum
+    invariant: "`running` = started and not ended"
+    mistake: The wrong order when both happen at once
+---
+
+## The test
+
+Two ranges overlap if `a.start <= b.end` and `b.start <= a.end`. Use `<` if touching doesn't count. **Ask.**
+
+## Templates
+
+<CodePair>
+
+```python
+def merge(intervals):
+    merged = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+
+def most_kept(intervals):
+    kept, free_from = 0, float("-inf")
+    for start, end in sorted(intervals, key=lambda r: r[1]):
+        if start >= free_from:
+            kept, free_from = kept + 1, end
+    return kept
+
+def most_at_once(intervals):
+    events = sorted(e for a, b in intervals for e in ((a, 1), (b, -1)))
+    running = most = 0
+    for _, change in events:
+        running += change
+        most = max(most, running)
+    return most
+```
+
+```typescript
+function merge(intervals: number[][]): number[][] {
+  const merged: number[][] = [];
+  for (const [start, end] of intervals.toSorted((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
+function mostKept(intervals: number[][]): number {
+  let [kept, freeFrom] = [0, -Infinity];
+  for (const [start, end] of intervals.toSorted((a, b) => a[1] - b[1])) {
+    if (start >= freeFrom) [kept, freeFrom] = [kept + 1, end];
+  }
+  return kept;
+}
+
+function mostAtOnce(intervals: number[][]): number {
+  const events = intervals.flatMap(([a, b]) => [[a, 1], [b, -1]]);
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let [running, most] = [0, 0];
+  for (const [, change] of events) {
+    running += change;
+    most = Math.max(most, running);
+  }
+  return most;
+}
+```
+
+</CodePair>
+
+```python check
+ranges = [[1, 5], [2, 4], [3, 8], [9, 10]]
+assert merge(ranges) == [[1, 8], [9, 10]]
+assert most_kept(ranges) == 2
+assert most_at_once(ranges) == 3
+```
+
+```typescript check
+const ranges = [[1, 5], [2, 4], [3, 8], [9, 10]];
+assert.deepEqual(merge(ranges), [[1, 8], [9, 10]]);
+assert.equal(mostKept(ranges), 2);
+assert.equal(mostAtOnce(ranges), 3);
+```
+
+## Costs
+
+Sorting decides: $O(n \log n)$ for all of them. If the input is sorted already, inserting and finding common parts take $O(n)$.
+
+## Test these
+
+Touching (1–3, 3–5), one inside the other (1–9, 2–3), unsorted input, and an empty list.

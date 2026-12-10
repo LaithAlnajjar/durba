@@ -1,0 +1,161 @@
+---
+title: Counting overlaps
+summary: Can one person attend everything? If not, what's the least to give up, and why ending early wins.
+minutes: 15
+status: draft
+---
+
+You want to attend several talks. You can't be in two rooms at the same time. This chapter asks three questions that get harder step by step.
+
+## Can I attend all of them?
+
+Sort by start. If any talk begins before the **previous one** has ended, the answer is no:
+
+<CodePair>
+
+```python
+def can_attend_all(talks: list[list[int]]) -> bool:
+    talks = sorted(talks)
+    return all(a[1] <= b[0] for a, b in zip(talks, talks[1:]))
+```
+
+```typescript
+function canAttendAll(talks: number[][]): boolean {
+  const sorted = talks.toSorted((a, b) => a[0] - b[0]);
+  return sorted.every((talk, i) => i === 0 || sorted[i - 1][1] <= talk[0]);
+}
+```
+
+</CodePair>
+
+```python check
+assert can_attend_all([[5, 8], [1, 4], [8, 9]])
+assert not can_attend_all([[1, 10], [2, 3]])
+assert can_attend_all([])
+```
+
+```typescript check
+assert.ok(canAttendAll([[5, 8], [1, 4], [8, 9]]));
+assert.ok(!canAttendAll([[1, 10], [2, 3]]));
+assert.ok(canAttendAll([]));
+```
+
+Why is it enough to compare neighbours? If none of the neighbours overlap, each talk ends before the next begins, so it ends before **all** later ones begin.
+
+## What's the least I have to give up?
+
+Some overlap. Remove as few as possible, so that the rest fit. Or, which is the same: **keep as many as possible.**
+
+Which should you keep first? Try a few rules that sound reasonable:
+
+| Keep first | Goes wrong on |
+|---|---|
+| The one that starts first | 1–9, 2–4, 5–7: the long one blocks two |
+| The shortest | 1–5, 4–7, 6–10: the short one in the middle blocks two |
+| The one that **ends first** | nothing |
+
+The third rule makes sense: whoever ends first leaves the most time for the rest. How long it took, or when it started, no longer matters once it's over.
+
+<Visualizer algo="fewest-removals" />
+
+### Why it's always right
+
+Take any best choice. Its first talk may not be the one that ends first. Call the one that ends first E.
+
+**Swap** that first talk for E. E ends no later, so everything that fitted after the old talk still fits after E. The number is the same. So there is a best choice that starts with E, and taking E is safe.
+
+After that, the same situation is left, only smaller: the talks that begin after E has ended. The same argument applies again.
+
+This is called an **exchange argument**: show that you can swap part of any best solution for your choice without making it worse. It's the usual way to prove that a [greedy](/learn/greedy) rule works.
+
+<Callout kind="interview">
+"I sort by end, because what ends first leaves the most room" is the sentence they want to hear. If asked for a proof, describe the swap.
+</Callout>
+
+Sorting by end costs $O(n \log n)$, and the rest is one walk.
+
+## The fewest arrows
+
+Balloons hang along a wall, each covering a range. An arrow shot at position `x` bursts every balloon whose range includes `x`. How few arrows are enough?
+
+It sounds new, but it's the same walk. Look at the balloon that **ends first**. Some arrow has to hit it. The best place is its far right end, as that reaches the most others. All balloons that start by then are gone. The next one that starts later needs a new arrow.
+
+<CodePair>
+
+```python
+def fewest_arrows(balloons: list[list[int]]) -> int:
+    arrows = 0
+    last_shot = float("-inf")
+    for start, end in sorted(balloons, key=lambda b: b[1]):
+        if start > last_shot:
+            arrows += 1
+            last_shot = end
+    return arrows
+```
+
+```typescript
+function fewestArrows(balloons: number[][]): number {
+  let arrows = 0;
+  let lastShot = -Infinity;
+  for (const [start, end] of balloons.toSorted((a, b) => a[1] - b[1])) {
+    if (start > lastShot) {
+      arrows++;
+      lastShot = end;
+    }
+  }
+  return arrows;
+}
+```
+
+</CodePair>
+
+```python check
+assert fewest_arrows([[10, 16], [2, 8], [1, 6], [7, 12]]) == 2
+assert fewest_arrows([[1, 2], [2, 3]]) == 1
+assert fewest_arrows([]) == 0
+```
+
+```typescript check
+assert.equal(fewestArrows([[10, 16], [2, 8], [1, 6], [7, 12]]), 2);
+assert.equal(fewestArrows([[1, 2], [2, 3]]), 1);
+assert.equal(fewestArrows([]), 0);
+```
+
+Compare it with the code above. Only `>=` became `>`, because here touching balloons **do** share a point.
+
+## Sort by start or by end?
+
+| You want to | Sort by | Because |
+|---|---|---|
+| Merge, insert, see if any overlap | start | Overlapping ones become neighbours |
+| Keep the most, or hit all with the fewest points | end | What ends first limits you first |
+| Know how many run at once | both, as [events](/learn/intervals/sweep-events) | Starts and ends matter at different moments |
+
+## Mistakes people make
+
+- **Sorting by start when choosing.** One long early interval then blocks everything. It can be repaired, by keeping the one with the smaller end whenever two overlap, but sorting by end is simpler.
+- **Returning the number kept** when asked for the number removed.
+- **Using this when intervals have values.** If talks differ in how much they're worth, ending first isn't enough. A long valuable one may beat two others. That needs [dynamic programming](/learn/dp-foundations).
+
+## Wrap-up
+
+<Takeaways>
+
+- To find any overlap, sort by start and compare neighbours.
+- To keep the most, sort by end and take each one that fits.
+- The proof is a swap: whatever ends first can replace the first one of any best choice.
+- Fewest arrows is the same walk, with touching counted as overlap.
+
+</Takeaways>
+
+<SelfTest question="Two talks end at the same time, 1–5 and 3–5. Which should come first in the order?">
+It doesn't matter. At most one of them can be kept, and either way you're free from 5.
+</SelfTest>
+
+<SelfTest question="Intervals 1–3, 2–5 and 4–7. How many do you keep, and which rule finds it?">
+Two: 1–3 and 4–7. Ending first takes 1–3, rejects 2–5 as it starts before 3, and takes 4–7.
+</SelfTest>
+
+<SelfTest question="Each talk also has a number of points, and you want the most points. Give a small example where ending first fails.">
+1–3 with 1 point, and 2–4 with 10 points. Ending first takes 1–3 and gets 1.
+</SelfTest>

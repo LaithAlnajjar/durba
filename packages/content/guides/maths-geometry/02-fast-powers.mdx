@@ -1,0 +1,129 @@
+---
+title: Fast powers
+summary: Squaring doubles the exponent. So a billion multiplications become thirty.
+minutes: 10
+status: draft
+---
+
+Work out $2^{13}$. You could multiply 13 times. For an exponent of a billion, that's a billion times.
+
+You've seen the fast way with [recursion](/learn/recursion/divide-and-conquer): solve it for half the exponent, and square the result. Here's the same idea without calls. It's shorter, and it shows why it works.
+
+## Only a few powers are needed
+
+Squaring is cheap, and it doubles the exponent:
+
+```text
+x¹ → x² → x⁴ → x⁸ → x¹⁶ → …
+```
+
+After 30 steps, the exponent is above a billion. But what you get this way are only the powers for 1, 2, 4, 8 and so on. What about 13?
+
+Put it together: 13 = 8 + 4 + 1. And adding exponents means multiplying:
+
+$$x^{13} = x^8 \cdot x^4 \cdot x^1$$
+
+Which ones do you need? Write 13 in binary: `1101`. Its [ones](/learn/bits) tell you exactly: 8, 4 and 1.
+
+So go through the bits from the right. In each round, square `x`. If the bit is a 1, multiply the result by it.
+
+<Visualizer algo="fast-power" />
+
+<Callout kind="invariant">
+`result · x^n` is the same after every round. At the end, `n` is 0, so `result` is the answer.
+</Callout>
+
+It takes as many rounds as `n` has bits, so $O(\log n)$.
+
+## Negative exponents
+
+$x^{-3}$ is $1 / x^3$. So turn `x` into `1 / x` and `n` into `-n`, and go on as before.
+
+## With a remainder
+
+Very often, the question is for $x^n \bmod m$. The power itself would have millions of digits. As you may shorten at every step, do it after **each** multiplication:
+
+<CodePair>
+
+```python
+def power_mod(x: int, n: int, m: int) -> int:
+    result, x = 1 % m, x % m
+    while n:
+        if n & 1:
+            result = result * x % m
+        x = x * x % m
+        n >>= 1
+    return result
+```
+
+```typescript
+function powerMod(x: bigint, n: bigint, m: bigint): bigint {
+  let result = 1n % m;
+  x %= m;
+  while (n > 0n) {
+    if (n & 1n) result = (result * x) % m;
+    x = (x * x) % m;
+    n >>= 1n;
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert power_mod(2, 13, 1000) == 192
+assert power_mod(3, 10**9, 10**9 + 7) == pow(3, 10**9, 10**9 + 7)
+assert power_mod(5, 0, 1) == 0
+```
+
+```typescript check
+assert.equal(powerMod(2n, 13n, 1000n), 192n);
+assert.equal(powerMod(5n, 0n, 1n), 0n);
+assert.equal(powerMod(2n, 1000000006n, 1000000007n), 1n);
+```
+
+In Python, `pow(x, n, m)` does exactly that. In TypeScript, use `bigint`, since the square of a number near $10^9$ is too large for an ordinary one.
+
+## Not only for numbers
+
+Where did we use that `x` is a number? Nowhere. All you need is something that can be **combined**, where the brackets don't matter. So the same loop works for:
+
+- **Texts**: `"ab"` repeated 1,000 times.
+- **Doing something `n` times**: if you know where each position goes in one move, you can find out where it goes after a billion moves, by combining "two moves", "four moves" and so on.
+- **Matrices**: a fixed step such as "the next Fibonacci number from the last two" can be written as a matrix, and its power gives the number at a billion in 30 rounds.
+
+The last one is rare in interviews. But "repeat this a billion times" isn't, and doubling is one of two answers to it. The other one is to look for a **loop**: after some steps, a state often comes back.
+
+## Finding a root
+
+The opposite of squaring: find the whole part of $\sqrt{n}$. There's no need for a formula. The squares rise, so use [binary search](/learn/binary-search) for the last number whose square isn't above `n`. That's $O(\log n)$ as well.
+
+## Mistakes people make
+
+- **Calling the function twice for each half.** `power(x, n/2) * power(x, n/2)` does all the work twice, and is back at $O(n)$. Save the result.
+- **Shortening only at the end.** By then, the number is enormous, and in TypeScript it's wrong.
+- **The exponent 0.** $x^0$ is 1. And modulo 1, everything is 0.
+
+## Wrap-up
+
+<Takeaways>
+
+- Squaring doubles the exponent.
+- The bits of `n` say which powers are needed.
+- With a remainder, shorten after every multiplication.
+- It works for everything that can be combined, not only for numbers.
+
+</Takeaways>
+
+<SelfTest question="Which powers of x do you multiply for x to the power of 10?">
+10 is 8 + 2, or 1010 in binary. So multiply the 8th and the 2nd power.
+</SelfTest>
+
+<SelfTest question="Why does it take only about 30 rounds for an exponent of a billion?">
+The exponent is halved in each round, and a billion can be halved about 30 times.
+</SelfTest>
+
+<SelfTest question="In a recursive version, why must the half be saved in a variable?">
+Otherwise it's worked out twice on each level. That doubles the calls each time, and you end up with as many as without the trick.
+</SelfTest>

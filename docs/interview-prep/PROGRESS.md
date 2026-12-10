@@ -14,12 +14,12 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
   Home shows the town, with the next chapter and problem to open.
 - **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
-  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation.
+  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry.
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
-- **Our own problem list.** Durba Core (112), Main (284) and Full (380), sorted by our topics. It is the
-  default on the problems page and the roadmap. 68 problems that the import lacks have hints, solutions
+- **Our own problem list.** Durba Core (112), Main (286) and Full (384), sorted by our topics. It is the
+  default on the problems page and the roadmap. 71 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
   the list. 55 interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber, Bloomberg, LinkedIn,
   Nvidia, Airbnb, TikTok, Databricks, Salesforce and Oracle.

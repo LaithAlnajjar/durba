@@ -10,6 +10,7 @@ import { cheapestClimb } from './cheapest-climb';
 import { cheapestCuts } from './cheapest-cuts';
 import { cheapestPath } from './cheapest-path';
 import { combinationSum } from './combination-sum';
+import { commonDivisor } from './common-divisor';
 import { commonLetters } from './common-letters';
 import { countAtMost } from './count-at-most';
 import { countComponents } from './count-components';
@@ -25,6 +26,7 @@ import { edgesToLists } from './edges-to-lists';
 import { editDistance } from './edit-distance';
 import { everyEdgeOnce } from './every-edge-once';
 import { extraEdge } from './extra-edge';
+import { fastPower } from './fast-power';
 import { fewestCoins } from './fewest-coins';
 import { fewestJumps } from './fewest-jumps';
 import { fewestRemovals } from './fewest-removals';
@@ -64,6 +66,7 @@ import { mergeSort } from './merge-sort';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
+import { multiplyDigits } from './multiply-digits';
 import { nQueens } from './n-queens';
 import { packTheBag } from './pack-the-bag';
 import { pairInSorted } from './pair-in-sorted';
@@ -88,6 +91,7 @@ import { shareOut } from './share-out';
 import { shareTheJobs } from './share-the-jobs';
 import { shortenTheWay } from './shorten-the-way';
 import { shortestWithSum } from './shortest-with-sum';
+import { sieve } from './sieve';
 import { slowestSpeed } from './slowest-speed';
 import { smallestEnds } from './smallest-ends';
 import { sortColors } from './sort-colors';
@@ -128,6 +132,7 @@ export const algorithms: Record<string, Algorithm> = {
   'cheapest-cuts': cheapestCuts,
   'cheapest-path': cheapestPath,
   'combination-sum': combinationSum,
+  'common-divisor': commonDivisor,
   'common-letters': commonLetters,
   'count-at-most': countAtMost,
   'count-components': countComponents,
@@ -143,6 +148,7 @@ export const algorithms: Record<string, Algorithm> = {
   'edit-distance': editDistance,
   'every-edge-once': everyEdgeOnce,
   'extra-edge': extraEdge,
+  'fast-power': fastPower,
   'fewest-coins': fewestCoins,
   'fewest-jumps': fewestJumps,
   'fewest-removals': fewestRemovals,
@@ -182,6 +188,7 @@ export const algorithms: Record<string, Algorithm> = {
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
   'most-water': mostWater,
+  'multiply-digits': multiplyDigits,
   'n-queens': nQueens,
   'pack-the-bag': packTheBag,
   'pair-in-sorted': pairInSorted,
@@ -206,6 +213,7 @@ export const algorithms: Record<string, Algorithm> = {
   'share-the-jobs': shareTheJobs,
   'shorten-the-way': shortenTheWay,
   'shortest-with-sum': shortestWithSum,
+  sieve: sieve,
   'slowest-speed': slowestSpeed,
   'smallest-ends': smallestEnds,
   'sort-colors': sortColors,

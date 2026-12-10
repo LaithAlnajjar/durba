@@ -1,0 +1,190 @@
+---
+title: Basic geometry
+summary: Points, lines and boxes, without a single division or square root.
+minutes: 13
+status: draft
+---
+
+Geometry in interviews needs hardly any formulas. What it does need is **whole numbers**. Roots and divisions give results such as 0.30000000000000004, and then two things that should be equal aren't. Most of this chapter is about avoiding that.
+
+## Distances
+
+The distance between two points comes from the right-angled triangle between them: $\sqrt{dx^2 + dy^2}$.
+
+But if you only want to **compare**, leave out the root. What's closer stays closer when it's squared. So use `dx * dx + dy * dy`. It's a whole number, and exact. That's all you need to find the [closest points](/learn/heaps), or to check whether a point lies inside a circle: compare with `r * r`.
+
+There's also the distance if you can only go along a grid, like a taxi in a city with straight streets: `abs(dx) + abs(dy)`. Read carefully which of the two is meant.
+
+## The same line
+
+How many points lie on one line, at most? Choose a point, and look at the **direction** to every other one. Those with the same direction lie on one line with it.
+
+The direction is the slope, `dy / dx`. But there are two problems: `dx` can be 0, and `1/3` isn't exact. So keep both numbers, and don't divide. Then (2, 4) and (1, 2) are the same direction, but don't look alike. Make them equal:
+
+1. Divide both by their [GCD](/learn/maths-geometry/gcd-and-remainders). Now (2, 4) is (1, 2).
+2. Choose one sign. (−1, −2) is the same line as (1, 2). So if `dx` is negative, turn both round. If `dx` is 0, use (0, 1).
+
+Such a pair is an exact key for a hash table.
+
+<CodePair>
+
+```python
+from collections import Counter
+from math import gcd
+
+def direction(p: list[int], q: list[int]) -> tuple[int, int]:
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    common = gcd(dx, dy)
+    if dx < 0 or (dx == 0 and dy < 0):
+        common = -common
+    return dx // common, dy // common
+
+def most_on_a_line(points: list[list[int]]) -> int:
+    best = min(len(points), 1)
+    for i, p in enumerate(points):
+        lines = Counter(direction(p, q) for q in points[i + 1:])
+        best = max(best, 1 + max(lines.values(), default=0))
+    return best
+```
+
+```typescript
+const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+
+function direction(p: number[], q: number[]): string {
+  const dx = q[0] - p[0], dy = q[1] - p[1];
+  let common = gcd(dx, dy);
+  if (dx < 0 || (dx === 0 && dy < 0)) common = -common;
+  return `${dx / common + 0},${dy / common + 0}`;
+}
+
+function mostOnALine(points: number[][]): number {
+  let best = Math.min(points.length, 1);
+  for (const [i, p] of points.entries()) {
+    const lines = new Map<string, number>();
+    for (const q of points.slice(i + 1)) {
+      const key = direction(p, q);
+      lines.set(key, (lines.get(key) ?? 0) + 1);
+      best = Math.max(best, 1 + lines.get(key)!);
+    }
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert most_on_a_line([[1, 1], [2, 2], [3, 3]]) == 3
+assert most_on_a_line([[1, 1], [3, 2], [5, 3], [4, 1], [2, 3], [1, 4]]) == 4
+assert most_on_a_line([[0, 0]]) == 1
+assert most_on_a_line([[2, 5], [2, 1], [2, 3], [4, 3], [0, 3]]) == 3
+```
+
+```typescript check
+assert.equal(mostOnALine([[1, 1], [2, 2], [3, 3]]), 3);
+assert.equal(mostOnALine([[1, 1], [3, 2], [5, 3], [4, 1], [2, 3], [1, 4]]), 4);
+assert.equal(mostOnALine([[0, 0]]), 1);
+assert.equal(mostOnALine([[2, 5], [2, 1], [2, 3], [4, 3], [0, 3]]), 3);
+```
+
+That's $O(n^2)$, and you can't do much better.
+
+## Left or right?
+
+You walk from A to B, and then on to C. Do you turn left or right, or go straight on? This single number says it:
+
+```text
+turn = (B.x − A.x) · (C.y − A.y) − (B.y − A.y) · (C.x − A.x)
+```
+
+- above 0: to the **left**
+- below 0: to the **right**
+- 0: **straight on**, all three are on one line
+
+It's called the **cross product**. Again, there's no division. Half of its absolute value is also the area of the triangle ABC.
+
+You can build a lot from it. Is a point inside a shape without dents? Then you always have to pass it on the same side. Do two lines cross? Then the ends of each lie on different sides of the other. And the "fence around all the trees" keeps only those corners where you turn left.
+
+## Boxes
+
+Rectangles with straight sides are the most common shape. And there's a trick: look at each **direction on its own**.
+
+Two boxes overlap if they overlap from left to right **and** from bottom to top. Each of these is a question about two [intervals](/learn/intervals): do `[a, b]` and `[c, d]` have something in common? They do if the larger start comes before the smaller end.
+
+<CodePair>
+
+```python
+def shared_area(a: list[int], b: list[int]) -> int:
+    """Boxes are [left, bottom, right, top]."""
+    width = min(a[2], b[2]) - max(a[0], b[0])
+    height = min(a[3], b[3]) - max(a[1], b[1])
+    return max(width, 0) * max(height, 0)
+```
+
+```typescript
+// Boxes are [left, bottom, right, top]
+function sharedArea(a: number[], b: number[]): number {
+  const width = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+  const height = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+  return Math.max(width, 0) * Math.max(height, 0);
+}
+```
+
+</CodePair>
+
+```python check
+assert shared_area([0, 0, 4, 4], [2, 1, 6, 3]) == 4
+assert shared_area([0, 0, 1, 1], [1, 0, 2, 1]) == 0
+assert shared_area([0, 0, 1, 1], [5, 5, 6, 6]) == 0
+```
+
+```typescript check
+assert.equal(sharedArea([0, 0, 4, 4], [2, 1, 6, 3]), 4);
+assert.equal(sharedArea([0, 0, 1, 1], [1, 0, 2, 1]), 0);
+assert.equal(sharedArea([0, 0, 1, 1], [5, 5, 6, 6]), 0);
+```
+
+The `max(…, 0)` is important. Without it, two negative numbers would make a positive area. The area that both cover **together** is the sum of the two, minus what they share.
+
+## Corners from a diagonal
+
+You get points one after the other, and have to count how many squares with straight sides can be made with a new point.
+
+Trying three other points takes far too long. Choose only the **opposite** corner. If it's as far away to the side as it is up or down, the two form a diagonal, and the other two corners are **fixed**: one takes `x` from the first and `y` from the second, the other the opposite. So just look up in a hash table how many points are there.
+
+The same works for rectangles. Two points that are given decide the rest.
+
+<Callout kind="insight">
+In a search for shapes, ask how few points already fix the shape. Try only those, and look up the others.
+</Callout>
+
+## Mistakes people make
+
+- **Dividing to compare slopes.** Use the shortened pair, or multiply crosswise: $a/b = c/d$ if $a \cdot d = b \cdot c$.
+- **Vertical lines.** `dx` is 0.
+- **Do boxes that only touch overlap?** Usually not. It decides between `<` and `<=`, so ask.
+- **Forgetting that points can appear twice.**
+
+## Wrap-up
+
+<Takeaways>
+
+- Compare squared distances. Leave out the root.
+- Store a direction as a pair, shortened by the GCD, with a fixed sign.
+- The cross product tells left from right.
+- For boxes, treat the two directions separately.
+- Find out how few points fix the shape, and look up the rest.
+
+</Takeaways>
+
+<SelfTest question="Why shouldn't you use dy / dx as a key in a hash table?">
+Division gives rounded numbers, so equal slopes may look different or different ones equal. And for vertical lines, dx is 0.
+</SelfTest>
+
+<SelfTest question="When do two boxes with straight sides overlap?">
+When they overlap from left to right, and also from bottom to top. Each is a question about two intervals.
+</SelfTest>
+
+<SelfTest question="Two points are the opposite corners of a square with straight sides. Where are the other two?">
+One has the x of the first and the y of the second point. The other has the x of the second and the y of the first.
+</SelfTest>

@@ -15,6 +15,7 @@ import { hashing } from './hashing';
 import { heaps } from './heaps';
 import { intervals } from './intervals';
 import { linkedLists } from './linked-lists';
+import { mathsGeometry } from './maths-geometry';
 import { prefixSums } from './prefix-sums';
 import { recursion } from './recursion';
 import { shortestPaths } from './shortest-paths';
@@ -56,4 +57,5 @@ export const practice: TopicPractice[] = [
   dpGridsStrings,
   dpAdvanced,
   bits,
+  mathsGeometry,
 ];

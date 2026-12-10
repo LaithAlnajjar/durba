@@ -1,0 +1,108 @@
+---
+status: draft
+patterns:
+  - clue: Largest size that divides both, or when two cycles meet
+    approach: GCD by remainders. LCM is the product divided by it
+    invariant: The common divisors stay the same in each step
+    mistake: Multiplying before dividing
+  - clue: The answer modulo a large prime
+    approach: Take the remainder after every step
+    invariant: Adding and multiplying work with remainders
+    mistake: Shortening only at the end
+  - clue: All the primes below n
+    approach: Cross out multiples, from p · p on
+    invariant: What's left up to the root is prime
+    mistake: Checking every number on its own
+  - clue: A huge exponent, or the same step a billion times
+    approach: Square, and use the bits of n. Or look for a loop
+    invariant: result · x^n stays the same
+    mistake: Working out the half twice
+  - clue: Turn a number round, or read its digits
+    approach: Last digit with % 10, add at the end with · 10
+    invariant: The two parts together hold all the digits
+    mistake: Forgetting 0, the sign, and the 32-bit limit
+  - clue: Add or multiply numbers given as text
+    approach: From the right, with a carry. Products go to i + j and i + j + 1
+    invariant: Everything on the right is final
+    mistake: The last carry
+  - clue: A rule that turns one number into the next
+    approach: Remember what you've seen, or use two speeds
+    invariant: A limited range must repeat
+    mistake: An endless loop
+  - clue: Points on one line
+    approach: Direction as a shortened pair, counted in a hash table
+    invariant: The same pair means the same line through this point
+    mistake: Dividing
+  - clue: Do boxes overlap, and by how much?
+    approach: Width and height separately, as two intervals
+    invariant: Both have to be above 0
+    mistake: Multiplying two negative lengths
+---
+
+## Templates
+
+<CodePair>
+
+```python
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+def power(x, n, m):
+    result = 1 % m
+    while n:
+        if n & 1:
+            result = result * x % m
+        x = x * x % m
+        n >>= 1
+    return result
+
+def turn(a, b, c):
+    """Above 0 is left, below 0 is right, 0 is straight on."""
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+```
+
+```typescript
+function gcd(a: number, b: number): number {
+  while (b !== 0) [a, b] = [b, a % b];
+  return a;
+}
+
+function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+  return true;
+}
+
+// Above 0 is left, below 0 is right, 0 is straight on.
+function turn(a: number[], b: number[], c: number[]): number {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+```
+
+</CodePair>
+
+```python check
+assert gcd(84, 30) == 6 and power(2, 13, 1000) == 192
+assert turn((0, 0), (1, 0), (1, 1)) > 0 and turn((0, 0), (1, 1), (2, 2)) == 0
+```
+
+```typescript check
+assert.equal(gcd(84, 30), 6);
+assert.deepEqual([1, 2, 9, 49, 53].map(isPrime), [false, true, false, false, true]);
+assert.ok(turn([0, 0], [1, 0], [1, 1]) > 0 && turn([0, 0], [0, 1], [1, 1]) < 0);
+```
+
+## Languages
+
+| | Python | TypeScript |
+|---|---|---|
+| `-1 % 5` | 4 | -1 |
+| `-7` divided by 2, whole part | `-7 // 2` is -4 | `Math.trunc(-7 / 2)` is -3 |
+| GCD | `math.gcd` | write it yourself |
+| Large numbers | no limit | exact up to $2^{53}$, then `bigint` |
+
+## Numbers to test with
+
+0, 1, a negative number, only nines, the largest number allowed, a number that ends in zeros.

@@ -8,10 +8,16 @@ import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
 import { longestConsecutive } from './longest-consecutive';
 import { mergeSorted } from './merge-sorted';
+import { mostWater } from './most-water';
+import { pairInSorted } from './pair-in-sorted';
 import { rotateImage } from './rotate-image';
+import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
+import { threeSum } from './three-sum';
 import { topKFrequent } from './top-k-frequent';
+import { trapRain } from './trap-rain';
 import { twoSum } from './two-sum';
+import { uniqueSorted } from './unique-sorted';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
@@ -24,8 +30,14 @@ export const algorithms: Record<string, Algorithm> = {
   'insertion-sort': insertionSort,
   'longest-consecutive': longestConsecutive,
   'merge-sorted': mergeSorted,
+  'most-water': mostWater,
+  'pair-in-sorted': pairInSorted,
   'rotate-image': rotateImage,
+  'sort-colors': sortColors,
   'spiral-order': spiralOrder,
+  'three-sum': threeSum,
   'top-k-frequent': topKFrequent,
+  'trap-rain': trapRain,
   'two-sum': twoSum,
+  'unique-sorted': uniqueSorted,
 };

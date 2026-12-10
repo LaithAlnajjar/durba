@@ -1,0 +1,125 @@
+---
+status: draft
+patterns:
+  - clue: Sorted list, find a pair
+    approach: One pointer at each end. Too small, move left. Too big, move right
+    invariant: The answer is still between the pointers
+    mistake: Using it on unsorted input
+  - clue: Compare both ends (palindromes)
+    approach: Move both pointers inwards while they match
+    invariant: Everything outside the pointers matches
+    mistake: An inner loop without `left < right`
+  - clue: Two walls, widest to narrowest
+    approach: Move the lower wall
+    invariant: No narrower container with that wall can be better
+    mistake: Moving the higher wall
+  - clue: Remove or keep items in place, in order
+    approach: "`read` visits all, `write` marks the next free place"
+    invariant: Everything before `write` is final
+    mistake: Comparing with what was read, not with what was kept
+  - clue: Two or three groups, order inside doesn't matter
+    approach: Swap each item into its zone
+    invariant: Only the part from `i` to `high` is unknown
+    mistake: Moving `i` after swapping with the end
+  - clue: Three or more numbers with a given sum
+    approach: Sort, fix all but two, then close in
+    invariant: The fixed number is the smallest of its group
+    mistake: Skipping repeats by looking at the next number, not the previous one
+---
+
+## Templates
+
+<CodePair>
+
+```python
+def opposite_ends(nums, target):          # nums is sorted
+    left, right = 0, len(nums) - 1
+    while left < right:
+        total = nums[left] + nums[right]
+        if total == target:
+            return [left, right]
+        if total < target:
+            left += 1
+        else:
+            right -= 1
+    return []
+
+def keep(nums, value):                    # read and write
+    write = 0
+    for n in nums:
+        if n != value:
+            nums[write] = n
+            write += 1
+    return write
+
+def three_zones(nums, pivot):             # smaller, equal, larger
+    low, i, high = 0, 0, len(nums) - 1
+    while i <= high:
+        if nums[i] < pivot:
+            nums[low], nums[i] = nums[i], nums[low]
+            low += 1
+            i += 1
+        elif nums[i] > pivot:
+            nums[high], nums[i] = nums[i], nums[high]
+            high -= 1
+        else:
+            i += 1
+```
+
+```typescript
+function oppositeEnds(nums: number[], target: number): number[] {
+  let [left, right] = [0, nums.length - 1];
+  while (left < right) {
+    const total = nums[left] + nums[right];
+    if (total === target) return [left, right];
+    if (total < target) left++;
+    else right--;
+  }
+  return [];
+}
+
+function keep(nums: number[], value: number): number {
+  let write = 0;
+  for (const n of nums) if (n !== value) nums[write++] = n;
+  return write;
+}
+
+function threeZones(nums: number[], pivot: number): void {
+  const swap = (a: number, b: number) => ([nums[a], nums[b]] = [nums[b], nums[a]]);
+  let [low, i, high] = [0, 0, nums.length - 1];
+  while (i <= high) {
+    if (nums[i] < pivot) swap(low++, i++);
+    else if (nums[i] > pivot) swap(high--, i);
+    else i++;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+assert opposite_ends([1, 3, 4, 7, 9, 12], 11) == [2, 3]
+v = [3, 2, 2, 3]
+assert keep(v, 3) == 2 and v[:2] == [2, 2]
+t = [5, 1, 4, 9, 4, 2]
+three_zones(t, 4)
+assert sorted(t[:2]) == [1, 2] and t[2:4] == [4, 4]
+```
+
+```typescript check
+assert.deepEqual(oppositeEnds([1, 3, 4, 7, 9, 12], 11), [2, 3]);
+const t = [5, 1, 4, 9, 4, 2];
+threeZones(t, 4);
+assert.deepEqual(t.slice(2, 4), [4, 4]);
+const v = [3, 2, 2, 3];
+assert.equal(keep(v, 3), 2);
+```
+
+## Costs
+
+| | Time | Extra space |
+|---|---|---|
+| Opposite ends, read and write, zones | $O(n)$ | $O(1)$ |
+| Three numbers | $O(n^2)$ | $O(1)$ plus sorting |
+| $k$ numbers | $O(n^{k-1})$ | $O(k)$ plus sorting |
+| k-th smallest with quickselect | $O(n)$ expected, $O(n^2)$ worst | $O(1)$ |

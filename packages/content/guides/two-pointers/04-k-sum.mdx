@@ -1,0 +1,159 @@
+---
+title: k-sum
+summary: Find three or four numbers with a given sum by fixing some and closing in on the rest.
+minutes: 15
+status: draft
+---
+
+Find all groups of three numbers in a list that add up to 0. The same group may not appear twice in the answer, even if the list has repeated numbers.
+
+Trying every group of three takes three nested loops, so $O(n^3)$. With 3,000 numbers that's billions of steps. The way down to $O(n^2)$ uses no new trick. It uses an old one in the right place.
+
+## Make it smaller
+
+Three unknowns are hard, and two are easy. So **fix one number** and ask what the other two have to do. If the first is -3, the others must add up to 3. That's the pair problem, and for a sorted list we know [a fast answer](/learn/two-pointers/opposite-ends).
+
+So sort the list. Then, for each number, run two pointers on the part **to its right**:
+
+<Visualizer algo="three-sum" />
+
+Only looking to the right is enough. In a sorted list, every group has a smallest member, and we find the group when that one is fixed. Looking left too would find each group several times.
+
+**Cost.** There are $n$ choices for the fixed number and each runs an $O(n)$ search. The total is $O(n^2)$, and the sorting before it, $O(n \log n)$, disappears next to it.
+
+## No group twice
+
+Repeated numbers are where most solutions fail. In `[-1, -1, 0, 1]`, both -1s lead to the group (-1, 0, 1).
+
+You could collect the groups in a set. That works, but it uses memory, and it repeats all the searching. Sorting gives you something better: **equal numbers stand next to each other, so you can step over them.** It has to happen in two places:
+
+1. **The fixed number.** If it equals the number before it, skip it. Everything it could find has been found.
+2. **The left pointer, after a hit.** Move past all copies of the value you just used. Otherwise the same pair would be found again.
+
+There's no need to do the same for the right pointer. Once `left` stands on a new value, the old right value can't give 0 with it, and the loop moves on by itself.
+
+<Callout kind="trap">
+For the fixed number, compare with the one **before** it, and not the one after. `[-1, -1, 2]` contains a valid group that uses both -1s. If you skip a number because the *next* one is equal, you skip the first -1 and lose that group.
+</Callout>
+
+## Stop early
+
+The sorted order offers two cheap shortcuts. They don't change the complexity, but they save a lot of work:
+
+- If the fixed number is above 0, stop. Everything to its right is above 0 too, so no sum can reach 0.
+- If the fixed number plus the two smallest after it is already above 0, stop as well.
+
+## Four, five, any number
+
+For four numbers, fix two and run two pointers: $O(n^3)$. In general, fixing $k - 2$ numbers gives $O(n^{k-1})$. Instead of writing more and more nested loops, let the function call itself with one number fewer, until only two are left:
+
+<CodePair>
+
+```python
+def k_sum(nums: list[int], target: int, k: int) -> list[list[int]]:
+    nums.sort()
+
+    def search(start: int, target: int, k: int) -> list[list[int]]:
+        found = []
+        if k == 2:
+            left, right = start, len(nums) - 1
+            while left < right:
+                total = nums[left] + nums[right]
+                if total < target:
+                    left += 1
+                elif total > target:
+                    right -= 1
+                else:
+                    found.append([nums[left], nums[right]])
+                    left += 1
+                    while left < right and nums[left] == nums[left - 1]:
+                        left += 1
+            return found
+        for i in range(start, len(nums) - k + 1):
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            for rest in search(i + 1, target - nums[i], k - 1):
+                found.append([nums[i], *rest])
+        return found
+
+    return search(0, target, k)
+```
+
+```typescript
+function kSum(nums: number[], target: number, k: number): number[][] {
+  nums.sort((a, b) => a - b);
+
+  function search(start: number, target: number, k: number): number[][] {
+    const found: number[][] = [];
+    if (k === 2) {
+      let [left, right] = [start, nums.length - 1];
+      while (left < right) {
+        const total = nums[left] + nums[right];
+        if (total < target) left++;
+        else if (total > target) right--;
+        else {
+          found.push([nums[left], nums[right]]);
+          left++;
+          while (left < right && nums[left] === nums[left - 1]) left++;
+        }
+      }
+      return found;
+    }
+    for (let i = start; i <= nums.length - k; i++) {
+      if (i > start && nums[i] === nums[i - 1]) continue;
+      for (const rest of search(i + 1, target - nums[i], k - 1)) found.push([nums[i], ...rest]);
+    }
+    return found;
+  }
+
+  return search(0, target, k);
+}
+```
+
+</CodePair>
+
+```python check
+assert k_sum([2, -3, 1, -1, -1, 0, 4], 0, 3) == [[-3, -1, 4], [-3, 1, 2], [-1, -1, 2], [-1, 0, 1]]
+assert k_sum([1, 0, -1, 0, -2, 2], 0, 4) == [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+assert k_sum([2, 2, 2, 2, 2], 8, 4) == [[2, 2, 2, 2]]
+assert k_sum([1], 1, 3) == []
+```
+
+```typescript check
+assert.deepEqual(kSum([2, -3, 1, -1, -1, 0, 4], 0, 3), [[-3, -1, 4], [-3, 1, 2], [-1, -1, 2], [-1, 0, 1]]);
+assert.deepEqual(kSum([1, 0, -1, 0, -2, 2], 0, 4), [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]);
+assert.deepEqual(kSum([1], 1, 3), []);
+```
+
+Note `i > start` and not `i > 0`. Inside a deeper search, the first number is allowed to equal the one fixed before it. That's what makes (2, 2, 2, 2) possible.
+
+For three numbers, write the direct version. Bring out this one only if the interviewer asks about four or more.
+
+## Variations
+
+- **The sum closest to a target.** Remember the best sum so far and move the pointers as usual. Repeats do no harm, since you only return one number.
+- **Counting triangles.** Three sides form a triangle if the two shorter ones together are longer than the longest. Sort, fix the **longest** side, and search to its *left*. When `nums[left] + nums[right]` is larger than it, every `left` up to `right` works too, so add `right - left` at once.
+- **Only the positions matter.** Sorting destroys them, so sort pairs of value and position, or use a hash map.
+
+## Wrap-up
+
+<Takeaways>
+
+- Fix numbers until two are left, then close in from both ends.
+- Sorting does two jobs: it makes the pointers work, and it puts repeats side by side.
+- Skip repeats of the fixed number (compare with the one before) and of the left value after a hit.
+- $k$ numbers cost $O(n^{k-1})$.
+
+</Takeaways>
+
+<SelfTest question="Could you solve the three-number problem with a hash set instead of two pointers?">
+Yes. Fix one number and look for the pair with a set, as in two sum. It's also $O(n^2)$, but it needs $O(n)$ extra memory, and avoiding repeated groups is harder. Two pointers get both almost for free.
+</SelfTest>
+
+<SelfTest question="For the list [0, 0, 0, 0] and target 0, how many groups should come out, and which line makes sure of it?">
+One: (0, 0, 0). After the first hit, `left` jumps over the remaining zeros and the search ends. Then the check on the fixed number skips the other zeros.
+</SelfTest>
+
+<SelfTest question="The list has 200 numbers and you need groups of four. Is O(n³) fine?">
+Yes. $200^3$ is 8 million steps, and the real number is smaller, because each search covers only the part to the right. That fits the budget from [Reading the constraints](/learn/complexity/reading-the-constraints).
+</SelfTest>

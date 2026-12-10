@@ -1,0 +1,175 @@
+---
+title: Opposite ends
+summary: Start at both ends and throw one away at every step, because you can prove it's useless.
+minutes: 22
+status: draft
+---
+
+A sorted list, and a target: find two numbers that add up to it. In [Hashing](/learn/hashing/how-a-hash-map-finds-things#pattern-2-have-i-seen-what-i-need) we solved this with a map that
+remembered everything. But this time the list is **sorted**, and we haven't used that. What is order worth?
+
+Quite a lot: it lets us solve the problem with no extra memory at all.
+
+## The idea: one look, many answers
+
+Take `[1, 3, 4, 7, 9, 12]` and the target 11. Add the smallest and the largest number: 1 + 12 = 13. Too big.
+
+That one sum tells us more than it seems. 1 is the *smallest* number there is. If even 1 + 12 is too big, then 12 plus **anything** is too big. So 12 can't be part of the answer, and we can cross it out for good.
+
+Next, 1 + 9 = 10. Too small. Now 9 is the largest number left. If even 1 + 9 is too small, then 1 plus anything left is too small. Cross out 1.
+
+<Visualizer algo="pair-in-sorted" />
+
+Two numbers remain in play at the ends, and every step removes one of them. After at most $n - 1$ steps we have the answer or nothing is left. That's $O(n)$ time and $O(1)$ memory.
+
+### Why it never misses the answer
+
+This is the part interviewers ask about, because at first glance skipping so many pairs looks risky.
+
+<Callout kind="invariant">
+If there's an answer, both of its numbers are still between `left` and `right`.
+</Callout>
+
+It's true at the start, when everything is in between. And each step keeps it true, because we only cross out a number after showing that **none** of its possible partners works. So we can't throw away part of the answer.
+
+Learn to say this in one sentence: "The sum is too small even with the largest partner, so this number can't be in any pair."
+
+## The same idea, without a sum
+
+The pattern isn't about adding. It's about this: **compare the two ends, and prove that one of them has nothing better to offer.**
+
+### Palindromes
+
+Does a word read the same in both directions? Compare the first and last letter, then move both inwards. If any two differ, the answer is no.
+
+<CodePair>
+
+```python
+def is_palindrome(text: str) -> bool:
+    left, right = 0, len(text) - 1
+    while left < right:
+        if not text[left].isalnum():
+            left += 1
+        elif not text[right].isalnum():
+            right -= 1
+        elif text[left].lower() != text[right].lower():
+            return False
+        else:
+            left += 1
+            right -= 1
+    return True
+```
+
+```typescript
+function isPalindrome(text: string): boolean {
+  const isLetterOrDigit = (c: string) => /[a-z0-9]/i.test(c);
+  let left = 0;
+  let right = text.length - 1;
+  while (left < right) {
+    if (!isLetterOrDigit(text[left])) left++;
+    else if (!isLetterOrDigit(text[right])) right--;
+    else if (text[left].toLowerCase() !== text[right].toLowerCase()) return false;
+    else {
+      left++;
+      right--;
+    }
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert is_palindrome("Was it a car or a cat I saw?")
+assert not is_palindrome("street")
+assert is_palindrome("") and is_palindrome(".,") and not is_palindrome("0P")
+```
+
+```typescript check
+assert.equal(isPalindrome('Was it a car or a cat I saw?'), true);
+assert.equal(isPalindrome('street'), false);
+assert.equal(isPalindrome('.,'), true);
+assert.equal(isPalindrome('0P'), false);
+```
+
+This version also skips spaces and punctuation, one character per turn. Doing it this way, and not with a loop inside the loop, means `left < right` is checked before every single step, so the pointers can never run past each other.
+
+### The container that holds the most water
+
+Each number is the height of a wall. Pick two walls. Together with the ground they hold water, as high as the **lower** wall and as wide as the distance between them. Which pair holds the most?
+
+The list isn't sorted, so why should two pointers work? Because the **width** plays the part of the order. Start with the widest pair. Every move makes the container narrower, so a better one must have higher walls.
+
+Now look at the lower wall. It limits the height. If we keep it and bring the other wall closer, the width shrinks and the height can't rise above it. So **every other container with this wall is worse than the one we just measured.** We're done with it.
+
+<Visualizer algo="most-water" />
+
+If both walls are equally high, it doesn't matter which one you move. Both are limited by each other in the same way.
+
+<Callout kind="trap">
+Moving the *higher* wall feels natural ("maybe there's something even higher"), but it's wrong. The lower wall still limits the height, and now the container is narrower too.
+</Callout>
+
+## Rain between the roofs
+
+Each number is now the height of a building, and the buildings stand wall to wall. It rains. How much water stays on the roofs?
+
+Think about **one** roof. Water flows off unless something higher holds it on both sides. The water above it rises to the lower of two heights: the tallest building to its left, and the tallest to its right. So:
+
+$$
+\text{water above a roof} = \min(\text{tallest left}, \text{tallest right}) - \text{own height}
+$$
+
+Counting the building itself among both makes sure this is never negative.
+
+You could work out "tallest to the left" and "tallest to the right" for every roof in two passes and store them. That's $O(n)$ time and $O(n)$ memory, and a perfectly good solution. Say it first.
+
+To get rid of the memory, notice that you don't need both values exactly. You only need to know **which one is smaller**. Walk in from both ends and keep the tallest building seen from each side. Suppose the left one is lower, say 3, and the right one is at least 4. For the next roof on the left, the tallest
+building on its right may be even higher than 4, but that doesn't matter. The minimum is 3 either way.
+
+<Visualizer algo="trap-rain" />
+
+This problem is rated hard, and most of the difficulty is in the first step: thinking about a single roof, not about whole puddles.
+
+## How to recognise it
+
+- The input is **sorted**, or you could sort it without losing anything you need.
+- You're looking for a **pair**, or comparing the two ends of something.
+- When a pair doesn't work, you can say which of the two to give up, and why.
+
+The last point decides. If you can't prove that one end is useless, the pointers might skip the answer.
+
+<Callout kind="insight">
+Why not use it for "two sum" on an unsorted list? You could sort first, at $O(n \log n)$, but then the original positions are gone. If the question asks for positions, the hash map is the better choice. If it asks for the values, both are fine.
+</Callout>
+
+## Mistakes people make
+
+- **`left <= right` when you need two different items.** At the end, both pointers would stand on the same item and use it twice. Use `<` for pairs, and `<=` when every single item needs a visit, as with the roofs.
+- **Moving both pointers at once** when only one was ruled out.
+- **Forgetting to check that the input is sorted.** Ask.
+- **An inner loop without its own `left < right` check**, which runs off the end of the list.
+
+## Wrap-up
+
+<Takeaways>
+
+- Compare the ends, prove that one of them can't be in the answer, and drop it.
+- Every step removes one item, so it's $O(n)$ time with $O(1)$ memory.
+- Order doesn't have to mean sorted values. Width can do the same job.
+- If you can't give the reason for a move, the method doesn't apply.
+
+</Takeaways>
+
+<SelfTest question="In a sorted list, you want the pair whose sum is closest to the target, not equal to it. What changes?">
+Only the bookkeeping. At each step, compare the current sum with the best one so far. Then move as before: up if the sum is too small, down if it's too big. The reason still holds: if a sum is too small with the largest partner, all other partners give sums even further below the target.
+</SelfTest>
+
+<SelfTest question="How many pairs with a sum below the target are there in a sorted list? Can you count them without visiting each?">
+Yes. If `nums[left] + nums[right]` is below the target, then `left` also works with everything between it and `right`. That's `right - left` pairs at once. Add them and move `left` up. Otherwise move `right` down.
+</SelfTest>
+
+<SelfTest question="Boats carry at most two people and have a weight limit. How do you find the fewest boats, and why does the heaviest person go with the lightest?">
+Sort by weight. Try to put the heaviest with the lightest. If even the lightest doesn't fit, nobody does, so the heaviest goes alone. If the lightest fits, take both. That wastes nothing: the heaviest needs a boat anyway, and if the lightest can go with the heaviest, everyone left can take any partner that fits under the limit at least as easily as before.
+</SelfTest>

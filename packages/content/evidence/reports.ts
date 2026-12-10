@@ -3,7 +3,7 @@ import type { Report } from '../src/evidence';
 const discuss = (id: number) => `https://leetcode.com/discuss/post/${id}/`;
 
 /**
- * Two batches, read one by one in December 2026. A report is left out of `asked` where it only names a
+ * Three batches, read one by one in December 2026. A report is left out of `asked` where it only names a
  * topic ("a graph problem"). Problems a person described without naming were matched by us.
  */
 export const reports: Report[] = [
@@ -511,6 +511,86 @@ export const reports: Report[] = [
     date: '2026-08',
     role: 'Technical round',
     asked: [{ slug: 'cheapest-flights-within-k-stops' }],
+    reviewed: false,
+  },
+  // Batch 3
+  {
+    company: 'Amazon',
+    url: discuss(8527332),
+    date: '2026-09',
+    role: 'SDE1, India, four rounds',
+    asked: [
+      { slug: 'online-stock-span' },
+      {
+        slug: 'parallel-courses-iii',
+        variant: 'Shortest total time for tasks that depend on each other',
+      },
+      { slug: 'implement-queue-using-stacks' },
+      { slug: 'find-the-celebrity', variant: 'A variant that the report does not describe' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8523912),
+    date: '2026-09',
+    role: 'SDE2, full loop',
+    asked: [
+      { slug: 'longest-consecutive-sequence' },
+      { slug: 'remove-duplicates-from-sorted-array-ii' },
+      { slug: 'insert-delete-getrandom-o1' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8522985),
+    date: '2026-09',
+    role: 'SDE2, full loop, offer',
+    asked: [
+      { slug: 'largest-rectangle-in-histogram' },
+      { slug: 'dungeon-game' },
+      { slug: 'find-smallest-common-element-in-all-rows' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8443351),
+    date: '2026-08',
+    role: 'SDE2, onsite and virtual',
+    asked: [
+      { slug: 'maximize-distance-to-closest-person', variant: 'Return the seat' },
+      { slug: 'longest-common-subsequence' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7754949),
+    date: '2026-04',
+    role: 'L5, Bengaluru, offer',
+    asked: [
+      { slug: 'minimum-path-sum', variant: 'The largest sum instead of the smallest' },
+      { slug: 'separate-squares-i' },
+      { slug: 'separate-squares-ii' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7710904),
+    date: '2026-03',
+    role: 'SDE2, full loop, offer',
+    asked: [{ slug: 'car-pooling' }],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7576550),
+    date: '2026-02',
+    role: 'SDE2, full loop',
+    asked: [{ slug: 'minimum-number-of-days-to-disconnect-island' }],
     reviewed: false,
   },
 ];

@@ -1,0 +1,112 @@
+---
+title: Reading the constraints
+summary: Use the size of the input to work out how fast your solution must be.
+minutes: 12
+status: draft
+---
+
+Most practice problems end with a few dull lines such as "the list has between 1 and 100,000 numbers".
+People skip them. That's a shame, because those lines often tell you which kind of solution is expected
+before you have had a single idea.
+
+## The budget
+
+A program has a second or two to finish. In that time, Python manages very roughly **10 million** simple
+steps, and JavaScript or Java about **ten times more**. These are rough numbers, but the gaps between growth
+rates are so large that rough is good enough.
+
+So take the largest possible $n$, put it into each growth rate, and see what fits:
+
+| Largest n | Slowest growth that fits | Typical approach |
+|---|---|---|
+| 10 | $O(n!)$ | Try every order |
+| 20 | $O(2^n)$ | Try every subset |
+| 200 | $O(n^3)$ | Three nested loops |
+| 3,000 | $O(n^2)$ | Every pair, or a table |
+| 100,000 | $O(n \log n)$ | Sorting, heaps, binary search |
+| 1,000,000 | $O(n)$ | One pass, hashing |
+| 1,000,000,000 | $O(\log n)$ or $O(1)$ | Halving, or a formula |
+
+You don't need to learn the table by heart. You can rebuild it: with $n = 100{,}000$, trying every pair is
+about 5 billion steps. That's hundreds of times over budget, so $O(n^2)$ is out.
+
+## Use it to choose
+
+Say the problem is: *given up to 100,000 numbers, find whether two of them add up to a target.*
+
+1. Every pair is 5 billion steps. Too slow, so don't write it.
+2. The answer has to be around $O(n \log n)$ or better.
+3. What costs $n \log n$? Sorting. Does sorted order help here? Yes: with sorted numbers you can close in on
+   the target from both ends ([two pointers](/learn/two-pointers)).
+4. What costs $n$? One pass with a hash map. Does remembering earlier numbers help? Also yes
+   ([hashing](/learn/hashing)).
+
+The limit didn't give you the answer. It threw out the slow ideas and left you with two good questions.
+
+It works in the other direction too. If $n$ is at most 20, nobody expects a clever linear solution. A limit
+that small is nearly always a sign that you should try every combination, and looking for something faster
+would waste your time.
+
+## The other limits
+
+The length of the input isn't the only useful number.
+
+- **Small values.** If the numbers are between 0 and 100, or the text has only lowercase letters, you can
+  count how often each value appears in a small array. You may not need sorting or hashing at all.
+- **Huge values.** If numbers can reach $10^9$, a loop up to the *value* won't finish, even when the list is
+  short. Look for halving or a formula.
+- **Two sizes.** With a list of $n$ items and $q$ questions about it, look at $n \cdot q$. If both are 100,000,
+  you can't scan the list for each question. Prepare something once, then answer quickly.
+- **Already sorted.** If the prompt says the input is sorted, that is a gift. A solution that ignores it
+  probably misses the point.
+
+<Callout kind="language">
+Python integers can be as large as you like. JavaScript numbers are exact only up to about
+$9 \times 10^{15}$. If a sum or product can pass that, use `BigInt` or keep the numbers small as you go.
+</Callout>
+
+## Memory has a budget too
+
+A table with $n^2$ cells is fine for $n = 3{,}000$: 9 million cells. For $n = 100{,}000$ it would need 10
+billion cells, which is more memory than most computers have. If an idea needs a table for every pair, check
+its size before you check its speed.
+
+## In a real interview
+
+Nobody hands you a list of limits. You have to ask, and asking shows experience:
+
+> "How long can the list get? Thousands, or millions?"
+
+Then use the answer out loud: "With a million items, comparing every pair is too slow, so I'm aiming for
+something close to one pass."
+
+<Callout kind="trap">
+The limits are a hint and not a proof. Sometimes $n$ is small although a fast solution exists. If you have a
+solution that fits the budget and is simple, it's a good solution, even when a faster one exists.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- Put the largest $n$ into your idea's growth rate. Around 10 million steps is comfortable in Python.
+- At $n = 100{,}000$, every pair is too slow. At $n = 20$, every subset is fine.
+- Look at the range of the values too, not only at how many there are.
+- In an interview, ask for the size and say what it rules out.
+
+</Takeaways>
+
+<SelfTest question="A problem has up to 500 cities and asks for the shortest route between every pair. Is an O(n³) algorithm fast enough?">
+It is close. $500^3$ is 125 million simple steps. That's fine in JavaScript or Java and takes several seconds
+or more in plain Python. It is still a strong hint that a cubic algorithm is what the problem expects.
+</SelfTest>
+
+<SelfTest question="How many odd numbers are there between low and high, when both can reach a billion? What does the limit tell you?">
+A loop from low to high could take a billion steps, so it is out. There must be a formula. The number of odd
+values from 1 to $x$ is $\lfloor (x + 1) / 2 \rfloor$. Take that for `high` and subtract it for `low - 1`.
+</SelfTest>
+
+<SelfTest question="A list has a million numbers, all between 1 and 50. You need them in sorted order. Can you beat n log n?">
+Yes. Count how often each of the 50 values appears in one pass, then write them out in order. That is $O(n)$,
+because the number of different values is a small constant.
+</SelfTest>

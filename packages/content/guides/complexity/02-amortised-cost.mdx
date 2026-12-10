@@ -1,0 +1,170 @@
+---
+title: Amortised cost
+summary: Why an operation that is sometimes slow can still be cheap overall.
+minutes: 14
+status: draft
+---
+
+Adding an item to the end of a list is said to take constant time. But a list lives in one block of memory,
+and a block has a fixed size. What happens when the block is full?
+
+The list has to find a bigger block and copy every item across. For a million items, that single append
+costs a million steps. So is append $O(1)$ or $O(n)$?
+
+Both answers are honest. This chapter shows how to combine them.
+
+## Watch an array grow
+
+Think of the array as a row of slots. When there is a free slot, storing a value takes one step. When there
+isn't, the array makes a new one **twice as big** and moves everything over.
+
+<Visualizer algo="growing-array" />
+
+Watch the copies. They happen at sizes 1, 2, 4 and 8. Each one is bigger than the last, but each also buys
+twice as much quiet time before the next.
+
+## Add it all up
+
+Judge the whole run, not the worst moment. After 9 appends, the copies are:
+
+$$
+1 + 2 + 4 + 8 = 15
+$$
+
+In general, each copy is twice the size of the one before. In a sum like that, the last number is always
+bigger than all the earlier ones together: $8 > 1 + 2 + 4$. The last copy moves fewer than $n$ items, so
+all copies together move **fewer than $2n$**.
+
+Add the $n$ steps for storing the values themselves, and $n$ appends cost fewer than $3n$ steps. That is
+fewer than 3 steps per append, however long the list gets.
+
+This is called the **amortised** cost: the total cost of many operations, divided by how many there were.
+Append is $O(n)$ in the worst case and **amortised $O(1)$**.
+
+<Callout kind="insight">
+Another way to see it: let every append pay 3 coins. One pays for storing the value. The other two go into
+a jar. By the time the array is full, the jar holds enough to pay for moving everything. The expensive
+moment was paid for in advance.
+</Callout>
+
+### Why double? Why not add ten slots?
+
+Adding a fixed number of slots sounds thriftier. Count the copies after $n$ appends:
+
+| Appends | Copies when doubling | Copies when adding 10 slots |
+|---|---|---|
+| 100 | 127 | 450 |
+| 1,000 | 1,023 | 49,500 |
+| 1,000,000 | 1,048,575 | 49,999,500,000 |
+
+With ten extra slots, the array is full again after ten appends, no matter how big it has become. It copies
+everything over and over, and the total grows like $n^2$. Doubling works because the growth keeps pace with
+the size.
+
+The factor doesn't have to be 2. Python's lists grow by roughly an eighth each time. That means more
+copies and less wasted memory, but the argument is the same and append is still amortised $O(1)$.
+
+## Amortised is not average
+
+These two words sound alike but promise different things.
+
+- **Average** or **expected** cost depends on luck. A hash map lookup is fast on average, but bad luck with
+  collisions can make it slow.
+- **Amortised** cost has no luck in it. *Any* $n$ appends in a row cost fewer than $3n$ steps in total,
+  guaranteed. Only the cost of a *single* append may surprise you.
+
+## The same idea in loops
+
+This is where amortised thinking pays off in interviews. Here is a function that finds the longest run of
+equal values:
+
+<CodePair>
+
+```python
+def longest_run(nums: list[int]) -> int:
+    best = 0
+    start = 0
+    while start < len(nums):
+        end = start
+        while end < len(nums) and nums[end] == nums[start]:
+            end += 1
+        best = max(best, end - start)
+        start = end
+    return best
+```
+
+```typescript
+function longestRun(nums: number[]): number {
+  let best = 0;
+  let start = 0;
+  while (start < nums.length) {
+    let end = start;
+    while (end < nums.length && nums[end] === nums[start]) end++;
+    best = Math.max(best, end - start);
+    start = end;
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert longest_run([4, 4, 9, 9, 9, 2]) == 3
+assert longest_run([]) == 0
+assert longest_run([5]) == 1
+```
+
+```typescript check
+assert.equal(longestRun([4, 4, 9, 9, 9, 2]), 3);
+assert.equal(longestRun([]), 0);
+assert.equal(longestRun([5]), 1);
+```
+
+There is a loop inside a loop, so it must be $O(n^2)$, right?
+
+Follow `end`. The inner loop moves it forward, and then `start` jumps to where `end` stopped. So `end`
+**never goes back**. It starts at 0 and can reach $n$ only once, which means the inner line runs $n$ times
+in the whole run, not $n$ times for every turn of the outer loop. The cost is $O(n)$.
+
+The question to ask about a nested loop is: **how many times can the inner line run in total?** If
+something only ever moves forward, or every item can be added once and removed once, the total is $O(n)$.
+You will meet this argument again in [sliding windows](/learn/sliding-window) and
+[stacks](/learn/stacks-queues).
+
+<Callout kind="interview">
+When your linear solution has nested loops, explain it before they ask: "It looks quadratic, but `end` only
+moves forward, so the inner loop runs at most n times in total."
+</Callout>
+
+## When amortised isn't enough
+
+If one slow moment is a problem, the amortised cost hides it. A game that must draw a frame every 16
+milliseconds can't pause to copy a million items. There you would reserve enough space up front. In
+interviews this rarely matters, but it makes a good answer if someone asks about the downside.
+
+## Wrap-up
+
+<Takeaways>
+
+- Amortised cost is the total for many operations divided by their number. It involves no luck.
+- Growing by a factor makes append amortised $O(1)$. Growing by a fixed amount doesn't.
+- For nested loops, count how often the inner line runs in total. A pointer that never goes back gives
+  $O(n)$.
+
+</Takeaways>
+
+<SelfTest question="An array doubles when full, starting from one slot. How many copies do 5 appends need in total?">
+7. It copies 1 value at the second append, 2 at the third and 4 at the fifth: $1 + 2 + 4 = 7$.
+</SelfTest>
+
+<SelfTest question="In longest_run, what happens to the cost if the last line says start += 1 instead of start = end?">
+The answer stays correct, but `end` now goes back to `start + 1` each time. For a list where all values are
+equal, the inner loop runs $n$, then $n - 1$, then $n - 2$ times. That is $O(n^2)$.
+</SelfTest>
+
+<SelfTest question="A list doubles when full and halves as soon as it is less than half full. Why is that a bad idea?">
+Around the boundary, one append makes it grow and one removal makes it shrink again. Alternate between them
+and every operation copies everything. The usual fix is to shrink only when the list is a quarter full, so
+that many cheap operations lie between two expensive ones.
+</SelfTest>

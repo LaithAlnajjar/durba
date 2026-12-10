@@ -1,4 +1,15 @@
-import type { MapView, PileView, RowView, Step, StreetView, Value, VarsView, View } from '@lt/viz';
+import {
+  layoutTree,
+  type MapView,
+  type PileView,
+  type RowView,
+  type Step,
+  type StreetView,
+  type TreeView,
+  type Value,
+  type VarsView,
+  type View,
+} from '@lt/viz';
 import type { CSSProperties, ReactNode } from 'react';
 import { House } from '../house';
 
@@ -36,6 +47,8 @@ function Widget({ view, room }: { view: View; room: number }) {
     case 'stack':
     case 'queue':
       return <Pile view={view} room={room} />;
+    case 'tree':
+      return <Tree view={view} />;
   }
 }
 
@@ -193,6 +206,54 @@ function Pile({ view, room }: { view: PileView; room: number }) {
       <p className="viz-ends" aria-hidden>
         {kind === 'stack' ? 'top →' : '← front'}
       </p>
+    </Panel>
+  );
+}
+
+/** Lanes that fork, seen from above, with a house where each node is. */
+function Tree({ view: { label, nodes } }: { view: TreeView }) {
+  const { places, columns, levels } = layoutTree(nodes);
+  const left = (x: number) => `${((x + 0.5) / columns) * 100}%`;
+  const top = (y: number) => `${((y + 0.5) / levels) * 100}%`;
+  const shown = nodes.filter((n) => !n.hidden);
+  return (
+    <Panel label={label} className="viz-map-view">
+      <div
+        className="viz-ground viz-tree"
+        style={{ '--columns': columns, '--levels': levels } as CSSProperties}
+      >
+        <svg aria-hidden="true">
+          {shown.map((n) => {
+            const from = n.parent && places.get(n.parent);
+            const to = places.get(n.id);
+            if (!from || !to) return null;
+            return (
+              <line
+                key={n.id}
+                x1={left(from.x)}
+                y1={top(from.y)}
+                x2={left(to.x)}
+                y2={top(to.y)}
+                data-tone={n.tone}
+              />
+            );
+          })}
+        </svg>
+        {shown.map((n) => {
+          const { x, y } = places.get(n.id) ?? { x: 0, y: 0 };
+          return (
+            <span
+              key={n.id}
+              className="viz-node"
+              data-tone={n.tone}
+              style={{ left: left(x), top: top(y) }}
+            >
+              {show(n.value)}
+              {n.note !== undefined && <span className="viz-note">{n.note}</span>}
+            </span>
+          );
+        })}
+      </div>
     </Panel>
   );
 }

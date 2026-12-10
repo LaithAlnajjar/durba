@@ -2,7 +2,7 @@ import { findTopic } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CheatSheetBody } from '@/features/reader/mdx';
+import { PlainBody } from '@/features/reader/mdx';
 import { PatternTable } from '@/features/reader/pattern-table';
 import { getCheatSheets } from '@/shared/guides';
 import { Sign } from '@/shared/sign';
@@ -33,7 +33,7 @@ export default async function CheatSheetPage({ params }: Props) {
       {sheet.status === 'draft' && <p className="mt-2 text-muted">Draft.</p>}
       <div className="prose prose-small cheat-sheet mt-8">
         <PatternTable patterns={sheet.patterns} />
-        <CheatSheetBody source={sheet.body} />
+        <PlainBody source={sheet.body} />
       </div>
     </main>
   );

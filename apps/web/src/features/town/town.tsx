@@ -18,11 +18,14 @@ const COUNT = ['No doors', 'One door', 'Two doors', 'Three doors'];
 /** Home: what to do now, then the whole curriculum as streets, lit as far as you've read. */
 export function Town({
   parts,
+  topics,
   chapters,
   problems,
   questions,
 }: {
   parts: TownPart[];
+  /** Every topic a door can lead to, also those that aren't in the town. */
+  topics: TownTopic[];
   chapters: WrittenChapter[];
   problems: TownProblem[];
   questions: QuestionRef[];
@@ -36,7 +39,7 @@ export function Town({
   const doors = state === 'loading' ? [] : doorsToKnockOn(chapters, problems, read, tried, due);
   const open = new Set(doors.map((d) => d.topic));
   const here = lastVisited(chapters, read) ?? (state === 'loading' ? undefined : chapters[0]);
-  const street = parts.flatMap((p) => p.topics).find((t) => t.slug === here?.topic);
+  const street = topics.find((t) => t.slug === here?.topic);
 
   return (
     <main id="main">
@@ -55,7 +58,7 @@ export function Town({
           <ul>
             {doors.map((d) => (
               <li key={d.href}>
-                <DoorLink door={d} topics={parts.flatMap((p) => p.topics)} />
+                <DoorLink door={d} topics={topics} />
               </li>
             ))}
           </ul>

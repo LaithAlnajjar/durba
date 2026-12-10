@@ -1,7 +1,8 @@
-import { topics } from '@lt/content';
+import { curriculum } from '@lt/content';
 import { describe, expect, it } from 'vitest';
 import { COLUMNS, places, ROWS } from './places';
 
+const topics = curriculum.flatMap((part) => part.topics);
 const optional = ['range-trees', 'string-algorithms', 'advanced-graphs'];
 
 describe('places on the map', () => {

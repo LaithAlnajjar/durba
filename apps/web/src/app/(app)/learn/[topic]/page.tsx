@@ -1,4 +1,4 @@
-import { findTopic, topics } from '@lt/content';
+import { findTopic, topics, trackOf } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,10 +32,10 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
   return (
     <main id="main" className="mx-auto max-w-[42.5rem] px-5 py-14 sm:py-20">
       <Link
-        href="/learn"
+        href={trackOf(topic.slug) === 'design' ? '/design' : '/learn'}
         className="font-display text-xl font-semibold text-muted hover:text-heading"
       >
-        All guides
+        {trackOf(topic.slug) === 'design' ? 'System design' : 'All guides'}
       </Link>
       <h1 className="mt-4 text-4xl sm:text-5xl">
         <Sign arabic={topic.arabic && `درب ${topic.arabic}`}>{topic.title}</Sign>

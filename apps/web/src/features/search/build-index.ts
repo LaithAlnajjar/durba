@@ -1,4 +1,11 @@
-import { type Chapter, type CheatSheet, findTopic, type Problem, topics } from '@lt/content';
+import {
+  type Chapter,
+  type CheatSheet,
+  type Design,
+  findTopic,
+  type Problem,
+  topics,
+} from '@lt/content';
 import { splitSections } from '@/shared/sections';
 
 export interface SearchDoc {
@@ -13,6 +20,7 @@ export function buildSearchDocs(
   chapters: Chapter[],
   cheatSheets: CheatSheet[],
   problems: Problem[],
+  designs: Design[],
 ): SearchDoc[] {
   const topicDocs = topics.map((t) => ({
     id: `/learn/${t.slug}`,
@@ -47,5 +55,12 @@ export function buildSearchDocs(
     context: `Problem · ${p.difficulty}`,
     text: `${p.number ?? ''} ${p.pattern}`,
   }));
-  return [...topicDocs, ...sectionDocs, ...cheatSheetDocs, ...problemDocs];
+  const designDocs = designs.map((d) => ({
+    id: d.href,
+    href: d.href,
+    title: d.title,
+    context: 'System design problem',
+    text: `${d.summary} ${d.prompt}`,
+  }));
+  return [...topicDocs, ...sectionDocs, ...cheatSheetDocs, ...problemDocs, ...designDocs];
 }

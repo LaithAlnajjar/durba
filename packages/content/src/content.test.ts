@@ -9,9 +9,11 @@ import {
 import { algorithms } from '@lt/viz/algorithms';
 import GithubSlugger from 'github-slugger';
 import { describe, expect, it } from 'vitest';
+import { diagrams } from '../diagrams';
 import { practice } from '../practice';
 import { allChapters, allCheatSheets } from './chapters';
 import { topics } from './curriculum';
+import { allDesigns } from './design';
 import { codeUnits } from './guide-code';
 import { loadProblems } from './problems';
 import { questionId, selfTestsIn } from './questions';
@@ -19,6 +21,11 @@ import { questionId, selfTestsIn } from './questions';
 const guidesDir = join(import.meta.dirname, '../guides');
 const chapters = allChapters(guidesDir);
 const pages = [...chapters, ...allCheatSheets(guidesDir)];
+const designs = allDesigns(join(import.meta.dirname, '../designs'));
+const texts = [
+  ...pages.map((p) => ({ ...p, path: join(guidesDir, p.file) })),
+  ...designs.map((d) => ({ ...d, path: join(import.meta.dirname, '../designs', d.file) })),
+];
 const slugs = loadProblems(join(import.meta.dirname, '../problems')).map((p) => p.slug);
 
 it('has unique topic slugs', () => {
@@ -31,10 +38,7 @@ it('loads every guide, with unique links', () => {
 });
 
 describe('guide code', () => {
-  const units = pages.flatMap((c) => {
-    const source = readFileSync(join(guidesDir, c.file), 'utf8');
-    return codeUnits(c.file, source);
-  });
+  const units = texts.flatMap((c) => codeUnits(c.file, readFileSync(c.path, 'utf8')));
   const pick = (language: string, fragment: boolean) =>
     units.filter((u) => u.language === language && u.fragment === fragment);
 
@@ -61,10 +65,13 @@ it('has self-test questions that can be told apart and answered', () => {
   }
 });
 
-it('only uses visualizers that exist', () => {
-  for (const c of pages) {
+it('only uses visualizers and diagrams that exist', () => {
+  for (const c of texts) {
     for (const [, id = ''] of c.body.matchAll(/<Visualizer[^>]*?algo="([^"]*)"/g)) {
       expect(Object.keys(algorithms), `${c.file} uses ${id}`).toContain(id);
+    }
+    for (const [, id = ''] of c.body.matchAll(/<Diagram[^>]*?id="([^"]*)"/g)) {
+      expect(Object.keys(diagrams), `${c.file} uses ${id}`).toContain(id);
     }
   }
 });
@@ -90,9 +97,10 @@ it('only links to guide pages and headings that exist', () => {
     ...topics.map((t) => [`/learn/${t.slug}`, new Set<string>()] as const),
     ...pages.map((c) => [c.href, headingIds(c.body)] as const),
     ...slugs.map((slug) => [`/problems/${slug}`, new Set<string>()] as const),
+    ...['/design', ...designs.map((d) => d.href)].map((href) => [href, new Set<string>()] as const),
   ]);
-  const broken = pages.flatMap((c) =>
-    [...c.body.matchAll(/(?:\]\(|href=")((?:\/learn|\/problems\/|#)[^)"]*)/g)].flatMap(
+  const broken = texts.flatMap((c) =>
+    [...c.body.matchAll(/(?:\]\(|href=")((?:\/learn|\/problems\/|\/design|#)[^)"]*)/g)].flatMap(
       ([, link = '']) => {
         const [path = '', heading] = link.split('#');
         const ids = known.get(path || c.href);

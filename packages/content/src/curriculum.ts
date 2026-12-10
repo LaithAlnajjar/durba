@@ -84,7 +84,7 @@ const topic = (
   needs: NEEDS[slug] ?? [],
 });
 
-/** Study order: each topic only relies on topics above it. */
+/** Algorithms, in study order: each topic only relies on topics above it. */
 export const curriculum: Part[] = [
   {
     title: 'Toolkit',
@@ -323,8 +323,102 @@ export const curriculum: Part[] = [
   },
 ];
 
-export const topics: Topic[] = curriculum.flatMap((part) => part.topics);
+/** System design, in study order. It has its own page and is not on the roadmap. */
+export const systemDesign: Part[] = [
+  {
+    title: 'The interview',
+    topics: [
+      topic('design-interview', 'The design interview', 'What you are asked for, and when.', [
+        'What they want to see',
+        'Forty minutes for a system',
+        'Thirty-five minutes for classes',
+      ]),
+    ],
+  },
+  {
+    title: 'Designing systems',
+    topics: [
+      topic(
+        'design-goals',
+        'Requirements and goals',
+        'Turn one vague sentence into something you can design for.',
+        ['Find out what matters', 'Goals in numbers', 'Rough numbers'],
+      ),
+      topic(
+        'requests-state',
+        'Requests, APIs and state',
+        'What happens between a tap and an answer, and who remembers what.',
+        ['The path of a request', 'Design the API', 'Where state lives'],
+      ),
+      topic(
+        'data-modelling',
+        'Data modelling',
+        'Tables that answer your questions and stay true.',
+        [
+          'Tables from questions',
+          'Rules the database keeps',
+          'Indexes',
+          'Two writers at once',
+          'Choosing a database',
+        ],
+      ),
+      topic('scaling', 'Capacity and scaling', 'Find what runs out first, and add more of that.', [
+        'What runs out first',
+        'Copies for reading',
+        'Splitting the data',
+      ]),
+      topic('caching', 'Caching and consistency', 'Answer faster, and know how wrong you may be.', [
+        'What a cache buys',
+        'Keeping it fresh enough',
+        'When everyone misses at once',
+      ]),
+      topic('queues', 'Queues, retries and idempotency', 'Do it later, and do it once.', [
+        'Work that can wait',
+        'Retries without harm',
+        'Doing it once',
+        'Saved but never sent',
+      ]),
+      topic('operations', 'Operations and failure', 'Notice what breaks, and break less.', [
+        'Know before your users do',
+        'When a part is slow',
+        'Finding the cause',
+      ]),
+    ],
+  },
+  {
+    title: 'Designing classes',
+    topics: [
+      topic(
+        'objects',
+        'Responsibilities and invariants',
+        'Who knows what, and what must stay true.',
+        ['Find the objects', 'Keep the rules inside', 'Build from parts'],
+      ),
+      topic('solid', 'SOLID, one change at a time', 'Five rules, each seen through a change.', [
+        'One reason to change',
+        'Add without editing',
+        'Promises a subtype keeps',
+        'Depend on what you need',
+      ]),
+      topic(
+        'testing-designs',
+        'Designs you can test',
+        'Code that can be checked without waiting.',
+        ['Time and chance come from outside', 'Two calls at once'],
+      ),
+    ],
+  },
+];
+
+const topicsOf = (parts: Part[]): Topic[] => parts.flatMap((part) => part.topics);
+
+/** The topics of both tracks. */
+export const topics: Topic[] = [...topicsOf(curriculum), ...topicsOf(systemDesign)];
 
 export function findTopic(slug: string): Topic | undefined {
   return topics.find((t) => t.slug === slug);
 }
+
+/** The page a topic is listed on. */
+export const trackOf = (slug: string): 'algorithms' | 'design' =>
+  topicsOf(systemDesign).some((t) => t.slug === slug) ? 'design' : 'algorithms';

@@ -1,0 +1,94 @@
+---
+title: Thirty-five minutes for classes
+summary: Fewer boxes, more code. The plan changes, and so does what can go wrong.
+minutes: 9
+status: draft
+---
+
+"Design a deck of cards." Forty minutes later some people have nine classes, three interfaces and a factory, and no way to draw a card. Others have one long function that works and can't be changed.
+
+You want to end up in between: a few classes, code that runs, and a clear place for the next change.
+
+<Outline kind="low-level" />
+
+The middle is long on purpose. In this round, **code that runs is most of the result**. All the planning before it takes 13 minutes.
+
+## Scope: write calls, not words
+
+Don't list features. Write two or three calls, the way somebody would use your classes:
+
+```typescript fragment
+const deck = new Deck(shuffler);
+deck.deal(5);   // five cards, gone from the deck
+deck.left;      // 47
+deck.deal(48);  // what now?
+```
+
+The last line is the valuable one. It brings up a question that "the deck can deal cards" would have hidden. Ask it: "Should that fail, or deal what's left?" Then you both know.
+
+## Objects: one sentence each
+
+Look for things that **know** something or **decide** something. Then say what each is for in one sentence:
+
+- `Card` is one card. It never changes.
+- `Deck` knows which cards are left and in what order.
+- `Hand` knows the cards of one player and what they're worth.
+
+If you need "and" twice in that sentence, it's two classes. If a class has nothing to say for itself, leave it out. [Find the objects](/learn/objects) goes into this.
+
+## Rules: what must always be true
+
+Before you write code, say what may **never** happen. No card is in two places. A deck never has fewer than zero cards. A parking space holds at most one car.
+
+Then say which class makes sure of it. That's the heart of this round, and most people never say it.
+
+<Callout kind="invariant">
+Each rule is kept by one class, and nobody can get around that class.
+</Callout>
+
+## Code: the main path first
+
+Write the one thing it's really about, from start to end: deal a card, park a car, let a request through. Leave the small parts as a method you'll come back to, and say so.
+
+Don't write getters for everything. Don't write an interface with one class behind it, unless you need to replace it in a test. Both cost minutes and give nothing.
+
+## Test: with your finger or for real
+
+If the code runs, write two or three checks. If it's a whiteboard, go through it line by line with a small example, and say the values out loud. Start with the normal case, then the edge you found in the scope.
+
+Anything with **time or chance** in it needs a plan. How do you test a shuffle? You pass it in, so the test can pass in one that does nothing. See [Time and chance come from outside](/learn/testing-designs).
+
+## Change it
+
+Near the end there's nearly always a new wish: "Now add jokers." "Now some spaces are only for electric cars." They want to see **how much you have to touch**.
+
+Say which lines would change. If it's one place, great. If it's five, say what you'd move first. Nobody expects that you saw it coming. In fact, if you had built for it in advance, that would have been worse.
+
+<Callout kind="trap">
+Patterns for their own sake. A factory that makes one kind of thing, a singleton because it was in a book. Every pattern is an answer to a problem. If you can't say which problem, you don't need it.
+</Callout>
+
+## Judge yourself
+
+<Rubric kind="low-level" />
+
+<Takeaways>
+
+- Agree on example calls, including one that should fail.
+- One sentence for each class. Name the rule and who keeps it.
+- Get the main path running before anything else.
+- The last question is always a change. Say what you'd touch.
+
+</Takeaways>
+
+<SelfTest question="Why write example calls before you choose the classes?">
+
+They show exactly how it will be used, and they bring up the edge cases, such as dealing more cards than there are. A list of features hides those. They're also your first tests.
+
+</SelfTest>
+
+<SelfTest question="You notice you're writing an interface with only one class behind it. Keep it?">
+
+Only if you have a reason now, such as replacing time or chance in a test. "Maybe later there's a second one" isn't a reason. You can add it when the second one arrives.
+
+</SelfTest>

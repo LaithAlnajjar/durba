@@ -1,8 +1,12 @@
+export { diagrams } from '../diagrams';
 export { reports } from '../evidence/reports';
 export { practice } from '../practice';
 export { durbaList, updated as durbaUpdated } from '../problems/durba';
 export * from './chapters';
 export * from './curriculum';
+export * from './design';
+export * from './design-interview';
+export * from './diagram';
 export * from './evidence';
 export * from './lists';
 export * from './own-list';

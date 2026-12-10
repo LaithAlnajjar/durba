@@ -2,8 +2,10 @@
 
 import type {
   ChapterProgress,
+  DesignAttempt,
   NewAnswer,
   NewAttempt,
+  NewDesignAttempt,
   PrepProgress,
   ProblemNotes,
   ProblemProgress,
@@ -20,6 +22,8 @@ interface Progress {
   chapters: ReadonlyMap<string, ChapterProgress>;
   /** By `topic/chapter/question`. */
   questions: ReadonlyMap<string, QuestionProgress>;
+  /** Tries at system design problems, newest first. */
+  designs: readonly DesignAttempt[];
 }
 
 const EMPTY: Progress = {
@@ -27,6 +31,7 @@ const EMPTY: Progress = {
   problems: new Map(),
   chapters: new Map(),
   questions: new Map(),
+  designs: [],
 };
 
 let progress = EMPTY;
@@ -60,6 +65,7 @@ async function load(): Promise<void> {
       problems: new Map(saved.problems.map((p) => [p.slug, p])),
       chapters: new Map(saved.chapters.map((c) => [chapterKey(c), c])),
       questions: new Map(saved.questions.map((q) => [q.question, q])),
+      designs: saved.designs,
     });
     await Promise.all(waiting.map(saveReading));
   } catch {
@@ -115,6 +121,16 @@ export async function addAnswer(answer: NewAnswer): Promise<void> {
   update({ questions: new Map(progress.questions).set(saved.question, saved) });
 }
 
+export async function addDesignAttempt(slug: string, attempt: NewDesignAttempt): Promise<void> {
+  const saved = await request<DesignAttempt>('POST', `/prep/designs/${slug}/attempts`, attempt);
+  update({ designs: [saved, ...progress.designs] });
+}
+
+export async function removeDesignAttempt(id: string): Promise<void> {
+  await request('DELETE', `/prep/design-attempts/${id}`);
+  update({ designs: progress.designs.filter((d) => d.id !== id) });
+}
+
 function setProblem(problem: ProblemProgress): void {
   update({ problems: new Map(progress.problems).set(problem.slug, problem) });
 }
@@ -131,5 +147,5 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
-  return (await response.json()) as T;
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }

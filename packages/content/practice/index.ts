@@ -1,10 +1,12 @@
 import type { TopicPractice } from '../src/practice';
 import { arraysStrings } from './arrays-strings';
+import { binarySearch } from './binary-search';
 import { complexity } from './complexity';
 import { hashing } from './hashing';
 import { prefixSums } from './prefix-sums';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
+import { stacksQueues } from './stacks-queues';
 import { twoPointers } from './two-pointers';
 
 /** Practice lists in study order. Add a topic here when its guides are written. */
@@ -16,4 +18,6 @@ export const practice: TopicPractice[] = [
   twoPointers,
   slidingWindow,
   prefixSums,
+  binarySearch,
+  stacksQueues,
 ];

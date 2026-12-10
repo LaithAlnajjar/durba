@@ -24,6 +24,8 @@ export interface RowView {
   range?: { from: number; to: number; label?: string };
   /** Draws each value as a height, for problems about bars and walls. */
   heights?: boolean;
+  /** Leaves out the positions, for values that aren't a list in the code. */
+  noIndex?: boolean;
 }
 
 /** A hash table: each house is a bucket, and its light is on once something lives there. */

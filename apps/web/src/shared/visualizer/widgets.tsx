@@ -74,7 +74,7 @@ function Panel({
 
 /** An array as a terrace: one door per value, its index on the pavement, pointers standing below. */
 function Row({ view }: { view: RowView }) {
-  const { values, tones = {}, pointers = [], range, heights } = view;
+  const { values, tones = {}, pointers = [], range, heights, noIndex } = view;
   const tallest = Math.max(1, ...values.map(Number).filter(Number.isFinite));
   return (
     <Panel label={view.label} className="viz-row">
@@ -96,7 +96,7 @@ function Row({ view }: { view: RowView }) {
               >
                 <span className="viz-door">{show(value)}</span>
               </span>
-              <span className="viz-index">{i}</span>
+              <span className="viz-index">{noIndex ? '\u00a0' : i}</span>
               <span className="viz-pointers">
                 {pointers
                   .filter((p) => p.at === i)

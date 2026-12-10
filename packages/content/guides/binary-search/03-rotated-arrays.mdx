@@ -1,0 +1,171 @@
+---
+title: Rotated arrays
+summary: Search a sorted list whose front part was moved to the end, by finding the half that's still in order.
+minutes: 16
+status: draft
+---
+
+Take a sorted list, cut it somewhere, and put the front part behind the back part: `[2, 5, 7, 9, 12, 15, 18, 21]` becomes `[12, 15, 18, 21, 2, 5, 7, 9]`.
+
+It's no longer sorted, but it's far from random. It has two parts, each in order, and every value in the first part is larger than every value in the second. Can we still search it in $O(\log n)$?
+
+## Where's the smallest?
+
+Start with an easier question: where does the second part begin?
+
+Ask each position: *is this value at most the last value of the list?* In the first part, all values are larger than the last one, so the answer is no. In the second part it's yes. First no, then yes. That's [the template](/learn/binary-search/finding-boundaries#the-template):
+
+<CodePair>
+
+```python
+def find_minimum(nums: list[int]) -> int:
+    low, high = 0, len(nums) - 1
+    while low < high:
+        middle = (low + high) // 2
+        if nums[middle] <= nums[-1]:
+            high = middle
+        else:
+            low = middle + 1
+    return nums[low]
+```
+
+```typescript
+function findMinimum(nums: number[]): number {
+  const last = nums[nums.length - 1];
+  let [low, high] = [0, nums.length - 1];
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (nums[middle] <= last) high = middle;
+    else low = middle + 1;
+  }
+  return nums[low];
+}
+```
+
+</CodePair>
+
+```python check
+base = [2, 5, 7, 9, 12, 15, 18, 21]
+assert all(find_minimum(base[i:] + base[:i]) == 2 for i in range(len(base)))
+assert find_minimum([4]) == 4
+```
+
+```typescript check
+const base = [2, 5, 7, 9, 12, 15, 18, 21];
+assert.ok(base.every((_, i) => findMinimum([...base.slice(i), ...base.slice(0, i)]) === 2));
+assert.equal(findMinimum([4]), 4);
+```
+
+`high` can start at the last position here, because the last value always says yes to itself.
+
+**Why the last value and not the first?** Ask "is it smaller than the first value?" and you get into trouble when the list isn't rotated at all. Then nobody says yes, and you need a special case. Comparing with the last value works for every rotation, including none.
+
+## Finding a target
+
+You could find the smallest value first, then run a classic search in the right part. That's two searches, still $O(\log n)$, and easy to get right. It's a good answer.
+
+Most interviewers hope for the version with a single pass. It rests on one observation: **cut the list anywhere, and at least one of the two halves is in order.** There's only one break, so it can't be in both halves.
+
+And in a half that's in order, you can tell at a glance whether the target is inside: compare it with both ends.
+
+1. Find out which half is in order. If `nums[low] <= nums[middle]`, it's the left one. Otherwise it's the right one.
+2. Is the target between the two ends of **that** half? If yes, go there. If no, go to the other half.
+
+<Visualizer algo="search-rotated" />
+
+You never need to know anything about the half that isn't in order. If the target isn't in the tidy one, it can only be in the other.
+
+### The details
+
+- `nums[low] <= nums[middle]` needs the **`<=`**. When only two values are left, `low` and `middle` are the same position. That half has a single value, so it counts as in order.
+- In the range check, the end at the middle is strict (`target < nums[middle]`), because the middle has already been checked. The outer end isn't.
+
+## With repeated values
+
+Now values may repeat: `[1, 0, 1, 1, 1]`. Low, middle and high are all 1. Which half is in order? You can't tell. The 0 could be on either side.
+
+All you can do is drop one value from each end, `low += 1` and `high -= 1`, and look again. That's safe, since both equal the middle, and the middle isn't the target. But if nearly all values are equal, you drop them one by one. So the worst case is **$O(n)$**, and no clever trick can avoid it: in a list of ones with a single 0 somewhere, you may have to look everywhere.
+
+<Callout kind="interview">
+"What if there are duplicates?" is the standard follow-up. The answer they want: "Then I sometimes can't tell which half is in order, and the worst case becomes linear."
+</Callout>
+
+## Order isn't needed, only a direction
+
+Here's a list that isn't sorted at all. No two neighbours are equal, and you want any **peak**: a value larger than both neighbours. Outside the list, everything counts as lower.
+
+Ask: *is the next value smaller?* If it's smaller, you're going downhill, so there's a peak here or further left. Why? Walk left: either the values keep rising until the start, which is then a peak, or they stop rising somewhere, and that's a peak. If the next value is larger, then by the same reasoning there's a peak to the right.
+
+<CodePair>
+
+```python
+def find_peak(nums: list[int]) -> int:
+    low, high = 0, len(nums) - 1
+    while low < high:
+        middle = (low + high) // 2
+        if nums[middle] > nums[middle + 1]:
+            high = middle
+        else:
+            low = middle + 1
+    return low
+```
+
+```typescript
+function findPeak(nums: number[]): number {
+  let [low, high] = [0, nums.length - 1];
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (nums[middle] > nums[middle + 1]) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+```
+
+</CodePair>
+
+```python check
+import itertools
+for p in itertools.permutations(range(5)):
+    i = find_peak(list(p))
+    assert (i == 0 or p[i - 1] < p[i]) and (i == 4 or p[i + 1] < p[i])
+```
+
+```typescript check
+assert.equal(findPeak([1, 2, 3, 1]), 2);
+assert.equal(findPeak([5]), 0);
+assert.equal(findPeak([3, 2, 1]), 0);
+```
+
+`middle + 1` never runs off the end, because the middle is always below `high`.
+
+The lesson goes beyond peaks. Binary search doesn't need a sorted list. It needs **a test that tells you which side certainly holds an answer**.
+
+## Mistakes people make
+
+- **Comparing the target with the middle only.** In a rotated list, "smaller than the middle" doesn't mean "to the left".
+- **`<` in place of `<=`** when checking which half is in order.
+- **Forgetting the list that isn't rotated.** Test it, along with lists of one and two values.
+
+## Wrap-up
+
+<Takeaways>
+
+- A rotated list has one break, so at least one half is always in order.
+- Check the tidy half: if the target fits between its ends, go there. If not, go to the other.
+- Compare with the **last** value to find the smallest.
+- With repeated values, the worst case is linear.
+
+</Takeaways>
+
+<SelfTest question="How do you find out by how many places a list was rotated?">
+It's the position of the smallest value. `find_minimum` ends with `low` at exactly that place, so return `low`.
+</SelfTest>
+
+<SelfTest question="In a mountain list, the values rise to one top and then fall. How do you search a target in O(log n)?">
+Find the top with the peak search. Then run a classic search on the rising part and, if that fails, one on the falling part with the comparisons turned around. Three searches, each $O(\log n)$.
+</SelfTest>
+
+<SelfTest question="For [3, 1] and target 1, go through the single-pass search. Why does <= matter?">
+`low` is 0, `high` is 1 and the middle is 0, with the value 3. `nums[low] <= nums[middle]` is true, since both are the same item. The tidy half is just the 3. The target doesn't fit, so we go right and find it. With `<`, the right half would count as in order, we'd test whether 1 is above 3, go left, and miss it.
+</SelfTest>

@@ -62,3 +62,60 @@ export function treeToArray(root: TreeNode | null): (number | null)[] {
   while (values.at(-1) === null) values.pop();
   return values;
 }
+
+/** The same class the TypeScript toolkit guide writes out. */
+export class Heap<T> {
+  private items: T[] = [];
+  private before: (a: T, b: T) => boolean;
+
+  constructor(before: (a: T, b: T) => boolean) {
+    this.before = before;
+  }
+
+  get size() {
+    return this.items.length;
+  }
+
+  peek(): T | undefined {
+    return this.items[0];
+  }
+
+  push(item: T): void {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (!this.before(this.items[i], this.items[parent])) break;
+      this.swap(i, parent);
+      i = parent;
+    }
+  }
+
+  pop(): T | undefined {
+    const top = this.items[0];
+    const last = this.items.pop();
+    if (last !== undefined && this.items.length > 0) {
+      this.items[0] = last;
+      this.sink(0);
+    }
+    return top;
+  }
+
+  private sink(i: number): void {
+    for (;;) {
+      let first = i;
+      for (const child of [2 * i + 1, 2 * i + 2]) {
+        if (child < this.items.length && this.before(this.items[child], this.items[first])) {
+          first = child;
+        }
+      }
+      if (first === i) return;
+      this.swap(i, first);
+      i = first;
+    }
+  }
+
+  private swap(i: number, j: number): void {
+    [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+  }
+}

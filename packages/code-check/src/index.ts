@@ -13,6 +13,7 @@ export interface Unit {
 
 /** Names a unit can use without declaring them. See prelude.py and prelude.ts. */
 const PRELUDE = [
+  'Heap',
   'ListNode',
   'TreeNode',
   'listFrom',

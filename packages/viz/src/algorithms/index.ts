@@ -14,8 +14,11 @@ import { firstAtLeast } from './first-at-least';
 import { groupAnagrams } from './group-anagrams';
 import { growingArray } from './growing-array';
 import { hasDuplicate } from './has-duplicate';
+import { heapPop } from './heap-pop';
+import { heapPush } from './heap-push';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
+import { kLargest } from './k-largest';
 import { kthSmallest } from './kth-smallest';
 import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
@@ -25,6 +28,7 @@ import { lowestCommonAncestor } from './lowest-common-ancestor';
 import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
 import { mergeIntervals } from './merge-intervals';
+import { mergeKLists } from './merge-k-lists';
 import { mergeLists } from './merge-lists';
 import { mergeSort } from './merge-sort';
 import { mergeSorted } from './merge-sorted';
@@ -39,6 +43,8 @@ import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
 import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
+import { runTasks } from './run-tasks';
+import { runningMedian } from './running-median';
 import { searchRotated } from './search-rotated';
 import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
@@ -74,8 +80,11 @@ export const algorithms: Record<string, Algorithm> = {
   'group-anagrams': groupAnagrams,
   'growing-array': growingArray,
   'has-duplicate': hasDuplicate,
+  'heap-pop': heapPop,
+  'heap-push': heapPush,
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
+  'k-largest': kLargest,
   'kth-smallest': kthSmallest,
   'largest-rectangle': largestRectangle,
   'level-order': levelOrder,
@@ -85,6 +94,7 @@ export const algorithms: Record<string, Algorithm> = {
   'lru-cache': lruCache,
   'matching-brackets': matchingBrackets,
   'merge-intervals': mergeIntervals,
+  'merge-k-lists': mergeKLists,
   'merge-lists': mergeLists,
   'merge-sort': mergeSort,
   'merge-sorted': mergeSorted,
@@ -99,6 +109,8 @@ export const algorithms: Record<string, Algorithm> = {
   'reverse-list': reverseList,
   'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
+  'run-tasks': runTasks,
+  'running-median': runningMedian,
   'search-rotated': searchRotated,
   'shortest-with-sum': shortestWithSum,
   'slowest-speed': slowestSpeed,

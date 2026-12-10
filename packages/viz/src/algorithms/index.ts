@@ -6,6 +6,7 @@ import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { buildTree } from './build-tree';
 import { cheapestClimb } from './cheapest-climb';
+import { cheapestCuts } from './cheapest-cuts';
 import { cheapestPath } from './cheapest-path';
 import { combinationSum } from './combination-sum';
 import { commonLetters } from './common-letters';
@@ -73,6 +74,7 @@ import { rangeUpdates } from './range-updates';
 import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
 import { robHouses } from './rob-houses';
+import { robTree } from './rob-tree';
 import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
 import { roundTrip } from './round-trip';
@@ -80,6 +82,7 @@ import { runTasks } from './run-tasks';
 import { runningMedian } from './running-median';
 import { searchRotated } from './search-rotated';
 import { shareOut } from './share-out';
+import { shareTheJobs } from './share-the-jobs';
 import { shortenTheWay } from './shorten-the-way';
 import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
@@ -94,6 +97,7 @@ import { sumEqualsK } from './sum-equals-k';
 import { threeSum } from './three-sum';
 import { toBinary } from './to-binary';
 import { topKFrequent } from './top-k-frequent';
+import { tradeWithRest } from './trade-with-rest';
 import { trapRain } from './trap-rain';
 import { treeDiameter } from './tree-diameter';
 import { treeOrders } from './tree-orders';
@@ -117,6 +121,7 @@ export const algorithms: Record<string, Algorithm> = {
   'block-sum': blockSum,
   'build-tree': buildTree,
   'cheapest-climb': cheapestClimb,
+  'cheapest-cuts': cheapestCuts,
   'cheapest-path': cheapestPath,
   'combination-sum': combinationSum,
   'common-letters': commonLetters,
@@ -184,6 +189,7 @@ export const algorithms: Record<string, Algorithm> = {
   'remove-from-end': removeFromEnd,
   'reverse-list': reverseList,
   'rob-houses': robHouses,
+  'rob-tree': robTree,
   'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
   'round-trip': roundTrip,
@@ -191,6 +197,7 @@ export const algorithms: Record<string, Algorithm> = {
   'running-median': runningMedian,
   'search-rotated': searchRotated,
   'share-out': shareOut,
+  'share-the-jobs': shareTheJobs,
   'shorten-the-way': shortenTheWay,
   'shortest-with-sum': shortestWithSum,
   'slowest-speed': slowestSpeed,
@@ -205,6 +212,7 @@ export const algorithms: Record<string, Algorithm> = {
   'three-sum': threeSum,
   'to-binary': toBinary,
   'top-k-frequent': topKFrequent,
+  'trade-with-rest': tradeWithRest,
   'trap-rain': trapRain,
   'tree-diameter': treeDiameter,
   'tree-orders': treeOrders,

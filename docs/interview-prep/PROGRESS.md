@@ -22,13 +22,15 @@ Where the build stands. Updated with each finished piece; details are in the git
   default on the problems page and the roadmap. 34 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
   the list. Interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber and Bloomberg.
+- **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
+  each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
+  you would try. What is due also shows on home and on the roadmap, where it is the first next step.
 
 ## Next
 
-1. Spaced review and quizzes. Reviews then show up on the roadmap.
-2. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
+1. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
    parts.
-3. System design.
+2. System design.
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 
@@ -68,6 +70,11 @@ In scope, but not part of the list above. Start each one only when you ask for i
 
 - Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
   map is placed by hand (`places.ts`), and tests check that it matches the curriculum.
+
+- Review has its own small schedule instead of SM-2 or FSRS (`shared/progress/schedule.ts`). The wait
+  grows with how sure you were and with the days that really passed, and a failure starts it again.
+  Due dates are worked out from the history and never stored.
+- A question is named by its own words. Rewording one makes it new again.
 
 ## Needs you
 

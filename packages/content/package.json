@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./lists": "./src/lists.ts"
+    "./lists": "./src/lists.ts",
+    "./questions": "./src/questions.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

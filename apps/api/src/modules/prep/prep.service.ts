@@ -1,15 +1,17 @@
 import type {
   ChapterProgress,
+  NewAnswer,
   NewAttempt,
   PrepProgress,
   ProblemNotes,
   ProblemProgress,
+  QuestionProgress,
 } from '@lt/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
-import { attempts, chapterReading, problemNotes } from './prep.schema';
+import { answers, attempts, chapterReading, problemNotes } from './prep.schema';
 import { summariseProblems } from './problem-progress';
 
 @Injectable()
@@ -17,11 +19,12 @@ export class PrepService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async progress(userId: string): Promise<PrepProgress> {
-    const [problems, chapters] = await Promise.all([
+    const [problems, chapters, questions] = await Promise.all([
       this.problems(userId),
       this.db.select().from(chapterReading).where(eq(chapterReading.userId, userId)),
+      this.questions(userId),
     ]);
-    return { problems, chapters: chapters.map(toChapterProgress) };
+    return { problems, chapters: chapters.map(toChapterProgress), questions };
   }
 
   async addAttempt(userId: string, slug: string, attempt: NewAttempt): Promise<ProblemProgress> {
@@ -42,6 +45,13 @@ export class PrepService {
       ? insert.onConflictDoUpdate({ target: [problemNotes.userId, problemNotes.slug], set: change })
       : insert.onConflictDoNothing());
     return this.problem(userId, slug);
+  }
+
+  async addAnswer(userId: string, answer: NewAnswer): Promise<QuestionProgress> {
+    await this.db.insert(answers).values({ userId, ...answer });
+    const [question] = await this.questions(userId, answer.question);
+    if (!question) throw new Error('Saving the answer returned nothing');
+    return question;
   }
 
   /** Adds sections to the ones already read, and remembers the visit. */
@@ -71,6 +81,18 @@ export class PrepService {
     return (
       found ?? { slug, status: null, confidence: null, starred: false, notes: '', attempts: [] }
     );
+  }
+
+  private async questions(userId: string, question?: string): Promise<QuestionProgress[]> {
+    const rows = await this.db
+      .select()
+      .from(answers)
+      .where(and(eq(answers.userId, userId), question ? eq(answers.question, question) : undefined))
+      .orderBy(desc(answers.at));
+    return [...Map.groupBy(rows, (row) => row.question)].map(([question, given]) => ({
+      question,
+      answers: given.map(({ knew, at }) => ({ knew, at: at.toISOString() })),
+    }));
   }
 
   private async problems(userId: string, slug?: string): Promise<ProblemProgress[]> {

@@ -4,7 +4,9 @@ import type { Part, Topic } from '@lt/content';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { lastVisited, litSections, type WrittenChapter } from '@/shared/progress/chapters';
+import { dueProblems, dueQuestions, dueText, type QuestionRef } from '@/shared/progress/due';
 import { useProgress } from '@/shared/progress/progress';
+import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
 import { type Door, doorsToKnockOn, litWindows, type TownProblem } from './town-rules';
 
@@ -18,13 +20,20 @@ export function Town({
   parts,
   chapters,
   problems,
+  questions,
 }: {
   parts: TownPart[];
   chapters: WrittenChapter[];
   problems: TownProblem[];
+  questions: QuestionRef[];
 }) {
-  const { state, chapters: read, problems: tried } = useProgress();
-  const doors = state === 'loading' ? [] : doorsToKnockOn(chapters, problems, read, tried);
+  const { state, chapters: read, problems: tried, questions: answers } = useProgress();
+  const today = dayOf(new Date());
+  const due = dueText(
+    dueQuestions(questions, answers, chapters, read, today).length,
+    dueProblems([...tried.values()], tried, today).length,
+  );
+  const doors = state === 'loading' ? [] : doorsToKnockOn(chapters, problems, read, tried, due);
   const open = new Set(doors.map((d) => d.topic));
   const here = lastVisited(chapters, read) ?? (state === 'loading' ? undefined : chapters[0]);
   const street = parts.flatMap((p) => p.topics).find((t) => t.slug === here?.topic);
@@ -114,7 +123,8 @@ function DoorLink({ door, topics }: { door: Door; topics: TownTopic[] }) {
       <span>
         <span className="town-door-title">{door.title}</span>
         <span className="text-muted">
-          {topics.find((t) => t.slug === door.topic)?.title}. {door.why}
+          {door.topic && `${topics.find((t) => t.slug === door.topic)?.title}. `}
+          {door.why}
         </span>
       </span>
     </Link>

@@ -1,13 +1,16 @@
 import {
   type ChapterProgress,
   chapterParamsSchema,
+  type NewAnswer,
   type NewAttempt,
+  newAnswerSchema,
   newAttemptSchema,
   type PrepProgress,
   type ProblemNotes,
   type ProblemProgress,
   problemNotesSchema,
   problemParamsSchema,
+  type QuestionProgress,
   type ReadSections,
   readSectionsSchema,
 } from '@lt/shared';
@@ -53,6 +56,14 @@ export class PrepController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ProblemProgress> {
     return this.prep.removeAttempt(user.id, slug, id);
+  }
+
+  @Post('answers')
+  addAnswer(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(newAnswerSchema)) body: NewAnswer,
+  ): Promise<QuestionProgress> {
+    return this.prep.addAnswer(user.id, body);
   }
 
   @Post('chapters/:topic/:chapter/read')

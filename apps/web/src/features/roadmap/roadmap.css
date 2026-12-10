@@ -297,3 +297,8 @@
     margin: 0;
   }
 }
+
+.road-due {
+  font-weight: 700;
+  white-space: nowrap;
+}

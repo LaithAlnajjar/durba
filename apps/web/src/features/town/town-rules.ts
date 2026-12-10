@@ -16,7 +16,8 @@ export interface Door {
   href: string;
   title: string;
   why: string;
-  topic: string;
+  /** Missing for a door that isn't on one street. */
+  topic?: string;
 }
 
 type Problems = ReadonlyMap<string, Pick<ProblemProgress, 'status'>>;
@@ -42,17 +43,20 @@ export function litWindows(
 
 /**
  * Up to three things worth doing now: finish what you started, then the next unread chapter, then a
- * problem from the street you were last on. `chapters` and `problems` are in study order.
+ * problem from the street you were last on. Anything `due` for review is the first door. `chapters` and `problems` are in study order.
  */
 export function doorsToKnockOn(
   chapters: WrittenChapter[],
   problems: TownProblem[],
   read: ChaptersRead,
   tried: Problems,
+  due = '',
 ): Door[] {
   const here = lastVisited(chapters, read);
   const left = (c: WrittenChapter) => c.sections.length - litSections(c, read).length;
-  const doors: Door[] = [];
+  const doors: Door[] = due
+    ? [{ href: '/review', title: 'Review', why: `${due} to bring back.` }]
+    : [];
 
   if (here && left(here) > 0) {
     const parts = left(here) === 1 ? 'One part' : `${left(here)} parts`;
@@ -76,7 +80,7 @@ export function doorsToKnockOn(
       topic: problem.topic,
     });
   }
-  return doors;
+  return doors.slice(0, 3);
 }
 
 const door = ({ href, title, topic }: WrittenChapter) => ({ href, title, topic });

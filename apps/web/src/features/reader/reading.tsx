@@ -7,6 +7,8 @@ import { currentHeading, SECONDS_TO_READ, sectionState } from './reading-rules';
 import type { TocEntry } from './toc';
 
 interface Reading {
+  topic: string;
+  chapter: string;
   /** The heading you are under, at any level. */
   heading: string;
   /** The main section that heading belongs to. */
@@ -14,7 +16,8 @@ interface Reading {
   read: ReadonlySet<string>;
 }
 
-const ReadingContext = createContext<Reading>({ heading: START, section: START, read: new Set() });
+/** Missing on cheat sheets, where nothing is tracked. */
+const ReadingContext = createContext<Reading | undefined>(undefined);
 
 /** Where the header ends, plus some room to breathe. */
 const LINE = 120;
@@ -68,16 +71,20 @@ export function ReadingProvider({
   }, [topic, chapter, section]);
 
   return (
-    <ReadingContext.Provider value={{ heading, section, read }}>{children}</ReadingContext.Provider>
+    <ReadingContext.Provider value={{ topic, chapter, heading, section, read }}>
+      {children}
+    </ReadingContext.Provider>
   );
 }
 
+export const useReading = () => useContext(ReadingContext);
+
 export function useHeading(): string {
-  return useContext(ReadingContext).heading;
+  return useReading()?.heading ?? START;
 }
 
 export function useSectionState() {
-  const { section, read } = useContext(ReadingContext);
+  const { section = START, read = new Set<string>() } = useReading() ?? {};
   return (id: string) => sectionState(id, section, read);
 }
 

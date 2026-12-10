@@ -46,6 +46,19 @@ export const attempts = prep.table(
   (t) => [index('attempts_user_id_at_idx').on(t.userId, t.at)],
 );
 
+/** Every answer to a question from the guides. When to ask again is worked out from these. */
+export const answers = prep.table(
+  'answers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    question: text('question').notNull(),
+    knew: boolean('knew').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('answers_user_id_question_idx').on(t.userId, t.question)],
+);
+
 export const chapterReading = prep.table(
   'chapter_reading',
   {

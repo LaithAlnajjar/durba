@@ -1,6 +1,7 @@
 import { curriculum, practice } from '@lt/content';
 import type { Metadata } from 'next';
 import { getProblems } from '@/features/problems/bank';
+import { getQuestionRefs } from '@/features/review/questions';
 import { Town } from '@/features/town/town';
 import { getWrittenChapters } from '@/shared/guides';
 
@@ -15,6 +16,7 @@ export default function HomePage() {
         topics: topics.map(({ summary, ...topic }) => topic),
       }))}
       chapters={getWrittenChapters()}
+      questions={getQuestionRefs()}
       problems={practice.flatMap(({ topic, stages }) =>
         stages.flatMap((stage) =>
           stage.problems

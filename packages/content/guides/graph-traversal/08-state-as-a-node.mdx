@@ -1,0 +1,157 @@
+---
+title: State as a node
+summary: The nodes don't have to be places. They can be everything that describes the situation you're in.
+minutes: 17
+status: draft
+---
+
+You have a jug for 3 litres and one for 5. There are no marks on them. You can fill one, empty one, or pour from one to the other until it's empty or the other is full. How do you measure exactly 4 litres, in as few steps as possible?
+
+There's no map here, and nobody speaks of a graph. But there are **situations**, and steps that lead from one to the next.
+
+A situation is described completely by two numbers: what's in the first jug, and what's in the second. That's a node. Each pour is an edge. "As few steps as possible" is the shortest way, and since every step counts the same, that's [BFS](/learn/graph-traversal/bfs-and-dfs).
+
+<Visualizer algo="water-jugs" />
+
+The graph was never built. You work out the neighbours at the moment you need them. Many problems have millions of possible states, and the search only touches the ones it really reaches.
+
+## How to find the state
+
+Ask: **what do I need to know, so that I can go on without knowing how I got here?**
+
+| Problem | State |
+|---|---|
+| a lock with four wheels | the four digits |
+| a word that changes one letter at a time | the word |
+| a board game with one piece | the square |
+| a puzzle with sliding tiles | the whole arrangement |
+| a maze with a key | the square **and** whether you have the key |
+
+Then write down three things: where you start, which steps are allowed, and when you're finished.
+
+### The marks go on states, not on places
+
+Look at the last line. In a maze with a locked door, you may have to go **back** through a room you've been in, this time with the key. If you mark rooms, the search refuses to enter again, and finds nothing.
+
+(Room 5, without the key) and (room 5, with the key) are **two different nodes**. This is the most important idea of the chapter. Whenever "visited" seems to forbid something you need to do, part of the state is missing.
+
+## A maze with a hammer
+
+A grid has free squares and walls. You can walk up, down, left and right, and you may break through at most `k` walls. What's the shortest way from the top left to the bottom right?
+
+The square alone isn't enough, since arriving with two hammer blows left is better than arriving with none. So the state is `(row, column, blows left)`:
+
+<CodePair>
+
+```python
+from collections import deque
+
+def shortest_way(grid: list[list[int]], k: int) -> int:
+    rows, columns = len(grid), len(grid[0])
+    start = (0, 0, k)
+    queue = deque([(start, 0)])
+    seen = {start}
+    while queue:
+        (r, c, blows), steps = queue.popleft()
+        if (r, c) == (rows - 1, columns - 1):
+            return steps
+        for nr, nc in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)):
+            if not (0 <= nr < rows and 0 <= nc < columns):
+                continue
+            state = (nr, nc, blows - grid[nr][nc])  # a wall is a 1 and costs a blow
+            if state[2] >= 0 and state not in seen:
+                seen.add(state)
+                queue.append((state, steps + 1))
+    return -1
+```
+
+```typescript
+function shortestWay(grid: number[][], k: number): number {
+  const [rows, columns] = [grid.length, grid[0].length];
+  const queue: number[][] = [[0, 0, k, 0]];
+  const seen = new Set([`0,0,${k}`]);
+  for (const [r, c, blows, steps] of queue) {
+    if (r === rows - 1 && c === columns - 1) return steps;
+    for (const [nr, nc] of [[r, c + 1], [r + 1, c], [r, c - 1], [r - 1, c]]) {
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= columns) continue;
+      const left = blows - grid[nr][nc]; // a wall is a 1 and costs a blow
+      const key = `${nr},${nc},${left}`;
+      if (left < 0 || seen.has(key)) continue;
+      seen.add(key);
+      queue.push([nr, nc, left, steps + 1]);
+    }
+  }
+  return -1;
+}
+```
+
+</CodePair>
+
+```python check
+maze = [[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]]
+assert shortest_way(maze, 1) == 6
+assert shortest_way(maze, 0) == 10
+assert shortest_way([[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1) == -1
+assert shortest_way([[0]], 0) == 0
+```
+
+```typescript check
+const maze = [[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]];
+assert.equal(shortestWay(maze, 1), 6);
+assert.equal(shortestWay(maze, 0), 10);
+assert.equal(shortestWay([[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1), -1);
+```
+
+There are $m \cdot n \cdot (k + 1)$ states, each with four neighbours, so it's $O(m \cdot n \cdot k)$. **The running time is the number of states times the number of steps from each.** With that, you can judge an idea before writing it.
+
+## Words that change
+
+From "cat" to "dog", changing one letter at a time, and every word in between has to be in the dictionary. What's the shortest chain?
+
+Nodes are words, and there's an edge between two that differ in one letter. The question is how to find the neighbours quickly:
+
+- **Compare with all words.** That's $O(n^2 \cdot L)$ for $n$ words of length $L$. Too slow for 5,000 words.
+- **Try all 26 letters at each place**, and look in the set of words: $26 \cdot L$ tries per word.
+- **Patterns.** Sort each word under `*at`, `c*t` and `ca*`. Words that share a pattern are neighbours.
+
+The second is easy to remember and fast enough.
+
+### From both ends
+
+If each step has $b$ options and the way is $d$ long, BFS looks at about $b^d$ states. Search from the start **and** from the goal, and let the two waves meet in the middle. Then each goes only half the distance: $2 \cdot b^{d/2}$. For $b = 10$ and $d = 6$ that's 2,000 and not a million.
+
+It needs a goal you know, and steps you can take backwards. In an interview, it's usually enough to explain it.
+
+<Callout kind="interview">
+When a problem asks for the fewest moves in a game or a puzzle, say: "I'll see each configuration as a node and search with BFS." Then describe the state in one line. If that line is right, the rest is the code you already know.
+</Callout>
+
+## Mistakes people make
+
+- **Marking places when the state is more than the place.**
+- **Putting too much into the state.** The path so far or the number of steps don't belong there. Two ways to the same situation would then count as different, and the marks would never help.
+- **A state that can't be put into a set.** In Python, lists can't, tuples can. In JavaScript, make a text out of it: `${r},${c}`.
+- **Using DFS.** For the fewest steps, it's the wrong walk.
+
+## Wrap-up
+
+<Takeaways>
+
+- A state is all you need to know to go on. States are nodes, and moves are edges.
+- Never build the graph. Work out the neighbours as you go.
+- Mark states, not places.
+- The cost is the number of states times the moves from each.
+
+</Takeaways>
+
+<SelfTest question="In a maze, three doors need three different keys, which lie around somewhere. What's the state, and how many states are there on 100 squares?">
+The square and the set of keys you have. Each key is there or not, so 2 times 2 times 2 is 8 sets, and 800 states in all.
+</SelfTest>
+
+<SelfTest question="Why shouldn't the number of steps so far be part of the state?">
+The same situation reached after 4 or after 6 steps would then be two nodes. The search would walk through everything again for each number of steps, possibly for ever. BFS takes care of the steps by itself.
+</SelfTest>
+
+<SelfTest question="A lock has four wheels with the digits 0 to 9, and a move turns one wheel by one. How many nodes does the graph have, and how many edges at each?">
+10,000 nodes, one for each combination. Each has 8 edges: four wheels, two directions.
+</SelfTest>

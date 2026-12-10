@@ -1,0 +1,81 @@
+---
+title: Many starting points
+summary: Start the wave from all sources at once, and each place learns its nearest one.
+minutes: 11
+status: draft
+---
+
+A forest burns in two places. Every minute, the fire jumps to the trees next to a burning one. When will the last tree be on fire?
+
+You could start a BFS at each fire and take the smaller time for each tree. With 100 fires, that's 100 walks over the whole forest.
+
+But the fires don't wait for each other. They burn **at the same time**. So let the search do the same.
+
+## Put them all into the queue
+
+BFS begins with one node in the queue, at distance 0. Nothing stops you from beginning with several. Put all the sources in, each with distance 0, and run the same code.
+
+<Visualizer algo="spread-from-many" />
+
+<Callout kind="invariant">
+After minute `m`, exactly the places whose nearest source is at most `m` steps away have been reached.
+</Callout>
+
+**Why is it right?** Imagine one more node, connected to all the sources. A normal BFS from there reaches all the sources in its first step, and then goes on exactly as ours does. So everything you know about BFS still holds, and the first wave to arrive comes from the nearest source.
+
+Each place is visited once, however many sources there are: $O(m \cdot n)$.
+
+## Level by level
+
+Often you need to know **when** a level is over, for example to count the minutes. There are two ways:
+
+- Work through as many as are in the queue now: `for _ in range(len(queue))`. After that, a minute has passed. You know this from [level order](/learn/binary-trees/level-order) in trees.
+- Store the distance with each place, and let each new one be 1 more than the one before.
+
+The second is good when every place needs its own number. The first is good when only the total matters.
+
+<Callout kind="trap">
+Counting one minute too many. After the last tree has caught fire, the queue isn't empty, and one more round runs without finding anything. Stop when no tree is left, or take the largest distance instead of counting rounds.
+</Callout>
+
+## Search from the goals
+
+"For each empty room, how far is the nearest exit?" There may be thousands of rooms and three exits.
+
+From each room, that would be one search per room. Start at the **exits**, all at once, and one search fills in every room.
+
+That's a question to ask in every shortest-way problem: **are there fewer goals than starting points?** If steps work in both directions, you can search from the goals. If they have a direction, follow the arrows backwards.
+
+## Grow until they meet
+
+Two islands lie on a map. What's the shortest bridge between them?
+
+Find the first island with a DFS, and put **all its squares** into a queue. Then let a wave run from there across the water. The first time it touches land that isn't part of the first island, you've found the shortest bridge.
+
+DFS to find out what belongs together, BFS for the distance: that's a pair you'll meet often.
+
+## Mistakes people make
+
+- **One search per source.** It's right, and far too slow.
+- **Marking the sources only when they come out.** Then one source gets a distance from another.
+- **Not checking what was never reached.** A tree on its own never burns. Count how many are left.
+- **The empty case.** No trees at all means 0 minutes, not -1.
+
+## Wrap-up
+
+<Takeaways>
+
+- Put all sources into the queue at distance 0, then run a normal BFS.
+- Each place is reached first by its nearest source.
+- If there are fewer goals than starts, search from the goals.
+- Check at the end what was never reached.
+
+</Takeaways>
+
+<SelfTest question="Why doesn't it matter in which order the sources are put into the queue?">
+They all have distance 0, and all of them are worked through before anything at distance 1. The order can decide which of two equally near sources claims a place, but not the distance.
+</SelfTest>
+
+<SelfTest question="There are 5,000 customers and 4 warehouses on a street map. You need the nearest warehouse for each customer. Where do you start?">
+At the 4 warehouses, all at once. A single search then gives every customer the distance to the nearest one.
+</SelfTest>

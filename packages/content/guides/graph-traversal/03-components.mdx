@@ -1,0 +1,130 @@
+---
+title: Components
+summary: How many separate groups are there, and who belongs together?
+minutes: 11
+status: draft
+---
+
+At a party, some people know each other. If Ana knows Ben and Ben knows Cem, the three belong to one group, even if Ana and Cem have never met. How many groups are there?
+
+Such a group is called a **connected component**: everyone in it can be reached from everyone else, and nobody outside can.
+
+## One walk finds one group
+
+Start a walk at any person. It reaches exactly the people in their group, and then it's over. If someone is left whom nobody has visited, they belong to a **different** group. Start again there.
+
+**The number of groups is the number of times you had to start again.**
+
+<Visualizer algo="count-components" />
+
+<Callout kind="invariant">
+Before each new start, every group seen so far is completely marked. So an unmarked node always means a new group.
+</Callout>
+
+It may look as if a loop around a walk costs $V$ times as much. But the marks are kept from one walk to the next. Every node is visited once in total, so it's still $O(V + E)$.
+
+## Getting more out of the walk
+
+Often you don't only want the number. Let the walk bring something back:
+
+- **The size of a group:** return 1 plus the sizes that the calls return.
+- **The members:** collect them in a list as you go.
+- **A number for each member:** write down `group[node] = number of the start`. Then "do a and b belong together?" is one comparison.
+
+<CodePair>
+
+```python
+def largest_group(n: int, edges: list[list[int]]) -> int:
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)
+    seen = set()
+
+    def size_from(node: int) -> int:
+        seen.add(node)
+        size = 1
+        for other in graph[node]:
+            if other not in seen:
+                size += size_from(other)
+        return size
+
+    return max((size_from(node) for node in range(n) if node not in seen), default=0)
+```
+
+```typescript
+function largestGroup(n: number, edges: number[][]): number {
+  const graph: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    graph[a].push(b);
+    graph[b].push(a);
+  }
+  const seen = new Set<number>();
+
+  function sizeFrom(node: number): number {
+    seen.add(node);
+    let size = 1;
+    for (const other of graph[node]) {
+      if (!seen.has(other)) size += sizeFrom(other);
+    }
+    return size;
+  }
+
+  let largest = 0;
+  for (let node = 0; node < n; node++) {
+    if (!seen.has(node)) largest = Math.max(largest, sizeFrom(node));
+  }
+  return largest;
+}
+```
+
+</CodePair>
+
+```python check
+assert largest_group(7, [[0, 2], [2, 4], [4, 0], [1, 5], [4, 6]]) == 4
+assert largest_group(3, []) == 1
+```
+
+```typescript check
+assert.equal(largestGroup(7, [[0, 2], [2, 4], [4, 0], [1, 5], [4, 6]]), 4);
+assert.equal(largestGroup(3, []), 1);
+```
+
+## A value along the way
+
+"a / b = 2 and b / c = 3. What's a / c?" This is a graph, though nobody says so. The letters are nodes, and each equation is an edge with a number. From `a` to `b` you multiply by 2, and back from `b` to `a` by one half.
+
+So `a / c` is what you get by **multiplying along any path** from `a` to `c`: 2 · 3 = 6. If there's no path, they're in different components, and nobody can know the answer.
+
+The walk is the same as before. It only carries the product with it.
+
+## Groups that grow
+
+Here, all edges are known from the start. If they **arrive one at a time**, and you want to know the number of groups after each, starting over would be $O(V + E)$ per edge. Then [Union-Find](/learn/union-find) is the right tool. It joins groups without walking.
+
+With arrows, "can be reached" no longer works both ways. Then there are [strongly connected components](/learn/advanced-graphs), which are a different matter and rare in interviews.
+
+## Mistakes people make
+
+- **Starting only once**, at node 0. Everything that isn't connected to it is missed.
+- **Clearing the marks** between two starts.
+- **Forgetting people without friends.** Each of them is a group of one.
+
+## Wrap-up
+
+<Takeaways>
+
+- One walk marks exactly one group.
+- Count how often you have to start again.
+- Let the walk return sizes, members or a value along the path.
+- The whole thing is $O(V + E)$, because the marks are kept.
+
+</Takeaways>
+
+<SelfTest question="There are n nodes and no edges at all. What does the algorithm return?">
+n. Each node starts a walk of its own that ends at once.
+</SelfTest>
+
+<SelfTest question="How can you find out in one comparison whether two nodes are connected, after some preparation?">
+Give each node the number of its group during the walks. Two nodes are connected exactly when their numbers are equal.
+</SelfTest>

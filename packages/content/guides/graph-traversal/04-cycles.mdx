@@ -1,0 +1,154 @@
+---
+title: Cycles
+summary: Finding loops. With arrows, one mark isn't enough, and you need three colours.
+minutes: 14
+status: draft
+---
+
+To install program A you need B. B needs C. And C needs A. Nobody can ever begin.
+
+Such a loop is called a **cycle**. It matters whenever one thing has to wait for another: courses, installations, cells in a spreadsheet. The question "is there a cycle?" comes in two versions, and they need different checks.
+
+## Without arrows
+
+Walk through the graph. If you come to a node that's already marked, there are two ways to the same place, so there's a loop.
+
+With one exception. From 0 you go to 1, and 1 has 0 as a neighbour too. That isn't a loop, it's the **edge you came by**. So hand each call the node it came from, and don't count that one.
+
+<CodePair>
+
+```python
+def has_loop(n: int, edges: list[list[int]]) -> bool:
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)
+    seen = set()
+
+    def finds_loop(node: int, came_from: int) -> bool:
+        seen.add(node)
+        for other in graph[node]:
+            if other == came_from:
+                continue
+            if other in seen or finds_loop(other, node):
+                return True
+        return False
+
+    return any(node not in seen and finds_loop(node, -1) for node in range(n))
+```
+
+```typescript
+function hasLoop(n: number, edges: number[][]): boolean {
+  const graph: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    graph[a].push(b);
+    graph[b].push(a);
+  }
+  const seen = new Set<number>();
+
+  function findsLoop(node: number, cameFrom: number): boolean {
+    seen.add(node);
+    for (const other of graph[node]) {
+      if (other === cameFrom) continue;
+      if (seen.has(other) || findsLoop(other, node)) return true;
+    }
+    return false;
+  }
+
+  return graph.some((_, node) => !seen.has(node) && findsLoop(node, -1));
+}
+```
+
+</CodePair>
+
+```python check
+assert has_loop(3, [[0, 1], [1, 2], [2, 0]])
+assert not has_loop(4, [[0, 1], [1, 2], [1, 3]])
+assert has_loop(5, [[0, 1], [2, 3], [3, 4], [4, 2]])
+```
+
+```typescript check
+assert.ok(hasLoop(3, [[0, 1], [1, 2], [2, 0]]));
+assert.ok(!hasLoop(4, [[0, 1], [1, 2], [1, 3]]));
+assert.ok(hasLoop(5, [[0, 1], [2, 3], [3, 4], [4, 2]]));
+```
+
+### You can also count
+
+A connected graph without loops is a tree, and a tree with $n$ nodes has exactly $n - 1$ edges. So "is this a tree?" can be answered by checking **two things**: there are $n - 1$ edges, and one walk reaches everything. With $n - 1$ edges and everything connected, there's no edge left over for a loop.
+
+## With arrows
+
+Now the same check is wrong. Look at this one:
+
+```text
+0 → 1 → 3
+0 → 2 → 3
+```
+
+There are two ways to 3, but no loop. You can't go round in a circle here. When you reach 3 for the second time, it's marked, and that means nothing.
+
+What would a real loop look like? **An arrow back to a node that you're still in the middle of.** You went from there and, following arrows only, you've come back to it.
+
+So one mark isn't enough. You have to tell two kinds of seen nodes apart:
+
+- **open**: on the path from the start to here. Its call is still running.
+- **done**: finished. Everything after it has been looked at, and no loop was found.
+
+Together with "new", that's three states, and often called the three colours.
+
+<Visualizer algo="directed-cycle" />
+
+<Callout kind="invariant">
+The open nodes are exactly the current path. An arrow to an open node closes a loop. An arrow to a done node never does.
+</Callout>
+
+**Why is a done node safe for ever?** Everything that can be reached from it has been walked through, and no loop was found there. If a loop went through it, that walk would have found it.
+
+Each node is opened and finished once, so it's $O(V + E)$.
+
+<Callout kind="trap">
+Forgetting to turn "open" into "done" when the call ends. Then every second way to a node looks like a loop. It's the same as using only one mark.
+</Callout>
+
+## Who can never end up in a loop?
+
+A node is called **safe** if every way from it ends somewhere. Which nodes are safe?
+
+It's the same algorithm. A call returns whether the node leads to a loop. After the walk, all the nodes that are **done** are safe. The ones that are still open when a loop is found, and everyone who leads to them, are not. Only make sure that such nodes stay open, so that later calls see it.
+
+## The other way: take away what's free
+
+There's a second method without recursion. Take away all nodes that don't wait for anything, then those that only waited for these, and so on. If something is left at the end, those nodes are waiting for each other, so there's a loop. That's [Kahn's algorithm](/learn/topological-sort), and it gives you the order for free.
+
+If a problem asks for an order **and** for loops, use that one. If it only asks about loops, take whichever you can write without mistakes.
+
+## Mistakes people make
+
+- **Using one mark in a directed graph.** The most common mistake of all. Test with the small picture above.
+- **Forgetting `came_from` in an undirected graph.** Then every single edge counts as a loop.
+- **Clearing the marks after each start.** Right, but $O(V \cdot (V + E))$.
+- **Checking from one node only.** The loop may be somewhere else.
+
+## Wrap-up
+
+<Takeaways>
+
+- Without arrows: a marked neighbour that you didn't come from is a loop.
+- With arrows: only an arrow to a node on the **open path** is one.
+- Three states: new, open, done.
+- A tree has $n - 1$ edges and is connected.
+
+</Takeaways>
+
+<SelfTest question="In a directed graph you reach a node that's done. Why is that no loop?">
+It's finished, so it isn't on the current path. You've found a second way to it, but no way back from it to where you are.
+</SelfTest>
+
+<SelfTest question="A graph without arrows has 6 nodes and 6 edges. Can you say anything about loops?">
+Yes, there's at least one. A graph without loops on 6 nodes has at most 5 edges.
+</SelfTest>
+
+<SelfTest question="What goes wrong if a node is never changed from open to done?">
+Two different ways to the same node would look like a loop, for example 0 to 1 to 3 and 0 to 2 to 3.
+</SelfTest>

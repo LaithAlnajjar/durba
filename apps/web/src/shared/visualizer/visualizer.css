@@ -518,6 +518,68 @@
   }
 }
 
+.viz-graph {
+  border-radius: 0.25rem;
+  background: var(--code);
+  & svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  & line {
+    stroke: var(--lane);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke 0.25s ease;
+  }
+  & path {
+    fill: var(--lane);
+  }
+  & text {
+    fill: var(--tone-ink);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  & .viz-place > rect {
+    fill: var(--tone-ground);
+    stroke: var(--lane);
+    transition: fill 0.25s ease;
+  }
+  & .viz-place[data-tone="lit"] > rect,
+  & .viz-place[data-tone="waiting"] > rect {
+    stroke: var(--lit);
+  }
+  & .viz-place[data-tone="out"] > rect {
+    fill: var(--code);
+    stroke-dasharray: 5 4;
+  }
+  & g[data-tone="here"],
+  & g[data-tone="lit"],
+  & g[data-tone="found"],
+  & g[data-tone="waiting"] {
+    & > line {
+      stroke: var(--tone-ground);
+    }
+    & > path {
+      fill: var(--tone-ground);
+    }
+  }
+  & g[data-tone="out"] > line {
+    stroke-dasharray: 2 12;
+  }
+  & .viz-cost {
+    fill: var(--code);
+  }
+  & .viz-cost-text {
+    fill: var(--heading);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
 .viz-list {
   display: block;
   width: 100%;

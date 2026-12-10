@@ -6,12 +6,17 @@ import { blockSum } from './block-sum';
 import { buildTree } from './build-tree';
 import { combinationSum } from './combination-sum';
 import { countAtMost } from './count-at-most';
+import { countComponents } from './count-components';
+import { countIslands } from './count-islands';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
 import { deleteFromSearchTree } from './delete-from-search-tree';
+import { directedCycle } from './directed-cycle';
+import { edgesToLists } from './edges-to-lists';
 import { fewestRemovals } from './fewest-removals';
 import { fibonacciCalls } from './fibonacci-calls';
 import { firstAtLeast } from './first-at-least';
+import { graphDistances } from './graph-distances';
 import { groupAnagrams } from './group-anagrams';
 import { growingArray } from './growing-array';
 import { hasDuplicate } from './has-duplicate';
@@ -53,6 +58,7 @@ import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
+import { spreadFromMany } from './spread-from-many';
 import { stairsWithMemo } from './stairs-with-memo';
 import { subsets } from './subsets';
 import { subsetsWithRepeats } from './subsets-with-repeats';
@@ -65,9 +71,11 @@ import { treeDiameter } from './tree-diameter';
 import { treeOrders } from './tree-orders';
 import { trieInsert } from './trie-insert';
 import { trieWildcard } from './trie-wildcard';
+import { twoColouring } from './two-colouring';
 import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
 import { validateSearchTree } from './validate-search-tree';
+import { waterJugs } from './water-jugs';
 import { windowMaximum } from './window-maximum';
 import { wordSearch } from './word-search';
 import { wordsOnGrid } from './words-on-grid';
@@ -81,12 +89,17 @@ export const algorithms: Record<string, Algorithm> = {
   'build-tree': buildTree,
   'combination-sum': combinationSum,
   'count-at-most': countAtMost,
+  'count-components': countComponents,
+  'count-islands': countIslands,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
   'delete-from-search-tree': deleteFromSearchTree,
+  'directed-cycle': directedCycle,
+  'edges-to-lists': edgesToLists,
   'fewest-removals': fewestRemovals,
   'fibonacci-calls': fibonacciCalls,
   'first-at-least': firstAtLeast,
+  'graph-distances': graphDistances,
   'group-anagrams': groupAnagrams,
   'growing-array': growingArray,
   'has-duplicate': hasDuplicate,
@@ -128,6 +141,7 @@ export const algorithms: Record<string, Algorithm> = {
   'slowest-speed': slowestSpeed,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
+  'spread-from-many': spreadFromMany,
   'stairs-with-memo': stairsWithMemo,
   subsets: subsets,
   'subsets-with-repeats': subsetsWithRepeats,
@@ -140,9 +154,11 @@ export const algorithms: Record<string, Algorithm> = {
   'tree-orders': treeOrders,
   'trie-insert': trieInsert,
   'trie-wildcard': trieWildcard,
+  'two-colouring': twoColouring,
   'two-sum': twoSum,
   'unique-sorted': uniqueSorted,
   'validate-search-tree': validateSearchTree,
+  'water-jugs': waterJugs,
   'window-maximum': windowMaximum,
   'word-search': wordSearch,
   'words-on-grid': wordsOnGrid,

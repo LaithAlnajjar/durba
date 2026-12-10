@@ -1,0 +1,100 @@
+---
+status: draft
+patterns:
+  - clue: Words that begin with a given text, or suggestions while typing
+    approach: A trie
+    invariant: A node exists for every beginning of a word
+    mistake: Forgetting to mark where words end
+  - clue: A pattern in which some letters are unknown
+    approach: Walk the trie, and try every child at a dot
+    invariant: The node fits the part of the pattern already read
+    mistake: Giving up after the first child
+  - clue: Many words on one board or in one text
+    approach: Walk the board and the trie together
+    invariant: Both were reached with the same letters
+    mistake: A separate search for each word
+  - clue: Only whether a whole word exists
+    approach: A hash set
+    invariant: No beginnings are needed
+    mistake: Building a trie for it
+---
+
+## Template
+
+<CodePair>
+
+```python
+def build(words):
+    root = {}
+    for word in words:
+        node = root
+        for letter in word:
+            node = node.setdefault(letter, {})
+        node["word"] = word
+    return root
+
+def walk(node, text):
+    for letter in text:
+        if letter not in node:
+            return None
+        node = node[letter]
+    return node  # a prefix exists; a word if "word" in node
+```
+
+```typescript
+class Node {
+  children = new Map<string, Node>();
+  word?: string;
+}
+
+function build(words: string[]): Node {
+  const root = new Node();
+  for (const word of words) {
+    let node = root;
+    for (const letter of word) {
+      if (!node.children.has(letter)) node.children.set(letter, new Node());
+      node = node.children.get(letter)!;
+    }
+    node.word = word;
+  }
+  return root;
+}
+
+function walk(node: Node | undefined, text: string): Node | undefined {
+  for (const letter of text) node = node?.children.get(letter);
+  return node; // a prefix exists; a word if node.word is set
+}
+```
+
+</CodePair>
+
+```python check
+root = build(["car", "care"])
+assert walk(root, "ca") is not None and "word" not in walk(root, "ca")
+assert walk(root, "car")["word"] == "car" and walk(root, "x") is None
+```
+
+```typescript check
+const root = build(['car', 'care']);
+assert.ok(walk(root, 'ca') && !walk(root, 'ca')?.word);
+assert.equal(walk(root, 'car')?.word, 'car');
+assert.equal(walk(root, 'x'), undefined);
+```
+
+A dictionary of dictionaries is the shortest version in Python. Choose a key such as `"word"` that can't be a single letter.
+
+## Costs
+
+| | Time |
+|---|---|
+| insert, search, prefix | $O(L)$ |
+| a pattern with $d$ dots | up to $26^d$ ways, never more than all nodes |
+| words on a board | $O(m n \cdot 3^{L})$, whatever the number of words |
+
+Space: at most one node per letter of all words.
+
+## On a board
+
+1. Mark the square with `#`, then look at the neighbours, then put the letter back.
+2. Don't stop after a word.
+3. Remove the mark of a found word, and cut off empty branches.

@@ -1,0 +1,140 @@
+---
+title: Wildcards
+summary: When one letter can be anything, the walk splits. How to search without trying every word.
+minutes: 12
+status: draft
+---
+
+You're solving a crossword. Three letters, the first unknown, then A, then N. Which words fit `.an`?
+
+In a set of words, you'd have to try 26 possibilities for the dot: "aan", "ban", "can" and so on. With two dots that's 676. With a trie you only try letters that **exist** at that place.
+
+## One walk becomes several
+
+For a normal letter there's one way to go. For a dot, every child is possible. So try them one after the other, and stop as soon as one of them succeeds:
+
+<Visualizer algo="trie-wildcard" />
+
+<Callout kind="invariant">
+`search(node, i)` answers one question: starting from this node, can the rest of the pattern, from position `i` on, reach a marked node?
+</Callout>
+
+That makes three cases:
+
+1. **The pattern is used up.** The answer is whether this node is marked.
+2. **A letter.** Follow it, if it's there. Otherwise no.
+3. **A dot.** Yes, if **any** child says yes.
+
+The [insert](/learn/tries/insert-and-search) stays the same. Only the search changes, and it has to be recursive now, because after a dead end you have to come back and try the next child.
+
+## What it costs
+
+Without dots it's $O(L)$, as before. With dots, each one can multiply the number of ways by up to 26. A pattern of only dots visits every node down to that level.
+
+So the worst case is $O(26^d \cdot L)$ for $d$ dots. But it's never more than the number of nodes in the trie, because no node is visited twice. Say both: the first sounds frightening, the second is the real limit.
+
+<Callout kind="interview">
+LeetCode limits the number of dots to two for this problem. If an interviewer asks "what if there are many?", a good answer is: the words with a different length can never match. Keep **one trie per word length**, or store in each node which lengths exist below it. Then whole branches can be skipped.
+</Callout>
+
+## A star
+
+What if `*` means "any number of letters, also none"? Then there are two choices at a star:
+
+- it stands for **nothing**: go on with the next position of the pattern, and stay at this node,
+- it takes **one letter**: go to a child, and stay at the star.
+
+<CodePair>
+
+```python
+def build(words: list[str]) -> dict:
+    root = {}
+    for word in words:
+        node = root
+        for letter in word:
+            node = node.setdefault(letter, {})
+        node["end"] = True
+    return root
+
+def search(node: dict, pattern: str, i: int = 0) -> bool:
+    if i == len(pattern):
+        return "end" in node
+    children = [child for letter, child in node.items() if letter != "end"]
+    if pattern[i] == "*":
+        return search(node, pattern, i + 1) or any(search(c, pattern, i) for c in children)
+    if pattern[i] == ".":
+        return any(search(c, pattern, i + 1) for c in children)
+    return pattern[i] in node and search(node[pattern[i]], pattern, i + 1)
+```
+
+```typescript
+class Node {
+  children = new Map<string, Node>();
+  isWord = false;
+}
+
+function build(words: string[]): Node {
+  const root = new Node();
+  for (const word of words) {
+    let node = root;
+    for (const letter of word) {
+      if (!node.children.has(letter)) node.children.set(letter, new Node());
+      node = node.children.get(letter)!;
+    }
+    node.isWord = true;
+  }
+  return root;
+}
+
+function search(node: Node, pattern: string, i = 0): boolean {
+  if (i === pattern.length) return node.isWord;
+  const children = [...node.children.values()];
+  if (pattern[i] === '*') {
+    return search(node, pattern, i + 1) || children.some((c) => search(c, pattern, i));
+  }
+  if (pattern[i] === '.') return children.some((c) => search(c, pattern, i + 1));
+  const next = node.children.get(pattern[i]);
+  return next !== undefined && search(next, pattern, i + 1);
+}
+```
+
+</CodePair>
+
+```python check
+trie = build(["care", "cat", "dog"])
+assert search(trie, "c*") and search(trie, "*e") and search(trie, "c*t") and search(trie, "*")
+assert not search(trie, "c*g") and not search(trie, "ca")
+assert search(trie, ".og") and search(trie, "cat*")
+```
+
+```typescript check
+const trie = build(['care', 'cat', 'dog']);
+for (const yes of ['c*', '*e', 'c*t', '*', '.og', 'cat*']) assert.ok(search(trie, yes), yes);
+for (const no of ['c*g', 'ca']) assert.ok(!search(trie, no), no);
+```
+
+In the second choice you stay at the star, since it may take another letter. The same two choices return when a [pattern is matched against a text](/learn/dp-grids-strings).
+
+## Mistakes people make
+
+- **Returning the result of the first child.** `return search(child, i + 1)` inside the loop ends it after one try. Return only on success, and "no" after all of them.
+- **Checking only that the pattern is used up**, and forgetting the mark. `c.` would then match "ca".
+- **Building a word for each possible letter** and looking it up. It works, and throws away what the trie gives you.
+
+## Wrap-up
+
+<Takeaways>
+
+- A letter has one way, a dot has one for each child.
+- Any child that succeeds is enough.
+- Never more work than there are nodes in the trie.
+
+</Takeaways>
+
+<SelfTest question="Why can't the search with dots be a simple loop, like the normal search?">
+After a dot there are several ways, and a dead end means going back to try the next one. A loop follows only one. You'd need recursion or your own stack.
+</SelfTest>
+
+<SelfTest question="The words are 'ban' and 'band'. Does the pattern '.an' match, and does '.a' match?">
+The first one matches "ban". The second doesn't: the walk ends at "ba", which exists but isn't marked as a word.
+</SelfTest>

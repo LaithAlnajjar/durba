@@ -13,6 +13,7 @@ import { recursion } from './recursion';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
 import { stacksQueues } from './stacks-queues';
+import { tries } from './tries';
 import { twoPointers } from './two-pointers';
 
 /** Practice lists in study order. Add a topic here when its guides are written. */
@@ -32,4 +33,5 @@ export const practice: TopicPractice[] = [
   binaryTrees,
   binarySearchTrees,
   heaps,
+  tries,
 ];

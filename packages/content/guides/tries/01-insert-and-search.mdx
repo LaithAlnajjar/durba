@@ -1,0 +1,239 @@
+---
+title: Insert and search
+summary: A tree of letters in which words with the same beginning share the same path.
+minutes: 15
+status: draft
+---
+
+You type "ca" on your phone, and it suggests "car", "cat" and "care". It does that after every key, out of a hundred thousand words.
+
+How? A hash set can tell you at once whether "cat" is a word. But it can't tell you which words **begin** with "ca". Words that look alike lie anywhere in it.
+
+You could go through all words and compare their beginnings. That works, but you'd compare the same "ca" again and again, for every word that starts with it.
+
+So store it only once.
+
+## Sharing the beginning
+
+Build a tree in which each step is a letter. To find a word, follow its letters from the root. Words that begin alike walk together, and part where they differ.
+
+<Visualizer algo="trie-insert" />
+
+This tree is called a **trie** (say "try"), or a prefix tree. A **prefix** is the beginning of a word: "ca" is a prefix of "care".
+
+Two things need a closer look:
+
+- **The letters are on the way, not in a list.** A node doesn't store "car". Its place in the tree says it.
+- **The end has to be marked.** "car" is a word, but "ca" isn't, though both are places in the tree. Without a mark you couldn't tell them apart. And "car" isn't a leaf: "care" goes on below it.
+
+<Callout kind="invariant">
+A node stands for the letters on the way to it. It exists if some word begins with them, and it's marked if they **are** a word.
+</Callout>
+
+## In code
+
+A node holds its children, by letter, and the mark.
+
+<CodePair>
+
+```python
+class Node:
+    def __init__(self):
+        self.children: dict[str, Node] = {}
+        self.is_word = False
+
+class Trie:
+    def __init__(self):
+        self.root = Node()
+
+    def insert(self, word: str) -> None:
+        node = self.root
+        for letter in word:
+            node = node.children.setdefault(letter, Node())
+        node.is_word = True
+
+    def search(self, word: str) -> bool:
+        node = self._walk(word)
+        return node is not None and node.is_word
+
+    def starts_with(self, prefix: str) -> bool:
+        return self._walk(prefix) is not None
+
+    def _walk(self, text: str) -> Node | None:
+        node = self.root
+        for letter in text:
+            if letter not in node.children:
+                return None
+            node = node.children[letter]
+        return node
+```
+
+```typescript
+class Node {
+  children = new Map<string, Node>();
+  isWord = false;
+}
+
+class Trie {
+  private root = new Node();
+
+  insert(word: string): void {
+    let node = this.root;
+    for (const letter of word) {
+      if (!node.children.has(letter)) node.children.set(letter, new Node());
+      node = node.children.get(letter)!;
+    }
+    node.isWord = true;
+  }
+
+  search(word: string): boolean {
+    return this.walk(word)?.isWord ?? false;
+  }
+
+  startsWith(prefix: string): boolean {
+    return this.walk(prefix) !== undefined;
+  }
+
+  private walk(text: string): Node | undefined {
+    let node: Node | undefined = this.root;
+    for (const letter of text) node = node?.children.get(letter);
+    return node;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+trie = Trie()
+for word in ("car", "cat", "care", "do"):
+    trie.insert(word)
+assert trie.search("car") and not trie.search("ca") and not trie.search("cart")
+assert trie.starts_with("ca") and trie.starts_with("car") and not trie.starts_with("cb")
+```
+
+```typescript check
+const trie = new Trie();
+for (const word of ['car', 'cat', 'care', 'do']) trie.insert(word);
+assert.ok(trie.search('car') && !trie.search('ca') && !trie.search('cart'));
+assert.ok(trie.startsWith('ca') && trie.startsWith('car') && !trie.startsWith('cb'));
+```
+
+`search` and `starts_with` do the same walk. Only the question at the end differs: is this place marked, or does it exist?
+
+## What it costs
+
+With $L$ letters in a word, inserting and searching take $O(L)$. The number of words doesn't appear. A trie with a million words is as fast as one with ten.
+
+A hash set also needs $O(L)$, because it has to read every letter to work out the hash. So for "is this a word?", a set is simpler and just as good. **Use a trie only when beginnings matter.**
+
+The price is memory. Every letter that isn't shared needs its own node with its own map. In the worst case that's as many nodes as there are letters in all words together.
+
+<Callout kind="insight">
+With only the letters a to z, many people use a list of 26 places per node in place of a map. It's a bit faster, and wastes memory when most places are empty. Both are fine in an interview. With a map you don't have to turn letters into numbers.
+</Callout>
+
+## Suggestions while you type
+
+After each letter typed, show up to three words that begin with what's there, in alphabetical order.
+
+You could walk to the node and search everything below it for the first three. A simpler way does the work in advance: **sort the words first**, and let each node remember the first three that pass through it.
+
+<CodePair>
+
+```python
+def suggestions(words: list[str], typed: str) -> list[list[str]]:
+    root = {"first": []}
+    for word in sorted(words):
+        node = root
+        for letter in word:
+            node = node.setdefault(letter, {"first": []})
+            if len(node["first"]) < 3:
+                node["first"].append(word)
+
+    result, node = [], root
+    for letter in typed:
+        node = node.get(letter, {"first": []})
+        result.append(node["first"])
+    return result
+```
+
+```typescript
+interface Place {
+  children: Map<string, Place>;
+  first: string[];
+}
+
+function suggestions(words: string[], typed: string): string[][] {
+  const empty = (): Place => ({ children: new Map(), first: [] });
+  const root = empty();
+  for (const word of words.toSorted()) {
+    let node = root;
+    for (const letter of word) {
+      if (!node.children.has(letter)) node.children.set(letter, empty());
+      node = node.children.get(letter)!;
+      if (node.first.length < 3) node.first.push(word);
+    }
+  }
+
+  let node = root;
+  return [...typed].map((letter) => {
+    node = node.children.get(letter) ?? empty();
+    return node.first;
+  });
+}
+```
+
+</CodePair>
+
+```python check
+assert suggestions(["care", "cat", "car", "cart", "dog"], "cat") == [["car", "care", "cart"], ["car", "care", "cart"], ["cat"]]
+assert suggestions(["a"], "xa") == [[], []]
+```
+
+```typescript check
+assert.deepEqual(suggestions(['care', 'cat', 'car', 'cart', 'dog'], 'cat'), [['car', 'care', 'cart'], ['car', 'care', 'cart'], ['cat']]);
+assert.deepEqual(suggestions(['a'], 'xa'), [[], []]);
+```
+
+Because the words arrive sorted, the first three to pass a node are the first three in the alphabet.
+
+**There's also a way without a trie.** In a sorted list, all words with the same beginning stand next to each other. [Binary search](/learn/binary-search/finding-boundaries) finds where they start, and the next three are the candidates. It's shorter and needs no extra memory. Mention both, and let the interviewer choose.
+
+## Cutting a text into words
+
+"leetscode" contains "leet" and "code", with one letter left over. What's the smallest number of letters that don't belong to any word?
+
+From a position `i` there are two choices: skip a letter, or use a word that starts here. Which words start here? Walk down the trie from position `i`. Each marked node on the way is one. The trie finds them all in a **single walk**, where a set would need a new piece of text for each length.
+
+The choices themselves are a case for [memoisation](/learn/recursion/from-recursion-to-memoisation): the best answer from position `i` on doesn't depend on how you got there.
+
+## Mistakes people make
+
+- **Forgetting the mark.** Then every prefix counts as a word.
+- **Taking a leaf for the end of a word.** Words can end in the middle of the tree.
+- **Creating nodes while searching**, for example with `setdefault` or a `defaultdict`. After that, `starts_with` finds beginnings nobody added.
+- **Using a trie where a set would do.**
+
+## Wrap-up
+
+<Takeaways>
+
+- A trie stores the common beginning of words once.
+- A node exists for each prefix, and a mark says where a word ends.
+- Insert, search and prefix search cost $O(L)$, whatever the number of words.
+- Use it when the question is about beginnings. Otherwise, use a set.
+
+</Takeaways>
+
+<SelfTest question="Why does a trie need a mark at the end of a word?">
+A place in the tree only says that some word begins this way. "ca" exists because of "car". Without the mark you couldn't tell a word from a beginning.
+</SelfTest>
+
+<SelfTest question="A set answers 'is this a word?' in O(L) too. What can a trie do that a set can't?">
+Answer questions about prefixes: whether any word begins like this, and which ones. It can also stop at the first letter that leads nowhere.
+</SelfTest>
+
+<SelfTest question="You insert 'tea', 'ten' and 'to'. How many nodes does the trie have, not counting the root?">
+Five: t, then e and o below it, and a and n below the e.
+</SelfTest>

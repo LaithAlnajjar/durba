@@ -265,11 +265,11 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['maximum-subsequence-score', 'full'],
   ],
   tries: [
-    ['implement-trie-prefix-tree', 'core', 'Words share the path of their common start'],
-    ['design-add-and-search-words-data-structure', 'core', 'A wildcard means trying every branch'],
-    ['word-search-ii', 'main', 'Look for all the words in a single walk'],
-    ['search-suggestions-system', 'main', 'Walk down one letter at a time and keep three words'],
-    ['extra-characters-in-a-string', 'full', 'A trie answers the questions of a table'],
+    ['implement-trie-prefix-tree', 'core'],
+    ['design-add-and-search-words-data-structure', 'core'],
+    ['word-search-ii', 'main'],
+    ['search-suggestions-system', 'main'],
+    ['extra-characters-in-a-string', 'full'],
   ],
   backtracking: [
     ['subsets', 'core', 'Take it or leave it'],

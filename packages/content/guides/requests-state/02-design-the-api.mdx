@@ -31,7 +31,7 @@ Not `/getEvent` or `/createBooking`. The verb is already there, and it means som
 | PATCH | changes a part | depends on the change |
 | POST | makes something new | **no**, twice makes two |
 
-That last column will come back. When an answer gets lost, the client doesn't know whether it worked, and wants to try again. With `POST` that can mean two bookings. [Retries without harm](/learn/queues) solves it.
+That last column will come back. When an answer gets lost, the client doesn't know whether it worked, and wants to try again. With `POST` that can mean two bookings. [Retries without harm](/learn/queues/retries-without-harm) solves it.
 
 Other styles exist. **gRPC** is quick and strict and popular between a company's own servers. **GraphQL** lets the client say which fields it wants. In an interview, REST is fine unless you have a reason.
 

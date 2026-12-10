@@ -66,7 +66,7 @@ Visitors never notice. As a bonus, if the database is down for five minutes, the
 
 At midnight, a script puts 50,000 events into the cache, each for an hour. At one o'clock, all 50,000 run out in the same second.
 
-Give each one a slightly different time: an hour, plus or minus ten percent at random. It's one line, it's called **jitter**, and you'll see it again with [retries](/learn/queues).
+Give each one a slightly different time: an hour, plus or minus ten percent at random. It's one line, it's called **jitter**, and you'll see it again with [retries](/learn/queues/retries-without-harm).
 
 ## Asking for what isn't there
 
@@ -84,7 +84,7 @@ If you depend on it, treat it that way:
 
 - **More than one cache server**, so losing one loses only a part.
 - **Fill it slowly** after a restart: let a tenth of the visitors in, then a third.
-- **Protect the database.** Let only so many queries through at a time, and tell the others "try again in a moment". Some get an error, but the site is alive. Without it, nobody gets anything. See [When a part is slow](/learn/operations).
+- **Protect the database.** Let only so many queries through at a time, and tell the others "try again in a moment". Some get an error, but the site is alive. Without it, nobody gets anything. See [When a part is slow](/learn/operations/when-a-part-is-slow).
 
 <Callout kind="interview">
 "What if the cache goes down?" is one of the most common questions here. Work it out with your numbers: "400 reads a second, all from the database by primary key. It can take that, so we'd only be slower." Or: "That would be 50,000 a second and it can't, so I'd limit what gets through and fill the cache first."

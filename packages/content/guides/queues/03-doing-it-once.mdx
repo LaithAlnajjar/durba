@@ -1,0 +1,144 @@
+---
+title: Doing it once
+summary: You can't stop a message from arriving twice. You can make sure that it doesn't matter.
+minutes: 12
+status: draft
+---
+
+The user presses "Pay". Nothing happens. They press again. Or the phone loses its signal and sends it again by itself. Or a worker crashed, and the message came back. However it happens, **your code will run twice** for one wish.
+
+You can't prevent that. But think of the button for a lift. Press it ten times, and the lift comes once. The button is **idempotent**: doing it again changes nothing more.
+
+## Some things already are
+
+| Again? | |
+| --- | --- |
+| "Set the address to Main Street 5" | fine |
+| "Mark order 17 as paid" | fine |
+| "Delete booking 9" | fine |
+| "Add 45 euros to the account" | **twice the money** |
+| "Create a booking" | **two bookings** |
+| "Send an e-mail" | **two e-mails** |
+
+The good ones name the **result**. The bad ones name a **step**. So often it helps to say it differently: not "one more ticket", but "this cart has 3 tickets".
+
+When that isn't possible, you need to recognise the repeated one.
+
+## Give the wish a name
+
+The client makes up a random key **before** the first try, and sends it with every try. Same wish, same key. It's called an **idempotency key**.
+
+```text
+POST /payments
+Idempotency-Key: 5f0c…a1
+{ "booking": 17 }
+```
+
+The server remembers which keys it has seen:
+
+```sql
+create table payments (
+  idempotency_key uuid primary key,
+  booking_id      bigint not null,
+  amount_cents    integer not null,
+  status          text not null default 'started'
+);
+
+insert into payments (idempotency_key, booking_id, amount_cents)
+values ('5f0c…a1', 17, 4500)
+on conflict do nothing;
+```
+
+If a row was inserted, this is the first time: go on. If not, it's a repeat: look at the row and give **the same answer as before**.
+
+<Diagram id="idempotency-key" />
+
+And again, the [unique key](/learn/data-modelling/rules-the-database-keeps) does the hard part. If both tries arrive in the same millisecond, only one of them gets the row in.
+
+## The details that matter
+
+**The client makes the key, and before it sends.** If the server made it, then the first answer would carry the key, and that's just what got lost.
+
+**One key for one wish, not for one click.** If the user really wants a second ticket later, that's a new key. Make it when the payment page opens, for example.
+
+**The key and the work belong together.** If you store the key, and crash before the booking is made, then the next try hears "already done", and nothing was done. So both go into the **same transaction**:
+
+```python
+def add_money(db, key: str, account: str, cents: int) -> int:
+    with db.transaction():
+        if db.insert_if_new("seen", key):
+            db.add(account, cents)
+        return db.balance(account)
+```
+
+```python check
+import contextlib, copy
+class Db:
+    def __init__(self): self.s = {"seen": set(), "bal": {"anna": 0}}; self.crash = False
+    @contextlib.contextmanager
+    def transaction(self):
+        before = copy.deepcopy(self.s)
+        try: yield
+        except Exception: self.s = before; raise
+    def insert_if_new(self, table, key):
+        if key in self.s[table]: return False
+        self.s[table].add(key); return True
+    def add(self, a, c):
+        if self.crash: raise RuntimeError("crash")
+        self.s["bal"][a] += c
+    def balance(self, a): return self.s["bal"][a]
+db = Db()
+assert add_money(db, "k1", "anna", 4500) == 4500
+assert add_money(db, "k1", "anna", 4500) == 4500
+assert add_money(db, "k2", "anna", 100) == 4600
+db.crash = True
+try: add_money(db, "k3", "anna", 1)
+except RuntimeError: pass
+db.crash = False
+assert add_money(db, "k3", "anna", 1) == 4601
+```
+
+**Keys don't live for ever.** Keep them longer than anyone would try again. A day is common for payments.
+
+## If the work is somewhere else
+
+Charging a card happens at another company. You can't put that into your transaction. There are two things you can do:
+
+**Pass a key along.** Most payment services accept one. Use your payment's id. If you ask twice, they charge once. Then their system does what yours does.
+
+**If they don't take one**, then ask before you repeat: "was booking 17 paid?" And if they can't tell you either, then you have to choose: perhaps twice, or perhaps not at all. An e-mail twice is annoying but fine. For money, stop and let a person look.
+
+<Callout kind="insight">
+This is what's really behind "exactly once". The message still comes more than once. It only **looks** like once, because the second time changes nothing.
+</Callout>
+
+<Callout kind="trap">
+Comparing the content: "same user, same amount, within a minute, so it's a repeat". But people do buy two coffees. Only a key can tell a repeated wish from a second wish.
+</Callout>
+
+<Takeaways>
+
+- Assume everything arrives twice.
+- Name the result, not the step, where you can.
+- Otherwise: a key from the client, a unique column, and the same answer again.
+- The key and the work go into one transaction. For other services, pass a key along.
+
+</Takeaways>
+
+<SelfTest question="Which of these can you safely repeat: “set the price to 30” or “lower the price by 5”?">
+
+The first. After it, the price is 30, however often you do it. The second takes off another 5 each time.
+
+</SelfTest>
+
+<SelfTest question="Why must the client create the key, and not the server?">
+
+The key is there for the case when the server's answer gets lost. If the key were in that answer, the client wouldn't have it and couldn't show that its second request is a repeat.
+
+</SelfTest>
+
+<SelfTest question="You store the key first, and then make the booking in a second transaction. What can go wrong?">
+
+The server may crash in between. The key is stored, the booking isn't. When the client tries again, it's told that everything is done. Put both into one transaction, so that there's both or neither.
+
+</SelfTest>

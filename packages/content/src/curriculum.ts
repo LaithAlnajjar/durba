@@ -275,7 +275,7 @@ export const curriculum: Part[] = [
         'dp-grids-strings',
         'Dynamic programming: grids, strings, knapsack',
         'Two things change, so the table gets two axes.',
-        ['Grids', 'Two strings', 'Knapsack'],
+        ['Grids', 'Two strings', 'Palindromes', 'Knapsack'],
       ),
       topic('dp-advanced', 'Dynamic programming: advanced states', 'States beyond a position.', [
         'State machines',

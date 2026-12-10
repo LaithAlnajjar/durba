@@ -6,7 +6,9 @@ import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { buildTree } from './build-tree';
 import { cheapestClimb } from './cheapest-climb';
+import { cheapestPath } from './cheapest-path';
 import { combinationSum } from './combination-sum';
+import { commonLetters } from './common-letters';
 import { countAtMost } from './count-at-most';
 import { countComponents } from './count-components';
 import { countIslands } from './count-islands';
@@ -18,6 +20,7 @@ import { deleteFromSearchTree } from './delete-from-search-tree';
 import { dijkstra } from './dijkstra';
 import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
+import { editDistance } from './edit-distance';
 import { everyEdgeOnce } from './every-edge-once';
 import { extraEdge } from './extra-edge';
 import { fewestCoins } from './fewest-coins';
@@ -30,6 +33,7 @@ import { finishTimes } from './finish-times';
 import { firstAtLeast } from './first-at-least';
 import { graphDistances } from './graph-distances';
 import { groupAnagrams } from './group-anagrams';
+import { growFromCentre } from './grow-from-centre';
 import { growingArray } from './growing-array';
 import { hasDuplicate } from './has-duplicate';
 import { heapPop } from './heap-pop';
@@ -58,6 +62,7 @@ import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
 import { nQueens } from './n-queens';
+import { packTheBag } from './pack-the-bag';
 import { pairInSorted } from './pair-in-sorted';
 import { pathsWithSum } from './paths-with-sum';
 import { permutations } from './permutations';
@@ -112,7 +117,9 @@ export const algorithms: Record<string, Algorithm> = {
   'block-sum': blockSum,
   'build-tree': buildTree,
   'cheapest-climb': cheapestClimb,
+  'cheapest-path': cheapestPath,
   'combination-sum': combinationSum,
+  'common-letters': commonLetters,
   'count-at-most': countAtMost,
   'count-components': countComponents,
   'count-islands': countIslands,
@@ -124,6 +131,7 @@ export const algorithms: Record<string, Algorithm> = {
   dijkstra: dijkstra,
   'directed-cycle': directedCycle,
   'edges-to-lists': edgesToLists,
+  'edit-distance': editDistance,
   'every-edge-once': everyEdgeOnce,
   'extra-edge': extraEdge,
   'fewest-coins': fewestCoins,
@@ -136,6 +144,7 @@ export const algorithms: Record<string, Algorithm> = {
   'first-at-least': firstAtLeast,
   'graph-distances': graphDistances,
   'group-anagrams': groupAnagrams,
+  'grow-from-centre': growFromCentre,
   'growing-array': growingArray,
   'has-duplicate': hasDuplicate,
   'heap-pop': heapPop,
@@ -164,6 +173,7 @@ export const algorithms: Record<string, Algorithm> = {
   'minimum-window': minimumWindow,
   'most-water': mostWater,
   'n-queens': nQueens,
+  'pack-the-bag': packTheBag,
   'pair-in-sorted': pairInSorted,
   'paths-with-sum': pathsWithSum,
   permutations: permutations,

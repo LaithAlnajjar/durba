@@ -3,17 +3,10 @@
 import type { Part, Topic } from '@lt/content';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { lastVisited, litSections, type WrittenChapter } from '@/shared/progress/chapters';
 import { useProgress } from '@/shared/progress/progress';
 import { Sign } from '@/shared/sign';
-import {
-  type Door,
-  doorsToKnockOn,
-  lastVisited,
-  litSections,
-  litWindows,
-  type TownChapter,
-  type TownProblem,
-} from './town-rules';
+import { type Door, doorsToKnockOn, litWindows, type TownProblem } from './town-rules';
 
 type TownTopic = Pick<Topic, 'slug' | 'title' | 'short' | 'arabic' | 'outline'>;
 export type TownPart = Pick<Part, 'title'> & { topics: TownTopic[] };
@@ -27,7 +20,7 @@ export function Town({
   problems,
 }: {
   parts: TownPart[];
-  chapters: TownChapter[];
+  chapters: WrittenChapter[];
   problems: TownProblem[];
 }) {
   const { state, chapters: read, problems: tried } = useProgress();
@@ -201,8 +194,8 @@ function LastStreet({
   here,
 }: {
   topic: TownTopic;
-  chapters: TownChapter[];
-  here: TownChapter;
+  chapters: WrittenChapter[];
+  here: WrittenChapter;
 }) {
   const { chapters: read } = useProgress();
   const visited = read.size > 0;

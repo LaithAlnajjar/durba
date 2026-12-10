@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getArticle, getHints, getNotes, getProblems } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
-import { leetcodeUrl, youtubeUrl } from '@/features/problems/links';
 import { Markdown } from '@/features/problems/markdown';
 import { MyProgress, StarButton } from '@/features/problems/my-progress';
 import { LanguageSwitch } from '@/shared/language-switch';
+import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
 import { Sign } from '@/shared/sign';
 import { Visualizer } from '@/shared/visualizer/visualizer';
 

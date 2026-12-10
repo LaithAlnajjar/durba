@@ -3,8 +3,8 @@
 import type { Attempt, AttemptResult, NewAttempt, ProblemProgress } from '@lt/shared';
 import { Star, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { resultNames } from '@/shared/problems/results';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
-import { resultNames } from './results';
 
 const CONFIDENCE = ['Lost', 'Shaky', 'Okay', 'Good', 'Could teach it'];
 const CANT_SAVE = 'That was not saved. Check that the API is running, then try again.';

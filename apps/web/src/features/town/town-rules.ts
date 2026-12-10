@@ -1,14 +1,10 @@
-import type { ChapterProgress, ProblemProgress } from '@lt/shared';
-
-/** A written chapter, as much of it as the town needs. */
-export interface TownChapter {
-  topic: string;
-  slug: string;
-  title: string;
-  href: string;
-  /** Ids of the sections that can be lit. */
-  sections: string[];
-}
+import type { ProblemProgress } from '@lt/shared';
+import {
+  type ChaptersRead,
+  lastVisited,
+  litSections,
+  type WrittenChapter,
+} from '@/shared/progress/chapters';
 
 export interface TownProblem {
   slug: string;
@@ -23,13 +19,7 @@ export interface Door {
   topic: string;
 }
 
-type Chapters = ReadonlyMap<string, Pick<ChapterProgress, 'sections' | 'lastReadAt'>>;
 type Problems = ReadonlyMap<string, Pick<ProblemProgress, 'status'>>;
-
-export function litSections(chapter: TownChapter, read: Chapters): string[] {
-  const known = read.get(`${chapter.topic}/${chapter.slug}`)?.sections ?? [];
-  return chapter.sections.filter((id) => known.includes(id));
-}
 
 /**
  * How many of a house's windows are lit, when the topic will have `planned` chapters. Any reading
@@ -38,8 +28,8 @@ export function litSections(chapter: TownChapter, read: Chapters): string[] {
 export function litWindows(
   windows: number,
   planned: number,
-  chapters: TownChapter[],
-  read: Chapters,
+  chapters: WrittenChapter[],
+  read: ChaptersRead,
 ): number {
   const done = chapters.reduce(
     (sum, c) => sum + litSections(c, read).length / c.sections.length,
@@ -50,27 +40,18 @@ export function litWindows(
   return share >= 1 ? windows : Math.max(1, Math.min(windows - 1, Math.round(share * windows)));
 }
 
-/** The written chapter opened most recently. */
-export function lastVisited(chapters: TownChapter[], read: Chapters): TownChapter | undefined {
-  const visits = chapters.flatMap((c) => {
-    const at = read.get(`${c.topic}/${c.slug}`)?.lastReadAt;
-    return at ? [{ c, at }] : [];
-  });
-  return visits.toSorted((a, b) => b.at.localeCompare(a.at))[0]?.c;
-}
-
 /**
  * Up to three things worth doing now: finish what you started, then the next unread chapter, then a
  * problem from the street you were last on. `chapters` and `problems` are in study order.
  */
 export function doorsToKnockOn(
-  chapters: TownChapter[],
+  chapters: WrittenChapter[],
   problems: TownProblem[],
-  read: Chapters,
+  read: ChaptersRead,
   tried: Problems,
 ): Door[] {
   const here = lastVisited(chapters, read);
-  const left = (c: TownChapter) => c.sections.length - litSections(c, read).length;
+  const left = (c: WrittenChapter) => c.sections.length - litSections(c, read).length;
   const doors: Door[] = [];
 
   if (here && left(here) > 0) {
@@ -98,4 +79,4 @@ export function doorsToKnockOn(
   return doors;
 }
 
-const door = ({ href, title, topic }: TownChapter) => ({ href, title, topic });
+const door = ({ href, title, topic }: WrittenChapter) => ({ href, title, topic });

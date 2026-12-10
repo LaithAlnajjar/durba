@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { doorsToKnockOn, litWindows, type TownChapter } from './town-rules';
+import type { WrittenChapter } from '@/shared/progress/chapters';
+import { doorsToKnockOn, litWindows } from './town-rules';
 
-const chapter = (topic: string, slug: string): TownChapter => ({
+const chapter = (topic: string, slug: string): WrittenChapter => ({
   topic,
   slug,
   title: slug,

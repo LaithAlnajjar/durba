@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const PLACES = [
   { href: '/', name: 'Today' },
+  { href: '/roadmap', name: 'Roadmap' },
   { href: '/learn', name: 'Guides' },
   { href: '/problems', name: 'Problems' },
 ];

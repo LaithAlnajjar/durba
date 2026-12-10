@@ -2,8 +2,7 @@ import { curriculum, practice } from '@lt/content';
 import type { Metadata } from 'next';
 import { getProblems } from '@/features/problems/bank';
 import { Town } from '@/features/town/town';
-import { getChapters } from '@/shared/guides';
-import { mainSections } from '@/shared/sections';
+import { getWrittenChapters } from '@/shared/guides';
 
 export const metadata: Metadata = { title: { absolute: 'Durba' } };
 
@@ -15,13 +14,7 @@ export default function HomePage() {
         title,
         topics: topics.map(({ summary, ...topic }) => topic),
       }))}
-      chapters={getChapters().map(({ topic, slug, title, href, body }) => ({
-        topic,
-        slug,
-        title,
-        href,
-        sections: mainSections(body),
-      }))}
+      chapters={getWrittenChapters()}
       problems={practice.flatMap(({ topic, stages }) =>
         stages.flatMap((stage) =>
           stage.problems

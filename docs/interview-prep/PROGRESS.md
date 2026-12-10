@@ -13,17 +13,19 @@ Where the build stands. Updated with each finished piece; details are in the git
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
 - **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
   Home shows the town, with the next chapter and problem to open.
-- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search, Stacks and queues.
+- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
+  Stacks and queues, Linked lists, Intervals. That completes Parts 0 and 1.
+- **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
+  chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
 ## Next
 
-1. Roadmap ([§4.9](REQUIREMENTS.md#49-roadmap-p1)), on the lists we have now.
-2. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
+1. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
    the first company batch.
-3. Spaced review and quizzes. Reviews then show up on the roadmap.
-4. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
+2. Spaced review and quizzes. Reviews then show up on the roadmap.
+3. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
    parts.
-5. System design.
+4. System design.
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 
@@ -54,6 +56,9 @@ In scope, but not part of the list above. Start each one only when you ask for i
 - The way of working stays as it is: one topic at a time, with checked code and a look at it in the app.
   A review pass over the existing content may come later.
 - Solving happens on LeetCode. There will be no editor or judge.
+
+- Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
+  map is placed by hand (`places.ts`), and tests check that it matches the curriculum.
 
 ## Needs you
 

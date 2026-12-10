@@ -38,6 +38,7 @@ function sizeOf(view: View | undefined): number {
     const at = Map.groupBy(view.pointers ?? [], (p) => p.at);
     return Math.max(0, ...[...at.values()].map((names) => names.length));
   }
+  if (view?.kind === 'tree') return layoutTree(view.nodes).levels;
   if (view?.kind === 'timeline') return Math.max(0, ...view.spans.map((s) => s.line + 1));
   return 0;
 }
@@ -62,7 +63,7 @@ function Widget({ view, room }: { view: View; room: number }) {
     case 'grid':
       return <Grid view={view} />;
     case 'tree':
-      return <Tree view={view} />;
+      return <Tree view={view} levels={room} />;
   }
 }
 
@@ -264,8 +265,8 @@ function Grid({ view }: { view: GridView }) {
 }
 
 /** Lanes that fork, seen from above, with a house where each node is. */
-function Tree({ view: { label, nodes } }: { view: TreeView }) {
-  const { places, columns, levels } = layoutTree(nodes);
+function Tree({ view: { label, nodes }, levels }: { view: TreeView; levels: number }) {
+  const { places, columns } = layoutTree(nodes);
   // A little room at both ends, or the outer nodes would be cut off when columns are narrow.
   const left = (x: number) => `${((x + 0.7) / (columns + 0.4)) * 100}%`;
   const top = (y: number) => `${((y + 0.5) / levels) * 100}%`;

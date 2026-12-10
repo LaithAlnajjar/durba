@@ -5,6 +5,7 @@ import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
 import { complexity } from './complexity';
 import { hashing } from './hashing';
+import { heaps } from './heaps';
 import { intervals } from './intervals';
 import { linkedLists } from './linked-lists';
 import { prefixSums } from './prefix-sums';
@@ -30,4 +31,5 @@ export const practice: TopicPractice[] = [
   recursion,
   binaryTrees,
   binarySearchTrees,
+  heaps,
 ];

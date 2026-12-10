@@ -1,0 +1,133 @@
+---
+status: draft
+patterns:
+  - clue: The smallest or largest, again and again, while items come and go
+    approach: A heap
+    invariant: Every item is at most as large as the two below it
+    mistake: Expecting the whole list to be sorted
+  - clue: The k largest, closest or most frequent
+    approach: A heap of size k with the weakest on top
+    invariant: It holds the best k so far
+    mistake: The best on top, so the wrong one leaves
+  - clue: The k-th largest, once, with everything there
+    approach: Quickselect
+    invariant: After splitting, the pivot is in its final place
+    mistake: Continuing on both sides
+  - clue: Several sorted lists, or sums that form sorted lists
+    approach: A heap with the front of each list
+    invariant: The next item is at the front of some list
+    mistake: Not storing which list a value came from
+  - clue: The middle of a growing set of numbers
+    approach: Two heaps that face each other
+    invariant: Everything in low is at most as large as everything in high, and the sizes differ by one at most
+    mistake: Balancing the sizes only
+  - clue: Things become possible as time or money grows
+    approach: One order for becoming possible, a heap for choosing
+    invariant: The heap holds exactly what is possible now
+    mistake: Ticking through empty time
+---
+
+## Costs
+
+| Operation | Cost |
+|---|---|
+| look at the top | $O(1)$ |
+| push, pop | $O(\log n)$ |
+| build from a list | $O(n)$ |
+| find or remove any other item | $O(n)$, so use lazy deletion |
+
+## Templates
+
+The TypeScript uses the [`Heap` class](/learn/language-toolkit/typescript#a-heap), where you say which of two goes first.
+
+<CodePair>
+
+```python
+import heapq
+
+def k_largest(nums, k):
+    best = []
+    for value in nums:
+        heapq.heappush(best, value)
+        if len(best) > k:
+            heapq.heappop(best)
+    return best  # best[0] is the k-th largest
+
+def merge_all(lists):
+    fronts = [(nums[0], which, 0) for which, nums in enumerate(lists) if nums]
+    heapq.heapify(fronts)
+    while fronts:
+        value, which, at = heapq.heappop(fronts)
+        yield value
+        if at + 1 < len(lists[which]):
+            heapq.heappush(fronts, (lists[which][at + 1], which, at + 1))
+
+class RunningMedian:
+    def __init__(self):
+        self.low, self.high = [], []  # low holds negatives
+
+    def add(self, value):
+        heapq.heappush(self.low, -value)
+        heapq.heappush(self.high, -heapq.heappop(self.low))
+        if len(self.high) > len(self.low):
+            heapq.heappush(self.low, -heapq.heappop(self.high))
+
+    def median(self):
+        if len(self.low) > len(self.high):
+            return -self.low[0]
+        return (self.high[0] - self.low[0]) / 2
+```
+
+```typescript
+function kLargest(nums: number[], k: number): Heap<number> {
+  const best = new Heap<number>((a, b) => a < b);
+  for (const value of nums) {
+    best.push(value);
+    if (best.size > k) best.pop();
+  }
+  return best; // best.peek() is the k-th largest
+}
+
+class RunningMedian {
+  private low = new Heap<number>((a, b) => a > b);
+  private high = new Heap<number>((a, b) => a < b);
+
+  add(value: number): void {
+    this.low.push(value);
+    this.high.push(this.low.pop()!);
+    if (this.high.size > this.low.size) this.low.push(this.high.pop()!);
+  }
+
+  median(): number {
+    const [a, b] = [this.low.peek()!, this.high.peek()!];
+    return this.low.size > this.high.size ? a : (a + b) / 2;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+assert sorted(k_largest([4, 9, 2, 7], 2)) == [7, 9]
+assert list(merge_all([[2, 6], [], [1, 7]])) == [1, 2, 6, 7]
+m = RunningMedian()
+seen = []
+for value in (5, 2, 8, 9):
+    m.add(value)
+    seen.append(m.median())
+assert seen == [5, 3.5, 5, 6.5]
+```
+
+```typescript check
+assert.equal(kLargest([4, 9, 2, 7], 2).peek(), 7);
+const m = new RunningMedian();
+assert.deepEqual([5, 2, 8, 9].map((v) => (m.add(v), m.median())), [5, 3.5, 5, 6.5]);
+```
+
+## Python notes
+
+Only smallest first. Push `-x` for the largest first. With pairs that can tie, put a number in between: `(priority, counter, item)`.
+
+## Test these
+
+`k` equal to the length, equal values, an empty list among several, one item only, and a long gap with nothing to do.

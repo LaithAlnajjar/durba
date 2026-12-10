@@ -1,0 +1,256 @@
+---
+title: Scheduling
+summary: Who runs next, who has to wait, and what to do when the clock moves.
+minutes: 16
+status: draft
+---
+
+One machine, many jobs. Some haven't arrived yet, some are ready, some have to rest before they may run again. At every moment the question is: **which of the ready ones is next?**
+
+A heap answers that. What's left for you is to keep the groups apart and to move the clock correctly.
+
+## Tasks that need a rest
+
+A computer gets a list of tasks, such as `AAABBC`. Each takes one unit of time. After an A, at least `pause` units have to pass before the next A. How long does it take to finish them all?
+
+Which should run first? Think of what could hold you up at the end: a task with many repeats left, and nothing else to fill the pauses. So always run the one with the **most left**.
+
+<Visualizer algo="run-tasks" />
+
+There are two groups: `ready`, a heap with the most frequent on top, and `resting`, a plain queue. Why is a queue enough for the second? Everyone rests equally long. So whoever started to rest first is ready first.
+
+### Without a simulation
+
+If only the total time is asked, there's a formula. Let the most frequent task occur `most` times. Its runs divide the time into `most - 1` blocks, each `pause + 1` long. The last run comes after them:
+
+```text
+A _ _ | A _ _ | A          most = 3, pause = 2
+```
+
+That's $(most - 1) \cdot (pause + 1) + 1$. If two tasks are equally frequent, both have a run at the end, so add 1 for each of them. All the other tasks fill the gaps.
+
+And if there are more tasks than gaps? Then nothing is idle, and the answer is simply the number of tasks. So the result is the **larger** of the two:
+
+<CodePair>
+
+```python
+from collections import Counter
+
+def total_time(tasks: str, pause: int) -> int:
+    counts = Counter(tasks).values()
+    most = max(counts)
+    last_block = sum(1 for count in counts if count == most)
+    return max(len(tasks), (most - 1) * (pause + 1) + last_block)
+```
+
+```typescript
+function totalTime(tasks: string, pause: number): number {
+  const counts = new Map<string, number>();
+  for (const task of tasks) counts.set(task, (counts.get(task) ?? 0) + 1);
+  const most = Math.max(...counts.values());
+  const lastBlock = [...counts.values()].filter((count) => count === most).length;
+  return Math.max(tasks.length, (most - 1) * (pause + 1) + lastBlock);
+}
+```
+
+</CodePair>
+
+```python check
+assert total_time("AAABBC", 2) == 7
+assert total_time("AAABBB", 2) == 8
+assert total_time("AABBCC", 1) == 6
+assert total_time("AAAB", 0) == 4
+```
+
+```typescript check
+assert.equal(totalTime('AAABBC', 2), 7);
+assert.equal(totalTime('AAABBB', 2), 8);
+assert.equal(totalTime('AABBCC', 1), 6);
+assert.equal(totalTime('AAAB', 0), 4);
+```
+
+Learn the simulation anyway. It also gives you the order, and it still works when the rules get stranger.
+
+## No two alike next to each other
+
+Rearrange a word so that no two neighbours are equal, or say that it's impossible.
+
+It's the same problem with a pause of 1. Take the most frequent letter, write it down, and let it sit out **one** round:
+
+<CodePair>
+
+```python
+import heapq
+from collections import Counter
+
+def spread_out(word: str) -> str:
+    ready = [(-count, letter) for letter, count in Counter(word).items()]
+    heapq.heapify(ready)
+    result, resting = [], None
+    while ready:
+        count, letter = heapq.heappop(ready)
+        result.append(letter)
+        if resting:
+            heapq.heappush(ready, resting)
+        resting = (count + 1, letter) if count + 1 < 0 else None
+    return "" if resting else "".join(result)
+```
+
+```typescript
+function spreadOut(word: string): string {
+  const counts = new Map<string, number>();
+  for (const c of word) counts.set(c, (counts.get(c) ?? 0) + 1);
+  const ready = new Heap<[string, number]>((a, b) => a[1] > b[1]);
+  for (const entry of counts) ready.push(entry);
+  let result = '';
+  let resting: [string, number] | null = null;
+  while (ready.size > 0) {
+    const [letter, count]: [string, number] = ready.pop()!;
+    result += letter;
+    if (resting) ready.push(resting);
+    resting = count > 1 ? [letter, count - 1] : null;
+  }
+  return resting ? '' : result;
+}
+```
+
+</CodePair>
+
+```python check
+def fine(word):
+    out = spread_out(word)
+    return sorted(out) == sorted(word) and all(a != b for a, b in zip(out, out[1:]))
+assert fine("aab") and fine("aaabbc") and fine("a")
+assert spread_out("aaab") == ""
+```
+
+```typescript check
+for (const word of ['aab', 'aaabbc', 'a']) {
+  const out = spreadOut(word);
+  assert.equal([...out].sort().join(''), word);
+  assert.ok(!/(.)\1/.test(out));
+}
+assert.equal(spreadOut('aaab'), '');
+```
+
+If the loop ends while something is still resting, there's nobody left to separate it from itself. That happens exactly when one letter fills more than half of the places, rounded up.
+
+## Jobs that arrive over time
+
+Now each job has an arrival time and a length. When the machine is free, it takes the **shortest** job that has arrived. With equal lengths, the one with the smaller number goes first.
+
+Two orders are at work here: jobs **arrive** by time, and are **chosen** by length. So sort by arrival, and use a heap for the choice.
+
+<CodePair>
+
+```python
+import heapq
+
+def run_order(jobs: list[list[int]]) -> list[int]:
+    arriving = sorted((start, length, number) for number, (start, length) in enumerate(jobs))
+    waiting, order = [], []
+    time = i = 0
+    while i < len(arriving) or waiting:
+        if not waiting:
+            time = max(time, arriving[i][0])  # nothing to do: jump ahead
+        while i < len(arriving) and arriving[i][0] <= time:
+            _, length, number = arriving[i]
+            heapq.heappush(waiting, (length, number))
+            i += 1
+        length, number = heapq.heappop(waiting)
+        order.append(number)
+        time += length
+    return order
+```
+
+```typescript
+function runOrder(jobs: number[][]): number[] {
+  const arriving = jobs
+    .map(([start, length], number) => ({ start, length, number }))
+    .sort((a, b) => a.start - b.start);
+  const waiting = new Heap<{ length: number; number: number }>(
+    (a, b) => a.length < b.length || (a.length === b.length && a.number < b.number),
+  );
+  const order: number[] = [];
+  let time = 0;
+  let i = 0;
+  while (i < arriving.length || waiting.size > 0) {
+    if (waiting.size === 0) time = Math.max(time, arriving[i].start); // jump ahead
+    while (i < arriving.length && arriving[i].start <= time) waiting.push(arriving[i++]);
+    const job = waiting.pop()!;
+    order.push(job.number);
+    time += job.length;
+  }
+  return order;
+}
+```
+
+</CodePair>
+
+```python check
+assert run_order([[1, 2], [2, 4], [3, 2], [4, 1]]) == [0, 2, 3, 1]
+assert run_order([[7, 10], [7, 12], [7, 5], [7, 4], [7, 2]]) == [4, 3, 2, 0, 1]
+assert run_order([[100, 1], [1, 1]]) == [1, 0]
+```
+
+```typescript check
+assert.deepEqual(runOrder([[1, 2], [2, 4], [3, 2], [4, 1]]), [0, 2, 3, 1]);
+assert.deepEqual(runOrder([[7, 10], [7, 12], [7, 5], [7, 4], [7, 2]]), [4, 3, 2, 0, 1]);
+assert.deepEqual(runOrder([[100, 1], [1, 1]]), [1, 0]);
+```
+
+<Callout kind="invariant">
+Before a job is chosen, the heap holds exactly the jobs that have arrived by `time` and haven't run.
+</Callout>
+
+### Jump, don't tick
+
+If nothing is ready, don't count up one by one. The next job may arrive at time 1,000,000,000. **Jump** to the next moment when something happens. This one line often makes the difference between passing and running out of time.
+
+Every job goes into the heap and out of it once, so it's $O(n \log n)$, whatever the times are.
+
+## Several machines
+
+With several servers or meeting rooms, you need two heaps:
+
+- **free** ones, with the one you should use first on top, for example the smallest number,
+- **busy** ones, with the one that finishes first on top.
+
+When a job comes, first move everyone who's finished by now from busy to free. Then take the top of free. If nobody is free, the job has to wait until the first busy one is done: take it from there, and add the length to **its** finishing time, not to the arrival time.
+
+## How to go about it
+
+1. Name the groups. Not arrived, ready, resting, busy?
+2. For each group, ask **which one leaves next**. If it's always the one that came first, use a queue. If not, a heap ordered by that.
+3. Decide when the clock moves, and to where.
+4. Look at the ties. The problem always says what happens when two are equal.
+
+## Mistakes people make
+
+- **Ticking through empty time.**
+- **Ignoring ties.** "The smaller number first" has to be part of the order.
+- **Putting a resting task back right away**, so that it's chosen again in the same round.
+- **Building the formula only.** Interviewers often follow up with "now print the order".
+
+## Wrap-up
+
+<Takeaways>
+
+- Keep the groups apart, and ask for each which one leaves next.
+- The most frequent task first, since it's the one that can hold you up.
+- Sorted by arrival, chosen by a heap.
+- If nothing is ready, jump to the next event.
+
+</Takeaways>
+
+<SelfTest question="Why is a queue enough for resting tasks, but not for busy servers?">
+All tasks rest equally long, so they come back in the order they left. Servers get jobs of different lengths, so one that started later can finish earlier.
+</SelfTest>
+
+<SelfTest question="Tasks AAAB with a pause of 2. How long does it take, and where does it stand idle?">
+7 units: A B _ A _ _ A. The formula gives (3 - 1) times 3, plus 1. Only one gap can be filled, so three stay empty.
+</SelfTest>
+
+<SelfTest question="The machine is free at time 5 and the next job arrives at time 900. What does the code do?">
+It sets the time to 900 and continues. Counting from 5 to 900 would be wasted, and with large times far too slow.
+</SelfTest>

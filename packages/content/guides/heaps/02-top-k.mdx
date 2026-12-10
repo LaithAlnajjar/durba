@@ -1,0 +1,192 @@
+---
+title: Top K
+summary: To keep the k largest, put the smallest of them on top. And when quickselect is better.
+minutes: 16
+status: draft
+---
+
+A game shows its ten best scores. Thousands of results come in every minute. How do you keep the list right?
+
+You could store everything and sort it each time. But most results don't matter at all: they're worse than all ten, and nobody will ever see them.
+
+So what do you need to know about a new score? Only whether it beats the **weakest of the ten**.
+
+## The weakest on top
+
+Keep the ten best in a heap. Which one should be on top? Not the best. You want to get at the one that's **about to be thrown out**, and that's the smallest.
+
+> For the k **largest**, use a **min**-heap. For the k **smallest**, a **max**-heap.
+
+It sounds backwards at first. Remember it like this: on top is the next one to leave.
+
+<Visualizer algo="k-largest" />
+
+<Callout kind="invariant">
+After each value, the heap holds the `k` largest so far, and its top is the k-th largest.
+</Callout>
+
+**Why may you throw a value away for good?** At that moment there are `k` others that are at least as large. They don't get worse, and new values can only push it further down. So it can never come back among the first `k`.
+
+Each value costs one push and at most one pop, on a heap with at most $k + 1$ items. That's $O(n \log k)$ time and $O(k)$ space. For the ten best of a million, $\log k$ is about 3, where sorting has a factor of 20. And the numbers don't have to fit in memory: they can keep coming.
+
+## Closest, most frequent
+
+The same heap works for anything you can measure. Push a pair: the measure first, then the item.
+
+**The k points closest to the origin.** Small distances are good, so the **largest** distance has to be on top:
+
+<CodePair>
+
+```python
+import heapq
+
+def closest(points: list[list[int]], k: int) -> list[list[int]]:
+    best = []
+    for x, y in points:
+        heapq.heappush(best, (-(x * x + y * y), x, y))  # minus: the farthest on top
+        if len(best) > k:
+            heapq.heappop(best)
+    return [[x, y] for _, x, y in best]
+```
+
+```typescript
+function closest(points: number[][], k: number): number[][] {
+  const distance = ([x, y]: number[]) => x * x + y * y;
+  const best = new Heap<number[]>((a, b) => distance(a) > distance(b)); // the farthest on top
+  for (const point of points) {
+    best.push(point);
+    if (best.size > k) best.pop();
+  }
+  const result: number[][] = [];
+  while (best.size > 0) result.push(best.pop()!);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert sorted(closest([[3, 3], [5, -1], [-2, 4], [1, 0]], 2)) == [[1, 0], [3, 3]]
+```
+
+```typescript check
+assert.deepEqual(closest([[3, 3], [5, -1], [-2, 4], [1, 0]], 2).sort(), [[1, 0], [3, 3]]);
+```
+
+There's no square root. If one squared distance is smaller than another, so is the distance itself, and whole numbers are exact.
+
+**The k most frequent.** First count with a map, then keep the best `k` of the counts. You saw a way without a heap in [Counting](/learn/hashing/counting): counts are never larger than $n$, so you can sort them into buckets, which is $O(n)$.
+
+### Ties
+
+"The k most frequent words. If two are equally frequent, the one that comes first in the alphabet is **better**."
+
+On top has to be the **worst**: the rarest, and among equals the one that comes **later** in the alphabet. So the order inside the heap is the opposite of the order in the answer, for both parts. With a compare function you can write that down directly. In Python, where you can negate a number but not a word, sorting all the counts by `(-count, word)` is simpler. It's $O(n \log n)$, and perfectly good unless `k` is tiny.
+
+## Quickselect: find one place without sorting
+
+If all the numbers are there from the start, and you need the k-th largest only once, you can do even better on average.
+
+[Quick sort](/learn/arrays-strings/sorting-and-comparators#quick-sort) picks a pivot and moves everything smaller to its left and everything larger to its right. After that, the pivot is **in its final place**. Quick sort then continues on both sides. But you only want one place, and you know on which side it is. So continue only there:
+
+<CodePair>
+
+```python
+import random
+
+def kth_largest(nums: list[int], k: int) -> int:
+    pivot = random.choice(nums)
+    larger = [n for n in nums if n > pivot]
+    equal = nums.count(pivot)
+    if k <= len(larger):
+        return kth_largest(larger, k)
+    if k <= len(larger) + equal:
+        return pivot
+    smaller = [n for n in nums if n < pivot]
+    return kth_largest(smaller, k - len(larger) - equal)
+```
+
+```typescript
+function kthLargest(nums: number[], k: number): number {
+  const pivot = nums[Math.floor(Math.random() * nums.length)];
+  const larger = nums.filter((n) => n > pivot);
+  const equal = nums.filter((n) => n === pivot).length;
+  if (k <= larger.length) return kthLargest(larger, k);
+  if (k <= larger.length + equal) return pivot;
+  const smaller = nums.filter((n) => n < pivot);
+  return kthLargest(smaller, k - larger.length - equal);
+}
+```
+
+</CodePair>
+
+```python check
+for _ in range(30):
+    nums = [random.randint(0, 9) for _ in range(12)]
+    k = random.randint(1, 12)
+    assert kth_largest(nums, k) == sorted(nums, reverse=True)[k - 1]
+```
+
+```typescript check
+for (let k = 1; k <= 7; k++) {
+  assert.equal(kthLargest([4, 9, 2, 7, 5, 8, 2], k), [9, 8, 7, 5, 4, 2, 2][k - 1]);
+}
+```
+
+On average the part that's left is about half as large each time: $n + n/2 + n/4 + \dots$, which is less than $2n$. So it's $O(n)$ on average. If the pivot is the worst possible every time, it's $O(n^2)$. With a random pivot that's extremely unlikely.
+
+This version builds new lists, which is easy to read. The one that swaps inside the list needs no extra space, and uses the same [partitioning](/learn/two-pointers/partitioning).
+
+## Which one?
+
+| Situation | Use |
+|---|---|
+| Values keep coming, or don't fit in memory | heap of size `k` |
+| `k` is small | heap of size `k`, $O(n \log k)$ |
+| One question, all values there | quickselect, $O(n)$ on average |
+| You need all `k` in order | heap, then take them out; or sort |
+| `k` is close to $n$, or $n$ is small | sort |
+
+<Callout kind="interview">
+"The k-th largest" is asked so often that interviewers use it to see how you compare options. Say the sort in one sentence, code the heap, and mention quickselect with its average and its worst case.
+</Callout>
+
+## Choosing pairs: fix one, keep the best k
+
+Here's a problem that hides the pattern. You have projects, each with a score and a factor. Choose `k` of them. The result is the **sum** of their scores times the **smallest** of their factors. What's the best result?
+
+Two things pull in different directions. So fix one of them. Suppose a certain project has the smallest factor. Then all the others must have a factor at least as large, and among those you want the `k` highest scores.
+
+Go through the projects from the largest factor to the smallest. Everyone seen so far has a factor that's large enough. And the `k` best scores so far are exactly what your heap keeps, together with a running sum.
+
+**Sort by one thing, and keep the best k of the other.** This combination comes up in many hard problems.
+
+## Mistakes people make
+
+- **Using the wrong heap.** With the largest on top, you'd throw out the best one.
+- **Pushing everything and popping k times.** It's right, but $O(n)$ memory and $O(n + k \log n)$ time. Fine if you mention it.
+- **Popping before pushing.** If the new value is worse than all, you've lost a better one. Push first, then drop, or compare with the top.
+- **Returning the heap as if it were sorted.**
+
+## Wrap-up
+
+<Takeaways>
+
+- The k largest: a min-heap of size k. On top is the next one to leave.
+- $O(n \log k)$ time, $O(k)$ space, and values may keep coming.
+- Quickselect finds one place in $O(n)$ on average.
+- Two things to balance: sort by one, keep the best k of the other.
+
+</Takeaways>
+
+<SelfTest question="You want the 100 cheapest flights out of a stream of millions. Which heap, and what's on top?">
+A max-heap with at most 100 items. On top is the most expensive of the 100 cheapest, the one a cheaper flight will replace.
+</SelfTest>
+
+<SelfTest question="Why is a value that was thrown out never needed again?">
+At that moment there were k values at least as good. Later values can only be added to those, so it can't get back into the first k.
+</SelfTest>
+
+<SelfTest question="Why is quickselect O(n) on average, while quick sort is O(n log n)?">
+Quick sort continues on both sides, so every level costs n. Quickselect continues on one side only, so the levels shrink: n, then about half, then a quarter.
+</SelfTest>

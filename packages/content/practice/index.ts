@@ -1,4 +1,5 @@
 import type { TopicPractice } from '../src/practice';
+import { advancedGraphs } from './advanced-graphs';
 import { arraysStrings } from './arrays-strings';
 import { backtracking } from './backtracking';
 import { binarySearch } from './binary-search';
@@ -17,12 +18,14 @@ import { intervals } from './intervals';
 import { linkedLists } from './linked-lists';
 import { mathsGeometry } from './maths-geometry';
 import { prefixSums } from './prefix-sums';
+import { rangeTrees } from './range-trees';
 import { recursion } from './recursion';
 import { shortestPaths } from './shortest-paths';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
 import { spanningTrees } from './spanning-trees';
 import { stacksQueues } from './stacks-queues';
+import { stringAlgorithms } from './string-algorithms';
 import { topologicalSort } from './topological-sort';
 import { tries } from './tries';
 import { twoPointers } from './two-pointers';
@@ -58,4 +61,7 @@ export const practice: TopicPractice[] = [
   dpAdvanced,
   bits,
   mathsGeometry,
+  rangeTrees,
+  stringAlgorithms,
+  advancedGraphs,
 ];

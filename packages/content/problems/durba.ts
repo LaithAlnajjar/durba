@@ -462,19 +462,20 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['fraction-to-recurring-decimal', 'full'],
   ],
   'range-trees': [
-    [
-      'longest-increasing-subsequence-ii',
-      'full',
-      'A tree finds the best earlier ending in a range',
-    ],
+    ['longest-increasing-subsequence-ii', 'full'],
+    ['range-sum-query-mutable', 'main'],
+    ['count-of-smaller-numbers-after-self', 'full'],
+    ['design-segment-tree', 'full'],
   ],
   'string-algorithms': [
-    [
-      'find-the-index-of-the-first-occurrence-in-a-string',
-      'main',
-      'What a failed match already tells you',
-    ],
-    ['repeated-dna-sequences', 'main', 'A key that rolls along with the window'],
+    ['find-the-index-of-the-first-occurrence-in-a-string', 'main'],
+    ['repeated-dna-sequences', 'main'],
+    ['repeated-substring-pattern', 'full'],
+    ['shortest-palindrome', 'full'],
+  ],
+  'advanced-graphs': [
+    ['critical-connections-in-a-network', 'main'],
+    ['minimum-number-of-days-to-disconnect-island', 'full'],
   ],
 };
 

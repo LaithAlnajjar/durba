@@ -15,6 +15,8 @@ import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
 import { fewestRemovals } from './fewest-removals';
 import { fibonacciCalls } from './fibonacci-calls';
+import { finishOrder } from './finish-order';
+import { finishTimes } from './finish-times';
 import { firstAtLeast } from './first-at-least';
 import { graphDistances } from './graph-distances';
 import { groupAnagrams } from './group-anagrams';
@@ -25,6 +27,7 @@ import { heapPush } from './heap-push';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
 import { kLargest } from './k-largest';
+import { kahn } from './kahn';
 import { kthSmallest } from './kth-smallest';
 import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
@@ -98,6 +101,8 @@ export const algorithms: Record<string, Algorithm> = {
   'edges-to-lists': edgesToLists,
   'fewest-removals': fewestRemovals,
   'fibonacci-calls': fibonacciCalls,
+  'finish-order': finishOrder,
+  'finish-times': finishTimes,
   'first-at-least': firstAtLeast,
   'graph-distances': graphDistances,
   'group-anagrams': groupAnagrams,
@@ -108,6 +113,7 @@ export const algorithms: Record<string, Algorithm> = {
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
   'k-largest': kLargest,
+  kahn: kahn,
   'kth-smallest': kthSmallest,
   'largest-rectangle': largestRectangle,
   'level-order': levelOrder,

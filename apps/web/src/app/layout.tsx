@@ -19,7 +19,13 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" data-code="python" suppressHydrationWarning>
+    <html
+      data-scroll-behavior="smooth"
+      lang="en"
+      data-theme="dark"
+      data-code="python"
+      suppressHydrationWarning
+    >
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: constant script, sets theme before paint */}
         <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />

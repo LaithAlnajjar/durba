@@ -5,8 +5,12 @@ import { notFound } from 'next/navigation';
 import { getChapters } from '@/features/curriculum/guides';
 import { RememberChapter } from '@/features/reader/last-read';
 import { ChapterBody } from '@/features/reader/mdx';
+import { ReadingProvider } from '@/features/reader/reading';
+import { START } from '@/features/reader/reading-rules';
 import { splitSections } from '@/features/reader/sections';
+import { Street } from '@/features/reader/street';
 import { Toc } from '@/features/reader/toc';
+import { Sign } from '@/shared/sign';
 
 type Props = PageProps<'/learn/[topic]/[chapter]'>;
 
@@ -38,89 +42,93 @@ export default async function ChapterPage({ params }: Props) {
   const toc = splitSections(current.body)
     .filter((s) => s.id && s.level <= 3)
     .map(({ id, title, level }) => ({ id, title, level }));
+  const topic = findTopic(current.topic);
   const siblings = chapters.filter((c) => c.topic === current.topic);
 
   return (
-    <>
+    <ReadingProvider key={current.href} href={current.href} entries={toc}>
       <div className="reading-progress" aria-hidden />
       <RememberChapter href={current.href} title={current.title} />
-      <div className="mx-auto grid max-w-7xl gap-x-12 px-5 py-12 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[12rem_minmax(0,1fr)_13rem]">
-        <nav aria-label="Chapters" className="sticky top-24 hidden self-start text-sm lg:block">
-          <Link href={`/learn/${current.topic}`} className="font-medium hover:text-accent">
-            {findTopic(current.topic)?.title}
-          </Link>
-          <ol className="mt-3 space-y-2">
-            {siblings.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={c.href}
-                  aria-current={c.slug === current.slug ? 'page' : undefined}
-                  className="text-muted hover:text-ink aria-[current=page]:text-accent"
-                >
-                  {c.title}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <main id="main" className="mx-auto w-full min-w-0 max-w-[68ch]">
-          <Link
-            href={`/learn/${current.topic}`}
-            className="text-sm text-muted hover:text-ink lg:hidden"
-          >
-            {findTopic(current.topic)?.title}
-          </Link>
-          <h1 className="font-serif text-4xl font-semibold leading-tight text-balance">
-            {current.title}
-          </h1>
-          <p className="mt-3 text-sm text-muted">
-            {current.status === 'draft' && 'Draft · '}
-            {current.minutes} min read
-          </p>
-          <article className="prose mt-8">
-            <ChapterBody source={current.body} />
-          </article>
-          {current.sources.length > 0 && (
-            <section className="mt-12 text-sm text-muted">
-              <h2 className="font-medium">Sources</h2>
-              <ul className="mt-2 space-y-1">
-                {current.sources.map((s) => (
-                  <li key={s.url}>
-                    <a href={s.url} className="underline underline-offset-2">
-                      {s.title}
-                    </a>
-                    {s.licence && ` (${s.licence})`}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {(previous || next) && (
-            <nav
-              aria-label="Next and previous chapter"
-              className="mt-14 flex justify-between gap-6 border-t border-line pt-6"
-            >
-              {previous ? (
-                <Link href={previous.href} className="hover:text-accent">
-                  <span className="block text-sm text-muted">Previous</span>
-                  {previous.title}
-                </Link>
-              ) : (
-                <span />
-              )}
-              {next && (
-                <Link href={next.href} className="text-right hover:text-accent">
-                  <span className="block text-sm text-muted">Next</span>
-                  {next.title}
-                </Link>
-              )}
-            </nav>
-          )}
-        </main>
-        <div className="sticky top-24 hidden self-start xl:block">
-          {toc.length > 0 && <Toc entries={toc} />}
+      <main id="main">
+        <div className="guide-hero">
+          <header>
+            <Link href={`/learn/${current.topic}`} className="text-[1.375rem] hover:brightness-110">
+              <Sign arabic={topic?.arabic && `درب ${topic.arabic}`}>{topic?.title}</Sign>
+            </Link>
+            <h1>{current.title}</h1>
+            <p className="mt-5 max-w-[32.5rem] text-xl/normal text-heading sm:text-[1.375rem]/normal">
+              {current.summary} {current.minutes} minutes.
+              {current.status === 'draft' && ' Draft.'}
+            </p>
+          </header>
+          <Street entries={toc} />
         </div>
-      </div>
-    </>
+        <div className="mx-auto grid max-w-[85rem] gap-x-12 px-5 pt-16 pb-28 sm:px-12 sm:pt-20 xl:grid-cols-[1fr_minmax(0,42.5rem)_1fr]">
+          <div className="sticky top-24 hidden self-start xl:block">
+            {siblings.length > 1 && (
+              <nav aria-label="Guides on this street">
+                <ol className="space-y-2.5 pr-6 font-display text-lg/tight font-semibold">
+                  {siblings.map((c) => (
+                    <li key={c.slug}>
+                      <Link
+                        href={c.href}
+                        aria-current={c.slug === current.slug ? 'page' : undefined}
+                        className="text-muted hover:text-heading aria-[current=page]:text-heading"
+                      >
+                        {c.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+          </div>
+          <div className="mx-auto w-full min-w-0 max-w-[42.5rem]">
+            <article id={START} className="prose">
+              <ChapterBody source={current.body} />
+            </article>
+            {current.sources.length > 0 && (
+              <section className="mt-16 text-muted">
+                <h2 className="text-2xl">Sources</h2>
+                <ul className="mt-3 space-y-1">
+                  {current.sources.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} className="underline underline-offset-2">
+                        {s.title}
+                      </a>
+                      {s.licence && ` (${s.licence})`}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(previous || next) && (
+              <nav
+                aria-label="Next and previous guide"
+                className="mt-24 flex justify-between gap-6 font-display text-2xl/tight font-semibold text-heading"
+              >
+                {previous ? (
+                  <Link href={previous.href} className="hover:text-accent">
+                    <span className="block text-lg text-muted">Previous</span>
+                    {previous.title}
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {next && (
+                  <Link href={next.href} className="text-right hover:text-accent">
+                    <span className="block text-lg text-muted">Next</span>
+                    {next.title}
+                  </Link>
+                )}
+              </nav>
+            )}
+          </div>
+          <div className="sticky top-24 hidden self-start pl-4 xl:block">
+            {toc.length > 0 && <Toc entries={toc} />}
+          </div>
+        </div>
+      </main>
+    </ReadingProvider>
   );
 }

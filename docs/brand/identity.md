@@ -1,6 +1,6 @@
 # Durba identity
 
-Name chosen on 2026-12-10. The look (logo, colour, type, components) is not decided yet.
+Name and look chosen on 2026-12-10. There is no logo yet; the app icon is a placeholder window.
 
 ## Name
 
@@ -27,6 +27,30 @@ It should never feel like hustle culture, corporate wellness, a generic AI start
 tool.
 
 Most English speakers won't know the word, so the identity has to help convey its meaning.
+
+## Look: Darb
+
+**Darb** (درب, "path") shares its root with دُرْبَة. Places you learn are streets and houses, and what
+you know is lit. Dark mode is the town at night. Light mode is the same town by day.
+
+[Design canvas](https://claude.ai/artifact/LKupm7i8j93qQntoxt32Cb), page "Darb, further". Exact colours
+and sizes live in `apps/web/src/app/globals.css`.
+
+- **Three states, everywhere:** read or known is amber. Where you are now has the strongest contrast
+  on the page: white at night, dark ink by day. Not reached yet is dark at night, a closed shutter by
+  day. Never rely on the colour alone.
+- **Reading comes first.** The street opens a guide at full strength, then the page goes quiet: plain
+  headings with one small window, one calm panel for notes, no coloured boards.
+- **Blue signs name places** (parts and topics), not headings inside a guide.
+- **Amber is scarce.** Use it for what's lit, links at night, the interview label and the one main
+  button.
+- **Buildings come from one kit** (`house.tsx`). New guides and topics need no new artwork.
+- **Algorithms:** data in a line is seen from the street. Data that branches or spreads, such as trees
+  and grids, is seen from above as a map.
+- **Type:** Barlow Condensed for headings and labels, Atkinson Hyperlegible Next for reading, Overpass
+  Mono for code, Cairo for Arabic. All are open source and served by the app.
+
+Designed but not built: the town as the home screen, and the algorithm steppers.
 
 ## Platform and modules
 

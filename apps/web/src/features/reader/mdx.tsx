@@ -8,8 +8,18 @@ import remarkMath from 'remark-math';
 import { Callout, SelfTest, Table, Takeaways } from './blocks';
 import { CodeBlock } from './code-block';
 import { CodePair } from './code-pair';
+import { codeThemes } from './code-theme';
+import { SectionHeading } from './section-heading';
 
-const components = { Callout, CodePair, SelfTest, Takeaways, pre: CodeBlock, table: Table };
+const components = {
+  Callout,
+  CodePair,
+  SelfTest,
+  Takeaways,
+  h2: SectionHeading,
+  pre: CodeBlock,
+  table: Table,
+};
 
 /** Compiles a chapter on the server at build time. Guides are trusted files from this repo. */
 export async function ChapterBody({ source }: { source: string }) {
@@ -22,7 +32,7 @@ export async function ChapterBody({ source }: { source: string }) {
       [
         rehypeShiki,
         {
-          themes: { light: 'github-light-high-contrast', dark: 'github-dark-dimmed' },
+          themes: codeThemes,
           defaultColor: false,
           addLanguageClass: true,
           langs: ['python', 'typescript', 'java', 'text', 'bash', 'sql'],

@@ -12,8 +12,10 @@ export function Callout({ kind, children }: { kind: keyof typeof CALLOUTS; child
   const label = CALLOUTS[kind];
   if (!label) throw new Error(`Unknown callout kind: ${kind}`);
   return (
-    <aside className="callout" data-kind={kind}>
-      <p className="callout-label">{label}</p>
+    <aside className="callout">
+      <p className="callout-label" style={{ color: `var(--tone-${kind})` }}>
+        {label}
+      </p>
       {children}
     </aside>
   );
@@ -22,7 +24,6 @@ export function Callout({ kind, children }: { kind: keyof typeof CALLOUTS; child
 export function Takeaways({ children }: { children: ReactNode }) {
   return (
     <section className="takeaways" aria-label="Key takeaways">
-      <p className="callout-label">Key takeaways</p>
       {children}
     </section>
   );
@@ -31,7 +32,10 @@ export function Takeaways({ children }: { children: ReactNode }) {
 export function SelfTest({ question, children }: { question: string; children: ReactNode }) {
   return (
     <details className="self-test">
-      <summary>{question}</summary>
+      <summary>
+        {question}
+        <span className="answer-toggle" />
+      </summary>
       <div>{children}</div>
     </details>
   );

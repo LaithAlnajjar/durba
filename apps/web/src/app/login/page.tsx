@@ -7,7 +7,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-5">
       <div className="w-full max-w-sm">
-        <h1 className="mb-8 font-serif text-3xl font-semibold">Life tracker</h1>
+        <h1 className="mb-8 text-6xl font-bold">Durba</h1>
         <LoginForm />
       </div>
     </main>

@@ -10,13 +10,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="sticky top-0 z-20 border-b border-line bg-page">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:gap-5 sm:px-5">
-          <Link href="/" className="whitespace-nowrap font-serif text-lg font-semibold">
-            Life tracker
+      <header className="sticky top-0 z-20 bg-sky">
+        <div className="mx-auto flex h-14 max-w-[85rem] items-center gap-5 px-5 sm:gap-7 sm:px-12">
+          <Link href="/" className="font-display text-3xl font-bold text-heading">
+            Durba
           </Link>
           <nav aria-label="Main">
-            <Link href="/learn" className="text-sm text-muted hover:text-ink">
+            <Link
+              href="/learn"
+              className="font-display text-xl font-semibold text-ink hover:text-heading"
+            >
               Guides
             </Link>
           </nav>

@@ -141,7 +141,37 @@ export interface TimelineView {
   moment?: { at: number; name: string };
 }
 
+/** A place in a graph. `x` and `y` count from the top left, as `placeNodes` gives them. */
+export interface GraphItem {
+  id: string;
+  value: Value;
+  x: number;
+  y: number;
+  tone?: Tone;
+  /** A short label under the node, such as the distance found so far. */
+  note?: string;
+}
+
+export interface GraphLine {
+  from: string;
+  to: string;
+  /** The cost of the edge. */
+  label?: Value;
+  tone?: Tone;
+}
+
+/** Nodes and the edges between them. */
+export interface GraphView {
+  kind: 'graph';
+  label?: string;
+  nodes: GraphItem[];
+  edges: GraphLine[];
+  /** Edges lead one way only. */
+  arrows?: boolean;
+}
+
 export type View =
+  | GraphView
   | TimelineView
   | ListView
   | GridView

@@ -13,6 +13,7 @@ import {
 } from '@lt/viz';
 import type { CSSProperties, ReactNode } from 'react';
 import { House } from '../house';
+import { GraphMap } from './graph';
 import { LinkedList } from './linked-list';
 import { Timeline } from './timeline';
 
@@ -62,6 +63,8 @@ function Widget({ view, room }: { view: View; room: number }) {
       return <Timeline view={view} lines={room} />;
     case 'grid':
       return <Grid view={view} />;
+    case 'graph':
+      return <GraphMap view={view} />;
     case 'tree':
       return <Tree view={view} levels={room} />;
   }

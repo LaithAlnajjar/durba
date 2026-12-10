@@ -1,0 +1,68 @@
+---
+title: Two-colouring
+summary: Can everyone be put into two teams, so that nobody is with someone they can't stand?
+minutes: 10
+status: draft
+---
+
+You're arranging a game with two teams. Some pairs refuse to play together. Can you split everybody so that no such pair ends up in the same team?
+
+Draw a line between any two who can't be together. You want to give every node one of two colours, so that the two ends of each line differ. A graph for which this works is called **bipartite**.
+
+## There's nothing to choose
+
+It sounds like a puzzle in which you try things out. With two teams, it isn't. As soon as Ana is in team 0, all those she's connected to **must** be in team 1. Their neighbours must be in team 0. And so on. Nobody has a choice.
+
+So give one person a team, walk through the graph, and let the rest follow. If you ever find two neighbours in the same team, it's impossible.
+
+<Visualizer algo="two-colouring" />
+
+<Callout kind="invariant">
+Every coloured node has the only team it can have, given the team of the one we started with.
+</Callout>
+
+**Why doesn't the first choice matter?** If it works with Ana in team 0, then it also works with all teams swapped. And every separate group can be started anew, because no line connects it to the others.
+
+It's a normal walk, so $O(V + E)$. Queue or recursion, both are fine.
+
+With **three** teams, all this is gone. A neighbour then has two options, and you really have to try. No fast way is known for that. It's a striking example of how much a small change in a problem can matter.
+
+## What makes it fail?
+
+Go around a loop and switch the team at each step. After an even number of steps, you're back in the team you started with. After an odd number, you aren't.
+
+So a graph can be split into two teams exactly when it has **no loop of odd length**. A triangle is enough to make it impossible. And a graph without loops, such as a tree, always works.
+
+You don't need this for the code, but it's a good check on paper, and interviewers sometimes ask for the reason.
+
+## How to recognise it
+
+- "Split into two groups", "two sides", "possible to separate".
+- Pairs that must be **different**.
+- Two kinds of things where connections only run between the kinds, such as people and jobs.
+
+Sometimes the pairs say **equal** or **different**. For those, colour along "equal" with the same team and along "different" with the other one. The check is the same.
+
+## Mistakes people make
+
+- **Starting only once.** There can be several separate groups, and a problem may sit in the last one.
+- **Colouring without checking.** A neighbour that already has a colour has to be compared. That's where the clash is found.
+- **Trying out all splits.** That's $2^n$, for a problem in which nothing needs to be tried.
+
+## Wrap-up
+
+<Takeaways>
+
+- With two teams, the first choice decides everything else.
+- Colour along the walk, and compare when a neighbour already has a colour.
+- It fails exactly when there's a loop of odd length.
+
+</Takeaways>
+
+<SelfTest question="Can the nodes of a tree always be put into two teams?">
+Yes. Put even levels into one team and odd levels into the other. Every edge joins two neighbouring levels.
+</SelfTest>
+
+<SelfTest question="Five people sit around a table, and nobody wants to be in a team with their direct neighbours. Are two teams enough?">
+No. They form a loop of length five, which is odd. Going around, the last would need a team different from both of its neighbours, and those are in different teams.
+</SelfTest>

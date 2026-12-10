@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
+import { ChapterKeys } from '@/features/reader/chapter-keys';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
 import { Street } from '@/features/reader/street';
@@ -50,6 +51,7 @@ export default async function ChapterPage({ params }: Props) {
 
   return (
     <ReadingProvider key={current.href} topic={current.topic} chapter={current.slug} entries={toc}>
+      <ChapterKeys previous={previous?.href} next={next?.href} />
       <div className="reading-progress" aria-hidden />
       <main id="main">
         <div className="guide-hero">

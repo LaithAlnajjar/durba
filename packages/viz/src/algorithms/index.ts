@@ -21,6 +21,7 @@ import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
 import { mergeIntervals } from './merge-intervals';
 import { mergeLists } from './merge-lists';
+import { mergeSort } from './merge-sort';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
@@ -37,8 +38,10 @@ import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
+import { stairsWithMemo } from './stairs-with-memo';
 import { sumEqualsK } from './sum-equals-k';
 import { threeSum } from './three-sum';
+import { toBinary } from './to-binary';
 import { topKFrequent } from './top-k-frequent';
 import { trapRain } from './trap-rain';
 import { twoSum } from './two-sum';
@@ -69,6 +72,7 @@ export const algorithms: Record<string, Algorithm> = {
   'matching-brackets': matchingBrackets,
   'merge-intervals': mergeIntervals,
   'merge-lists': mergeLists,
+  'merge-sort': mergeSort,
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
   'most-water': mostWater,
@@ -85,8 +89,10 @@ export const algorithms: Record<string, Algorithm> = {
   'slowest-speed': slowestSpeed,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
+  'stairs-with-memo': stairsWithMemo,
   'sum-equals-k': sumEqualsK,
   'three-sum': threeSum,
+  'to-binary': toBinary,
   'top-k-frequent': topKFrequent,
   'trap-rain': trapRain,
   'two-sum': twoSum,

@@ -1,4 +1,5 @@
 import {
+  type GridView,
   layoutTree,
   type MapView,
   type PileView,
@@ -47,6 +48,8 @@ function Widget({ view, room }: { view: View; room: number }) {
     case 'stack':
     case 'queue':
       return <Pile view={view} room={room} />;
+    case 'grid':
+      return <Grid view={view} />;
     case 'tree':
       return <Tree view={view} />;
   }
@@ -206,6 +209,45 @@ function Pile({ view, room }: { view: PileView; room: number }) {
       <p className="viz-ends" aria-hidden>
         {kind === 'stack' ? 'top →' : '← front'}
       </p>
+    </Panel>
+  );
+}
+
+/** Town blocks seen from above, one per cell. */
+function Grid({ view }: { view: GridView }) {
+  const { label, rows, tones = {}, walls = [], rowNames, columnNames } = view;
+  const columns = Math.max(0, ...rows.map((r) => r.length));
+  return (
+    <Panel label={label} className="viz-map-view">
+      <table className="viz-ground viz-grid" style={{ '--columns': columns } as CSSProperties}>
+        <thead>
+          <tr>
+            <td />
+            {Array.from({ length: columns }, (_, c) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a position is what this is
+              <th key={c} scope="col">
+                {show(columnNames?.[c] ?? c)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, r) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a position is what this is
+            <tr key={r}>
+              <th scope="row">{show(rowNames?.[r] ?? r)}</th>
+              {row.map((value, c) => {
+                const key = `${r},${c}`;
+                return (
+                  <td key={key} data-tone={tones[key]} data-wall={walls.includes(key) || undefined}>
+                    {value === null ? '' : value}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Panel>
   );
 }

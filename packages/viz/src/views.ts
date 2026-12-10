@@ -78,4 +78,18 @@ export interface TreeView {
   nodes: TreeItem[];
 }
 
-export type View = RowView | StreetView | VarsView | MapView | PileView | TreeView;
+/** Cells by row and column: matrices, maps and tables of answers. */
+export interface GridView {
+  kind: 'grid';
+  label?: string;
+  rows: Value[][];
+  /** Keyed by `row,column`. */
+  tones?: Record<string, Tone>;
+  /** Cells that can't be entered, as `row,column`. */
+  walls?: string[];
+  /** Shown along the edges instead of plain positions. */
+  rowNames?: Value[];
+  columnNames?: Value[];
+}
+
+export type View = GridView | RowView | StreetView | VarsView | MapView | PileView | TreeView;

@@ -1,0 +1,263 @@
+---
+title: Dynamic arrays
+summary: How arrays sit in memory, what that makes fast or slow, and how to edit one without extra space.
+minutes: 20
+status: draft
+---
+
+Nearly every problem you'll meet involves an array. You use them so often that it's easy to forget they have
+rules. Why is reading `nums[500000]` instant, while removing the first item of the same list takes half a
+million steps? Once you can picture the memory, you don't have to memorise the answer.
+
+## The mental model
+
+Think of a street where every house has the same width and the numbers run 0, 1, 2 without gaps. If you know
+where the street starts, you know where every house is. House 500,000 is at
+
+$$
+\text{start} + 500000 \times \text{width}
+$$
+
+That is one multiplication and one addition, however long the street is. So reading or writing **by position**
+takes $O(1)$.
+
+The rule that makes this work is also the catch: **there are no gaps**. If you take a house out, every house
+after it has to move up by one. If you want to squeeze one in, every house after it has to move along.
+
+<Visualizer algo="insert-and-shift" />
+
+Notice the direction. The copying starts at the **end**. If it started at the front, position 2 would be
+overwritten before anyone had saved its value.
+
+## What it costs
+
+| Operation | Cost | Why |
+|---|---|---|
+| Read or write `nums[i]` | $O(1)$ | The place is calculated |
+| Add at the end | $O(1)$ amortised | Nothing moves, apart from the [occasional growth](/learn/complexity/amortised-cost) |
+| Remove from the end | $O(1)$ | Nothing moves |
+| Insert or remove anywhere else | $O(n)$ | Everything after it moves |
+| Find a value | $O(n)$ | You have to look |
+
+<Callout kind="interview">
+If order doesn't matter, you can remove any item in $O(1)$: copy the **last** item over the one you want to
+remove, then drop the last. It's a small trick that solves several design questions.
+</Callout>
+
+## Editing in place
+
+Many array questions add a condition: "do it **in place**", meaning without a second array. The danger is always
+the same. You write over a value that you still need. Three ideas deal with it.
+
+### 1. Fill from the side that is free
+
+You get two sorted arrays. The first has enough empty room at its end to hold the second. Merge them into the
+first one.
+
+Merging from the front would overwrite numbers of the first array before you have used them. But the empty room is
+at the **end**, so fill from there, taking the **largest** number left each time:
+
+<CodePair>
+
+```python
+def merge_into(nums: list[int], m: int, other: list[int]) -> None:
+    i = m - 1                 # last real number in nums
+    j = len(other) - 1        # last number in other
+    write = len(nums) - 1     # last free place
+    while j >= 0:
+        if i >= 0 and nums[i] > other[j]:
+            nums[write] = nums[i]
+            i -= 1
+        else:
+            nums[write] = other[j]
+            j -= 1
+        write -= 1
+```
+
+```typescript
+function mergeInto(nums: number[], m: number, other: number[]): void {
+  let i = m - 1; // last real number in nums
+  let j = other.length - 1; // last number in other
+  let write = nums.length - 1; // last free place
+  while (j >= 0) {
+    if (i >= 0 && nums[i] > other[j]) nums[write--] = nums[i--];
+    else nums[write--] = other[j--];
+  }
+}
+```
+
+</CodePair>
+
+```python check
+a = [2, 5, 9, 0, 0, 0]
+merge_into(a, 3, [1, 6, 8])
+assert a == [1, 2, 5, 6, 8, 9]
+b = [0]
+merge_into(b, 0, [4])
+assert b == [4]
+```
+
+```typescript check
+const a = [2, 5, 9, 0, 0, 0];
+mergeInto(a, 3, [1, 6, 8]);
+assert.deepEqual(a, [1, 2, 5, 6, 8, 9]);
+const b = [0];
+mergeInto(b, 0, [4]);
+assert.deepEqual(b, [4]);
+```
+
+**Why is it safe?** The free places between `i` and `write` are exactly as many as the numbers still waiting in
+`other`. As long as some are waiting, `write` stays ahead of `i`, so nothing unread is overwritten. When `other`
+is empty, the rest of `nums` is already where it belongs, and that's why the loop only checks `j`.
+
+### 2. Reverse to move a block
+
+Move every item `k` places to the right, and let what falls off the end come back at the front. For
+`[1, 2, 3, 4, 5]` and `k = 2`, the answer is `[4, 5, 1, 2, 3]`.
+
+Look at the answer as two blocks: `4, 5` moved in front of `1, 2, 3`. Reversing everything puts the blocks in the
+right order, but each block is now backwards. So reverse each block once more:
+
+| Step | Array |
+|---|---|
+| Start | 1 2 3 4 5 |
+| Reverse everything | 5 4 3 2 1 |
+| Reverse the first 2 | **4 5** 3 2 1 |
+| Reverse the rest | 4 5 **1 2 3** |
+
+<CodePair>
+
+```python
+def rotate_right(nums: list[int], k: int) -> None:
+    def reverse(left: int, right: int) -> None:
+        while left < right:
+            nums[left], nums[right] = nums[right], nums[left]
+            left += 1
+            right -= 1
+
+    k %= len(nums)  # moving 7 places in a list of 5 is moving 2
+    reverse(0, len(nums) - 1)
+    reverse(0, k - 1)
+    reverse(k, len(nums) - 1)
+```
+
+```typescript
+function rotateRight(nums: number[], k: number): void {
+  const reverse = (left: number, right: number) => {
+    while (left < right) {
+      [nums[left], nums[right]] = [nums[right], nums[left]];
+      left++;
+      right--;
+    }
+  };
+  const shift = k % nums.length; // moving 7 places in a list of 5 is moving 2
+  reverse(0, nums.length - 1);
+  reverse(0, shift - 1);
+  reverse(shift, nums.length - 1);
+}
+```
+
+</CodePair>
+
+```python check
+c = [1, 2, 3, 4, 5]
+rotate_right(c, 2)
+assert c == [4, 5, 1, 2, 3]
+rotate_right(c, 5)
+assert c == [4, 5, 1, 2, 3]
+d = [1, 2, 3]
+rotate_right(d, 4)
+assert d == [3, 1, 2]
+```
+
+```typescript check
+const c = [1, 2, 3, 4, 5];
+rotateRight(c, 2);
+assert.deepEqual(c, [4, 5, 1, 2, 3]);
+const d = [1, 2, 3];
+rotateRight(d, 4);
+assert.deepEqual(d, [3, 1, 2]);
+```
+
+Each item is moved at most twice, so this is $O(n)$ time and $O(1)$ space.
+
+### 3. Use the positions as a notebook
+
+A list holds $n$ numbers, each between 1 and $n$. Some appear twice, so some are missing. Find the missing ones
+without extra memory.
+
+With a set it's easy: note which numbers you've seen. But look at the limits: the values 1 to $n$ match the
+positions 0 to $n - 1$. **The array has exactly one place for each possible value**, so it can be its own notebook.
+To note "I have seen 4", mark position 3. A handy mark is to make the number there negative, because that keeps its
+original value readable:
+
+<CodePair>
+
+```python
+def missing_numbers(nums: list[int]) -> list[int]:
+    for n in nums:
+        place = abs(n) - 1
+        nums[place] = -abs(nums[place])
+    return [i + 1 for i, n in enumerate(nums) if n > 0]
+```
+
+```typescript
+function missingNumbers(nums: number[]): number[] {
+  for (const n of nums) {
+    const place = Math.abs(n) - 1;
+    nums[place] = -Math.abs(nums[place]);
+  }
+  return nums.flatMap((n, i) => (n > 0 ? [i + 1] : []));
+}
+```
+
+</CodePair>
+
+```python check
+assert missing_numbers([3, 1, 3, 5, 1]) == [2, 4]
+assert missing_numbers([1]) == []
+```
+
+```typescript check
+assert.deepEqual(missingNumbers([3, 1, 3, 5, 1]), [2, 4]);
+assert.deepEqual(missingNumbers([1]), []);
+```
+
+For `[3, 1, 3, 5, 1]`, the marks go to positions 2, 0, 2, 4 and 0. Positions 1 and 3 stay positive, so 2 and 4 are
+missing. Note `abs(n)` when reading: the number may already carry somebody else's mark.
+
+This changes the input, so ask first whether that's allowed.
+
+## Mistakes people make
+
+- **Removing items while looping over the same list.** After a removal, the next item slides into the current place
+  and the loop steps over it. Build a new list, or use a [write pointer](/learn/two-pointers).
+- **Going one too far.** The last position is `len(nums) - 1`. When code looks at `nums[i + 1]`, the loop must stop
+  one earlier.
+- **Calling `insert(0, x)` or `pop(0)` inside a loop.** Each call is $O(n)$, so the loop becomes $O(n^2)$.
+- **Forgetting `k % n`** when something moves around in a circle.
+
+## Wrap-up
+
+<Takeaways>
+
+- Positions are calculated, so access is instant. There are no gaps, so inserting and removing means moving.
+- To edit in place, ask which value you're about to overwrite, and whether you still need it.
+- Fill from the free side, move blocks with reversals, or let positions stand for values.
+
+</Takeaways>
+
+<SelfTest question="You need to remove 1,000 items from the middle of a list of a million. Why not call remove 1,000 times, and what is better?">
+Each removal moves up to a million items, so that could be a billion steps. Walk through the list once and copy the
+items you want to keep into a new list. That is one million steps.
+</SelfTest>
+
+<SelfTest question="In merge_into, why does the loop end when other is empty, even if i is still 0 or more?">
+The numbers left in `nums` are already sorted and already sit at the front, exactly where they belong. Nothing has to
+move.
+</SelfTest>
+
+<SelfTest question="Values run from 1 to n. Why does marking with a minus sign not work if 0 can appear too?">
+There's no place for 0 to point at, because 0 - 1 is -1. And a 0 can't carry a mark, since -0 equals 0. You'd need
+another way to handle zeros first, such as replacing them with a value that can't occur.
+</SelfTest>

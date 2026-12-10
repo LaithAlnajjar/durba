@@ -54,6 +54,11 @@ export const stacksQueues: TopicPractice = {
           chapter: 'queues-and-deques',
         },
         {
+          slug: 'design-hit-counter',
+          lesson: 'Old entries leave at the front, and one count per second is enough',
+          chapter: 'queues-and-deques',
+        },
+        {
           slug: 'design-deque',
           lesson: 'Add and remove at both ends',
           summary: 'Build a list that adds and removes at both ends in constant time.',
@@ -85,6 +90,7 @@ export const stacksQueues: TopicPractice = {
           example: { input: 's = "3[a2[c]]"', output: '"accaccacc"' },
           chapter: 'stacks',
         },
+
         {
           slug: 'asteroid-collision',
           lesson: 'A new item can cancel several earlier ones',
@@ -134,6 +140,11 @@ export const stacksQueues: TopicPractice = {
           slug: 'minimum-remove-to-make-valid-parentheses',
           lesson: 'Keep positions on the stack, not characters',
           must: true,
+          chapter: 'stacks',
+        },
+        {
+          slug: 'exclusive-time-of-functions',
+          lesson: 'Whoever is on top of the stack is running',
           chapter: 'stacks',
         },
         {

@@ -3,7 +3,7 @@ import type { Report } from '../src/evidence';
 const discuss = (id: number) => `https://leetcode.com/discuss/post/${id}/`;
 
 /**
- * Batch 1, read one by one in December 2026. A report is left out of `asked` where it only names a
+ * Two batches, read one by one in December 2026. A report is left out of `asked` where it only names a
  * topic ("a graph problem"). Problems a person described without naming were matched by us.
  */
 export const reports: Report[] = [
@@ -323,6 +323,194 @@ export const reports: Report[] = [
       { slug: 'valid-triangle-number' },
       { slug: 'word-search' },
     ],
+    reviewed: false,
+  },
+
+  // Batch 2
+  {
+    company: 'Google',
+    url: discuss(8572982),
+    date: '2026-10',
+    role: 'SDE III, USA, phone screen',
+    asked: [{ slug: 'path-with-maximum-probability' }],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(6339257),
+    date: '2025-01',
+    role: 'L4, onsite',
+    asked: [
+      { slug: 'burst-balloons', variant: 'Similar' },
+      { slug: 'substring-with-concatenation-of-all-words', variant: 'Similar' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8512004),
+    date: '2026-08',
+    role: 'SDE II, Bangalore, phone screen',
+    asked: [{ slug: 'stepping-numbers' }, { slug: 'capacity-to-ship-packages-within-d-days' }],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7744728),
+    date: '2026-04',
+    role: 'SDE II, Bangalore, full loop',
+    asked: [
+      {
+        slug: 'lowest-common-ancestor-of-a-binary-tree',
+        variant: 'Then walk from there to both nodes',
+      },
+      { slug: 'time-based-key-value-store', variant: 'Similar' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Microsoft',
+    url: discuss(7523946),
+    date: '2026-01',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'lru-cache', variant: 'Told as a story' }],
+    reviewed: false,
+  },
+  {
+    company: 'Uber',
+    url: discuss(8509983),
+    date: '2026-06',
+    role: 'SDE II backend, phone screen and onsite',
+    asked: [
+      { slug: 'first-unique-number' },
+      { slug: 'design-hit-counter', variant: 'Counts per element as well' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Uber',
+    url: discuss(7043175),
+    date: '2025-05',
+    role: 'Senior engineer, screening and machine coding',
+    asked: [
+      { slug: 'minimum-cost-to-make-at-least-one-valid-path-in-a-grid' },
+      { slug: 'design-hit-counter', variant: 'Counts per element as well' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'LinkedIn',
+    url: discuss(7645779),
+    date: '2026-03',
+    role: 'SDE II, phone screen and coding rounds',
+    asked: [
+      { slug: 'bulb-switcher' },
+      { slug: 'nested-list-weight-sum' },
+      { slug: 'find-the-celebrity' },
+      { slug: 'number-of-islands', variant: 'A variation' },
+      { slug: 'find-leaves-of-binary-tree', variant: 'Nodes with any number of children' },
+      { slug: 'max-points-on-a-line' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'LinkedIn',
+    url: discuss(7611072),
+    date: '2026-02',
+    role: 'Infrastructure engineer, Bangalore, full loop',
+    asked: [
+      { slug: 'nested-list-weight-sum-ii' },
+      { slug: 'find-the-celebrity' },
+      { slug: 'word-ladder', variant: 'A variation' },
+      { slug: 'max-points-on-a-line' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'LinkedIn',
+    url: discuss(7246767),
+    date: '2025-09',
+    role: 'Applications engineer, Bengaluru, full loop',
+    asked: [
+      { slug: 'can-place-flowers', variant: 'Similar, with cinema seats' },
+      { slug: 'nested-list-weight-sum-ii' },
+      { slug: 'exclusive-time-of-functions', variant: 'Similar' },
+      { slug: 'paint-house', variant: 'Similar' },
+      { slug: 'paint-house-ii', variant: 'Similar' },
+      { slug: 'course-schedule-ii', variant: 'Similar' },
+      { slug: 'max-consecutive-ones-iii', variant: 'Similar' },
+      { slug: 'find-leaves-of-binary-tree' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'LinkedIn',
+    url: discuss(6468398),
+    date: '2025-02',
+    role: 'Software engineer, phone screen and coding rounds',
+    asked: [
+      { slug: 'letter-combinations-of-a-phone-number', variant: 'A variation' },
+      { slug: 'max-stack' },
+      { slug: 'lowest-common-ancestor-of-a-binary-search-tree' },
+      { slug: 'minimum-window-substring', variant: 'Similar' },
+      { slug: 'max-consecutive-ones-iii' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Airbnb',
+    url: discuss(7517460),
+    date: '2026-01',
+    role: 'Senior engineer, full loop',
+    asked: [{ slug: 'maximum-candies-you-can-get-from-boxes' }],
+    reviewed: false,
+  },
+  {
+    company: 'Nvidia',
+    url: discuss(7542688),
+    date: '2026-02',
+    role: 'Senior engineer, coding round',
+    asked: [{ slug: 'design-hashmap', variant: 'In C++, without the standard library' }],
+    reviewed: false,
+  },
+  {
+    company: 'Nvidia',
+    url: discuss(6809037),
+    date: '2025-06',
+    role: 'Deep learning engineer, phone screen',
+    asked: [{ slug: 'serialize-and-deserialize-binary-tree' }],
+    reviewed: false,
+  },
+  {
+    company: 'TikTok',
+    url: discuss(7150750),
+    date: '2025-09',
+    role: 'Mid level, coding round',
+    asked: [{ slug: 'shortest-path-in-a-grid-with-obstacles-elimination' }],
+    reviewed: false,
+  },
+  {
+    company: 'Databricks',
+    url: discuss(7614788),
+    date: '2026-02',
+    role: 'SDE II, coding round',
+    asked: [{ slug: 'design-tic-tac-toe', variant: 'Any board size, and k in a row wins' }],
+    reviewed: false,
+  },
+  {
+    company: 'Salesforce',
+    url: discuss(7650288),
+    date: '2026-01',
+    role: 'AMTS, Bangalore, technical round',
+    asked: [{ slug: 'intersection-of-two-linked-lists' }, { slug: 'number-of-distinct-islands' }],
+    reviewed: false,
+  },
+  {
+    company: 'Oracle',
+    url: discuss(8474251),
+    date: '2026-08',
+    role: 'Technical round',
+    asked: [{ slug: 'cheapest-flights-within-k-stops' }],
     reviewed: false,
   },
 ];

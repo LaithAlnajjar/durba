@@ -18,10 +18,11 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
-- **Our own problem list.** Durba Core (112), Main (263) and Full (351), sorted by our topics. It is the
-  default on the problems page and the roadmap. 40 problems that the import lacks have hints, solutions
+- **Our own problem list.** Durba Core (112), Main (267) and Full (355), sorted by our topics. It is the
+  default on the problems page and the roadmap. 44 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
-  the list. Interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber and Bloomberg.
+  the list. 48 interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber, Bloomberg, LinkedIn,
+  Nvidia, Airbnb, TikTok, Databricks, Salesforce and Oracle.
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
@@ -64,8 +65,9 @@ In scope, but not part of the list above. Start each one only when you ask for i
 
 - Our list lives in `packages/content/problems/durba.ts`, the reports in `packages/content/evidence`, and
   our own write-ups in `packages/content/problems/own`. Reports older than two years stop counting.
-- The first batch of reports is small. Most problems are on the list for what they teach, and the page
-  says so. Netflix is still missing, and Reddit can't be read by our tools. LeetCode Discuss posts were
+- Two batches of reports are read. Most problems are still on the list for what they teach, and the page
+  says so. Netflix is missing because the public reports name no problems, and Reddit can't be read by
+  our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
   opened one at a time.
 
 - Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
@@ -82,5 +84,5 @@ In scope, but not part of the list above. Start each one only when you ask for i
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
-- Interview reports to approve: 30 in `packages/content/evidence/reports.ts`, each with its link. Set
+- Interview reports to approve: 48 in `packages/content/evidence/reports.ts`, each with its link. Set
   `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet".

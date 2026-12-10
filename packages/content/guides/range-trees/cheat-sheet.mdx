@@ -1,0 +1,127 @@
+---
+status: draft
+patterns:
+  - clue: Sums of ranges, and the numbers change
+    approach: Fenwick tree
+    invariant: blocks[i] covers the last i & -i numbers up to i
+    mistake: Position 0, or adding the new value instead of the difference
+  - clue: How many smaller ones are to the right, or have been seen so far?
+    approach: Fenwick tree over the values, or their ranks
+    invariant: Everything seen so far is counted at its value
+    mistake: Asking after adding, so that the number counts itself
+  - clue: Smallest or largest in a range, and the numbers change
+    approach: Segment tree
+    invariant: Each node combines its two children
+    mistake: The wrong value for nothing
+  - clue: The best earlier answer among values in a range
+    approach: Segment tree over the values, with the largest
+    invariant: Place v holds the best answer that ends with v
+    mistake: A tree over positions
+  - clue: Whole ranges change at once
+    approach: Segment tree with notes that are passed on later
+    invariant: A note says what the blocks below still have to get
+    mistake: Reading a child before passing the note on
+---
+
+## Choose the simplest that works
+
+Nothing changes: prefix sums. The window only moves forwards: a sliding window. Sums with changes: Fenwick. Smallest or largest with changes: segment tree.
+
+## Templates
+
+<CodePair>
+
+```python
+class Fenwick:
+    def __init__(self, n):
+        self.blocks = [0] * (n + 1)
+
+    def add(self, i, amount):  # i from 1
+        while i < len(self.blocks):
+            self.blocks[i] += amount
+            i += i & -i
+
+    def total(self, i):  # the first i
+        result = 0
+        while i:
+            result += self.blocks[i]
+            i &= i - 1
+        return result
+
+class MinTree:
+    def __init__(self, nums):
+        self.n = len(nums)
+        self.tree = [0] * self.n + nums
+        for i in range(self.n - 1, 0, -1):
+            self.tree[i] = min(self.tree[2 * i], self.tree[2 * i + 1])
+
+    def change(self, i, value):
+        i += self.n
+        self.tree[i] = value
+        while i > 1:
+            i //= 2
+            self.tree[i] = min(self.tree[2 * i], self.tree[2 * i + 1])
+
+    def ask(self, left, right):  # right is not included
+        result = float("inf")
+        left, right = left + self.n, right + self.n
+        while left < right:
+            if left & 1:
+                result = min(result, self.tree[left])
+                left += 1
+            if right & 1:
+                right -= 1
+                result = min(result, self.tree[right])
+            left, right = left // 2, right // 2
+        return result
+```
+
+```typescript
+class Fenwick {
+  private readonly blocks: number[];
+
+  constructor(n: number) {
+    this.blocks = new Array(n + 1).fill(0);
+  }
+
+  add(i: number, amount: number): void { // i from 1
+    for (; i < this.blocks.length; i += i & -i) this.blocks[i] += amount;
+  }
+
+  total(i: number): number { // the first i
+    let result = 0;
+    for (; i > 0; i &= i - 1) result += this.blocks[i];
+    return result;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+f = Fenwick(4)
+for i, n in enumerate([3, 1, 4, 2], 1): f.add(i, n)
+assert [f.total(i) for i in range(5)] == [0, 3, 4, 8, 10]
+t = MinTree([5, 2, 7, 4, 6])
+assert t.ask(2, 5) == 4 and t.ask(0, 2) == 2
+t.change(4, 1)
+assert t.ask(2, 5) == 1
+```
+
+```typescript check
+const f = new Fenwick(4);
+[3, 1, 4, 2].forEach((n, i) => f.add(i + 1, n));
+assert.deepEqual([0, 1, 2, 3, 4].map((i) => f.total(i)), [0, 3, 4, 8, 10]);
+```
+
+## Costs
+
+| | Build | Ask | Change | Space |
+|---|---|---|---|---|
+| Prefix sums | $O(n)$ | $O(1)$ | $O(n)$ | $O(n)$ |
+| Fenwick | $O(n \log n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
+| Segment tree | $O(n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
+
+## Ask first
+
+Do the numbers change? How often, compared with the questions? Is it a sum, or the smallest? How large can the values get?

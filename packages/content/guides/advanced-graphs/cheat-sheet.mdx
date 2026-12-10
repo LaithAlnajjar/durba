@@ -1,0 +1,90 @@
+---
+status: draft
+patterns:
+  - clue: Groups in which everyone reaches everyone, with arrows
+    approach: Search for the finishing order, turn the arrows, search again from the end
+    invariant: Every arrow out of this group leads to one that's done
+    mistake: Union-Find, which ignores directions
+  - clue: The fewest starting points from which everything is reached
+    approach: Count the groups that no arrow leads to
+    invariant: Between the groups there are no loops
+    mistake: Counting places without an arrow in, instead of groups
+  - clue: Which connection must not fail?
+    approach: One depth-first search with time and low
+    invariant: low is the earliest time that can be reached from below
+    mistake: Going back along the edge you came by
+  - clue: Which place must not fail?
+    approach: The same, with low >= time, and the start as a special case
+    invariant: Nobody below gets past this place
+    mistake: Forgetting the special case
+  - clue: Each place has at most one arrow out, find the longest loop
+    approach: Follow the arrows, and note when you were where
+    invariant: A place from this walk closes a loop
+    mistake: Counting a place from an earlier walk
+---
+
+## Templates
+
+<CodePair>
+
+```python
+def bridges(n, graph):
+    time, low, found, clock = [-1] * n, [0] * n, [], 0
+
+    def visit(node, parent):
+        nonlocal clock
+        time[node] = low[node] = clock
+        clock += 1
+        for other in graph[node]:
+            if other == parent:
+                continue
+            if time[other] < 0:
+                visit(other, node)
+                low[node] = min(low[node], low[other])
+                if low[other] > time[node]:
+                    found.append((node, other))
+            else:
+                low[node] = min(low[node], time[other])
+
+    for node in range(n):
+        if time[node] < 0:
+            visit(node, -1)
+    return found
+```
+
+```typescript
+function longestLoop(next: number[]): number { // next[i] is -1 without an arrow
+  const time = new Array<number>(next.length).fill(0);
+  let clock = 1, longest = -1;
+  for (let start = 0; start < next.length; start++) {
+    const began = clock;
+    let node = start;
+    while (node !== -1 && time[node] === 0) {
+      time[node] = clock++;
+      node = next[node];
+    }
+    if (node !== -1 && time[node] >= began) longest = Math.max(longest, clock - time[node]);
+  }
+  return longest;
+}
+```
+
+</CodePair>
+
+```python check
+assert bridges(4, [[1, 2], [0, 2], [0, 1, 3], [2]]) == [(2, 3)]
+assert bridges(3, [[1], [0, 2], [1]]) == [(1, 2), (0, 1)]
+```
+
+```typescript check
+assert.equal(longestLoop([3, 3, 4, 2, 3]), 3);
+assert.equal(longestLoop([2, -1, 3, 1]), -1);
+```
+
+## Costs
+
+Both searches take $O(n + m)$ time and $O(n + m)$ space.
+
+## Ask first
+
+Do the connections have a direction? Can there be two between the same places? Is everything connected at the start?

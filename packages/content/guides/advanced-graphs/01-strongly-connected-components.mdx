@@ -1,0 +1,92 @@
+---
+title: Strongly connected components
+summary: In a graph with arrows, find the groups in which everyone can reach everyone.
+minutes: 14
+status: draft
+---
+
+A city has only one-way streets. From some places, you can drive somewhere, and also come back. From others, there's no way back.
+
+Two places belong **together** if you can get from each to the other. That splits the whole city into groups. They're called **strongly connected components**.
+
+With two-way streets, it'd be easy: [search from one place](/learn/graph-traversal), and everything you find belongs to it. With arrows, "I can get to you" doesn't mean "you can get to me".
+
+## What the groups look like
+
+Draw each group as a single point. What's left are the arrows between groups. And there's never a loop: if you could get from group A to B and also back, they'd be **one** group. So it's always a graph without loops, and it has an [order](/learn/topological-sort).
+
+That's what makes it useful. Any graph with arrows is, seen from far enough away, a graph without loops.
+
+## The slow way
+
+From each place, find everything that can be reached. Two places belong together if each is in the other's list. That takes a search per place, so $O(n \cdot (n + m))$. For a few hundred places, it's fine.
+
+## Two searches are enough
+
+Suppose you start in a group from which **no arrow leads out**. Then a search finds exactly this group, and nothing else. Mark it as done. After that, take the next group, whose arrows only lead to groups that are done. And so on.
+
+So all you need is the right order of starting points. Here's the trick that gives it to you:
+
+1. **Search through the graph depth-first, and write down each place when you've finished with it.** You know that list from the [topological order](/learn/topological-sort/dfs-order). The last place in it belongs to a group that **nobody points to from outside**.
+2. **Turn all the arrows round.** The groups stay the same: if there's a way there and back, there still is. But now that last place is in a group from which **nothing leads out**.
+3. **Go through the list from the end, and search in the turned graph.** Each search finds exactly one group.
+
+<Visualizer algo="round-trip-groups" />
+
+<Callout kind="invariant">
+When you start in the second round, every arrow that leads out of this group goes to a group that's done.
+</Callout>
+
+**Why does the last place in the list stand in a group without arrows from outside?** Take two groups, with an arrow from A to B. If the search starts in A, it goes through B before A's starting point is finished. If it starts in B, it can't get to A, so B is finished completely, and A comes later. Either way, some place in A is finished last. So the group that is furthest in front has the last place.
+
+Both searches go over each place and each arrow once: $O(n + m)$. It's called Kosaraju's algorithm.
+
+<Callout kind="language">
+In Python, the recursion stops at about 1,000 calls. For large graphs, set `sys.setrecursionlimit` higher, or keep a list of open places yourself.
+</Callout>
+
+## What's it good for?
+
+**The fewest starting points.** You have to tell some people a piece of news, and everyone passes it on along the arrows. How many have to be told, at least? Make a point of each group. Exactly those groups that **no arrow leads to** need one person.
+
+**Adding arrows until everyone reaches everyone.** Count the groups without an arrow in, and the ones without an arrow out. The larger of the two numbers is the answer, unless there's only a single group: then it's 0.
+
+**Rules with "if … then".** Each of many switches is on or off, and there are rules such as "if A is on, then B must be off". Draw an arrow for each rule. If "A is on" and "A is off" are in the same group, it can't be done. (That's called 2-SAT, and it's very rare in interviews.)
+
+**A shorter graph.** If you shrink each group to a point, you can use [dynamic programming](/learn/topological-sort/dynamic-programming-on-dags) on what's left, for example for the longest way.
+
+## Only loops?
+
+Sometimes you don't need the groups. "Is there a loop?" is answered by [three colours](/learn/topological-sort). "Which places never get into a loop?" is answered by removing those without arrows out, one after the other. And if **each place has at most one arrow out**, just follow the arrows, and write down when you were where. If you come back to a place from this walk, the difference is the length of the loop.
+
+Use the tool from this chapter only when you need the groups themselves.
+
+## Mistakes people make
+
+- **Using Union-Find.** It ignores the direction of the arrows.
+- **Writing a place down when entering it instead of when finishing.** Then the order is wrong.
+- **Turning the arrows round, but going through the list from the front.**
+- **Forgetting places without arrows.** Each is a group of its own.
+
+## Wrap-up
+
+<Takeaways>
+
+- A group is a set in which everyone can reach everyone.
+- Between the groups, there's never a loop.
+- Search once forwards for the order, and once backwards for the groups.
+- Often you only need the number of groups that no arrow leads to.
+
+</Takeaways>
+
+<SelfTest question="Why can there be no loop between the groups?">
+If you could get from one group to another and back, everyone in both could reach everyone. So it would be a single group.
+</SelfTest>
+
+<SelfTest question="What changes about the groups when all the arrows are turned round?">
+Nothing. A way there and a way back only swap their roles.
+</SelfTest>
+
+<SelfTest question="Everyone passes a message on along the arrows. How many people must be told at the start?">
+One for each group that no arrow from outside leads to. All the others are reached by someone.
+</SelfTest>

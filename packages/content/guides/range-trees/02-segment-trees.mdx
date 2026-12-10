@@ -1,0 +1,211 @@
+---
+title: Segment trees
+summary: Cut the list into halves again and again, and keep one answer for each part. Works for sums, smallest, largest and more.
+minutes: 16
+status: draft
+---
+
+Temperatures are measured at 100,000 places. They keep changing, and somebody keeps asking: what's the **lowest** one between place 2,000 and place 60,000?
+
+Prefix sums and Fenwick trees don't help here. The smallest number can't be taken away again. So you need blocks that fit together **without** subtracting.
+
+## A tree over the list
+
+Take the whole list as one block. Cut it into two halves, each of those again into two, until there's only one number in each. For every block, write down its answer, here the smallest number.
+
+That's a tree. The list's numbers are the leaves. And each node gets its value from its two children:
+
+```text
+smallest(block) = min(smallest(left half), smallest(right half))
+```
+
+For `n` numbers, there are about `2n` blocks, so it takes $O(n)$ to build.
+
+## Asking
+
+Someone asks for a range. Start at the top, and look at how the block and the range fit together. There are three cases:
+
+1. The block lies completely **outside**. It doesn't count.
+2. The block lies completely **inside**. Take its value. No need to go further down.
+3. It's **only partly** inside. Ask both children.
+
+<Visualizer algo="smallest-in-range" />
+
+**Why is it fast?** Case 3 happens only where an end of the range cuts through a block. There are two ends, so it's at most two blocks on each level. With $\log n$ levels, that's $O(\log n)$.
+
+## Changing
+
+A number changes. Only the blocks that contain it are affected: one on each level. So change the leaf, and go up to the top, working out each parent again. That's $O(\log n)$ too.
+
+## A short version
+
+The recursive version is easy to understand. But for an interview, there's a much shorter one, without recursion. Put all the nodes in a list, as in a [heap](/learn/heaps): the children of `i` are `2i` and `2i + 1`. The leaves stand at the end, from `n` to `2n - 1`.
+
+<CodePair>
+
+```python
+class SegmentTree:
+    def __init__(self, nums: list[int], combine, nothing):
+        self.n = len(nums)
+        self.combine = combine
+        self.nothing = nothing
+        self.tree = [nothing] * self.n + list(nums)
+        for i in range(self.n - 1, 0, -1):
+            self.tree[i] = combine(self.tree[2 * i], self.tree[2 * i + 1])
+
+    def change(self, position: int, value: int) -> None:
+        i = position + self.n
+        self.tree[i] = value
+        while i > 1:
+            i //= 2
+            self.tree[i] = self.combine(self.tree[2 * i], self.tree[2 * i + 1])
+
+    def ask(self, left: int, right: int) -> int:
+        """From left up to and including right."""
+        result = self.nothing
+        left += self.n
+        right += self.n + 1
+        while left < right:
+            if left % 2 == 1:  # a right child: its parent reaches too far
+                result = self.combine(result, self.tree[left])
+                left += 1
+            if right % 2 == 1:  # the one before it is a left child
+                right -= 1
+                result = self.combine(result, self.tree[right])
+            left //= 2
+            right //= 2
+        return result
+```
+
+```typescript
+class SegmentTree {
+  private readonly tree: number[];
+  private readonly n: number;
+  private readonly combine: (a: number, b: number) => number;
+  private readonly nothing: number;
+
+  constructor(nums: number[], combine: (a: number, b: number) => number, nothing: number) {
+    this.n = nums.length;
+    this.combine = combine;
+    this.nothing = nothing;
+    this.tree = [...new Array<number>(this.n).fill(nothing), ...nums];
+    for (let i = this.n - 1; i > 0; i--) this.pull(i);
+  }
+
+  private pull(i: number): void {
+    this.tree[i] = this.combine(this.tree[2 * i], this.tree[2 * i + 1]);
+  }
+
+  change(position: number, value: number): void {
+    let i = position + this.n;
+    this.tree[i] = value;
+    for (i >>= 1; i > 0; i >>= 1) this.pull(i);
+  }
+
+  // from left up to and including right
+  ask(left: number, right: number): number {
+    let result = this.nothing;
+    let l = left + this.n, r = right + this.n + 1;
+    while (l < r) {
+      if (l % 2 === 1) result = this.combine(result, this.tree[l++]); // a right child
+      if (r % 2 === 1) result = this.combine(result, this.tree[--r]); // a left child before it
+      l >>= 1;
+      r >>= 1;
+    }
+    return result;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+import random
+for size in (1, 3, 8, 13):
+    nums = [random.randint(-9, 9) for _ in range(size)]
+    low, total = SegmentTree(nums, min, float("inf")), SegmentTree(nums, lambda a, b: a + b, 0)
+    for _ in range(60):
+        l, r = sorted(random.choices(range(size), k=2))
+        assert low.ask(l, r) == min(nums[l:r + 1]) and total.ask(l, r) == sum(nums[l:r + 1])
+        p, v = random.randrange(size), random.randint(-9, 9)
+        nums[p] = v
+        low.change(p, v)
+        total.change(p, v)
+```
+
+```typescript check
+const nums = [5, 2, 7, 4, 6, 1, 8, 3];
+const low = new SegmentTree(nums, Math.min, Infinity);
+assert.deepEqual([low.ask(2, 6), low.ask(0, 0), low.ask(2, 4)], [1, 5, 4]);
+low.change(3, 0);
+assert.equal(low.ask(2, 4), 0);
+const total = new SegmentTree([1, 2, 3], (a, b) => a + b, 0);
+assert.equal(total.ask(0, 2), 6);
+```
+
+How does `ask` work here? It starts at the leaves and goes up with both ends. If the left end stands on a **right** child, its parent would also cover something outside the range. So take this block alone, and move on by one. It's the same on the other end, mirrored. After that, both stand at parents that fit exactly.
+
+## What can be combined?
+
+`combine` can be any operation where the **brackets don't matter**: `(a · b) · c` is the same as `a · (b · c)`. And you need a value for "nothing" that changes nothing:
+
+| Question | combine | nothing |
+|---|---|---|
+| smallest | min | infinity |
+| largest | max | minus infinity |
+| sum | a + b | 0 |
+| common divisor | gcd | 0 |
+
+Nothing has to be undone. That's the difference to the Fenwick tree.
+
+A node can also hold more than one number. For the largest sum of a run inside a range, each block keeps four: its total, the best that starts at its left end, the best that ends at its right end, and the best anywhere in it. From two such blocks, you can work out those of the parent.
+
+(If the **order** matters in combining, the short version needs care: collect the results from the left and from the right separately. For all four in the table, it doesn't matter.)
+
+## Changing a whole range
+
+"Add 5 to all the places from 10 to 50,000." One by one is too slow. The trick is called **lazy propagation**: if a block lies completely inside, change only its own value, and leave a note: "everything below me still gets 5". The note is passed on to the children only when somebody needs to look at them.
+
+You should know that it exists, and be able to explain it in these three sentences. You'll hardly ever have to write it in an interview.
+
+## Which one do you need?
+
+| | Use |
+|---|---|
+| Nothing changes, sums | prefix sums |
+| The window moves in one direction | [a sliding window](/learn/sliding-window), or [a queue that stays sorted](/learn/stacks-queues) |
+| Numbers change, sums or counts | Fenwick tree |
+| Numbers change, smallest or largest | segment tree |
+| Nothing changes, smallest or largest | a table for blocks of 1, 2, 4, 8 … from each start |
+
+Go through the list from the top. Most problems are solved before you reach the trees.
+
+## Mistakes people make
+
+- **The wrong value for "nothing".** With 0, the smallest of positive numbers is always 0.
+- **Mixing up whether the right end is included.** Decide once, and write it down next to the function.
+- **Taking a tree when a window would do.**
+- **In the recursive version, too little room.** With a list, it needs up to `4n` places. With the short version, exactly `2n`.
+
+## Wrap-up
+
+<Takeaways>
+
+- A tree of halves, with one answer for each block.
+- Outside: ignore it. Inside: take it. Partly: ask both children.
+- A change repairs one block on each level.
+- It works for every operation where the brackets don't matter, even if it can't be undone.
+
+</Takeaways>
+
+<SelfTest question="Why does a question only look at about two blocks per level that have to be split up?">
+A block is only split if an end of the range lies inside it. There are two ends, so at most two such blocks on each level.
+</SelfTest>
+
+<SelfTest question="Which value stands for nothing if you look for the largest number?">
+Minus infinity. Taking the larger of it and any number gives that number.
+</SelfTest>
+
+<SelfTest question="The numbers never change, and you need sums. Which structure do you use?">
+Prefix sums. They take less code, and answer in constant time.
+</SelfTest>

@@ -1,0 +1,143 @@
+---
+title: Z function
+summary: For every place, how far does it go on like the beginning? Often easier to remember than KMP.
+minutes: 10
+status: draft
+---
+
+Here's another table for the same kind of question. Many people find it easier to understand.
+
+> `z[i]` says how many letters **from place `i` on** are the same as at the **beginning** of the text.
+
+```text
+text   a  a  b  c  a  a  b  a
+z      8  1  0  0  3  1  0  1
+```
+
+At place 4, it goes on with `aab`, like the beginning. Then comes an `a`, where the beginning has a `c`. So 3.
+
+What's the use of it? To find a pattern in a text, write them one after the other, with a sign between them that appears in neither: `aab#caabaab`. Wherever `z` is as large as the pattern is long, the pattern **begins**.
+
+## Don't compare twice
+
+The simple way is to compare from each place on. For `aaaa…`, that's $O(n^2)$.
+
+But once you've found a long stretch that's the same as the beginning, you know a lot about it. Say the letters from 4 to 6 are the same as those from 0 to 2. Then place 5 looks like place 1. And for place 1, you know the answer already!
+
+So remember the stretch that reaches **furthest to the right**, from `left` up to `right`. For a new place `i`:
+
+- **It lies inside.** Then it matches place `i - left`. Take over its value, but not beyond `right`, since you don't know what comes there. Then compare further.
+- **It lies outside.** Nothing is known. Compare from the start.
+
+If the new stretch reaches further than the old one, it becomes the new one.
+
+<Visualizer algo="z-values" />
+
+<Callout kind="invariant">
+The text from `left` to `right` is the same as its beginning, and nothing found so far reaches further.
+</Callout>
+
+**The cost.** Each successful comparison moves `right` one place on, and it never goes back. Each place has at most one failed comparison. So it's $O(n)$ in all.
+
+## Searching with it
+
+<CodePair>
+
+```python
+def z_values(text: str) -> list[int]:
+    z = [len(text)] + [0] * (len(text) - 1)
+    left = right = 0
+    for i in range(1, len(text)):
+        if i < right:
+            z[i] = min(right - i, z[i - left])
+        while i + z[i] < len(text) and text[z[i]] == text[i + z[i]]:
+            z[i] += 1
+        if i + z[i] > right:
+            left, right = i, i + z[i]
+    return z
+
+def find_all(text: str, pattern: str) -> list[int]:
+    size = len(pattern)
+    z = z_values(pattern + "#" + text)
+    return [i - size - 1 for i in range(size + 1, len(z)) if z[i] == size]
+```
+
+```typescript
+function zValues(text: string): number[] {
+  const z = [text.length, ...new Array<number>(text.length - 1).fill(0)];
+  let left = 0, right = 0;
+  for (let i = 1; i < text.length; i++) {
+    if (i < right) z[i] = Math.min(right - i, z[i - left]);
+    while (i + z[i] < text.length && text[z[i]] === text[i + z[i]]) z[i]++;
+    if (i + z[i] > right) [left, right] = [i, i + z[i]];
+  }
+  return z;
+}
+
+function findAll(text: string, pattern: string): number[] {
+  const size = pattern.length;
+  const z = zValues(`${pattern}#${text}`);
+  return z.flatMap((length, i) => (i > size && length === size ? [i - size - 1] : []));
+}
+```
+
+</CodePair>
+
+```python check
+assert z_values("aabcaaba") == [8, 1, 0, 0, 3, 1, 0, 1]
+assert find_all("caabaab", "aab") == [1, 4]
+assert find_all("aaaa", "aa") == [0, 1, 2] and find_all("abc", "x") == []
+```
+
+```typescript check
+assert.deepEqual(zValues('aabcaaba'), [8, 1, 0, 0, 3, 1, 0, 1]);
+assert.deepEqual(findAll('caabaab', 'aab'), [1, 4]);
+assert.deepEqual(findAll('aaaa', 'aa'), [0, 1, 2]);
+assert.deepEqual(findAll('abc', 'x'), []);
+```
+
+This finds every place, including those that overlap.
+
+## KMP or Z?
+
+| | KMP | Z |
+|---|---|---|
+| Says about place `i` | how much of the beginning **ends** here | how far the beginning goes **from** here |
+| Text arrives letter by letter | yes | no, it has to be there |
+| Space | only the pattern | pattern and text, if joined |
+
+Both are $O(n + m)$. For an interview, learn **one** of them well. If in doubt, take the Z function: the sentence that describes it is simple, and the code follows from it.
+
+## Other questions
+
+- **Does a text end like it begins?** Look for a place `i` where `i + z[i]` is the full length. The text from there to the end is the same as the beginning.
+- **Is it one piece, repeated?** If such an `i` also divides the length, the first `i` letters are the piece.
+- **How often does each beginning appear?** Each `z[i]` stands for one appearance of every beginning up to that length.
+
+## Mistakes people make
+
+- **Leaving out the separator.** For `aa` and `aaa`, `z` could then be larger than the pattern, and the comparison with `==` fails.
+- **A separator that can appear in the text.**
+- **Forgetting the limit `right - i`.** Beyond `right`, the copied value is only a guess.
+
+## Wrap-up
+
+<Takeaways>
+
+- `z[i]` is how far the text goes on from `i` like its beginning.
+- Inside the known stretch, copy the value, but not beyond its end.
+- Joined with a separator, it finds a pattern.
+
+</Takeaways>
+
+<SelfTest question="What is z for the text abab?">
+4, 0, 2, 0. From place 2 on, the text goes on with ab, like at the beginning.
+</SelfTest>
+
+<SelfTest question="Why may you copy a value only up to the end of the known stretch?">
+Only up to there is the text known to be the same as the beginning. What comes after it hasn't been compared yet.
+</SelfTest>
+
+<SelfTest question="Why is there a separator between the pattern and the text?">
+It stops every stretch at the length of the pattern, because it appears nowhere else.
+</SelfTest>

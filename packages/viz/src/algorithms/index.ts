@@ -32,6 +32,7 @@ import { fewestJumps } from './fewest-jumps';
 import { fewestRemovals } from './fewest-removals';
 import { fewestWalls } from './fewest-walls';
 import { fibonacciCalls } from './fibonacci-calls';
+import { findPattern } from './find-pattern';
 import { finishOrder } from './finish-order';
 import { finishTimes } from './finish-times';
 import { firstAtLeast } from './first-at-least';
@@ -73,6 +74,7 @@ import { pairInSorted } from './pair-in-sorted';
 import { pairsCancel } from './pairs-cancel';
 import { pathsWithSum } from './paths-with-sum';
 import { permutations } from './permutations';
+import { prefixLengths } from './prefix-lengths';
 import { prim } from './prim';
 import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
@@ -81,9 +83,11 @@ import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
 import { robHouses } from './rob-houses';
 import { robTree } from './rob-tree';
+import { rollingHash } from './rolling-hash';
 import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
 import { roundTrip } from './round-trip';
+import { roundTripGroups } from './round-trip-groups';
 import { runTasks } from './run-tasks';
 import { runningMedian } from './running-median';
 import { searchRotated } from './search-rotated';
@@ -94,12 +98,14 @@ import { shortestWithSum } from './shortest-with-sum';
 import { sieve } from './sieve';
 import { slowestSpeed } from './slowest-speed';
 import { smallestEnds } from './smallest-ends';
+import { smallestInRange } from './smallest-in-range';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
 import { spreadFromMany } from './spread-from-many';
 import { stairsWithMemo } from './stairs-with-memo';
 import { subsets } from './subsets';
 import { subsetsWithRepeats } from './subsets-with-repeats';
+import { sumBlocks } from './sum-blocks';
 import { sumEqualsK } from './sum-equals-k';
 import { threeSum } from './three-sum';
 import { toBinary } from './to-binary';
@@ -115,9 +121,11 @@ import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
 import { validateSearchTree } from './validate-search-tree';
 import { waterJugs } from './water-jugs';
+import { weakLinks } from './weak-links';
 import { windowMaximum } from './window-maximum';
 import { wordSearch } from './word-search';
 import { wordsOnGrid } from './words-on-grid';
+import { zValues } from './z-values';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
@@ -154,6 +162,7 @@ export const algorithms: Record<string, Algorithm> = {
   'fewest-removals': fewestRemovals,
   'fewest-walls': fewestWalls,
   'fibonacci-calls': fibonacciCalls,
+  'find-pattern': findPattern,
   'finish-order': finishOrder,
   'finish-times': finishTimes,
   'first-at-least': firstAtLeast,
@@ -195,6 +204,7 @@ export const algorithms: Record<string, Algorithm> = {
   'pairs-cancel': pairsCancel,
   'paths-with-sum': pathsWithSum,
   permutations: permutations,
+  'prefix-lengths': prefixLengths,
   prim: prim,
   'product-except-self': productExceptSelf,
   'range-sum': rangeSum,
@@ -203,9 +213,11 @@ export const algorithms: Record<string, Algorithm> = {
   'reverse-list': reverseList,
   'rob-houses': robHouses,
   'rob-tree': robTree,
+  'rolling-hash': rollingHash,
   'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
   'round-trip': roundTrip,
+  'round-trip-groups': roundTripGroups,
   'run-tasks': runTasks,
   'running-median': runningMedian,
   'search-rotated': searchRotated,
@@ -216,12 +228,14 @@ export const algorithms: Record<string, Algorithm> = {
   sieve: sieve,
   'slowest-speed': slowestSpeed,
   'smallest-ends': smallestEnds,
+  'smallest-in-range': smallestInRange,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
   'spread-from-many': spreadFromMany,
   'stairs-with-memo': stairsWithMemo,
   subsets: subsets,
   'subsets-with-repeats': subsetsWithRepeats,
+  'sum-blocks': sumBlocks,
   'sum-equals-k': sumEqualsK,
   'three-sum': threeSum,
   'to-binary': toBinary,
@@ -237,7 +251,9 @@ export const algorithms: Record<string, Algorithm> = {
   'unique-sorted': uniqueSorted,
   'validate-search-tree': validateSearchTree,
   'water-jugs': waterJugs,
+  'weak-links': weakLinks,
   'window-maximum': windowMaximum,
   'word-search': wordSearch,
   'words-on-grid': wordsOnGrid,
+  'z-values': zValues,
 };

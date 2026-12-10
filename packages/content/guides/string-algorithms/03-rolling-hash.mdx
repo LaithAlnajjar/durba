@@ -1,0 +1,150 @@
+---
+title: Rolling hash
+summary: Give each window a number, and work out the next one from the last in a single step.
+minutes: 13
+status: draft
+---
+
+Which pieces of 10 letters appear **more than once** in a long text?
+
+You could put every piece in a [set](/learn/hashing). But building a piece costs 10 steps, and so does its hash. For 10, that's fine. But for pieces of 50,000 letters in a text of 100,000, it's billions.
+
+Two neighbouring pieces are nearly the same: one letter goes, and one comes. Can you work out the new hash from the old one?
+
+## A text as a number
+
+Read digits as a number. The window `314` in `31415` is the number 314. How do you get to the next one, `141`?
+
+1. **Take out the first digit**: 314 − 3 · 100 = 14
+2. **Move the rest up**: 14 · 10 = 140
+3. **Add the new digit**: 140 + 1 = 141
+
+That's always three steps, no matter how long the window is.
+
+For letters, it works in the same way. Only the 10 becomes a larger number, for example 26 or 131, and each letter gets its own value.
+
+For a long window, such a number would be enormous. So keep only its **remainder** when divided by some large prime. As you know from [remainders](/learn/maths-geometry/gcd-and-remainders), you may shorten at every step.
+
+<Visualizer algo="rolling-hash" />
+
+The walkthrough divides by 97, so that the numbers stay readable. In real code, use a prime near $10^9$ or larger.
+
+## Equal keys aren't proof
+
+Two different pieces can have the same remainder. If that happens by chance, it's called a **collision**. There are two ways to deal with it:
+
+- **Compare the letters** when the keys are equal. Then the answer is always right. If there are few matches, it costs almost nothing.
+- **Make chance very unlikely**: a very large prime, or two keys with different primes. Then skip the comparison, and say that you accept a tiny risk.
+
+With a prime near $10^9$ and 100,000 pieces, there are about $5 \cdot 10^9$ pairs. So some will collide by chance! For comparing **all pieces with each other**, $10^9$ isn't enough. Take $2^{61} - 1$, or compare the letters.
+
+<Callout kind="invariant">
+`key` is the window, read as a number in the chosen base, modulo the prime.
+</Callout>
+
+## The code
+
+<CodePair>
+
+```python
+def repeated(text: str, size: int) -> set[str]:
+    base, mod = 131, (1 << 61) - 1
+    front = pow(base, size - 1, mod)
+    seen, result = set(), set()
+    key = 0
+    for i, letter in enumerate(text):
+        if i >= size:
+            key -= ord(text[i - size]) * front
+        key = (key * base + ord(letter)) % mod
+        if i >= size - 1:
+            if key in seen:
+                result.add(text[i - size + 1:i + 1])
+            seen.add(key)
+    return result
+```
+
+```typescript
+function repeated(text: string, size: number): Set<string> {
+  const base = 131n, mod = (1n << 61n) - 1n;
+  let front = 1n;
+  for (let i = 1; i < size; i++) front = (front * base) % mod;
+  const seen = new Set<bigint>(), result = new Set<string>();
+  let key = 0n;
+  for (let i = 0; i < text.length; i++) {
+    if (i >= size) {
+      const gone = (BigInt(text.charCodeAt(i - size)) * front) % mod;
+      key = (key + mod - gone) % mod;
+    }
+    key = (key * base + BigInt(text.charCodeAt(i))) % mod;
+    if (i >= size - 1) {
+      if (seen.has(key)) result.add(text.slice(i - size + 1, i + 1));
+      seen.add(key);
+    }
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert repeated("AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT", 10) == {"AAAAACCCCC", "CCCCCAAAAA"}
+assert repeated("banana", 3) == {"ana"} and repeated("abc", 5) == set()
+```
+
+```typescript check
+assert.deepEqual([...repeated('AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT', 10)].sort(), ['AAAAACCCCC', 'CCCCCAAAAA']);
+assert.deepEqual([...repeated('banana', 3)], ['ana']);
+assert.equal(repeated('abc', 5).size, 0);
+```
+
+<Callout kind="language">
+In TypeScript, multiplying two numbers near $10^9$ goes beyond what's exact. Use `bigint`, which is slower, or a smaller prime and compare the letters. Python has no such limit.
+</Callout>
+
+## The longest repeated piece
+
+How long is the longest piece that appears twice? If there's one of length 10, there's also one of length 9: leave out the last letter. So the lengths go from "yes" to "no" exactly once, and you can [search the answer](/learn/binary-search). For each length you try, one pass with a rolling hash is enough. Together, $O(n \log n)$.
+
+The combination of **binary search over the length** and **rolling hash for the check** is the most common way to use it.
+
+## When small keys are enough
+
+If there are only a few different letters, you don't need a prime. DNA has four: A, C, G and T. So 2 bits for each are enough, and 10 letters fit into 20 bits. Move the key up by 2 bits, add the new letter, and cut off the front with a [mask](/learn/bits/masks). The key is then exact, and nothing can collide.
+
+## When do you use which?
+
+- **One pattern in one text**: KMP or Z. They're exact, and don't need any luck.
+- **Many pieces of the same length, compared with each other**: rolling hash.
+- **Any two pieces, many questions**: work out the keys of all the beginnings first. Like with [prefix sums](/learn/prefix-sums), you get the key of any piece in one step.
+- **Many patterns at once**: a [trie](/learn/tries).
+
+## Mistakes people make
+
+- **A negative key** after taking out the first letter, in TypeScript. Add `mod` first.
+- **Trusting equal keys blindly.**
+- **The wrong power for the first letter.** In a window of length `size`, it counts `base` to the power of `size - 1`.
+- **Letter values that begin at 0** for pieces of different lengths. Then `a` and `aa` have the same key.
+
+## Wrap-up
+
+<Takeaways>
+
+- Read a window as a number, and keep the remainder.
+- Take out the first, move up, add the new one: constant time per step.
+- Equal keys only mean "probably equal". Compare, or choose a huge prime.
+- With binary search over the length, it finds the longest repeated piece.
+
+</Takeaways>
+
+<SelfTest question="The window 314 moves on to 141. Which three steps lead from one key to the next?">
+Take away 3 times 100, multiply by 10, and add the new digit 1.
+</SelfTest>
+
+<SelfTest question="Two windows have the same key. What do you know?">
+They are probably equal, but it may be chance. Compare the letters to be sure.
+</SelfTest>
+
+<SelfTest question="Why can you use binary search for the longest repeated piece?">
+If a piece of some length appears twice, so does every shorter part of it. So the lengths change from possible to impossible only once.
+</SelfTest>

@@ -1,5 +1,3 @@
-import type { SectionState } from './reading-rules';
-
 const WIDTH = 190;
 const HEIGHT = 440;
 const GROUND_FLOOR = 118;
@@ -15,11 +13,13 @@ export function House({
   number,
   low,
   state,
+  plaque = true,
 }: {
   number: number;
   /** Low houses leave room for the title above them. */
   low: boolean;
-  state: SectionState;
+  state: 'read' | 'here' | 'ahead';
+  plaque?: boolean;
 }) {
   const i = number - 1;
   const height = pick(low ? LOW : TALL, i);
@@ -76,27 +76,31 @@ export function House({
         stroke="rgb(0 0 0 / 0.28)"
         strokeWidth="2"
       />
-      <rect
-        x="131"
-        y="348"
-        width="38"
-        height="28"
-        rx="2"
-        fill="var(--sign)"
-        stroke="var(--on-sign)"
-        strokeWidth="2"
-      />
-      <text
-        x="150"
-        y="370"
-        textAnchor="middle"
-        fill="var(--on-sign)"
-        fontFamily="var(--font-display)"
-        fontSize="22"
-        fontWeight="700"
-      >
-        {number}
-      </text>
+      {plaque && (
+        <>
+          <rect
+            x="131"
+            y="348"
+            width="38"
+            height="28"
+            rx="2"
+            fill="var(--sign)"
+            stroke="var(--on-sign)"
+            strokeWidth="2"
+          />
+          <text
+            x="150"
+            y="370"
+            textAnchor="middle"
+            fill="var(--on-sign)"
+            fontFamily="var(--font-display)"
+            fontSize="22"
+            fontWeight="700"
+          >
+            {number}
+          </text>
+        </>
+      )}
     </svg>
   );
 }

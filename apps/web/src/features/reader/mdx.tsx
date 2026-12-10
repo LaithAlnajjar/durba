@@ -5,10 +5,12 @@ import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
+import { codeThemes } from '@/shared/code-theme';
+import { Visualizer } from '@/shared/visualizer/visualizer';
 import { Callout, SelfTest, Table, Takeaways } from './blocks';
 import { CodeBlock } from './code-block';
 import { CodePair } from './code-pair';
-import { codeThemes } from './code-theme';
+import { hideChecks } from './hide-checks';
 import { SectionHeading } from './section-heading';
 
 const components = {
@@ -16,6 +18,7 @@ const components = {
   CodePair,
   SelfTest,
   Takeaways,
+  Visualizer,
   h2: SectionHeading,
   pre: CodeBlock,
   table: Table,
@@ -25,7 +28,7 @@ const components = {
 export async function ChapterBody({ source }: { source: string }) {
   const { default: Content } = await evaluate(source, {
     ...runtime,
-    remarkPlugins: [remarkGfm, remarkMath],
+    remarkPlugins: [remarkGfm, remarkMath, hideChecks],
     rehypePlugins: [
       rehypeSlug,
       rehypeKatex,

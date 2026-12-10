@@ -19,6 +19,8 @@ export interface ChapterMeta extends z.infer<typeof frontmatterSchema> {
   topic: string;
   slug: string;
   order: number;
+  /** Path inside the guides folder. */
+  file: string;
   href: string;
 }
 
@@ -47,6 +49,7 @@ export function listChapters(guidesDir: string, topic: string): Chapter[] {
         topic,
         slug,
         order: Number(order),
+        file: `${topic}/${file}`,
         href: `/learn/${topic}/${slug}`,
         body: content,
       };

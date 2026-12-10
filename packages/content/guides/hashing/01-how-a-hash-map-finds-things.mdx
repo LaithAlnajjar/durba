@@ -47,41 +47,9 @@ Say "expected constant time", not just "constant time". It shows you know collis
 
 ## The pattern: have I seen this?
 
-Walk the list once. Before storing each value, check whether it is already there.
+Walk the list once. Before storing each value, check whether it is already there. Step through it:
 
-<CodePair>
-
-```python
-def has_duplicate(nums: list[int]) -> bool:
-    seen: set[int] = set()
-    for n in nums:
-        if n in seen:
-            return True
-        seen.add(n)
-    return False
-```
-
-```typescript
-function hasDuplicate(nums: number[]): boolean {
-  const seen = new Set<number>();
-  for (const n of nums) {
-    if (seen.has(n)) return true;
-    seen.add(n);
-  }
-  return false;
-}
-```
-
-</CodePair>
-
-Here is the same run on `[4, 7, 1, 7]`:
-
-| Step | Value | Seen before this step | Result |
-|---|---|---|---|
-| 1 | 4 | empty | store 4 |
-| 2 | 7 | 4 | store 7 |
-| 3 | 1 | 4, 7 | store 1 |
-| 4 | 7 | 4, 7, 1 | found, return true |
+<Visualizer algo="has-duplicate" />
 
 **Why it is correct.** Before each step, `seen` holds exactly the values to the left. If the current
 value is in it, there is a duplicate. If the loop ends, every value was new when we reached it.

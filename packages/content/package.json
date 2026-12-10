@@ -15,7 +15,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@lt/code-check": "workspace:*",
+    "@lt/viz": "workspace:*",
     "@types/node": "^24",
+    "github-slugger": "^2.0.0",
     "typescript": "~6.0.2",
     "vitest": "5.1.2"
   }

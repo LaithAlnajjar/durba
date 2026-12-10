@@ -114,6 +114,9 @@ importers:
       '@lt/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@lt/viz':
+        specifier: workspace:*
+        version: link:../../packages/viz
       '@mdx-js/mdx':
         specifier: 3.1.1
         version: 3.1.1
@@ -163,6 +166,9 @@ importers:
       '@types/hast':
         specifier: ^3.0.4
         version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/node':
         specifier: ^24
         version: 24.19.4
@@ -182,11 +188,49 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/code-check:
+    dependencies:
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/content:
     dependencies:
       gray-matter:
         specifier: 4.0.3
         version: 4.0.3
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@lt/code-check':
+        specifier: workspace:*
+        version: link:../code-check
+      '@lt/viz':
+        specifier: workspace:*
+        version: link:../viz
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
+      github-slugger:
+        specifier: ^2.0.0
+        version: 2.0.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/shared:
+    dependencies:
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -201,12 +245,11 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
-  packages/shared:
-    dependencies:
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
+  packages/viz:
     devDependencies:
+      '@lt/code-check':
+        specifier: workspace:*
+        version: link:../code-check
       '@types/node':
         specifier: ^24
         version: 24.19.4

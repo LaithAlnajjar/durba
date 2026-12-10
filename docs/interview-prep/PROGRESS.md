@@ -13,10 +13,11 @@ Where the build stands. Updated with each finished piece; details are in the git
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
 - **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
   Home shows the town, with the next chapter and problem to open.
+- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems.
 
 ## Next
 
-1. Part 0 guides, starting with "How to solve interview problems".
+1. Complexity analysis, then the rest of Part 0.
 
 ## Decisions
 
@@ -37,4 +38,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Needs you
 
-- Nothing yet.
+- Read the draft guides and tell me what is unclear. A guide is marked ready by changing `status` at
+  the top of its file.
+- Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
+- Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.

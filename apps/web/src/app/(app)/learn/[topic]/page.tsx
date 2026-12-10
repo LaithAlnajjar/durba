@@ -2,7 +2,10 @@ import { findTopic, topics } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getChapters } from '@/shared/guides';
+import { getPractice } from '@/features/problems/bank';
+import { PracticeList } from '@/features/problems/practice-list';
+import { PatternTable } from '@/features/reader/pattern-table';
+import { getChapters, getCheatSheets } from '@/shared/guides';
 import { ChapterLights } from '@/shared/progress/chapter-lights';
 import { mainSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
@@ -21,6 +24,8 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
   const topic = findTopic((await params).topic);
   if (!topic) notFound();
   const chapters = getChapters().filter((c) => c.topic === topic.slug);
+  const cheatSheet = getCheatSheets().find((s) => s.topic === topic.slug);
+  const practice = getPractice(topic.slug);
   const writtenTitles = new Set(chapters.map((c) => c.title));
   const planned = topic.outline.filter((title) => !writtenTitles.has(title));
 
@@ -65,6 +70,28 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
               <li key={title}>{title}</li>
             ))}
           </ul>
+        </section>
+      )}
+      {cheatSheet && (
+        <section className="mt-16">
+          <h2 className="text-3xl">At a glance</h2>
+          <div className="prose prose-small mt-4">
+            <PatternTable patterns={cheatSheet.patterns} short />
+          </div>
+          <Link href={cheatSheet.href} className="quiet-button mt-5">
+            Open the cheat sheet
+          </Link>
+        </section>
+      )}
+      {practice.length > 0 && (
+        <section className="mt-16">
+          <h2 className="text-3xl">Practice</h2>
+          {practice.map((stage) => (
+            <section key={stage.title} className="mt-7">
+              <h3 className="mb-1 text-xl text-muted">{stage.title}</h3>
+              <PracticeList problems={stage.problems} />
+            </section>
+          ))}
         </section>
       )}
     </main>

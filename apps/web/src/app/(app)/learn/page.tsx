@@ -12,7 +12,12 @@ export default function GuidesPage() {
     <main id="main" className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
       <h1 className="text-6xl font-bold">Guides</h1>
       <p className="mt-3 text-lg text-muted">
-        In study order. Each topic only relies on the ones above it.
+        In study order. Each topic only relies on the ones above it. To find the right approach for
+        a problem, see{' '}
+        <Link href="/learn/patterns" className="text-accent underline underline-offset-4">
+          all patterns
+        </Link>
+        .
       </p>
       {curriculum.map((part) => (
         <section key={part.title} className="mt-16">

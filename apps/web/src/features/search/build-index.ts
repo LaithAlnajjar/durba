@@ -1,4 +1,4 @@
-import { type Chapter, type Problem, topics } from '@lt/content';
+import { type Chapter, type CheatSheet, findTopic, type Problem, topics } from '@lt/content';
 import { splitSections } from '@/shared/sections';
 
 export interface SearchDoc {
@@ -9,7 +9,11 @@ export interface SearchDoc {
   text: string;
 }
 
-export function buildSearchDocs(chapters: Chapter[], problems: Problem[]): SearchDoc[] {
+export function buildSearchDocs(
+  chapters: Chapter[],
+  cheatSheets: CheatSheet[],
+  problems: Problem[],
+): SearchDoc[] {
   const topicDocs = topics.map((t) => ({
     id: `/learn/${t.slug}`,
     href: `/learn/${t.slug}`,
@@ -29,6 +33,13 @@ export function buildSearchDocs(chapters: Chapter[], problems: Problem[]): Searc
       };
     }),
   );
+  const cheatSheetDocs = cheatSheets.map((s) => ({
+    id: s.href,
+    href: s.href,
+    title: `${findTopic(s.topic)?.title} cheat sheet`,
+    context: 'Cheat sheet',
+    text: s.patterns.map((p) => `${p.clue} ${p.approach}`).join(' '),
+  }));
   const problemDocs = problems.map((p) => ({
     id: `/problems/${p.slug}`,
     href: `/problems/${p.slug}`,
@@ -36,5 +47,5 @@ export function buildSearchDocs(chapters: Chapter[], problems: Problem[]): Searc
     context: `Problem · ${p.difficulty}`,
     text: `${p.number ?? ''} ${p.pattern}`,
   }));
-  return [...topicDocs, ...sectionDocs, ...problemDocs];
+  return [...topicDocs, ...sectionDocs, ...cheatSheetDocs, ...problemDocs];
 }

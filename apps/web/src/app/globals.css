@@ -231,6 +231,14 @@
     }
   }
 
+  @media print {
+    .main-nav,
+    body > header,
+    .no-print {
+      display: none;
+    }
+  }
+
   .skip-link {
     position: fixed;
     top: -4rem;
@@ -520,6 +528,20 @@
     }
   }
 
+  /* Meant to fit on one or two screens, so everything sits closer together. */
+  .cheat-sheet {
+    & > * + * {
+      margin-top: 1rem;
+    }
+    & h2 {
+      margin: 2.5rem 0 0;
+      font-size: 1.75rem;
+    }
+    & li + li:not(.viz *) {
+      margin-top: 0.3rem;
+    }
+  }
+
   .table-scroll {
     overflow-x: auto;
     font-size: 1.125rem;
@@ -770,7 +792,24 @@
       display: none;
     }
   }
+  .practice-lesson {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .practice-must {
+    flex: none;
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
   .problem-difficulty {
+    flex: none;
     width: 4rem;
     color: var(--muted);
     font-size: 0.9375rem;

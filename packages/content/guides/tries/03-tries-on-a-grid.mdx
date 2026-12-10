@@ -1,0 +1,92 @@
+---
+title: Tries on a grid
+summary: Look for a thousand words in one walk, by letting the trie say when to turn back.
+minutes: 15
+status: draft
+---
+
+You're given a board of letters and a list of words. A word is on the board if you can spell it by moving up, down, left and right, without using a square twice. Which of the words can be found?
+
+For **one** word there's a direct way: from each square, follow the letters one after the other, and go back when the next one doesn't fit. That's [backtracking](/learn/backtracking).
+
+For a thousand words you could do this a thousand times. But "care", "cart" and "carton" begin alike. You'd walk the same c → a → r three times, from every c on the board.
+
+## Turn it around
+
+Don't ask "where is this word?", but **"which words start on this square?"** Walk over the board freely, and let a trie tell you at each step whether any word still continues this way.
+
+If the letters so far aren't the beginning of any word, turn back at once. That's the whole idea: two walks at the same time, one over the board and one down the trie.
+
+<Visualizer algo="words-on-grid" />
+
+<Callout kind="invariant">
+You stand on a square and at a node of the trie, and both were reached with the same letters.
+</Callout>
+
+## The details that matter
+
+**Mark the square you stand on.** A square may be used only once per word. Write a `#` into it, and put the letter back on the way out. No word contains a `#`, so the trie itself keeps you from stepping on it again. You don't need a set of visited squares.
+
+**Store the word in its last node.** In place of a simple mark, keep the whole word there. Then you don't have to collect letters along the way.
+
+**Take the mark off when you've found a word.** The same word may be on the board many times, but it should be in the result once.
+
+**Don't stop at a word.** After "car" you may still find "care". Go on with the neighbours.
+
+**Cut off what's finished.** When a node has no children left and no word, remove it from its parent. This is the step that's easily forgotten, and on large boards it makes an enormous difference. Once all words with "ca" are found, nobody should walk along a "ca" again.
+
+<Callout kind="trap">
+Checking the neighbours before you put the `#`. Then the next step can go right back to the square you came from, and "aba" is found on a board that has only one a.
+</Callout>
+
+## What it costs
+
+Let the board have $m \cdot n$ squares and the longest word $L$ letters. From each square, the first step has up to 4 directions, and every later one up to 3, because you can't go back. So it's at most $O(m \cdot n \cdot 4 \cdot 3^{L-1})$.
+
+The number of words isn't in there. That's the gain. With the simple way, it would be a factor.
+
+In practice it's much less, since most beginnings aren't in the trie.
+
+The trie itself needs space for all letters of all words.
+
+## The other way round
+
+Should you ever **not** use a trie here? If there's only one word, yes. And if the board is tiny and the words are many, you could check first whether the board has enough of each letter. A word with a "z" can be thrown out at once if there's no z on the board. It's an easy improvement that interviewers like to hear.
+
+## How to recognise it
+
+- **Many words** to look for, in **one** board or text.
+- You explore step by step, and want to know early whether it's still worth going on.
+
+The trie then serves as a **filter for beginnings**. The same idea helps when you put words together from a set of letters, or check every position of a long text against a list of forbidden words.
+
+## Mistakes people make
+
+- **A separate search for each word.** Right, and too slow for the large tests.
+- **Not putting the letter back.** Later walks then find a `#` where a letter was.
+- **Returning after the first word** on a path.
+- **The same word twice in the result.** Take the mark off.
+- **Using a set of words and building the text on the way.** A set can say "this is a word", but not "nothing starts like this". So you never know when to turn back.
+
+## Wrap-up
+
+<Takeaways>
+
+- Walk the board once, and let the trie decide whether to go on.
+- `#` marks a used square. Put the letter back when you leave.
+- Take the mark off found words, and cut off empty branches.
+- The cost depends on the board and the longest word, not on how many words there are.
+
+</Takeaways>
+
+<SelfTest question="Why is a set of all words not enough to make this fast?">
+It tells you whether the letters so far are a word, but not whether a word begins with them. So you couldn't turn back early.
+</SelfTest>
+
+<SelfTest question="After finding 'car' you remove its mark. When may the node itself be removed?">
+When it has no children left either. If "care" hasn't been found yet, the node is still needed as part of its path.
+</SelfTest>
+
+<SelfTest question="Why are there at most 3 directions after the first step, and not 4?">
+The square you came from is marked as used, so one of the four is always blocked.
+</SelfTest>

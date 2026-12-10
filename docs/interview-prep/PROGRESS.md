@@ -14,7 +14,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
   Home shows the town, with the next chapter and problem to open.
 - **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
-  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps.
+  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries.
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 

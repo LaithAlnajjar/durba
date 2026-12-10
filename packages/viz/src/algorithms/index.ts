@@ -58,10 +58,13 @@ import { topKFrequent } from './top-k-frequent';
 import { trapRain } from './trap-rain';
 import { treeDiameter } from './tree-diameter';
 import { treeOrders } from './tree-orders';
+import { trieInsert } from './trie-insert';
+import { trieWildcard } from './trie-wildcard';
 import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
 import { validateSearchTree } from './validate-search-tree';
 import { windowMaximum } from './window-maximum';
+import { wordsOnGrid } from './words-on-grid';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
@@ -124,8 +127,11 @@ export const algorithms: Record<string, Algorithm> = {
   'trap-rain': trapRain,
   'tree-diameter': treeDiameter,
   'tree-orders': treeOrders,
+  'trie-insert': trieInsert,
+  'trie-wildcard': trieWildcard,
   'two-sum': twoSum,
   'unique-sorted': uniqueSorted,
   'validate-search-tree': validateSearchTree,
   'window-maximum': windowMaximum,
+  'words-on-grid': wordsOnGrid,
 };

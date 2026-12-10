@@ -1,0 +1,94 @@
+---
+title: Copies for reading
+summary: Ten copies answer ten times as many questions. But they're always a little behind.
+minutes: 11
+status: draft
+---
+
+Your app reads a hundred times for each write. One database can't keep up with the reading any more. So make copies of it, and let the copies answer.
+
+<Diagram id="replicas" caption="All writes go to one place. The copies follow." />
+
+One database, the **primary**, takes all the writes. It sends every change on to the others, the **replicas**. They repeat it. Reads can go to any of them. If you need more reading, add another copy.
+
+You get a second thing for free: if the primary dies, a replica can take over.
+
+## A little behind
+
+The primary says "saved" and **then** sends the change. Until it arrives, the replica shows the old state. Usually that's a few milliseconds. When it's busy, it can be seconds, sometimes minutes. It's called **replication lag**.
+
+Here's how it bites:
+
+1. You change your name and press Save. The primary stores it.
+2. The page loads again and reads from a replica.
+3. Your old name is still there. You think it didn't work, and press Save again.
+
+For **other** people it wouldn't matter. They'd see the new name a second later and never know. For you, it looks broken. What you've lost is called **reading your own writes**.
+
+Some ways to get it back:
+
+- **Read what matters from the primary.** Your own profile from there, other people's from a copy.
+- **For a short time after a write**, send that user's reads to the primary. A few seconds are enough in most cases.
+- **Show what you already know.** The browser has the new name, so it can show it without asking.
+
+There's one more oddity. If the first read goes to a quick replica and the second to a slow one, then a comment appears and is **gone** after a reload. Send the same user to the same replica, and time never runs backwards for them.
+
+<Callout kind="interview">
+Say for each read whether it may be old. "The event page can come from a copy. The free seats at checkout come from the primary." It takes one sentence, and it shows that you know what copies cost.
+</Callout>
+
+## Wait for the copy, or not?
+
+When may the primary say "saved"?
+
+**At once** (*asynchronous*). It's quick. But if the primary burns down in the next moment, the last changes exist nowhere else. They were confirmed, and they're gone.
+
+**Once a copy has it too** (*synchronous*). Nothing confirmed is lost. But every write waits for the trip to the copy. And if that copy is down, you can't write at all, so people use two and wait for whichever is quicker.
+
+This comes back to your [goals](/learn/design-goals/find-out-what-matters). Losing the last second of "likes" is fine. Losing the last second of payments isn't.
+
+## When the primary dies
+
+Then a replica becomes the new primary. That's a **failover**, and it's harder than it sounds:
+
+- **Is it really dead?** Perhaps only the network was slow. If you're too quick and the old one is still alive, there are two primaries, and both take writes. That's called **split brain**, and it's hard to clean up. So a majority of several machines has to agree, and the old one must be cut off first.
+- **Which one takes over?** The one that's furthest along. What it hasn't received yet is lost.
+- **Who knows about it?** The apps have to find the new one.
+
+It takes some seconds up to a minute. Managed databases do it for you. But your app still sees errors during that time, and should try again.
+
+## When the copies can't talk to each other
+
+Two data centres, and the line between them is cut. A user writes in one of them. You have two choices, and no third:
+
+- **Refuse**, as you can't tell the other side. Everyone who gets an answer gets the right one.
+- **Accept**, and sort it out later. Everyone gets an answer, and some are old or clash.
+
+That's the **CAP theorem** without the letters. It only speaks about the time when the line is cut. Choose for each action: a bank transfer refuses, a "like" accepts.
+
+## What copies can't do
+
+Each replica has to repeat **every** write. Ten copies give you ten times the reading, but not one bit more writing. And each has all of the data, so they don't help if it no longer fits on one machine.
+
+For that, you need to split it. That's the [next chapter](/learn/scaling/splitting-the-data).
+
+<Takeaways>
+
+- One place takes the writes, and copies answer the reads.
+- Copies are behind. Let people read their own writes from the primary.
+- Waiting for a copy costs time and saves you from losing confirmed data.
+- Copies don't help with writes, nor with size.
+
+</Takeaways>
+
+<SelfTest question="A user edits a post, and after saving sees the old text. A minute later it's right. What happened?">
+
+The write went to the primary, and the read to a replica that hadn't received it yet. Read the user's own posts from the primary for a few seconds after a change, or show the text the browser already has.
+
+</SelfTest>
+
+<SelfTest question="Writes are too many for one database. Why don't more replicas help?">
+
+Every replica has to carry out every write as well. So each copy has the same write load as the primary. You have to split the data, so that each machine gets only a part of the writes.
+
+</SelfTest>

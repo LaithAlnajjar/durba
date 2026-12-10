@@ -1,7 +1,7 @@
 import type { MessagesDiagram } from '@lt/content';
 import { widthOf, wrap } from './text';
 
-const COLUMN = 168;
+const COLUMN = 142;
 const HEAD = 40;
 const LINE = 19;
 const LETTER = 7.2;
@@ -17,7 +17,7 @@ export function MessagesDrawing({
   const x = (name: string) => actors.indexOf(name) * COLUMN;
   const textOf = (step: Step) =>
     'by' in step
-      ? wrap(step.text, 24)
+      ? wrap(step.text, 17)
       : wrap(step.text, Math.floor((Math.abs(x(step.to) - x(step.from)) - 24) / LETTER));
 
   let y = HEAD;
@@ -31,8 +31,8 @@ export function MessagesDrawing({
 
   return (
     <svg
-      viewBox={`-64 -2 ${(actors.length - 1) * COLUMN + 128} ${height + 4}`}
-      style={{ maxWidth: ((actors.length - 1) * COLUMN + 128) * 1.2 }}
+      viewBox={`-70 -2 ${(actors.length - 1) * COLUMN + 140} ${height + 4}`}
+      style={{ maxWidth: ((actors.length - 1) * COLUMN + 140) * 1.2 }}
       role="img"
       aria-label={label}
     >

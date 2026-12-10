@@ -1,0 +1,135 @@
+---
+title: Two writers at once
+summary: Every line is right, and the number is still wrong. Four ways to fix it.
+minutes: 14
+status: draft
+---
+
+Ten tickets are left. Two people each buy one at the same moment. Afterwards, the database says 9.
+
+Nobody made a typo. Here's the code for one purchase, and you can stare at it for a long time:
+
+```text
+read tickets_left        → 10
+work out 10 - 1          → 9
+write tickets_left = 9
+```
+
+<Diagram id="lost-update" caption="Both read 10, and both write 9. One sale has vanished." />
+
+The trouble is the **gap** between reading and writing. What you read may be old by the time you write. This one is called a **lost update**. Most errors with two users have this shape: *look, then act*, and something happens in between.
+
+You won't see it when you test alone. You'll see it on the day when tickets go on sale.
+
+## A transaction alone isn't enough
+
+A **transaction** groups several steps. Either all of them happen or none, and others don't see it half done. If the payment fails, the booking is gone as well. That's what it's for, and you should use it.
+
+But it doesn't fix the problem above by itself. In Postgres, with the normal setting, two transactions can both read 10 and both write 9. You have to say more.
+
+## Way 1: let the database do the sum
+
+```sql
+update events set tickets_left = tickets_left - 1
+where id = 42 and tickets_left > 0;
+```
+
+There's no gap any more. The database locks the row, reads the newest number and writes the new one. The second buyer waits for a moment and then goes from 9 to 8. If it's zero already, **no row** is changed, and you tell the user it's sold out.
+
+Use this whenever you can. It's the shortest and the quickest. Remember to look at how many rows were changed, since that's your answer.
+
+## Way 2: let a constraint say no
+
+For seats there's no number to count down, only "taken" or "not taken". So both just insert, and the [unique index](/learn/data-modelling/rules-the-database-keeps) lets one through. Again there's no gap, because checking and writing are one step.
+
+## Way 3: lock, then look
+
+Sometimes you have to look first and decide in code. A person may book at most four seats, and not if their account is blocked.
+
+```sql
+begin;
+select blocked from users where id = 5 for update;  -- others wait here
+select count(*) from bookings where user_id = 5 and cancelled_at is null;
+-- the code decides
+insert into bookings (seat_id, user_id, price_cents) values (17, 5, 4500);
+commit;
+```
+
+`for update` **locks** the row of user 5 until you're done. A second request for the same user waits at that line, and then counts what you've just written. Other users aren't held up.
+
+It only works if **everyone** who changes this takes the same lock. And keep it short: never hold a lock while you wait for another service, or everyone behind you waits too.
+
+<Callout kind="trap">
+Two transactions that each hold what the other one wants: A has locked seat 1 and wants 2, B has 2 and wants 1. Both wait forever. That's a **deadlock**. The database notices and stops one of them with an error. Always lock in the same order, such as by id, and it can't happen.
+</Callout>
+
+## Way 4: look, act, and notice
+
+Someone opens a form, thinks for five minutes and saves. You can't keep a lock for five minutes. So give each row a **version**, and write only if it's still the one you saw:
+
+```sql
+update events set title = 'New title', version = 8
+where id = 42 and version = 7;
+```
+
+No row changed? Then someone was quicker. Load it again, and show the user, or try again by yourself. It's called **optimistic** locking, as you hope that nobody gets in the way. `for update` is called **pessimistic**.
+
+The same idea in code, with two editors that both loaded version 7:
+
+```python
+def save(row: dict, title: str, seen: int) -> bool:
+    if row["version"] != seen:
+        return False               # someone was quicker
+    row["title"] = title
+    row["version"] += 1
+    return True
+```
+
+```python check
+row = {"title": "Old", "version": 7}
+assert save(row, "Anna's title", 7) is True
+assert save(row, "Ben's title", 7) is False
+assert row == {"title": "Anna's title", "version": 8}
+```
+
+## Which one?
+
+| You have | Use |
+| --- | --- |
+| a number to change | the sum in the update |
+| "only one of these may exist" | a unique index |
+| a decision in code, done in milliseconds | a lock |
+| a person who thinks in between | a version number |
+
+There's also a setting for all of this: the **isolation level** `serializable`. Then the database makes sure the result is as if the transactions had run one after the other. Some of them will fail with an error, and you must run those again. It's safe, and good to know. The four ways above are easier to reason about, one row at a time.
+
+<Callout kind="interview">
+Bring this up yourself. "Two people could press this at the same time. The unique index lets one through, and the other gets a 409." In a booking system, this is the question they've been waiting to ask.
+</Callout>
+
+<Takeaways>
+
+- The gap between reading and writing is where updates get lost.
+- A transaction gives all or nothing. It doesn't close that gap by itself.
+- Sum in the update, unique index, lock, or version number. Choose by who decides and how long it takes.
+- Lock in the same order everywhere, and never for long.
+
+</Takeaways>
+
+<SelfTest question="Two requests each add 10 to a balance of 100. Afterwards it's 110. What happened?">
+
+Both read 100 and both wrote 110, so one was lost. Let the database do the sum, `balance = balance + 10`, and the second one starts from the new value.
+
+</SelfTest>
+
+<SelfTest question="When is a version number better than a lock?">
+
+If a person or something slow comes between reading and writing. You can't hold a lock for minutes. With a version you notice at the end whether somebody changed the row, and then you ask or try again.
+
+</SelfTest>
+
+<SelfTest question="You put reading and writing into one transaction. Can an update still get lost?">
+
+Yes, with the usual setting. Both transactions can read the old value. You also need a lock on the row, or the sum inside the update, or the stricter `serializable` level and a retry when it fails.
+
+</SelfTest>

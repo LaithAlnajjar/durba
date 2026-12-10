@@ -1,0 +1,118 @@
+---
+status: draft
+patterns:
+  - clue: Many range sums, the list doesn't change
+    approach: "`prefix[end + 1] - prefix[start]`"
+    invariant: "`prefix[i]` is the sum of the first `i` numbers"
+    mistake: Leaving out the first 0
+  - clue: Something about everything except this position
+    approach: One pass from the left, one from the right
+    invariant: The running value covers everything before this position
+    mistake: Dividing, which fails at 0
+  - clue: Stretches with an exact sum, negatives allowed
+    approach: Look up `total - k` in a map of earlier totals
+    invariant: The map holds every total before this one
+    mistake: "Forgetting `{0: 1}`"
+  - clue: The sum is a multiple of `k`
+    approach: Store remainders and look for the same one
+    invariant: Equal remainders differ by a multiple
+    mistake: Negative remainders in JavaScript and Java
+  - clue: As many of one kind as of another
+    approach: Count one as +1 and the other as -1, and look for the sum 0
+    invariant: Same total twice means balanced in between
+    mistake: Storing the last position, not the first
+  - clue: Sums of rectangles in a grid
+    approach: All − above − left + corner
+    invariant: "`prefix[r][c]` covers the rows above `r` and columns left of `c`"
+    mistake: Not adding the corner back
+  - clue: Add to many ranges, read at the end
+    approach: "`+` at the start, `-` after the end, then a running total"
+    invariant: The running total of the changes is the value
+    mistake: The end being included or not
+---
+
+## Templates
+
+<CodePair>
+
+```python
+nums = [2, 3, -3, 1, 2]
+
+# Range sums
+prefix = [0]
+for n in nums:
+    prefix.append(prefix[-1] + n)
+middle = prefix[4] - prefix[1]            # positions 1 to 3
+
+# Count stretches with sum k
+k, total, count, seen = 3, 0, 0, {0: 1}
+for n in nums:
+    total += n
+    count += seen.get(total - k, 0)
+    seen[total] = seen.get(total, 0) + 1
+
+# Add to ranges
+change = [0] * (len(nums) + 1)
+for start, end, amount in [(0, 2, 5), (1, 4, 1)]:
+    change[start] += amount
+    change[end + 1] -= amount
+values, current = [], 0
+for step in change[:-1]:
+    current += step
+    values.append(current)
+```
+
+```typescript
+const nums = [2, 3, -3, 1, 2];
+
+// Range sums
+const prefix = [0];
+for (const n of nums) prefix.push(prefix[prefix.length - 1] + n);
+const middle = prefix[4] - prefix[1]; // positions 1 to 3
+
+// Count stretches with sum k
+const k = 3;
+let [total, count] = [0, 0];
+const seen = new Map([[0, 1]]);
+for (const n of nums) {
+  total += n;
+  count += seen.get(total - k) ?? 0;
+  seen.set(total, (seen.get(total) ?? 0) + 1);
+}
+
+// Add to ranges
+const change = Array<number>(nums.length + 1).fill(0);
+for (const [start, end, amount] of [[0, 2, 5], [1, 4, 1]]) {
+  change[start] += amount;
+  change[end + 1] -= amount;
+}
+let current = 0;
+const values = change.slice(0, -1).map((step) => (current += step));
+```
+
+</CodePair>
+
+```python check
+assert middle == 1 and count == 4 and values == [5, 6, 6, 1, 1]
+```
+
+```typescript check
+assert.equal(middle, 1);
+assert.equal(count, 4);
+assert.deepEqual(values, [5, 6, 6, 1, 1]);
+```
+
+## Costs
+
+| | Prepare | Each use | Memory |
+|---|---|---|---|
+| Range sums | $O(n)$ | $O(1)$ | $O(n)$ |
+| Rectangle sums | $O(m \cdot n)$ | $O(1)$ | $O(m \cdot n)$ |
+| Exact sum with a map | – | $O(n)$ in total | $O(n)$ |
+| Range updates | – | $O(1)$, then one walk | $O(n)$ |
+
+## When it is the wrong tool
+
+- Largest or smallest of a range: it can't be undone by subtracting.
+- Values change between the questions: Fenwick or segment tree.
+- Only positive numbers and one condition: a sliding window needs no memory.

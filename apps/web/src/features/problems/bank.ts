@@ -154,6 +154,37 @@ function placeProblems(): PlacedProblem[] {
   return [...placed.values()];
 }
 
+/** Topics that are a way of solving. The others show in the task itself, such as linked lists. */
+const PATTERN_TOPICS = [
+  'hashing',
+  'two-pointers',
+  'sliding-window',
+  'prefix-sums',
+  'binary-search',
+  'stacks-queues',
+  'intervals',
+  'heaps',
+  'backtracking',
+  'graph-traversal',
+  'topological-sort',
+  'union-find',
+  'shortest-paths',
+  'greedy',
+  'dp-foundations',
+  'dp-grids-strings',
+  'dp-advanced',
+  'bits',
+];
+
+/** Problems we describe ourselves, for guessing the pattern from the task. */
+export function getDescribedProblems() {
+  return getPlacedProblems().flatMap(({ slug, title, topic }) => {
+    const { summary } = getNotes(slug);
+    if (!summary || !PATTERN_TOPICS.includes(topic)) return [];
+    return [{ slug, title, topic, summary, lesson: lessonOf(slug) }];
+  });
+}
+
 /** A topic's practice list, with the name and difficulty of each problem filled in. */
 export function getPractice(topic: string) {
   const stages = practice.find((t) => t.topic === topic)?.stages ?? [];

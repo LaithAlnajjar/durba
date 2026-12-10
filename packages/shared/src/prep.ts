@@ -22,6 +22,14 @@ export const problemNotesSchema = z
   .partial();
 export type ProblemNotes = z.infer<typeof problemNotesSchema>;
 
+export const newAnswerSchema = z.object({
+  /** `topic/chapter/question`. The guides own the questions, so the API only checks the shape. */
+  question: z.string().regex(/^[a-z0-9-]{1,120}(\/[a-z0-9-]{1,120}){2}$/),
+  /** Whether you knew the answer before you looked. */
+  knew: z.boolean(),
+});
+export type NewAnswer = z.infer<typeof newAnswerSchema>;
+
 export const readSectionsSchema = z.object({
   /** Heading ids. Empty when the chapter was only opened. */
   sections: z.array(z.string().min(1).max(200)).max(100),
@@ -52,7 +60,14 @@ export interface ChapterProgress {
   lastReadAt: string;
 }
 
+export interface QuestionProgress {
+  question: string;
+  /** Newest first. */
+  answers: { knew: boolean; at: string }[];
+}
+
 export interface PrepProgress {
   problems: ProblemProgress[];
   chapters: ChapterProgress[];
+  questions: QuestionProgress[];
 }

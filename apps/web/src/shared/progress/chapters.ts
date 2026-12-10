@@ -17,6 +17,9 @@ export function litSections(chapter: WrittenChapter, read: ChaptersRead): string
   return chapter.sections.filter((id) => known.includes(id));
 }
 
+export const isRead = (chapter: WrittenChapter, read: ChaptersRead) =>
+  litSections(chapter, read).length === chapter.sections.length;
+
 /** The written chapter opened most recently. */
 export function lastVisited(
   chapters: WrittenChapter[],

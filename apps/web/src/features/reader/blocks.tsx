@@ -28,15 +28,3 @@ export function Takeaways({ children }: { children: ReactNode }) {
     </section>
   );
 }
-
-export function SelfTest({ question, children }: { question: string; children: ReactNode }) {
-  return (
-    <details className="self-test">
-      <summary>
-        {question}
-        <span className="answer-toggle" />
-      </summary>
-      <div>{children}</div>
-    </details>
-  );
-}

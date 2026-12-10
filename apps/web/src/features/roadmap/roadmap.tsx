@@ -9,9 +9,12 @@ import { ListSelect } from '@/shared/problems/list-select';
 import type { PlacedProblem } from '@/shared/problems/practice-list';
 import type { WrittenChapter } from '@/shared/progress/chapters';
 import { useProgress } from '@/shared/progress/progress';
+import { dayOf } from '@/shared/progress/schedule';
 import { COLUMNS, places, ROWS } from './places';
 import { nextStep, type Standing, standingOf } from './roadmap-rules';
 import { TopicPanel } from './topic-panel';
+
+const NEXT = { chapter: 'Read next:', problem: 'Solve next:', review: 'Time to solve again:' };
 
 export type RoadTopic = Omit<Topic, 'arabic'> & { part: string };
 
@@ -29,8 +32,9 @@ export function Roadmap({
   const [list, setList] = usePreference('list');
   const [open, close] = useOpenTopic();
   const listed = problems.filter((p) => p.lists.includes(list));
+  const today = dayOf(new Date());
   const standings = new Map(
-    topics.map((t) => [t.slug, standingOf(t.slug, chapters, listed, read, tried)]),
+    topics.map((t) => [t.slug, standingOf(t.slug, chapters, listed, read, tried, today)]),
   );
   const solved = listed.filter((p) => tried.get(p.slug)?.status === 'solved').length;
   const next = state === 'loading' ? undefined : nextStep([...standings.values()], read, tried);
@@ -46,8 +50,8 @@ export function Roadmap({
           <p className="road-next" aria-live="polite">
             {here && next && (
               <>
-                You are at <a href={`#${here.slug}`}>{here.title}</a>.{' '}
-                {next.kind === 'chapter' ? 'Read' : 'Solve'} next: <strong>{next.title}</strong>.
+                You are at <a href={`#${here.slug}`}>{here.title}</a>. {NEXT[next.kind]}{' '}
+                <strong>{next.title}</strong>.
               </>
             )}
             {state === 'ready' && !next && 'Everything on this map is done.'}
@@ -146,7 +150,7 @@ function Place({
 }) {
   if (!standing) return null;
   const [x = 0, y = 0] = places[topic.slug] ?? [];
-  const { chapters, problems, solved, state } = standing;
+  const { chapters, problems, solved, due, state } = standing;
   const readCount = chapters.filter((c) => c.read).length;
   return (
     <li
@@ -180,6 +184,7 @@ function Place({
               </span>
             </span>
           )}
+          {due.length > 0 && <span className="road-due">{due.length} due</span>}
           {state === 'empty' && <span>Coming later</span>}
         </span>
       </a>

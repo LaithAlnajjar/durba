@@ -2,10 +2,12 @@
 
 import type {
   ChapterProgress,
+  NewAnswer,
   NewAttempt,
   PrepProgress,
   ProblemNotes,
   ProblemProgress,
+  QuestionProgress,
 } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { addPending, clearPending, type PendingRead, pendingReads } from './pending-reads';
@@ -16,9 +18,16 @@ interface Progress {
   problems: ReadonlyMap<string, ProblemProgress>;
   /** By `topic/chapter`. */
   chapters: ReadonlyMap<string, ChapterProgress>;
+  /** By `topic/chapter/question`. */
+  questions: ReadonlyMap<string, QuestionProgress>;
 }
 
-const EMPTY: Progress = { state: 'loading', problems: new Map(), chapters: new Map() };
+const EMPTY: Progress = {
+  state: 'loading',
+  problems: new Map(),
+  chapters: new Map(),
+  questions: new Map(),
+};
 
 let progress = EMPTY;
 let loading: Promise<void> | undefined;
@@ -50,6 +59,7 @@ async function load(): Promise<void> {
       state: 'ready',
       problems: new Map(saved.problems.map((p) => [p.slug, p])),
       chapters: new Map(saved.chapters.map((c) => [chapterKey(c), c])),
+      questions: new Map(saved.questions.map((q) => [q.question, q])),
     });
     await Promise.all(waiting.map(saveReading));
   } catch {
@@ -98,6 +108,11 @@ export async function removeAttempt(slug: string, id: string): Promise<void> {
 
 export async function saveNotes(slug: string, change: ProblemNotes): Promise<void> {
   setProblem(await request('PATCH', `/prep/problems/${slug}`, change));
+}
+
+export async function addAnswer(answer: NewAnswer): Promise<void> {
+  const saved = await request<QuestionProgress>('POST', '/prep/answers', answer);
+  update({ questions: new Map(progress.questions).set(saved.question, saved) });
 }
 
 function setProblem(problem: ProblemProgress): void {

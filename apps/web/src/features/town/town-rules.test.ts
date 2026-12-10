@@ -55,6 +55,12 @@ describe('doors to knock on', () => {
     expect(titles(new Map(), new Map([['two-sum', { status: 'solved' }]]))).toEqual(['one']);
   });
 
+  it('puts reviews first and never shows more than three', () => {
+    const read = reading({ 'arrays/one': [['start'], 1] });
+    const doors = doorsToKnockOn(chapters, problems, read, new Map(), '2 questions');
+    expect(doors.map((d) => d.title)).toEqual(['Review', 'one', 'two']);
+  });
+
   it('ignores sections that no longer exist', () => {
     const read = reading({ 'arrays/one': [['renamed'], 1] });
     expect(doorsToKnockOn(chapters, [], read, new Map())[0]?.why).toBe('3 parts still dark.');

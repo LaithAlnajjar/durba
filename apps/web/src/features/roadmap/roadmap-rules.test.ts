@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlacedProblem } from '@/shared/problems/practice-list';
 import type { WrittenChapter } from '@/shared/progress/chapters';
+import { dayOf } from '@/shared/progress/schedule';
 import { nextStep, standingOf } from './roadmap-rules';
 
 const chapter = (topic: string, slug: string): WrittenChapter => ({
@@ -23,6 +24,7 @@ const problems = [problem('arrays', 'sum'), problem('hashing', 'count'), problem
 
 type Read = Record<string, [sections: string[], day: number]>;
 type Tries = Record<string, ['solved' | 'helped', day: number]>;
+const today = dayOf('2026-12-04T12:00:00');
 const all = ['start', 'wrap-up'];
 
 function look(reads: Read = {}, tries: Tries = {}) {
@@ -39,7 +41,7 @@ function look(reads: Read = {}, tries: Tries = {}) {
     ]),
   );
   const standings = ['arrays', 'hashing', 'graphs', 'later'].map((t) =>
-    standingOf(t, chapters, problems, read, tried),
+    standingOf(t, chapters, problems, read, tried, today),
   );
   return { states: standings.map((s) => s.state), next: nextStep(standings, read, tried)?.title };
 }
@@ -66,6 +68,11 @@ describe('roadmap', () => {
     // Opening a chapter counts as being there, even before a part of it is read.
     expect(look({ 'arrays/one': [['start'], 1], 'hashing/three': [[], 2] }).next).toBe('three');
     expect(look({ 'arrays/one': [['start'], 1] }, { walk: ['helped', 2] }).next).toBe('walk');
+  });
+
+  it('puts a review that is due before anything new', () => {
+    const tries: Tries = { count: ['helped', 1], sum: ['solved', 3] };
+    expect(look({ 'arrays/one': [['start'], 3] }, tries).next).toBe('count');
   });
 
   it('returns to what was skipped once the current topic is done', () => {

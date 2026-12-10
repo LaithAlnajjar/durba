@@ -5,6 +5,7 @@ import { Star, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { resultNames } from '@/shared/problems/results';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
+import { dayOf, problemDue } from '@/shared/progress/schedule';
 
 const CONFIDENCE = ['Lost', 'Shaky', 'Okay', 'Good', 'Could teach it'];
 const CANT_SAVE = 'That was not saved. Check that the API is running, then try again.';
@@ -66,6 +67,7 @@ export function MyProgress({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
+      <NextReview attempts={progress?.attempts ?? []} />
       {state === 'ready' && (
         <Notes slug={slug} progress={progress} onError={() => setProblem(CANT_SAVE)} />
       )}
@@ -176,6 +178,19 @@ function AttemptRow({ attempt, onRemove }: { attempt: Attempt; onRemove: () => v
         <X size={16} aria-hidden />
       </button>
     </li>
+  );
+}
+
+function NextReview({ attempts }: { attempts: Attempt[] }) {
+  const due = problemDue(attempts);
+  if (due === undefined) return null;
+  const days = due - dayOf(new Date());
+  return (
+    <p className="text-muted">
+      {days <= 0
+        ? 'Time to solve it again.'
+        : `Comes back in your review ${days === 1 ? 'tomorrow' : `in ${days} days`}.`}
+    </p>
   );
 }
 

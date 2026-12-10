@@ -14,6 +14,7 @@ import { allChapters, allCheatSheets } from './chapters';
 import { topics } from './curriculum';
 import { codeUnits } from './guide-code';
 import { loadProblems } from './problems';
+import { questionId, selfTestsIn } from './questions';
 
 const guidesDir = join(import.meta.dirname, '../guides');
 const chapters = allChapters(guidesDir);
@@ -46,6 +47,18 @@ describe('guide code', () => {
     expect(runTypeScript(pick('typescript', false))).toEqual([]);
     expect(typeScriptSyntaxErrors(pick('typescript', true))).toEqual([]);
   }, 240_000);
+});
+
+it('has self-test questions that can be told apart and answered', () => {
+  for (const c of pages) {
+    const questions = selfTestsIn(c.body);
+    expect(questions.length, c.file).toBe(c.body.split('<SelfTest').length - 1);
+    expect(new Set(questions.map((q) => questionId(q.question))).size).toBe(questions.length);
+    expect(questions.filter((q) => !q.answer)).toEqual([]);
+  }
+  for (const { file, patterns } of allCheatSheets(guidesDir)) {
+    expect(new Set(patterns.map((p) => questionId(p.clue))).size, file).toBe(patterns.length);
+  }
 });
 
 it('only uses visualizers that exist', () => {

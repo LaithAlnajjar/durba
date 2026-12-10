@@ -3,8 +3,9 @@ import { CodePair } from '@/shared/code-pair';
 import { CompiledText } from '@/shared/compile-mdx';
 import { Table } from '@/shared/table';
 import { Visualizer } from '@/shared/visualizer/visualizer';
-import { Callout, SelfTest, Takeaways } from './blocks';
+import { Callout, Takeaways } from './blocks';
 import { SectionHeading } from './section-heading';
+import { SelfTest } from './self-test';
 
 /** Everything a guide can use, apart from its headings. */
 const components = {

@@ -40,7 +40,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 The planned list is finished. What comes next is your choice: a review pass over the drafts, or one of the
 pieces under "On their own".
 
-Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
+Small gap: custom lists. Stars already mark problems of your own choice.
 
 ## On their own
 

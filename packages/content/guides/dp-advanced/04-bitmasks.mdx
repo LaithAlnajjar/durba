@@ -1,0 +1,160 @@
+---
+title: Bitmasks
+summary: When the state is a set, write the set as a number. It only works for small sets, and that's the clue.
+minutes: 15
+status: draft
+---
+
+Three people, three jobs. Each person does one job, and everyone has their own price for each. Who should do what?
+
+Taking the cheapest for each person doesn't work, as two may want the same job. Trying all the orders means $n!$: with 15 people, more than a million million.
+
+## What do you need to know?
+
+Give the jobs out person by person. Persons 1 and 2 have theirs, and now it's person 3's turn. What does person 3 have to know? **Which jobs are taken.** Who took which makes no difference.
+
+So the state is a **set**. That's new. For 15 jobs, there are $2^{15}$ sets, or 32,768. That's a lot less than all the orders.
+
+## A set as a number
+
+A set can't be a position in a list, but a number can. Write the number in **binary**, and let each digit stand for one thing: 1 means it's in the set, 0 means it isn't.
+
+```text
+job         C B A
+            1 0 1   →  A and C, the number 5
+```
+
+Such a number is called a **bitmask**. You only need four operations:
+
+| What you want | Code |
+|---|---|
+| Is thing `i` in it? | `mask & (1 << i)` |
+| Put it in | `mask \| (1 << i)` |
+| Take it out (if it's in) | `mask ^ (1 << i)` |
+| The set with all `n` things | `(1 << n) - 1` |
+
+`1 << i` is the number in which only digit `i` is a 1. How this works in detail is shown in [bits](/learn/bits).
+
+## The table
+
+> `best[done]` is the cheapest way to get the jobs in the set `done` finished, with one person for each.
+
+If there are two jobs in the set, then persons 1 and 2 did them. So the number of 1s tells you **who did the last job**. It doesn't have to be in the state, because it follows from it.
+
+Which job was the last? Try every one in the set. Before it, there was the set without it.
+
+<Visualizer algo="share-the-jobs" />
+
+**In which order?** Simply count up. If you take something out of a set, its number gets smaller. So `best[before]` is always done.
+
+The cost: $2^n$ sets, with `n` jobs each, so $O(2^n \cdot n)$.
+
+<Callout kind="insight">
+The limit in the task gives it away. If `n` is at most 12, 15 or 20, look for a set. $2^{20}$ is about a million, and that's fine. $2^{30}$ isn't.
+</Callout>
+
+## When you also have to know where you are
+
+Now it's about a tour. A postman has to visit every village once and wants the shortest way. He may start and finish anywhere.
+
+Which villages have been visited is not enough: the next step costs a different amount depending on where he's **standing**. So the state has two parts:
+
+> `best[visited][last]` is the shortest way that visits exactly this set and ends in `last`.
+
+<CodePair>
+
+```python
+def shortest_tour(distance: list[list[int]]) -> int:
+    n = len(distance)
+    best = [[float("inf")] * n for _ in range(1 << n)]
+    for start in range(n):
+        best[1 << start][start] = 0
+    for visited in range(1 << n):
+        for last in range(n):
+            for to in range(n):
+                if not visited & (1 << to):
+                    after = visited | (1 << to)
+                    way = best[visited][last] + distance[last][to]
+                    best[after][to] = min(best[after][to], way)
+    return min(best[-1])
+```
+
+```typescript
+function shortestTour(distance: number[][]): number {
+  const n = distance.length;
+  const best = Array.from({ length: 1 << n }, () => new Array<number>(n).fill(Infinity));
+  for (let start = 0; start < n; start++) best[1 << start][start] = 0;
+  for (let visited = 0; visited < 1 << n; visited++) {
+    for (let last = 0; last < n; last++) {
+      for (let to = 0; to < n; to++) {
+        if (visited & (1 << to)) continue;
+        const after = visited | (1 << to);
+        const way = best[visited][last] + distance[last][to];
+        best[after][to] = Math.min(best[after][to], way);
+      }
+    }
+  }
+  return Math.min(...best[(1 << n) - 1]);
+}
+```
+
+</CodePair>
+
+```python check
+d = [[0, 2, 9, 4], [2, 0, 3, 8], [9, 3, 0, 1], [4, 8, 1, 0]]
+from itertools import permutations
+assert shortest_tour(d) == min(sum(d[a][b] for a, b in zip(p, p[1:])) for p in permutations(range(4))) == 6
+assert shortest_tour([[0]]) == 0
+```
+
+```typescript check
+assert.equal(shortestTour([[0, 2, 9, 4], [2, 0, 3, 8], [9, 3, 0, 1], [4, 8, 1, 0]]), 6);
+assert.equal(shortestTour([[0]]), 0);
+```
+
+This is the famous travelling salesman problem, in $O(2^n \cdot n^2)$. Nobody knows a method that is fast for large `n`. If you're asked for it in an interview, `n` is small.
+
+This code pushes values **forwards**: from each state to all the ones that can follow. Looking back would be just as good.
+
+If every step costs the same, use [BFS](/learn/graph-traversal) with the same state, "where am I, and what have I seen". Then you're finished as soon as a state with everything in it appears.
+
+## More sets than you think
+
+- **Split numbers into `k` groups with the same sum.** The state is the set of numbers used. The sum in the current group follows from it.
+- **Make a word from stickers.** The state is which letters of the word are still missing.
+- **A game in which each number may be used only once.** The state is the set of used numbers.
+- **Doors and keys.** The state is the place, and the set of keys.
+
+## Memory instead of a table
+
+With the recursion, a mask is an excellent key for the notebook: it's a single number. And you only visit the sets that can really occur. If many can't, that's faster than the table.
+
+## Mistakes people make
+
+- **Forgetting the brackets.** In TypeScript, `mask & 1 << i === 0` doesn't mean what you think. Write `(mask & (1 << i)) === 0`.
+- **More than 31 things in TypeScript.** Bit operations work with 32 bits there, and it becomes negative. But with so many, the method is too slow anyway.
+- **Storing what follows from the set.** The number of people, or the sum.
+- **Storing the order of the visits.** Only the set counts, and where you are.
+
+## Wrap-up
+
+<Takeaways>
+
+- If you only need to know which ones have been used, the state is a set.
+- A set of up to about 20 things fits into one number, with one bit for each.
+- Counting up is a valid order, since smaller sets have smaller numbers.
+- If the next step depends on the place, add the last element to the state.
+
+</Takeaways>
+
+<SelfTest question="Why isn't the person part of the state when the jobs are given out?">
+The number of jobs in the set says how many people have had their turn. So it follows from the set.
+</SelfTest>
+
+<SelfTest question="Why can you simply go through the sets by counting up?">
+Taking something out of a set turns a 1 into a 0, which makes the number smaller. So all the sets you need come earlier.
+</SelfTest>
+
+<SelfTest question="What in the task suggests a bitmask?">
+A very small limit, such as 12 to 20 things, together with the question of which of them have been used or visited.
+</SelfTest>

@@ -1,0 +1,167 @@
+---
+title: Intervals
+summary: The question is about a piece from here to there. Choose where it's split, and use the shorter pieces.
+minutes: 15
+status: draft
+---
+
+A stick is 10 long. It has to be cut at 2, 4 and 7. Each cut costs as much as the piece you're cutting is **long**. You choose the order. What's the cheapest?
+
+From left to right: the first cut costs 10, the next one 8, the last one 6. Together 24. If you begin at 4, it costs 10, and then you have one piece of 4 and one of 6, so 20 in all. The order counts.
+
+## Which cut comes first?
+
+"Look at the last step" has helped until now. Here, the **first** one is more useful. After the first cut, there are two pieces, and they have **nothing to do with each other** any more. Each is the same problem again, only shorter.
+
+A piece has a left end and a right end. So that's the state:
+
+> `best[l][r]` is the cheapest way to make all the cuts between mark `l` and mark `r`.
+
+To work it out, **try every mark in between as the first cut**:
+
+```text
+best[l][r] = length of the piece
+           + the smallest best[l][m] + best[m][r], over every m in between
+```
+
+<Visualizer algo="cheapest-cuts" />
+
+Only half of the table is used, since the left end has to come before the right one.
+
+## The order
+
+Each piece needs **shorter** pieces that lie inside it. So go by length: first all the pieces between neighbours, then those with one mark in between, then with two. In the picture, that's one diagonal after another.
+
+<Callout kind="invariant">
+When a piece is worked out, every shorter one is done.
+</Callout>
+
+If you don't want to think about it, write the recursion with memory. This kind of problem is the one where that helps most.
+
+**The cost:** there are about $n^2/2$ pieces, and up to `n` places to split each. That's $O(n^3)$. So this works for a few hundred marks, not for thousands. If the limit in the task is 100 to 500, it's a hint.
+
+## When splitting isn't clean
+
+Balloons hang in a row, each with a number. If you burst one, you get its number times those of its two **current neighbours**. Then the neighbours move together. How much can you get?
+
+Try it the same way: choose which one bursts **first**. The row falls into two parts. But are they independent? No! The two balloons beside the gap are neighbours now. What you get on the left depends on what's still hanging on the right.
+
+So turn the question round: which balloon in this part bursts **last**? When it does, everything else between the ends has gone. Its neighbours are the two balloons just **outside** the part, and those are known. And the left and right side can't touch each other, because this one hung between them the whole time.
+
+<CodePair>
+
+```python
+from functools import cache
+
+def most_from_balloons(nums: list[int]) -> int:
+    row = [1, *nums, 1]
+
+    @cache
+    def best(left: int, right: int) -> int:
+        """The most from everything strictly between left and right."""
+        return max(
+            (
+                best(left, last) + row[left] * row[last] * row[right] + best(last, right)
+                for last in range(left + 1, right)
+            ),
+            default=0,
+        )
+
+    return best(0, len(row) - 1)
+```
+
+```typescript
+function mostFromBalloons(nums: number[]): number {
+  const row = [1, ...nums, 1];
+  const known = new Map<string, number>();
+
+  // the most from everything strictly between left and right
+  function best(left: number, right: number): number {
+    const key = `${left},${right}`;
+    if (!known.has(key)) {
+      let most = 0;
+      for (let last = left + 1; last < right; last++) {
+        const points = row[left] * row[last] * row[right];
+        most = Math.max(most, best(left, last) + points + best(last, right));
+      }
+      known.set(key, most);
+    }
+    return known.get(key)!;
+  }
+
+  return best(0, row.length - 1);
+}
+```
+
+</CodePair>
+
+```python check
+assert most_from_balloons([3, 1, 5, 8]) == 167
+assert most_from_balloons([1, 5]) == 10
+assert most_from_balloons([]) == 0
+```
+
+```typescript check
+assert.equal(mostFromBalloons([3, 1, 5, 8]), 167);
+assert.equal(mostFromBalloons([1, 5]), 10);
+assert.equal(mostFromBalloons([]), 0);
+```
+
+<Callout kind="insight">
+Choose the step that leaves **independent** parts. For the stick, it's the first cut. For the balloons, it's the last burst. If your parts influence each other, try it from the other end.
+</Callout>
+
+## Only the ends can be taken
+
+In some games, the choice is smaller. Two players take turns, and each takes a number from the **left or right end** of a row. Who gets more?
+
+Again, what's left is always one piece from `l` to `r`. But there are only two options, so it's $O(n^2)$.
+
+The question is what to store. "My points" is difficult, since the other one also plays, and wants the opposite. So store the **lead**: how many points the player whose turn it is ends up ahead.
+
+If I take the left number, the other player is next, with the rest. Their lead there is my loss:
+
+```text
+lead[l][r] = the larger of
+    nums[l] − lead[l + 1][r]
+    nums[r] − lead[l][r − 1]
+```
+
+One formula for both players. If the lead for the whole row is above 0, the first one wins.
+
+## How to recognise it
+
+- Things in a row are **joined, cut or removed**, and the order changes the cost.
+- The result of a piece is built from the pieces inside it: palindromes, brackets, sums with brackets.
+- Something is taken from either end.
+- `n` is at most a few hundred.
+
+## Mistakes people make
+
+- **The wrong order of the loops.** `for l … for r …` from the front uses places that aren't filled yet. Go by length, or let `l` run backwards.
+- **Not sorting the cuts.**
+- **Not being clear about whether the ends belong to it.** For the balloons, they don't. Write it down next to the state.
+- **Storing "my points" in a game.** Then you need a second table for the other player.
+
+## Wrap-up
+
+<Takeaways>
+
+- The state is a piece, with a left and a right end.
+- Try every place to split it, and choose the step that leaves independent parts.
+- Short pieces come first.
+- In a game for two, store the lead of the player whose turn it is.
+
+</Takeaways>
+
+<SelfTest question="Why do you ask which balloon bursts last, and not which one bursts first?">
+After the first burst, the two sides become neighbours and influence each other. The last one separates them until the end, and its own neighbours are known.
+</SelfTest>
+
+<SelfTest question="In which order is a table over pieces filled in?">
+By length, the shortest first. Each piece only needs shorter ones that lie inside it.
+</SelfTest>
+
+<SelfTest question="In the game, why is the other player's lead subtracted?">
+After my move, they are the one whose turn it is. The table says how far ahead they end up, and that is how far I fall behind.
+</SelfTest>

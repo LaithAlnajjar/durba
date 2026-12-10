@@ -5,6 +5,7 @@ import { binarySearch } from './binary-search';
 import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
 import { complexity } from './complexity';
+import { dpAdvanced } from './dp-advanced';
 import { dpFoundations } from './dp-foundations';
 import { dpGridsStrings } from './dp-grids-strings';
 import { graphTraversal } from './graph-traversal';
@@ -52,4 +53,5 @@ export const practice: TopicPractice[] = [
   greedy,
   dpFoundations,
   dpGridsStrings,
+  dpAdvanced,
 ];

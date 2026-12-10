@@ -424,17 +424,15 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['wildcard-matching', 'main'],
   ],
   'dp-advanced': [
-    ['best-time-to-buy-and-sell-stock-with-cooldown', 'main', 'A small machine with a few states'],
-    ['burst-balloons', 'main', 'Choose what goes last'],
-    ['minimum-cost-to-cut-a-stick', 'full', 'The same view: which cut comes first?'],
-    ['stone-game', 'main', 'My best is the sum minus your best'],
-    ['stone-game-ii', 'full', 'The rules of the game become part of the state'],
-    [
-      'longest-increasing-subsequence-ii',
-      'full',
-      'A tree finds the best earlier ending in a range',
-    ],
-    ['stickers-to-spell-word', 'full', 'A set of letters as the state'],
+    ['best-time-to-buy-and-sell-stock-with-cooldown', 'main'],
+    ['burst-balloons', 'main'],
+    ['minimum-cost-to-cut-a-stick', 'full'],
+    ['stone-game', 'main'],
+    ['stone-game-ii', 'full'],
+    ['stickers-to-spell-word', 'full'],
+    ['best-time-to-buy-and-sell-stock-iv', 'main'],
+    ['binary-tree-cameras', 'full'],
+    ['shortest-path-visiting-all-nodes', 'main'],
   ],
   bits: [
     ['single-number', 'core', 'Pairs cancel out'],
@@ -456,6 +454,13 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['excel-sheet-column-title', 'full', 'Counting without a zero'],
     ['detect-squares', 'main', 'One diagonal fixes the other two corners'],
     ['max-points-on-a-line', 'full', 'An exact key for a slope'],
+  ],
+  'range-trees': [
+    [
+      'longest-increasing-subsequence-ii',
+      'full',
+      'A tree finds the best earlier ending in a range',
+    ],
   ],
   'string-algorithms': [
     [

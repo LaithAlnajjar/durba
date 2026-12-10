@@ -1,0 +1,156 @@
+---
+title: Trees
+summary: Each node asks its children, and gets back one answer for every situation.
+minutes: 13
+status: draft
+---
+
+On a tree, the order is a gift. The smaller questions are the **subtrees**, and they never overlap. The recursion visits the children first, so there's no table, and nothing to remember.
+
+You've done it already: [the height, the diameter](/learn/binary-trees). New here is that a node gives back **more than one answer**.
+
+## Take it or leave it
+
+Each node holds some money. You can't take both a node and its parent. What's the most you can get?
+
+Suppose each child returns only "the most from my subtree". Then the parent wants to take itself, and has to know: was the child taken for this? If so, it isn't allowed. The number alone doesn't say.
+
+So ask for **two** numbers:
+
+- **take**: the most from this subtree, if this node is taken.
+- **leave**: the most, if it isn't.
+
+The parent can then combine them:
+
+- If I'm taken, my children can't be: my money, plus `leave` of both.
+- If I'm not, each child may do what's better for it: the larger of its two numbers.
+
+<Visualizer algo="rob-tree" />
+
+Each node is visited once: $O(n)$ time. The space is the height of the tree, for the calls.
+
+<Callout kind="trap">
+"Leave" doesn't mean that the children **have to** be taken. They may be. That's why it's the larger of the two for each child, and not simply `take`.
+</Callout>
+
+## How many situations?
+
+Ask what the parent has to know about its child. Each possible answer is one number that has to be returned.
+
+Cameras are placed on the nodes of a tree. A camera sees its own node, the parent and the children. How few are enough to see every node? What does the parent have to know about a child?
+
+1. Does it have a **camera**? Then the parent is seen too.
+2. Is it **seen**, but has no camera?
+3. Is it **not seen yet**? Then the parent has to take a camera.
+
+Three situations, three numbers. From there, it's the same as above: for each situation of the node, work out which situations of the children fit, and add the cheapest ones.
+
+<CodePair>
+
+```python
+def fewest_cameras(root: TreeNode | None) -> int:
+    def visit(node: TreeNode | None) -> tuple[float, float, float]:
+        """The cameras needed if this node has one, is seen, or isn't seen yet."""
+        if node is None:
+            return float("inf"), 0, 0
+        left, right = visit(node.left), visit(node.right)
+        camera = 1 + min(left) + min(right)
+        unseen = left[1] + right[1]
+        seen = min(left[0] + min(right[:2]), right[0] + min(left[:2]))
+        return camera, seen, unseen
+
+    return int(min(visit(root)[:2]))
+```
+
+```typescript
+function fewestCameras(root: TreeNode | null): number {
+  // the cameras needed if this node has one, is seen, or isn't seen yet
+  function visit(node: TreeNode | null): [number, number, number] {
+    if (!node) return [Infinity, 0, 0];
+    const left = visit(node.left);
+    const right = visit(node.right);
+    const camera = 1 + Math.min(...left) + Math.min(...right);
+    const unseen = left[1] + right[1];
+    const seen = Math.min(
+      left[0] + Math.min(right[0], right[1]),
+      right[0] + Math.min(left[0], left[1]),
+    );
+    return [camera, seen, unseen];
+  }
+
+  const [camera, seen] = visit(root);
+  return Math.min(camera, seen);
+}
+```
+
+</CodePair>
+
+```python check
+assert fewest_cameras(tree_from([0, 0, None, 0, 0])) == 1
+assert fewest_cameras(tree_from([0])) == 1
+assert fewest_cameras(tree_from([0, 0, None, 0, None, 0, None, None, 0])) == 2
+```
+
+```typescript check
+assert.equal(fewestCameras(treeFrom([0, 0, null, 0, 0])), 1);
+assert.equal(fewestCameras(treeFrom([0])), 1);
+assert.equal(fewestCameras(treeFrom([0, 0, null, 0, null, 0, null, null, 0])), 2);
+```
+
+An empty child can't hold a camera, so that costs infinity. It needs nothing, so it counts as seen. And at the root, "not seen yet" is no longer allowed, because nobody comes after it.
+
+## When the best doesn't go through the root
+
+Sometimes a node returns one thing, and the answer is another. The **longest way between two nodes** may bend somewhere in the middle. The bend can't be used by the parent, since a way can't split. So:
+
+- **Return** the best that goes straight up from here.
+- **Compare** the best that bends here with a variable outside.
+
+You know this from the diameter. It's a kind of situation too: "still open at the top" and "finished".
+
+## Trees without left and right
+
+Often a tree is given as a list of edges. Build the [neighbours](/learn/graph-traversal) and start anywhere. Pass the parent along, so that you don't go back up. Then it's a loop over the children instead of `left` and `right`:
+
+- take: my money, plus the sum of all the children's `leave`
+- leave: the sum of the larger number of each child
+
+## An answer for every node
+
+Now something harder: for **every** node, find the sum of the distances to all the others. Starting from each one takes $O(n^2)$. But look at what happens when you move from a node to its child. The nodes in the child's subtree all come **one closer**. All the others are **one further away**.
+
+```text
+answer[child] = answer[node] − size[child] + (n − size[child])
+```
+
+So walk through the tree twice. The first time from the bottom up, to count the nodes in each subtree and find the answer for the root. The second time from the top down, where each child gets its answer from its parent. It's called **rerooting**, and it's $O(n)$.
+
+## Mistakes people make
+
+- **Returning only one number**, though the parent needs to know more.
+- **Calling the function twice for the same child**, once for each situation. On each level, the work doubles, and it becomes exponential. Return both at once.
+- **Wrong values for an empty child.** Ask for each situation whether it's possible for nothing.
+- **Forgetting what's forbidden at the root.**
+
+## Wrap-up
+
+<Takeaways>
+
+- Children first. The subtrees are the smaller questions.
+- Return one number for every situation that the parent has to distinguish.
+- An empty child needs sensible values, sometimes infinity.
+- If every node needs an answer, go once up and once down.
+
+</Takeaways>
+
+<SelfTest question="Why does each node return two numbers, and not just the better one?">
+If the parent is taken, the child must not be. The parent needs the number for exactly that case, even if it isn't the better one.
+</SelfTest>
+
+<SelfTest question="What goes wrong if you call the function separately for take and for leave?">
+Each call then starts several more below it, and the work multiplies on each level. Return both answers from one visit.
+</SelfTest>
+
+<SelfTest question="You move from a node to its child. How does the sum of the distances change?">
+Every node in the child's subtree gets one closer, and every other node one further away.
+</SelfTest>

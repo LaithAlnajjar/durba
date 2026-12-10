@@ -18,6 +18,7 @@ import { stacksQueues } from './stacks-queues';
 import { topologicalSort } from './topological-sort';
 import { tries } from './tries';
 import { twoPointers } from './two-pointers';
+import { unionFind } from './union-find';
 
 /** Practice lists in study order. Add a topic here when its guides are written. */
 export const practice: TopicPractice[] = [
@@ -40,4 +41,5 @@ export const practice: TopicPractice[] = [
   backtracking,
   graphTraversal,
   topologicalSort,
+  unionFind,
 ];

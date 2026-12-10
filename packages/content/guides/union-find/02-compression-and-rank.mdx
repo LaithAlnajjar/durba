@@ -1,0 +1,180 @@
+---
+title: Compression and rank
+summary: Two small habits that keep every way to the root short.
+minutes: 12
+status: draft
+---
+
+`find` climbs from parent to parent. How long is that climb?
+
+With bad luck, very long. Join 1 under 2, then 2 under 3, then 3 under 4, and you get a chain. With `n` members, the one at the bottom climbs $n - 1$ steps, every time somebody asks. A hundred thousand questions, each with a hundred thousand steps, and you're too slow.
+
+Two ideas keep the trees flat. Each is one or two lines.
+
+## First idea: the small one goes below
+
+When you join two groups, you may choose which root goes on top. **Let the larger group stay on top.** For that, remember the size of each group, stored at its root.
+
+Why does that help? Look at one member and ask: when does its way to the root get longer? Only when its group goes **below** another one. And that only happens if the other group is at least as large. So each time your way gets one step longer, your group gets **at least twice as large**.
+
+How often can something double before it reaches `n`? Only $\log_2 n$ times. With a million members, no way is longer than 20 steps.
+
+<Callout kind="insight">
+"Each time it costs me something, my group doubles" is an argument that's worth remembering. It shows up again when you merge small collections into large ones.
+</Callout>
+
+Some books store the height instead of the size and call it **rank**. The idea and the result are the same. Size is more useful, because problems ask for the largest group more often than for the tallest tree.
+
+## Second idea: don't walk the same way twice
+
+You asked for the root of 4, and you climbed over 3, 2 and 1 to get to 0. Now you know the root for all of them. **So let each of them point straight at it.**
+
+<Visualizer algo="shorten-the-way" />
+
+The first question was expensive. But it cleared the way for everyone on it, and for everyone below them. That's called **path compression**.
+
+The shape of the tree changes, but the groups don't: everybody still leads to the same root.
+
+## The version to remember
+
+There's an even shorter form. While climbing, let each node you pass point at its **grandparent**. It halves the way each time, needs no second pass, and is just as good.
+
+<CodePair>
+
+```python
+class UnionFind:
+    def __init__(self, n: int):
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.groups = n
+
+    def find(self, x: int) -> int:
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]  # skip one
+            x = self.parent[x]
+        return x
+
+    def union(self, a: int, b: int) -> bool:
+        """True if this joined two groups."""
+        big, small = self.find(a), self.find(b)
+        if big == small:
+            return False
+        if self.size[big] < self.size[small]:
+            big, small = small, big
+        self.parent[small] = big
+        self.size[big] += self.size[small]
+        self.groups -= 1
+        return True
+```
+
+```typescript
+class UnionFind {
+  parent: number[];
+  size: number[];
+  groups: number;
+
+  constructor(n: number) {
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.size = new Array(n).fill(1);
+    this.groups = n;
+  }
+
+  find(x: number): number {
+    while (this.parent[x] !== x) {
+      this.parent[x] = this.parent[this.parent[x]]; // skip one
+      x = this.parent[x];
+    }
+    return x;
+  }
+
+  // true if this joined two groups
+  union(a: number, b: number): boolean {
+    let big = this.find(a), small = this.find(b);
+    if (big === small) return false;
+    if (this.size[big] < this.size[small]) [big, small] = [small, big];
+    this.parent[small] = big;
+    this.size[big] += this.size[small];
+    this.groups--;
+    return true;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+uf = UnionFind(6)
+assert uf.union(0, 1) and uf.union(2, 3) and uf.union(1, 3) and not uf.union(0, 2)
+assert uf.groups == 3 and uf.size[uf.find(3)] == 4
+assert uf.find(0) == uf.find(3) != uf.find(4)
+many = UnionFind(1000)
+for i in range(999):
+    many.union(i, i + 1)
+assert many.groups == 1
+```
+
+```typescript check
+const uf = new UnionFind(6);
+assert.ok(uf.union(0, 1) && uf.union(2, 3) && uf.union(1, 3) && !uf.union(0, 2));
+assert.equal(uf.groups, 3);
+assert.equal(uf.size[uf.find(3)], 4);
+assert.equal(uf.find(0), uf.find(3));
+assert.notEqual(uf.find(0), uf.find(4));
+```
+
+Learn this class until you can write it in three minutes without thinking. Then, in an interview, all your time is left for the problem.
+
+## What does it cost?
+
+With both ideas, a long row of operations takes **almost constant time each**. The exact answer is $O(\alpha(n))$, where $\alpha$ is a function that grows so slowly that it's below 5 for any number you'll ever meet.
+
+You don't need to prove that, and nobody will ask you to. Say: "With union by size and path compression, each operation is practically constant."
+
+| | One `find` at worst | Over many operations |
+|---|---|---|
+| Neither | $O(n)$ | $O(n)$ each |
+| By size only | $O(\log n)$ | $O(\log n)$ each |
+| Compression only | $O(n)$ | $O(\log n)$ each |
+| Both | $O(\log n)$ | practically $O(1)$ each |
+
+If you're short of time, compression alone is good enough.
+
+<Callout kind="trap">
+Many people write `find` with recursion: `parent[x] = find(parent[x])`. It's short and right. But if you leave out the union by size, the first call on a long chain can go too deep for Python. The loop above has no such problem.
+</Callout>
+
+## Extra facts about a group
+
+The size is stored at the root. You can store other things there in the same way: the largest member, the smallest number, the sum of all values. In `union`, combine the two, and write the result at the new root.
+
+But it's only right **at the root**. Always read it as `size[find(x)]`, never as `size[x]`.
+
+## Mistakes people make
+
+- **Reading `size[x]` of someone who isn't a root.** That number is old.
+- **Adding the sizes before checking whether the roots are the same.** Then the group counts itself twice.
+- **Swapping the two, then using the old names.** Swap first, and only write after that.
+- **Compressing to the wrong node.** In Python's `parent[x], x = root, parent[x]`, the order on the left matters. The other way round, `x` changes first, and you'd write into the wrong place.
+
+## Wrap-up
+
+<Takeaways>
+
+- Put the smaller group under the larger one. Then no way is longer than $\log_2 n$.
+- While climbing, let nodes point higher up. Then the next question is cheaper.
+- Together, each operation is practically constant.
+- Facts about a group are stored at its root.
+
+</Takeaways>
+
+<SelfTest question="Why can't a way be longer than about 20 steps for a million members, if you join by size?">
+A way only gets longer when the group goes under one that's at least as large, so the group at least doubles. From 1 to a million, that can only happen 20 times.
+</SelfTest>
+
+<SelfTest question="Does path compression change who belongs together?">
+No. Each node on the way now points at the root it already had. Only the ways get shorter.
+</SelfTest>
+
+<SelfTest question="How do you get the size of the group that x is in?">
+size[find(x)]. Only the number at the root is kept up to date.
+</SelfTest>

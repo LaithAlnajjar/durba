@@ -1,0 +1,133 @@
+---
+status: draft
+patterns:
+  - clue: The head may change, or a new list is built
+    approach: Dummy in front, return `dummy.next`
+    invariant: Every real node has one before it
+    mistake: Returning `head` after it was removed
+  - clue: n-th from the end
+    approach: Two pointers with a gap of `n`, starting at the dummy
+    invariant: The gap never changes
+    mistake: Stopping on the node, not before it
+  - clue: Reverse all, or a part
+    approach: Save, turn, step, step
+    invariant: "`previous` heads the reversed part, `current` the rest"
+    mistake: Not closing both seams
+  - clue: The middle, or halves
+    approach: Slow one step, fast two
+    invariant: Fast has walked twice as far
+    mistake: Taking the second middle when you need to cut
+  - clue: Might loop, with constant memory
+    approach: Fast catches slow, then slow goes back to the head
+    invariant: The gap shrinks by one per step
+    mistake: Comparing values, not nodes
+  - clue: Join sorted lists
+    approach: Dummy and tail, attach the smaller
+    invariant: Up to `tail`, all is in order
+    mistake: Forgetting to move `tail`
+  - clue: First, last, second, second last …
+    approach: Cut in the middle, reverse the back, merge in turns
+    invariant: The front half is never shorter
+    mistake: Not cutting, which leaves a loop
+  - clue: Find, reorder and remove in $O(1)$
+    approach: Map from key to node, plus a doubly linked list
+    invariant: Map and list hold the same entries
+    mistake: Not storing the key in the node
+---
+
+## Finger or arrow?
+
+| | Does |
+|---|---|
+| `node = node.next` | moves your finger |
+| `node.next = other` | changes an arrow |
+
+## Templates
+
+<CodePair>
+
+```python
+def reverse(head):
+    previous, current = None, head
+    while current:
+        after = current.next          # save
+        current.next = previous       # turn
+        previous, current = current, after
+    return previous
+
+def second_middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+    return slow
+
+def merge(a, b):
+    dummy = tail = ListNode()
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+```
+
+```typescript
+type Link = ListNode | null;
+
+function reverse(head: Link): Link {
+  let [previous, current]: Link[] = [null, head];
+  while (current) {
+    const after: Link = current.next; // save
+    current.next = previous; // turn
+    [previous, current] = [current, after];
+  }
+  return previous;
+}
+
+function secondMiddle(head: Link): Link {
+  let [slow, fast] = [head, head];
+  while (fast?.next) [slow, fast] = [slow!.next, fast.next.next];
+  return slow;
+}
+
+function merge(a: Link, b: Link): Link {
+  const dummy = new ListNode();
+  let tail = dummy;
+  while (a && b) {
+    if (a.val <= b.val) [tail.next, a] = [a, a.next];
+    else [tail.next, b] = [b, b.next];
+    tail = tail.next!;
+  }
+  tail.next = a ?? b;
+  return dummy.next;
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(reverse(list_from([1, 2, 3]))) == [3, 2, 1]
+assert second_middle(list_from([1, 2, 3, 4])).val == 3
+assert list_to_array(merge(list_from([1, 4]), list_from([2, 3, 9]))) == [1, 2, 3, 4, 9]
+```
+
+```typescript check
+assert.deepEqual(listToArray(reverse(listFrom([1, 2, 3]))), [3, 2, 1]);
+assert.equal(secondMiddle(listFrom([1, 2, 3, 4]))?.val, 3);
+assert.deepEqual(listToArray(merge(listFrom([1, 4]), listFrom([2, 3, 9]))), [1, 2, 3, 4, 9]);
+```
+
+## Costs
+
+| | Time |
+|---|---|
+| Add or remove where you stand | $O(1)$ |
+| Find, or go to position `i` | $O(n)$ |
+| Reverse, middle, find a loop, merge two | $O(n)$, with $O(1)$ memory |
+| Merge $k$ lists with $n$ nodes in total | $O(n \log k)$ |
+
+## Test these
+
+Empty list, one node, two nodes, and a change at the very first and the very last node.

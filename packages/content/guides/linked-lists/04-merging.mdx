@@ -1,0 +1,273 @@
+---
+title: Merging
+summary: Join sorted lists by moving arrows, and build bigger tasks from split, reverse and merge.
+minutes: 17
+status: draft
+---
+
+Two sorted lists should become one. You know the idea from [merge sort](/learn/arrays-strings/sorting-and-comparators): compare the two in front, take the smaller, repeat.
+
+With arrays you need a new array for the result. With linked lists you need nothing. The nodes stay where they are, and only the arrows change.
+
+## A tail to attach to
+
+Two tools from before do the work. A [dummy](/learn/linked-lists/dummy-nodes#the-dummy) gives the result a beginning. A finger called `tail` marks its last node, which is where the next one gets attached:
+
+<Visualizer algo="merge-lists" />
+
+<Callout kind="invariant">
+From the dummy to `tail`, everything is joined and in order. `a` and `b` stand on the first nodes that haven't been used.
+</Callout>
+
+**The last step is one arrow.** When one list is empty, the rest of the other is already in order and linked. Attach its first node, and everything behind it comes along.
+
+For $m$ and $n$ nodes, it's $O(m + n)$ time and $O(1)$ memory.
+
+`tail` isn't special. The pattern *dummy, tail, attach, step* builds any new list, as in the next example.
+
+## Adding two numbers
+
+Two numbers are stored with one digit per node, **last digit first**. 342 is 2 → 4 → 3. Add them.
+
+The order is a gift: you add on paper from the last digit as well. At each place, add both digits and the carry. Write the last digit of that sum, and carry the rest:
+
+<CodePair>
+
+```python
+def add_numbers(a: ListNode | None, b: ListNode | None) -> ListNode | None:
+    dummy = tail = ListNode()
+    carry = 0
+    while a or b or carry:
+        total = (a.val if a else 0) + (b.val if b else 0) + carry
+        carry, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+        a = a.next if a else None
+        b = b.next if b else None
+    return dummy.next
+```
+
+```typescript
+function addNumbers(a: ListNode | null, b: ListNode | null): ListNode | null {
+  const dummy = new ListNode();
+  let tail = dummy;
+  let carry = 0;
+  while (a || b || carry > 0) {
+    const total = (a?.val ?? 0) + (b?.val ?? 0) + carry;
+    carry = Math.floor(total / 10);
+    tail.next = new ListNode(total % 10);
+    tail = tail.next;
+    a = a?.next ?? null;
+    b = b?.next ?? null;
+  }
+  return dummy.next;
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(add_numbers(list_from([2, 4, 3]), list_from([5, 6, 4]))) == [7, 0, 8]
+assert list_to_array(add_numbers(list_from([9, 9]), list_from([1]))) == [0, 0, 1]
+```
+
+```typescript check
+assert.deepEqual(listToArray(addNumbers(listFrom([2, 4, 3]), listFrom([5, 6, 4]))), [7, 0, 8]);
+assert.deepEqual(listToArray(addNumbers(listFrom([9, 9]), listFrom([1]))), [0, 0, 1]);
+```
+
+The condition `a or b or carry` covers everything: lists of different length, and a carry that's left at the end. 99 + 1 is the test for that.
+
+## Putting the pieces together
+
+Rearrange 1 → 2 → 3 → 4 → 5 → 6 to 1 → 6 → 2 → 5 → 3 → 4: the first, the last, the second, the second last, and so on.
+
+You can't walk backwards from the end. But you can **make** it walkable. Look at the result: it takes turns between 1 → 2 → 3 and 6 → 5 → 4. The second one is the back half, reversed. So there are three steps, and you know them all:
+
+1. Find the **middle** and cut there.
+2. **Reverse** the back half.
+3. **Merge** both, taking turns.
+
+<CodePair>
+
+```python
+def reorder(head: ListNode | None) -> None:
+    if head is None:
+        return
+    slow, fast = head, head.next
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+    back, slow.next = slow.next, None  # cut
+
+    previous = None
+    while back:
+        after = back.next
+        back.next = previous
+        previous, back = back, after
+
+    front, back = head, previous
+    while back:
+        front_next, back_next = front.next, back.next
+        front.next = back
+        back.next = front_next
+        front, back = front_next, back_next
+```
+
+```typescript
+function reorder(head: ListNode | null): void {
+  if (!head) return;
+  let slow = head;
+  let fast = head.next;
+  while (fast?.next) {
+    slow = slow.next!;
+    fast = fast.next.next;
+  }
+  let back = slow.next;
+  slow.next = null; // cut
+
+  let previous: ListNode | null = null;
+  while (back) {
+    const after: ListNode | null = back.next;
+    back.next = previous;
+    previous = back;
+    back = after;
+  }
+
+  let front: ListNode | null = head;
+  back = previous;
+  while (front && back) {
+    const [frontNext, backNext]: (ListNode | null)[] = [front.next, back.next];
+    front.next = back;
+    back.next = frontNext;
+    front = frontNext;
+    back = backNext;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+for n in range(8):
+    values = list(range(1, n + 1))
+    head = list_from(values)
+    reorder(head)
+    want = []
+    while values:
+        want.append(values.pop(0))
+        if values:
+            want.append(values.pop())
+    assert list_to_array(head) == want
+```
+
+```typescript check
+const six = listFrom([1, 2, 3, 4, 5, 6]);
+reorder(six);
+assert.deepEqual(listToArray(six), [1, 6, 2, 5, 3, 4]);
+const five = listFrom([1, 2, 3, 4, 5]);
+reorder(five);
+assert.deepEqual(listToArray(five), [1, 5, 2, 4, 3]);
+```
+
+Two details matter. `fast` starts one node ahead, so that `slow` stops at the **first** middle and the front half is never the shorter one. And the cut, `slow.next = None`, isn't optional: without it, the front half still leads into the back half, and you get a loop.
+
+Checking whether a list is a palindrome uses the same first two steps. Reverse the back half, then compare both halves.
+
+## More than two lists
+
+To merge `k` sorted lists with $n$ nodes in total, you could merge them one after the other. Then the first nodes are walked over again in each round, up to $O(k \cdot n)$.
+
+Better: merge them **in pairs**. `k` lists become `k / 2`, then `k / 4`, and so on. There are about $\log_2 k$ rounds, and each round touches every node once. That's $O(n \log k)$:
+
+<CodePair>
+
+```python
+def merge_all(lists: list[ListNode | None]) -> ListNode | None:
+    def merge(a, b):
+        dummy = tail = ListNode()
+        while a and b:
+            if a.val <= b.val:
+                tail.next, a = a, a.next
+            else:
+                tail.next, b = b, b.next
+            tail = tail.next
+        tail.next = a or b
+        return dummy.next
+
+    while len(lists) > 1:
+        pairs = [lists[i : i + 2] for i in range(0, len(lists), 2)]
+        lists = [merge(*pair) if len(pair) == 2 else pair[0] for pair in pairs]
+    return lists[0] if lists else None
+```
+
+```typescript
+function mergeAll(lists: (ListNode | null)[]): ListNode | null {
+  function merge(a: ListNode | null, b: ListNode | null): ListNode | null {
+    const dummy = new ListNode();
+    let tail = dummy;
+    while (a && b) {
+      if (a.val <= b.val) {
+        tail.next = a;
+        a = a.next;
+      } else {
+        tail.next = b;
+        b = b.next;
+      }
+      tail = tail.next;
+    }
+    tail.next = a ?? b;
+    return dummy.next;
+  }
+
+  while (lists.length > 1) {
+    const next: (ListNode | null)[] = [];
+    for (let i = 0; i < lists.length; i += 2) next.push(merge(lists[i], lists[i + 1] ?? null));
+    lists = next;
+  }
+  return lists[0] ?? null;
+}
+```
+
+</CodePair>
+
+```python check
+got = merge_all([list_from(v) for v in ([1, 4, 5], [1, 3, 4], [2, 6])])
+assert list_to_array(got) == [1, 1, 2, 3, 4, 4, 5, 6]
+assert merge_all([]) is None and merge_all([None]) is None
+```
+
+```typescript check
+assert.deepEqual(listToArray(mergeAll([[1, 4, 5], [1, 3, 4], [2, 6]].map(listFrom))), [1, 1, 2, 3, 4, 4, 5, 6]);
+assert.equal(mergeAll([]), null);
+```
+
+The other well-known solution keeps the front node of each list in a [heap](/learn/heaps) and reaches the same cost.
+
+## Mistakes people make
+
+- **Forgetting to move `tail`.** Then every node is attached to the same place, and only the last one stays.
+- **Not cutting** before working on the halves.
+- **Creating new nodes** when moving arrows would do. When adding numbers, new nodes are fine. When merging, they're a waste.
+
+## Wrap-up
+
+<Takeaways>
+
+- Dummy, tail, attach, step: that builds any list.
+- When one list runs out, one arrow attaches the rest of the other.
+- Hard list problems are usually middle, reverse and merge in some order.
+- Merge many lists in pairs for $O(n \log k)$.
+
+</Takeaways>
+
+<SelfTest question="How would you sort a linked list in O(n log n)?">
+Merge sort fits well: cut at the middle, sort both halves, and merge them. Merging needs no extra memory, which is better than with arrays. The recursion itself takes $O(\log n)$.
+</SelfTest>
+
+<SelfTest question="Split a list so that all nodes below x come before the others, keeping the order inside both parts. How many dummies?">
+Two, one for each part, each with its own tail. At the end, attach the second part to the first, and **end the second part with nothing**. Otherwise its last node may still point into the first part, and you have a loop.
+</SelfTest>
+
+<SelfTest question="The digits are stored first digit first, and you may not reverse the lists. How can you add them?">
+Put the digits of each number on a stack. Taking them off gives the last digits first. Build the result from the back, by attaching each new node in front.
+</SelfTest>

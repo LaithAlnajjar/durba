@@ -50,7 +50,7 @@ export function LinkedList({ view, names }: { view: ListView; names: number }) {
                 height={2 * HALF_HEIGHT}
                 rx={4}
               />
-              <text x={x} y={y}>
+              <text x={x} y={y} data-long={String(node.value).length > 3 || undefined}>
                 {node.value ?? '–'}
               </text>
               {here.map((p, i) => (

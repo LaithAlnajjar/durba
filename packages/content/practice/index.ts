@@ -3,6 +3,7 @@ import { arraysStrings } from './arrays-strings';
 import { binarySearch } from './binary-search';
 import { complexity } from './complexity';
 import { hashing } from './hashing';
+import { linkedLists } from './linked-lists';
 import { prefixSums } from './prefix-sums';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
@@ -20,4 +21,5 @@ export const practice: TopicPractice[] = [
   prefixSums,
   binarySearch,
   stacksQueues,
+  linkedLists,
 ];

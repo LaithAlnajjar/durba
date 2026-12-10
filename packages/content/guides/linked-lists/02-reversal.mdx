@@ -1,0 +1,248 @@
+---
+title: Reversal
+summary: Turn the arrows around with three fingers, for a whole list, a part of it, or in groups.
+minutes: 18
+status: draft
+---
+
+Turn 3 → 7 → 1 → 5 into 5 → 1 → 7 → 3.
+
+You could copy all values into an array and write them back in reverse. That works and needs $O(n)$ memory. But nothing in the list has to move at all. **It's enough to turn each arrow around.**
+
+## Three fingers
+
+Stand on a node. Its arrow should point to the node you came from. But the moment you turn it, you lose the way forward. So you need to remember three places:
+
+- `previous`: the part that's already turned,
+- `current`: the node you're on,
+- `after`: the way forward, saved **before** you turn the arrow.
+
+<Visualizer algo="reverse-list" />
+
+<Callout kind="invariant">
+At the start of each round, `previous` is the head of a correctly reversed list with all nodes seen so far, and `current` is the head of the untouched rest.
+</Callout>
+
+That's also the proof. At the end, the untouched rest is empty, so `previous` is the head of everything, reversed. It takes $O(n)$ time and $O(1)$ memory.
+
+Four lines, always in this order: **save, turn, step, step**. Write them often enough that you don't have to think about them.
+
+<Callout kind="trap">
+Returning `current` or `head`. After the loop, `current` is nothing, and `head` is now the **last** node. The new first node is `previous`.
+</Callout>
+
+### The recursive version
+
+Let a smaller call reverse everything behind you. Then the node behind you is the last of that reversed part, and it should point to you:
+
+<CodePair>
+
+```python
+def reverse(head: ListNode | None) -> ListNode | None:
+    if head is None or head.next is None:
+        return head
+    new_head = reverse(head.next)
+    head.next.next = head  # the node behind me now points to me
+    head.next = None
+    return new_head
+```
+
+```typescript
+function reverse(head: ListNode | null): ListNode | null {
+  if (head === null || head.next === null) return head;
+  const newHead = reverse(head.next);
+  head.next.next = head; // the node behind me now points to me
+  head.next = null;
+  return newHead;
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(reverse(list_from([3, 7, 1, 5]))) == [5, 1, 7, 3]
+assert reverse(None) is None
+```
+
+```typescript check
+assert.deepEqual(listToArray(reverse(listFrom([3, 7, 1, 5]))), [5, 1, 7, 3]);
+assert.equal(reverse(null), null);
+```
+
+It's short, but each call waits for the next one, so it needs $O(n)$ memory. In an interview, write the loop, and mention this one if asked.
+
+## Reversing a part
+
+Reverse only positions 2 to 4 of 1 → 2 → 3 → 4 → 5, which gives 1 → 4 → 3 → 2 → 5.
+
+The reversal itself is the same. The new work is at the **two seams**. Before you start, note two nodes:
+
+- `before`: the last node in front of the part (1),
+- `first`: the first node of the part (2). After the reversal, it's the **last** one.
+
+When the part is reversed, `previous` is its new first node and `current` is the first node after it. Two arrows close the seams:
+
+<CodePair>
+
+```python
+def reverse_between(head: ListNode | None, left: int, right: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    before = dummy
+    for _ in range(left - 1):
+        before = before.next
+    first = before.next
+    previous, current = None, first
+    for _ in range(right - left + 1):
+        after = current.next
+        current.next = previous
+        previous, current = current, after
+    before.next = previous  # into the part
+    first.next = current  # out of the part
+    return dummy.next
+```
+
+```typescript
+function reverseBetween(head: ListNode | null, left: number, right: number): ListNode | null {
+  const dummy = new ListNode(0, head);
+  let before = dummy;
+  for (let i = 1; i < left; i++) before = before.next!;
+  const first = before.next!;
+  let previous: ListNode | null = null;
+  let current: ListNode | null = first;
+  for (let i = left; i <= right; i++) {
+    const after: ListNode | null = current!.next;
+    current!.next = previous;
+    previous = current;
+    current = after;
+  }
+  before.next = previous; // into the part
+  first.next = current; // out of the part
+  return dummy.next;
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(reverse_between(list_from([1, 2, 3, 4, 5]), 2, 4)) == [1, 4, 3, 2, 5]
+assert list_to_array(reverse_between(list_from([1, 2, 3]), 1, 3)) == [3, 2, 1]
+assert list_to_array(reverse_between(list_from([5]), 1, 1)) == [5]
+```
+
+```typescript check
+assert.deepEqual(listToArray(reverseBetween(listFrom([1, 2, 3, 4, 5]), 2, 4)), [1, 4, 3, 2, 5]);
+assert.deepEqual(listToArray(reverseBetween(listFrom([1, 2, 3]), 1, 3)), [3, 2, 1]);
+assert.deepEqual(listToArray(reverseBetween(listFrom([5]), 1, 1)), [5]);
+```
+
+The dummy is there for the case where the part starts at position 1.
+
+## In groups of k
+
+Reverse each group of `k` nodes. If fewer than `k` are left at the end, leave them as they are. For `k = 2`, 1 → 2 → 3 → 4 → 5 becomes 2 → 1 → 4 → 3 → 5.
+
+There's nothing new in it, but you have to stay organised. For each group:
+
+1. **Look ahead** `k` nodes. If there aren't enough, stop.
+2. **Reverse** the group.
+3. **Close both seams.**
+4. The old first node is now the last of the group, so it's the `before` of the next one.
+
+<CodePair>
+
+```python
+def reverse_groups(head: ListNode | None, k: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    before = dummy
+    while True:
+        last = before
+        for _ in range(k):
+            last = last.next
+            if last is None:
+                return dummy.next
+        first, rest = before.next, last.next
+        previous, current = rest, first
+        while current is not rest:
+            after = current.next
+            current.next = previous
+            previous, current = current, after
+        before.next = last
+        before = first
+```
+
+```typescript
+function reverseGroups(head: ListNode | null, k: number): ListNode | null {
+  const dummy = new ListNode(0, head);
+  let before = dummy;
+  for (;;) {
+    let last: ListNode | null = before;
+    for (let i = 0; i < k; i++) {
+      last = last.next;
+      if (!last) return dummy.next;
+    }
+    const first: ListNode = before.next!;
+    const rest = last.next;
+    let previous = rest;
+    let current: ListNode | null = first;
+    while (current !== rest) {
+      const after: ListNode | null = current!.next;
+      current!.next = previous;
+      previous = current;
+      current = after;
+    }
+    before.next = last;
+    before = first;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(reverse_groups(list_from([1, 2, 3, 4, 5]), 2)) == [2, 1, 4, 3, 5]
+assert list_to_array(reverse_groups(list_from([1, 2, 3, 4, 5, 6]), 3)) == [3, 2, 1, 6, 5, 4]
+assert list_to_array(reverse_groups(list_from([1, 2]), 3)) == [1, 2]
+```
+
+```typescript check
+assert.deepEqual(listToArray(reverseGroups(listFrom([1, 2, 3, 4, 5]), 2)), [2, 1, 4, 3, 5]);
+assert.deepEqual(listToArray(reverseGroups(listFrom([1, 2, 3, 4, 5, 6]), 3)), [3, 2, 1, 6, 5, 4]);
+assert.deepEqual(listToArray(reverseGroups(listFrom([1, 2]), 3)), [1, 2]);
+```
+
+A small trick saves one seam: `previous` starts at `rest` and not at nothing. So the first arrow turned already points to the node after the group.
+
+There are two loops inside the outer one, but each node is looked at twice: once when looking ahead, once when turning. That's $O(n)$.
+
+<Callout kind="interview">
+Split it into helpers if you like: one that finds the k-th node, one that reverses a stretch. Interviewers rate this problem by how clear it stays, not by how short it is.
+</Callout>
+
+## Mistakes people make
+
+- **Turning before saving.** The rest of the list is gone.
+- **Forgetting that the first node becomes the last.** Keep a name for it.
+- **Making a loop by accident.** If the old first node isn't connected to the rest, it may still point into the group. When your test never ends, look at the seams.
+
+## Wrap-up
+
+<Takeaways>
+
+- Save, turn, step, step. The new head is `previous`.
+- A part needs two seams: into it, and out of it. Note the nodes before you start.
+- After a reversal, the old first node is the last.
+- Larger problems are the same four lines with more bookkeeping.
+
+</Takeaways>
+
+<SelfTest question="After reversing the whole list 3 → 7 → 1 → 5 with the loop, what does the variable head still refer to, and where does its arrow point?">
+To the node 3. Its arrow points to nothing, because it's the last node now.
+</SelfTest>
+
+<SelfTest question="Rotate a list by k places to the right: the last k nodes move to the front. Is this a reversal?">
+No. The order inside both parts stays the same. Find the length, connect the last node to the head so that you have a ring, and cut it at the right place. Take `k` modulo the length first.
+</SelfTest>
+
+<SelfTest question="In reverse_between, what would go wrong without the line first.next = current?">
+`first` is 2 and, after turning, it would point to nothing. The list would end there, and 5 would be lost.
+</SelfTest>

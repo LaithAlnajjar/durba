@@ -1,0 +1,103 @@
+---
+title: Redundant edges
+summary: An edge between two members of one group adds nothing. That fact solves more than you'd think.
+minutes: 14
+status: draft
+---
+
+A network grew over the years, one cable at a time. One of the cables is unnecessary: without it, everyone would still be connected. Which one?
+
+Look at each cable at the moment it's laid, and ask: **were the two ends connected already?**
+
+- If not, the cable joins two groups. It's useful.
+- If they were, there's already a way between them. The new cable makes a second one, so it closes a loop. It's redundant.
+
+And that's exactly what `union` tells you when it returns false.
+
+<Visualizer algo="extra-edge" />
+
+<Callout kind="invariant">
+Before each edge, two nodes have the same root exactly if the edges so far connect them.
+</Callout>
+
+## Is it a tree?
+
+A tree is connected and has no loop. With Union-Find:
+
+1. No edge is redundant. So there's no loop.
+2. At the end, one group is left. So everything is connected.
+
+Or shorter: there are exactly $n - 1$ edges, and none is redundant. Each of them joined two groups, and from `n` groups you get down to 1.
+
+## Spare cables
+
+Here's a nice one. `n` computers, and a list of cables. You may pull out cables and plug them in somewhere else. How many do you have to move until everyone is connected?
+
+Two observations do all the work:
+
+- With `g` groups, you need $g - 1$ cables to join them.
+- A redundant cable can be taken away for free. If there are at least $n - 1$ cables in total, there are always enough spare ones.
+
+So the answer is $g - 1$, or "impossible" with fewer than $n - 1$ cables. You never have to say **which** cable goes where.
+
+## What belongs together, and why?
+
+In the problems so far, the pairs were given. In most real ones, you have to ask: **what makes two things belong together?**
+
+**Accounts with a common email.** Each account is a list of emails. Two accounts that share one belong to the same person. Comparing every account with every other is slow. Instead, let the **email** do the joining: remember for each email the first account it appeared in, and join any later account with that one.
+
+**Stones in the same row or column.** Same trick. The rows and columns are the meeting points. Join each stone's row with its column, and stones that share either end up together.
+
+In both cases, you don't compare the things with each other. You connect each to the **detail they share**. That turns $n^2$ comparisons into one step per detail.
+
+<Callout kind="insight">
+When things belong together because they share something, make the shared thing a member too.
+</Callout>
+
+## First join, then check
+
+Given are equations like `a == b`, `b == c` and `a != c`. Can they all be true?
+
+Take them in the given order, and you could check `a != c` too early, before you know that they belong together. So do it in two rounds: **first all the `==`**, which build the groups. **Then all the `!=`**, where the two must have different roots.
+
+Groups only grow. So a check that needs two things to be **apart** has to wait until all the joining is done.
+
+## Open the graph step by step
+
+The strongest use of Union-Find is together with **sorting**.
+
+Say a path through a landscape can only be used once the water stands high enough. What's the lowest water level at which you get from start to goal? Sort the squares by height. Let the water rise, and join each square with its neighbours that are already under water. The moment start and goal have the same root, you have the answer.
+
+Or you get many questions such as "is there a way from a to b that only uses roads shorter than 5?" Sort the roads by length and the questions by their limit. For each question, add all the roads that are allowed now, then ask.
+
+The order isn't given by the problem. **You choose it**, so that the groups only ever grow. The [shortest connection of all](/learn/spanning-trees) works the same way: the cheapest edges first, and leave out what's redundant.
+
+## Mistakes people make
+
+- **One number too few.** Nodes are often numbered from 1. Make the array one longer, and don't count place 0 as a group.
+- **Checking "apart" too early.** Do all the joining first.
+- **Mixing up two kinds of numbers.** If rows and columns are both members, row 2 and column 2 need different numbers. Add an offset, or use names like `"r2"`.
+- **Using it on arrows.** In a directed graph, "already connected" doesn't mean that there's a loop.
+
+## Wrap-up
+
+<Takeaways>
+
+- If both ends have the same root, the edge is redundant and closes a loop.
+- `g` groups need $g - 1$ more edges to become one.
+- Join things through the detail they share, not by comparing all of them.
+- Sort first, so that the groups only grow.
+
+</Takeaways>
+
+<SelfTest question="10 computers have 9 cables and form 3 groups. How many cables do you have to move?">
+2. Three groups need two connections. There are 9 cables, which is at least n minus 1, so enough of them are spare.
+</SelfTest>
+
+<SelfTest question="Why are equations with == handled before those with !=?">
+Two letters may only get connected by a later ==. If you checked != first, you might accept something that turns out to be impossible.
+</SelfTest>
+
+<SelfTest question="1,000 accounts share some emails. Why isn't it necessary to compare accounts with each other?">
+Each email remembers the first account it was seen in. Every further account with that email is joined with it, so one step per email is enough.
+</SelfTest>

@@ -13,6 +13,7 @@ import { dailyTemperatures } from './daily-temperatures';
 import { deleteFromSearchTree } from './delete-from-search-tree';
 import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
+import { extraEdge } from './extra-edge';
 import { fewestRemovals } from './fewest-removals';
 import { fibonacciCalls } from './fibonacci-calls';
 import { finishOrder } from './finish-order';
@@ -26,6 +27,7 @@ import { heapPop } from './heap-pop';
 import { heapPush } from './heap-push';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
+import { joinGroups } from './join-groups';
 import { kLargest } from './k-largest';
 import { kahn } from './kahn';
 import { kthSmallest } from './kth-smallest';
@@ -57,6 +59,7 @@ import { rotateImage } from './rotate-image';
 import { runTasks } from './run-tasks';
 import { runningMedian } from './running-median';
 import { searchRotated } from './search-rotated';
+import { shortenTheWay } from './shorten-the-way';
 import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
 import { sortColors } from './sort-colors';
@@ -99,6 +102,7 @@ export const algorithms: Record<string, Algorithm> = {
   'delete-from-search-tree': deleteFromSearchTree,
   'directed-cycle': directedCycle,
   'edges-to-lists': edgesToLists,
+  'extra-edge': extraEdge,
   'fewest-removals': fewestRemovals,
   'fibonacci-calls': fibonacciCalls,
   'finish-order': finishOrder,
@@ -112,6 +116,7 @@ export const algorithms: Record<string, Algorithm> = {
   'heap-push': heapPush,
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
+  'join-groups': joinGroups,
   'k-largest': kLargest,
   kahn: kahn,
   'kth-smallest': kthSmallest,
@@ -143,6 +148,7 @@ export const algorithms: Record<string, Algorithm> = {
   'run-tasks': runTasks,
   'running-median': runningMedian,
   'search-rotated': searchRotated,
+  'shorten-the-way': shortenTheWay,
   'shortest-with-sum': shortestWithSum,
   'slowest-speed': slowestSpeed,
   'sort-colors': sortColors,

@@ -15,6 +15,7 @@ import { recursion } from './recursion';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
 import { stacksQueues } from './stacks-queues';
+import { topologicalSort } from './topological-sort';
 import { tries } from './tries';
 import { twoPointers } from './two-pointers';
 
@@ -38,4 +39,5 @@ export const practice: TopicPractice[] = [
   tries,
   backtracking,
   graphTraversal,
+  topologicalSort,
 ];

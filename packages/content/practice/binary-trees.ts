@@ -77,6 +77,11 @@ export const binaryTrees: TopicPractice = {
           chapter: 'level-order',
         },
         {
+          slug: 'nested-list-weight-sum-ii',
+          lesson: 'Add the running sum once per level, and the weights appear by themselves',
+          chapter: 'level-order',
+        },
+        {
           slug: 'populating-next-right-pointers-in-each-node',
           lesson: 'Use the links of one level to build the next',
           summary:
@@ -116,6 +121,11 @@ export const binaryTrees: TopicPractice = {
           must: true,
           summary: 'Decide whether the two sides of every node differ in height by at most one.',
           example: { input: 'root = [1, 2, null, 3]', output: 'false' },
+          chapter: 'top-down-and-bottom-up',
+        },
+        {
+          slug: 'find-leaves-of-binary-tree',
+          lesson: 'The height says in which round a node becomes a leaf',
           chapter: 'top-down-and-bottom-up',
         },
         {

@@ -165,6 +165,8 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit', 'main'],
     ['maximum-frequency-stack', 'full'],
     ['132-pattern', 'full', 'Walk backwards and remember the best middle value'],
+    ['exclusive-time-of-functions', 'main'],
+    ['design-hit-counter', 'main'],
   ],
   'linked-lists': [
     ['reverse-linked-list', 'core'],
@@ -235,6 +237,8 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['find-duplicate-subtrees', 'full'],
     ['binary-tree-maximum-path-sum', 'core'],
     ['serialize-and-deserialize-binary-tree', 'core'],
+    ['find-leaves-of-binary-tree', 'main'],
+    ['nested-list-weight-sum-ii', 'main'],
   ],
   'binary-search-trees': [
     ['range-sum-of-bst', 'main'],

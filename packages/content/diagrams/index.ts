@@ -1,4 +1,5 @@
 import type { Diagram } from '../src/diagram';
+import { classes } from './classes';
 import { dataDrawings } from './data';
 import { designs } from './designs';
 import { growth } from './growth';
@@ -12,4 +13,5 @@ export const diagrams: Record<string, Diagram> = {
   ...dataDrawings,
   ...growth,
   ...messages,
+  ...classes,
 };

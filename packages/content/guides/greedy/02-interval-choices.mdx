@@ -1,0 +1,152 @@
+---
+title: Interval choices
+summary: Find the one that has no choice, and start there.
+minutes: 14
+status: draft
+---
+
+You know from [counting overlaps](/learn/intervals/counting-overlaps) that the talk that **ends first** is always a safe choice. This chapter is about the idea behind it: in many problems, there's one item for which **only one thing can be right**. Find it, and deal with it first.
+
+## A piece has to reach that far
+
+Cut a text into as many pieces as possible, so that each letter appears in **one piece only**. In `abcacded`, how do you cut?
+
+Look at the first letter, `a`. It appears again at position 3. So the first piece has to reach to 3 at least. No choice there. On the way, you meet `c`, which appears once more at position 4. So the piece has to grow, up to 4.
+
+When you've got to the end of the piece and no letter inside asks for more, you **can** cut. And you **should**, since you want as many pieces as possible.
+
+<Visualizer algo="cut-into-pieces" />
+
+<Callout kind="invariant">
+`end` is the last position of all the letters seen in this piece. It can't be cut before that.
+</Callout>
+
+**Why cut at the first chance?** Any other solution also has to keep everything up to here together. If it doesn't cut here, put in a cut. It's allowed, and it gives one piece more.
+
+It's an interval problem in disguise. Each letter covers the range from its first to its last position. Ranges that overlap have to stay together, so this is [merging](/learn/intervals/merge-and-insert), without sorting, because the text gives you the starts in order.
+
+## The smallest card has no choice
+
+You have a hand of cards, and you want to lay them all out in rows of `k` cards that follow each other, such as 3, 4, 5. Is it possible?
+
+Where would you start? With a 5, there are many ways to use it: at the end of a row, in the middle, or at the front. But look at the **smallest card** of all. No card comes before it, so it can only be the **first** of a row. And then the rest of that row is fixed as well.
+
+So take the smallest card, remove its whole row, and repeat. If a card is missing, the answer is no.
+
+<CodePair>
+
+```python
+from collections import Counter
+
+def can_lay_out(cards: list[int], k: int) -> bool:
+    left = Counter(cards)
+    for card in sorted(left):
+        rows = left[card]  # each of them has to start a row
+        for next_card in range(card, card + k):
+            if left[next_card] < rows:
+                return False
+            left[next_card] -= rows
+    return True
+```
+
+```typescript
+function canLayOut(cards: number[], k: number): boolean {
+  const left = new Map<number, number>();
+  for (const card of cards) left.set(card, (left.get(card) ?? 0) + 1);
+  for (const card of [...left.keys()].sort((a, b) => a - b)) {
+    const rows = left.get(card)!; // each of them has to start a row
+    for (let next = card; rows > 0 && next < card + k; next++) {
+      if ((left.get(next) ?? 0) < rows) return false;
+      left.set(next, left.get(next)! - rows);
+    }
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert can_lay_out([1, 2, 3, 6, 2, 3, 4, 7, 8], 3)
+assert not can_lay_out([1, 2, 3, 4, 5], 4)
+assert can_lay_out([1, 1, 2, 2], 2)
+```
+
+```typescript check
+assert.ok(canLayOut([1, 2, 3, 6, 2, 3, 4, 7, 8], 3));
+assert.ok(!canLayOut([1, 2, 3, 4, 5], 4));
+assert.ok(canLayOut([1, 1, 2, 2], 2));
+```
+
+No proof by swapping is needed here. The step isn't just safe, it's the **only one possible**. That's the strongest reason a greedy algorithm can have.
+
+## Who has no choice?
+
+Make this your first question when a problem looks confusing:
+
+| Problem | Who has no choice |
+|---|---|
+| Cards in rows | the smallest card |
+| Talks in one room | the one that ends first |
+| Covering a street with lamps | the house furthest to the left |
+| Cutting up a text | the first letter |
+| A tree: cover every node with cameras | the leaves |
+
+It's nearly always something at the **edge**: the smallest, the first, the outermost.
+
+## Covering a range
+
+Videos show parts of a match: 0–2, 1–5, 4–10. With how few videos can you show all of it?
+
+The beginning has no choice. Some video has to cover moment 0. Among those that do, take the one that **reaches furthest**. Then look at the moment where it ends. Again, some video has to cover that. Take the one that reaches furthest, and so on.
+
+Compare the two rules, because they're easy to mix up:
+
+- As many as possible that **don't overlap**: take the one that **ends first**.
+- As few as possible that **cover everything**: take the one that **reaches furthest**.
+
+In the next chapter you'll see the second rule again, in a different costume.
+
+## Take it, and give it back later
+
+Sometimes a choice only turns out to be bad later on. Say you drive a long way and pass petrol stations. You want to stop **as rarely as possible**. At each station you'd have to decide whether to stop, without knowing what comes.
+
+So don't decide. **Drive past, and remember** how much petrol you could have taken. When the tank is empty, stop "in the past": at the station with the **most** petrol among those you've passed. A [heap](/learn/heaps) gives you that one.
+
+This way of putting off a decision makes many problems greedy that don't look like it:
+
+- *Courses with deadlines*: take each course. If you run over a deadline, drop the **longest** one you've taken so far.
+- *Climbing with a few ladders*: use a ladder for each step. If they run out, take the **smallest** step so far and use bricks for it instead.
+
+<Callout kind="insight">
+"Collect now, decide when forced" always comes with a heap. It holds the choices that you could still make or take back.
+</Callout>
+
+## Mistakes people make
+
+- **Starting in the middle.** Where there's a lot of choice, no rule is safe. Go to the edge.
+- **Mixing up "ends first" and "reaches furthest".**
+- **Cutting one position too late or too early.** Check with a text of a single letter, and with one where all the letters differ.
+
+## Wrap-up
+
+<Takeaways>
+
+- Look for the item that has no choice. It's usually at the edge.
+- For the most items without overlap, take what ends first. To cover everything, take what reaches furthest.
+- A piece must reach to the last position of everything inside it.
+- If you can't decide yet, remember the choices in a heap and decide when you have to.
+
+</Takeaways>
+
+<SelfTest question="Why do you start with the smallest card, and not with the most frequent one?">
+The smallest can only be the first of a row, so there's just one thing to do with it. A card in the middle could be used in several ways.
+</SelfTest>
+
+<SelfTest question="You want to cover the time from 0 to 10 with as few videos as possible. Which one do you take first?">
+Of all the videos that cover moment 0, the one that reaches furthest.
+</SelfTest>
+
+<SelfTest question="You want as few petrol stops as possible. Why do you drive past a station without deciding?">
+You don't know yet whether you'll need it. Remember its petrol in a heap. When the tank runs out, take the largest amount you've passed.
+</SelfTest>

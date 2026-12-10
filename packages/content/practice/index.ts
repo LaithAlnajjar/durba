@@ -6,6 +6,7 @@ import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
 import { complexity } from './complexity';
 import { graphTraversal } from './graph-traversal';
+import { greedy } from './greedy';
 import { hashing } from './hashing';
 import { heaps } from './heaps';
 import { intervals } from './intervals';
@@ -46,4 +47,5 @@ export const practice: TopicPractice[] = [
   unionFind,
   shortestPaths,
   spanningTrees,
+  greedy,
 ];

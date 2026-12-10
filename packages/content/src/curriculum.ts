@@ -258,6 +258,7 @@ export const curriculum: Part[] = [
         'Exchange arguments',
         'Interval choices',
         'Jump games',
+        'Running totals',
       ]),
       topic(
         'dp-foundations',

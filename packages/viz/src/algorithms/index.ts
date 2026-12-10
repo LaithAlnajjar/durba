@@ -1,4 +1,5 @@
 import type { Algorithm } from '../define';
+import { bestStretch } from './best-stretch';
 import { bestTrade } from './best-trade';
 import { bestWindowSum } from './best-window-sum';
 import { binarySearch } from './binary-search';
@@ -8,6 +9,7 @@ import { combinationSum } from './combination-sum';
 import { countAtMost } from './count-at-most';
 import { countComponents } from './count-components';
 import { countIslands } from './count-islands';
+import { cutIntoPieces } from './cut-into-pieces';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
 import { deleteFromSearchTree } from './delete-from-search-tree';
@@ -16,6 +18,7 @@ import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
 import { everyEdgeOnce } from './every-edge-once';
 import { extraEdge } from './extra-edge';
+import { fewestJumps } from './fewest-jumps';
 import { fewestRemovals } from './fewest-removals';
 import { fewestWalls } from './fewest-walls';
 import { fibonacciCalls } from './fibonacci-calls';
@@ -62,9 +65,11 @@ import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
 import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
+import { roundTrip } from './round-trip';
 import { runTasks } from './run-tasks';
 import { runningMedian } from './running-median';
 import { searchRotated } from './search-rotated';
+import { shareOut } from './share-out';
 import { shortenTheWay } from './shorten-the-way';
 import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
@@ -94,6 +99,7 @@ import { wordsOnGrid } from './words-on-grid';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
+  'best-stretch': bestStretch,
   'best-trade': bestTrade,
   'best-window-sum': bestWindowSum,
   'binary-search': binarySearch,
@@ -103,6 +109,7 @@ export const algorithms: Record<string, Algorithm> = {
   'count-at-most': countAtMost,
   'count-components': countComponents,
   'count-islands': countIslands,
+  'cut-into-pieces': cutIntoPieces,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
   'delete-from-search-tree': deleteFromSearchTree,
@@ -111,6 +118,7 @@ export const algorithms: Record<string, Algorithm> = {
   'edges-to-lists': edgesToLists,
   'every-edge-once': everyEdgeOnce,
   'extra-edge': extraEdge,
+  'fewest-jumps': fewestJumps,
   'fewest-removals': fewestRemovals,
   'fewest-walls': fewestWalls,
   'fibonacci-calls': fibonacciCalls,
@@ -157,9 +165,11 @@ export const algorithms: Record<string, Algorithm> = {
   'reverse-list': reverseList,
   'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
+  'round-trip': roundTrip,
   'run-tasks': runTasks,
   'running-median': runningMedian,
   'search-rotated': searchRotated,
+  'share-out': shareOut,
   'shorten-the-way': shortenTheWay,
   'shortest-with-sum': shortestWithSum,
   'slowest-speed': slowestSpeed,

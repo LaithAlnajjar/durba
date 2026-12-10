@@ -1,0 +1,170 @@
+---
+title: Two strings
+summary: One position in each text. Compare the last letters, and decide what that means.
+minutes: 17
+status: draft
+---
+
+How similar are `stone` and `tonic`? One way to measure it: cross out letters in both until the same is left. `ton` remains, so three letters are common. They keep their order, but there may be gaps.
+
+That's how tools find what has changed between two versions of a file. There, the letters are lines.
+
+## A position in each
+
+Which smaller question helps here? Cut both texts off somewhere, and look only at the beginnings:
+
+> `best[i][j]` is the largest number of common letters in the **first `i` letters of `a`** and the **first `j` letters of `b`**.
+
+Two positions, so the table has two axes. Now compare the **last letters** of the two beginnings.
+
+**They're the same.** Then use them both. What's left are the two beginnings without their last letters: `best[i − 1][j − 1] + 1`.
+
+**They differ.** Then they can't both be used, at least one of the two is left over. Try it without the last letter of `a`, or without the last letter of `b`, and take the better one.
+
+<Visualizer algo="common-letters" />
+
+<Callout kind="invariant">
+Each place only looks up, left, and diagonally up to the left. So going row by row, everything it needs is there.
+</Callout>
+
+**Why may you always use two equal letters?** Say a best solution doesn't pair them up. If neither is used, pair them, and you get one more. If one of them is paired with an earlier letter, move that pair to the end. Nothing is lost. It's an [exchange argument](/learn/greedy/exchange-arguments).
+
+For texts of length `m` and `n`, that's $O(m \cdot n)$ time. If only the number is asked, one row is enough for the space.
+
+To find the letters themselves, start at the bottom right. If the two letters are the same, write one down and go diagonally. If not, go to the larger neighbour.
+
+## Three kinds of edits
+
+Now a related question. You want to turn `cart` into `heat`. You may **insert** a letter, **delete** one, or **replace** one by another. How few edits are enough?
+
+> `best[i][j]` is the smallest number of edits that turn the first `i` letters of `a` into the first `j` letters of `b`.
+
+If the last letters are the same, there's nothing to do: `best[i − 1][j − 1]`.
+
+If not, one of the three edits has to come last. Each corresponds to one neighbour:
+
+| Last edit | What has to be done before | Neighbour |
+|---|---|---|
+| **Replace** the last letter | both without their last letter | diagonal |
+| **Delete** the last letter of `a` | `a` one shorter | above |
+| **Insert** the last letter of `b` | `b` one shorter | left |
+
+Take the smallest, plus 1.
+
+<Visualizer algo="edit-distance" />
+
+Look at the first row and the first column. From an empty text to 3 letters, you need 3 insertions. Here, the edges aren't 0.
+
+<Callout kind="interview">
+Draw the table for two texts of three letters, and fill in the edges first. If you can explain what `best[0][j]` and `best[i][0]` mean, the rest follows. It also shows the interviewer that you know what the table stands for.
+</Callout>
+
+## Count instead of choose
+
+How often is `rat` hidden in `rraat`, as letters in order, with gaps allowed? The answer is 4: two choices for the `r`, two for the `a`.
+
+> `ways[i][j]` is the number of ways to find the first `j` letters of the pattern in the first `i` letters of the text.
+
+Now the two texts play **different roles**. Every letter of the pattern has to be found. Letters of the text may be skipped.
+
+- You can always **skip** the last letter of the text: `ways[i − 1][j]`.
+- If it's the same as the last letter of the pattern, you can also **use** it: plus `ways[i − 1][j − 1]`.
+
+The empty pattern is found in every text in exactly **one** way: by taking nothing.
+
+<CodePair>
+
+```python
+def count_hidden(text: str, pattern: str) -> int:
+    ways = [1] + [0] * len(pattern)
+    for letter in text:
+        for j in range(len(pattern), 0, -1):  # backwards
+            if pattern[j - 1] == letter:
+                ways[j] += ways[j - 1]
+    return ways[-1]
+```
+
+```typescript
+function countHidden(text: string, pattern: string): number {
+  const ways = [1, ...new Array<number>(pattern.length).fill(0)];
+  for (const letter of text) {
+    for (let j = pattern.length; j > 0; j--) { // backwards
+      if (pattern[j - 1] === letter) ways[j] += ways[j - 1];
+    }
+  }
+  return ways[pattern.length];
+}
+```
+
+</CodePair>
+
+```python check
+assert count_hidden("rraat", "rat") == 4
+assert count_hidden("rabbbit", "rabbit") == 3
+assert count_hidden("abc", "") == 1 and count_hidden("", "a") == 0
+```
+
+```typescript check
+assert.equal(countHidden('rraat', 'rat'), 4);
+assert.equal(countHidden('rabbbit', 'rabbit'), 3);
+assert.deepEqual([countHidden('abc', ''), countHidden('', 'a')], [1, 0]);
+```
+
+This uses a single row, and goes over it **backwards**. Otherwise `ways[j - 1]` would already belong to the new row, and one letter of the text could be used twice. The chapter on the [knapsack](/learn/dp-grids-strings/knapsack) is all about this.
+
+## Two positions tell you a third
+
+Can `aabcc` and `dbbca` be woven into `aadbbcbcac`, so that the letters of each keep their order?
+
+You'd think of three positions. But if you've used `i` letters of the first and `j` of the second, you must be at `i + j` in the third. So two are enough.
+
+> `works[i][j]` says whether the first `i` and the first `j` letters can be woven into the first `i + j` letters.
+
+The last letter came either from the first text or from the second. Whenever you find a state with three numbers, check whether one of them follows from the others.
+
+## Patterns with a star
+
+In a pattern, `.` stands for any letter, and `x*` for any number of `x`, even none at all. Does `c*a*b` fit `aab`?
+
+The star is the only difficult part. If the pattern ends with `x*`, there are two possibilities:
+
+- It stands for **nothing**. Then drop both characters from the pattern: `works[i][j − 2]`.
+- It stands for **at least one** letter. Then the last letter of the text must fit `x`. Take that letter away, and **keep the star**, because it may stand for more: `works[i − 1][j]`.
+
+With `or` between them, every number of repetitions is covered, and you never need a loop for "how often".
+
+## How to recognise it
+
+Two texts or two lists, the order counts, and gaps are allowed. Words such as "turn one into the other", "in common", "hidden in", "woven together", "matches the pattern". And lengths of up to 1,000 or so, because the table has $m \cdot n$ places.
+
+If no gaps are allowed, so that the common part has to stand together, then a different letter means 0 instead of the better neighbour, and the answer is the largest value in the table.
+
+## Mistakes people make
+
+- **`i` and the letter at `i`.** `best[i]` is about the first `i` letters, so the last one is `a[i - 1]`.
+- **Edges with the wrong value.** 0 for common letters, `i` and `j` for edits, 1 for counting.
+- **Taking `max` of three neighbours when the letters are equal.** For common letters, the diagonal plus 1 is always at least as good.
+- **A single row, filled in the wrong direction.**
+
+## Wrap-up
+
+<Takeaways>
+
+- The state is one position in each text.
+- Compare the last letters: the same, or different?
+- Each kind of change is a step to one of three neighbours.
+- Fill in the edges first. They're the cases with an empty text.
+
+</Takeaways>
+
+<SelfTest question="In the table for edits, what does a step from the left neighbour stand for?">
+Inserting the last letter of the second text. Before that, the second text is one letter shorter, and the first one is the same.
+</SelfTest>
+
+<SelfTest question="Why is the number of common letters 0 in the first row, but the number of edits j?">
+An empty text has no letters in common with anything. But to turn it into j letters, you have to insert j of them.
+</SelfTest>
+
+<SelfTest question="Two texts are woven into a third. Why aren't three positions needed?">
+The position in the third text is the sum of the other two. A number that follows from the others doesn't belong in the state.
+</SelfTest>

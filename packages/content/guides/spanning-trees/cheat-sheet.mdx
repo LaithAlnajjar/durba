@@ -1,0 +1,141 @@
+---
+status: draft
+patterns:
+  - clue: Connect everything as cheaply as possible, given a list of edges
+    approach: Kruskal, with sorting and Union-Find
+    invariant: What's built is part of some cheapest network
+    mistake: Not checking that one group is left
+  - clue: Connect points where every pair is possible
+    approach: Prim without a heap, in O(n²)
+    invariant: For each point outside, its cheapest edge to the network is known
+    mistake: Building a list of all pairs
+  - clue: Each thing can be supplied alone or through another
+    approach: An extra node as the source, then a spanning tree
+    invariant: Being supplied means being connected with the source
+    mistake: Treating the two costs separately
+  - clue: Split points into k groups that lie far apart
+    approach: Kruskal, stopped when k groups are left
+    invariant: All shorter edges lie inside a group
+    mistake: Running on until one group is left
+  - clue: Use every ticket, domino or pair exactly once
+    approach: Hierholzer, writing nodes down when stuck
+    invariant: What's written down is the end of the walk, in reverse
+    mistake: Marking nodes instead of edges
+---
+
+## Template: Kruskal
+
+<CodePair>
+
+```python
+def kruskal(n: int, edges: list[tuple[int, int, int]]) -> int:
+    """edges are (a, b, cost). Returns -1 if it's impossible."""
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    total, built = 0, 0
+    for a, b, cost in sorted(edges, key=lambda e: e[2]):
+        root_a, root_b = find(a), find(b)
+        if root_a != root_b:
+            parent[root_b] = root_a
+            total += cost
+            built += 1
+    return total if built == n - 1 else -1
+```
+
+```typescript
+// edges are [a, b, cost]. Returns -1 if it's impossible.
+function kruskal(n: number, edges: number[][]): number {
+  const parent = Array.from({ length: n }, (_, i) => i);
+
+  function find(x: number): number {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  }
+
+  let total = 0, built = 0;
+  for (const [a, b, cost] of edges.toSorted((x, y) => x[2] - y[2])) {
+    const rootA = find(a), rootB = find(b);
+    if (rootA === rootB) continue;
+    parent[rootB] = rootA;
+    total += cost;
+    built++;
+  }
+  return built === n - 1 ? total : -1;
+}
+```
+
+</CodePair>
+
+```python check
+assert kruskal(3, [(0, 1, 2), (1, 2, 2), (0, 2, 3)]) == 4
+assert kruskal(3, [(0, 1, 2)]) == -1
+```
+
+```typescript check
+assert.equal(kruskal(3, [[0, 1, 2], [1, 2, 2], [0, 2, 3]]), 4);
+assert.equal(kruskal(3, [[0, 1, 2]]), -1);
+```
+
+## Template: every edge once
+
+<CodePair>
+
+```python
+def euler_walk(graph: dict, start) -> list:
+    """graph[node] is a list of neighbours. It's used up."""
+    stack, route = [start], []
+    while stack:
+        if graph.get(stack[-1]):
+            stack.append(graph[stack[-1]].pop())
+        else:
+            route.append(stack.pop())
+    return route[::-1]
+```
+
+```typescript
+// graph.get(node) is a list of neighbours. It's used up.
+function eulerWalk(graph: Map<number, number[]>, start: number): number[] {
+  const stack = [start];
+  const route: number[] = [];
+  while (stack.length > 0) {
+    const next = graph.get(stack.at(-1)!)?.pop();
+    if (next !== undefined) stack.push(next);
+    else route.push(stack.pop()!);
+  }
+  return route.reverse();
+}
+```
+
+</CodePair>
+
+```python check
+assert euler_walk({0: [3, 1], 1: [2], 2: [0]}, 0) == [0, 1, 2, 0, 3]
+assert euler_walk({0: [1, 3], 1: [2], 2: [0]}, 0) == [0, 1, 2, 0, 3]
+```
+
+```typescript check
+assert.deepEqual(eulerWalk(new Map([[0, [3, 1]], [1, [2]], [2, [0]]]), 0), [0, 1, 2, 0, 3]);
+assert.deepEqual(eulerWalk(new Map([[0, [1, 3]], [1, [2]], [2, [0]]]), 0), [0, 1, 2, 0, 3]);
+```
+
+## Costs
+
+| | Time | Space |
+|---|---|---|
+| Kruskal | $O(E \log E)$ | $O(V)$ |
+| Prim with a heap | $O(E \log V)$ | $O(E)$ |
+| Prim on points | $O(n^2)$ | $O(n)$ |
+| every edge once | $O(V + E)$ | $O(E)$ |
+
+## Ask first
+
+Can everything be connected at all? Do the connections have a direction? Is it the edges or the nodes that have to be used once? Where does the walk start?

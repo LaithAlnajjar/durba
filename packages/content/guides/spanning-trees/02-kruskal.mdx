@@ -1,0 +1,95 @@
+---
+title: Kruskal
+summary: Go through the edges from cheap to expensive, and keep those that join two groups.
+minutes: 11
+status: draft
+---
+
+The same villages, the same question. But this time, don't start anywhere. Put all the possible cables on a list, the cheapest first, and go through it:
+
+- Does this cable connect two villages that **aren't connected yet**? Build it.
+- Are they connected already? Then it would only close a loop. Leave it out.
+
+That's everything. And "are they connected already?" is exactly what [Union-Find](/learn/union-find) answers.
+
+<Visualizer algo="kruskal" />
+
+On the way, you don't have one network that grows, as with Prim. You have many small pieces that join up bit by bit, until one is left.
+
+<Callout kind="invariant">
+The edges chosen so far are part of some cheapest network. And every edge that was left out has both ends in the same group.
+</Callout>
+
+## Why it's right
+
+It's the same argument as in the [last chapter](/learn/spanning-trees/prim). Look at the moment when a cable is built. It joins group A with something else. Draw the line around group A. All the cables that are cheaper have been looked at already, and none of them crosses this line, or A would be larger. So this is the **cheapest one across the line**, and that's always safe.
+
+## The cost
+
+Sorting takes $O(E \log E)$. After that, each edge needs two `find`s, which are practically free. So the sorting decides.
+
+You can stop as soon as $n - 1$ cables are built. Nothing after that can be useful.
+
+## Prim or Kruskal?
+
+| | Prim | Kruskal |
+|---|---|---|
+| Needs | neighbours of each node, a heap | a list of edges, Union-Find |
+| Best when | nearly everything is connected | there are few edges, or they come sorted |
+| Along the way | one network that grows | many pieces that join |
+
+In an interview, take the one you can write without mistakes. If the input is a list of edges, Kruskal is usually shorter. If it's points on a map, Prim without a heap is faster.
+
+<Callout kind="insight">
+Kruskal tells you more than the total. When it's stopped early, you get **groups**. Stop when 3 groups are left, and you've split the points into 3 clusters that lie as far apart as possible. And the last cable that was built is the most expensive one that nobody can avoid.
+</Callout>
+
+## Make a node that isn't there
+
+Each house can dig its **own well**, or get water through a pipe from another house. Wells and pipes have costs. What's the cheapest way to supply everyone?
+
+It looks like a new problem, because a well isn't a connection between two houses. But you can make it one. Imagine **one more node**, the water itself. Digging a well at house 3 means building a pipe from the water to house 3.
+
+Now everyone has to be connected to the water, some directly, and some through others. That's a spanning tree over `n + 1` nodes, and you change nothing in the algorithm.
+
+Adding a node that isn't there is a trick that you can use in many graph problems: when there are several sources, or when something can be done "by itself" instead of with a partner.
+
+## Which edges matter?
+
+Two questions that interviewers like to add:
+
+**Is this edge in every cheapest network?** Leave it out and work out the total again. If it goes up, or if it becomes impossible, nobody can do without this edge.
+
+**Is it in at least one?** Build it first, before all the others, and then go on as usual. If the total is still the best one, the edge fits into a cheapest network.
+
+Both cost one run per edge. That's fine when there are a few hundred edges.
+
+## Mistakes people make
+
+- **Joining the two nodes instead of their roots.** The old Union-Find mistake.
+- **Not checking for one group at the end.** If some part can't be reached, the total is meaningless.
+- **Sorting by the wrong column.** In `[a, b, cost]`, the cost comes last.
+- **Forgetting to number the extra node.** With `n` houses and one more node, the array needs `n + 1` places.
+
+## Wrap-up
+
+<Takeaways>
+
+- Sort the edges, and build each one that joins two groups.
+- Union-Find says whether two nodes are connected already.
+- The cost is $O(E \log E)$, all of it from sorting.
+- If something can be done alone, connect it with an extra node.
+
+</Takeaways>
+
+<SelfTest question="An edge is skipped because its ends are connected already. Can it become useful later?">
+No. Groups only grow, so the two will always stay connected, and the edge would close a loop.
+</SelfTest>
+
+<SelfTest question="When can Kruskal stop before the end of the list?">
+When n minus 1 edges have been built. Then only one group is left.
+</SelfTest>
+
+<SelfTest question="Houses can get water from their own well or from a neighbour. How do you turn that into a spanning tree?">
+Add a node for the water. An edge from it to a house costs as much as a well there. Then find the cheapest network over all the nodes.
+</SelfTest>

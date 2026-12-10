@@ -15,6 +15,7 @@ import { recursion } from './recursion';
 import { shortestPaths } from './shortest-paths';
 import { slidingWindow } from './sliding-window';
 import { solvingProblems } from './solving-problems';
+import { spanningTrees } from './spanning-trees';
 import { stacksQueues } from './stacks-queues';
 import { topologicalSort } from './topological-sort';
 import { tries } from './tries';
@@ -44,4 +45,5 @@ export const practice: TopicPractice[] = [
   topologicalSort,
   unionFind,
   shortestPaths,
+  spanningTrees,
 ];

@@ -9,12 +9,16 @@ import {
 import { algorithms } from '@lt/viz/algorithms';
 import GithubSlugger from 'github-slugger';
 import { describe, expect, it } from 'vitest';
-import { allChapters } from './chapters';
+import { practice } from '../practice';
+import { allChapters, allCheatSheets } from './chapters';
 import { topics } from './curriculum';
 import { codeUnits } from './guide-code';
+import { loadProblems } from './problems';
 
 const guidesDir = join(import.meta.dirname, '../guides');
 const chapters = allChapters(guidesDir);
+const pages = [...chapters, ...allCheatSheets(guidesDir)];
+const slugs = loadProblems(join(import.meta.dirname, '../problems')).map((p) => p.slug);
 
 it('has unique topic slugs', () => {
   expect(new Set(topics.map((t) => t.slug)).size).toBe(topics.length);
@@ -26,7 +30,7 @@ it('loads every guide, with unique links', () => {
 });
 
 describe('guide code', () => {
-  const units = chapters.flatMap((c) => {
+  const units = pages.flatMap((c) => {
     const source = readFileSync(join(guidesDir, c.file), 'utf8');
     return codeUnits(c.file, source);
   });
@@ -45,24 +49,43 @@ describe('guide code', () => {
 });
 
 it('only uses visualizers that exist', () => {
-  for (const c of chapters) {
+  for (const c of pages) {
     for (const [, id = ''] of c.body.matchAll(/<Visualizer[^>]*?algo="([^"]*)"/g)) {
       expect(Object.keys(algorithms), `${c.file} uses ${id}`).toContain(id);
     }
   }
 });
 
+it('has practice lists that point at real problems, chapters and walkthroughs', () => {
+  const wrong = practice.flatMap(({ topic, stages }) => {
+    const written = chapters.filter((c) => c.topic === topic).map((c) => c.slug);
+    const problems = stages.flatMap((s) => s.problems);
+    return problems.flatMap((p) => [
+      ...(slugs.includes(p.slug) ? [] : [`${topic}: no problem called ${p.slug}`]),
+      ...(!p.chapter || written.includes(p.chapter) ? [] : [`${p.slug}: no chapter ${p.chapter}`]),
+      ...(!p.visualizer || p.visualizer in algorithms ? [] : [`${p.slug}: no ${p.visualizer}`]),
+      ...(problems.filter((other) => other.slug === p.slug).length > 1
+        ? [`${topic}: ${p.slug} is listed twice`]
+        : []),
+    ]);
+  });
+  expect(wrong).toEqual([]);
+});
+
 it('only links to guide pages and headings that exist', () => {
-  const pages = new Map<string, Set<string>>([
+  const known = new Map<string, Set<string>>([
     ...topics.map((t) => [`/learn/${t.slug}`, new Set<string>()] as const),
-    ...chapters.map((c) => [c.href, headingIds(c.body)] as const),
+    ...pages.map((c) => [c.href, headingIds(c.body)] as const),
+    ...slugs.map((slug) => [`/problems/${slug}`, new Set<string>()] as const),
   ]);
-  const broken = chapters.flatMap((c) =>
-    [...c.body.matchAll(/(?:\]\(|href=")((?:\/learn|#)[^)"]*)/g)].flatMap(([, link = '']) => {
-      const [path = '', heading] = link.split('#');
-      const ids = pages.get(path || c.href);
-      return ids && (!heading || ids.has(heading)) ? [] : [`${c.file}: ${link}`];
-    }),
+  const broken = pages.flatMap((c) =>
+    [...c.body.matchAll(/(?:\]\(|href=")((?:\/learn|\/problems\/|#)[^)"]*)/g)].flatMap(
+      ([, link = '']) => {
+        const [path = '', heading] = link.split('#');
+        const ids = known.get(path || c.href);
+        return ids && (!heading || ids.has(heading)) ? [] : [`${c.file}: ${link}`];
+      },
+    ),
   );
   expect(broken).toEqual([]);
 });

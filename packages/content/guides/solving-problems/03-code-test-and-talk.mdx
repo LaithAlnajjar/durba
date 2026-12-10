@@ -1,0 +1,215 @@
+---
+title: Code, test and talk
+summary: Turn a plan into working code while someone watches, and find your own bugs first.
+minutes: 14
+status: draft
+---
+
+You have a plan. The last part of an interview is to write it down, prove that it works, and let the
+interviewer follow what you're thinking. None of this needs new algorithms. It needs habits, and habits can
+be practised.
+
+## Get a yes before you type
+
+Finish the planning with two or three sentences:
+
+> "I'll walk through the days once and remember the cheapest price so far. For each day I check the profit
+> if I sold today. That reads the list once and stores two numbers. Shall I code it?"
+
+If there is a hole in the plan, the interviewer will usually hint at it here. Changing a sentence is much
+easier than changing thirty lines of code.
+
+## Write the outside first
+
+Write the parts you're sure of and fill in the middle last:
+
+1. The function name, its inputs and what it returns.
+2. The variables you carry along, with their starting values.
+3. The loop.
+4. The `return`.
+5. The lines inside the loop.
+
+If your time runs out halfway through, the interviewer can still see a complete structure.
+
+Two more habits make code easier to write and to follow. **Use names that say what a thing is.**
+`cheapest` explains itself, while `m` has to be explained twice. And **give a messy step its own
+function**, even before you write it. You can call `is_valid(row, column)` now, finish the main idea, and
+fill it in afterwards.
+
+## Talk about why, not what
+
+The interviewer can read. "Now I'm writing a for loop" tells them nothing. Say the part that isn't on the
+screen:
+
+| Instead of | Say |
+|---|---|
+| "I set best to zero." | "Best starts at zero because not trading is allowed." |
+| "I take the minimum here." | "I update the cheapest price after selling, so I never buy and sell on the same day." |
+| Nothing, for three minutes | "Give me a moment to check this case." |
+
+Quiet thinking is fine. Just say that you're doing it, and say what you found when you come back.
+
+## Test it before they do
+
+Here is a first attempt at our trade. It has a bug. Try to find it by reading:
+
+<CodePair>
+
+```python
+def best_trade(prices: list[int]) -> int:
+    cheapest = 0
+    best = 0
+    for price in prices:
+        best = max(best, price - cheapest)
+        cheapest = min(cheapest, price)
+    return best
+```
+
+```typescript
+function bestTrade(prices: number[]): number {
+  let cheapest = 0;
+  let best = 0;
+  for (const price of prices) {
+    best = Math.max(best, price - cheapest);
+    cheapest = Math.min(cheapest, price);
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert best_trade([5, 3, 8, 2, 4]) == 8
+```
+
+```typescript check
+assert.equal(bestTrade([5, 3, 8, 2, 4]), 8);
+```
+
+Reading code for bugs is hard, because you see what you meant to write. **Tracing** works better: be the
+computer, take your small example, and write down every variable after every step.
+
+For `[5, 3, 8, 2, 4]`:
+
+| Price | `price - cheapest` | `best` | `cheapest` after |
+|---|---|---|---|
+| 5 | 5 - 0 = 5 | 5 | 0 |
+
+Stop. It's the first day, and we already have a profit of 5. We haven't bought anything. The trace found
+the bug in one row: `cheapest` starts at 0, as if there had been a day with a free stock. The answer comes
+out as 8 when it should be 5.
+
+The fix is to start from a real price:
+
+<CodePair>
+
+```python
+def best_trade(prices: list[int]) -> int:
+    cheapest = prices[0]
+    best = 0
+    for price in prices:
+        best = max(best, price - cheapest)
+        cheapest = min(cheapest, price)
+    return best
+```
+
+```typescript
+function bestTrade(prices: number[]): number {
+  let cheapest = prices[0];
+  let best = 0;
+  for (const price of prices) {
+    best = Math.max(best, price - cheapest);
+    cheapest = Math.min(cheapest, price);
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert best_trade([5, 3, 8, 2, 4]) == 5
+assert best_trade([9, 6, 4, 1]) == 0
+assert best_trade([7]) == 0
+assert best_trade([4, 4, 4]) == 0
+```
+
+```typescript check
+assert.equal(bestTrade([5, 3, 8, 2, 4]), 5);
+assert.equal(bestTrade([9, 6, 4, 1]), 0);
+assert.equal(bestTrade([7]), 0);
+assert.equal(bestTrade([4, 4, 4]), 0);
+```
+
+<Callout kind="trap">
+Starting values cause a large share of interview bugs. When you look for a smallest value, start from a
+real item or from infinity. When you look for a largest value that may be negative, don't start from 0.
+</Callout>
+
+### Test in this order
+
+1. **The normal example**, traced by hand, one row per step.
+2. **The smallest input**: one item, and no items if that is allowed. Our code reads `prices[0]`, so an
+   empty list breaks it. If you agreed that can't happen, say so. If not, add a check.
+3. **The awkward inputs** you listed at the start: no valid answer, all values equal, the answer at the
+   very beginning or the very end.
+
+### When you find a bug
+
+Finding your own bug counts in your favour. Say what you see, work out which line causes it, then fix that
+line and trace the same example again. Don't change things until the answer looks right. That usually
+replaces one bug with two.
+
+## Where the time goes
+
+Many coding rounds last 45 minutes, with about 35 left for the problem. A rough split:
+
+| Part | Minutes |
+|---|---|
+| Clarify and work an example | 5 |
+| Slow solution, then a better one | 10 |
+| Code | 13 |
+| Test and fix | 5 |
+| Cost, and follow-up questions | 2 |
+
+If you're still looking for the fast solution after 15 minutes, say so and code the slow one. A finished
+slow solution is worth far more than half of a fast one.
+
+## How to practise
+
+Knowing these steps isn't the same as doing them under pressure. For each problem in this app:
+
+1. Set a timer for 25 minutes and work through all the steps out loud, even if you're alone.
+2. If you're stuck when it rings, open **one** hint and try for five more minutes. Then open the next.
+3. If you needed the solution, read it, close it, and write the code from memory.
+4. Record how it went and how sure you would be next time. Come back to the shaky ones after a few days.
+
+Solving a problem a second time without help is what shows you learned it.
+
+## Wrap-up
+
+<Takeaways>
+
+- Agree on the plan in plain words before you type.
+- Write the outline first, use clear names, and move messy steps into their own functions.
+- Say why you do things. Announce it when you need to think.
+- Trace a small example row by row, then try the smallest and the awkward inputs.
+
+</Takeaways>
+
+<SelfTest question="Your code returns the right answer for the normal example. The interviewer asks if you are done. What do you do?">
+Test the smallest input and the awkward ones you listed at the start, then state what the solution costs.
+One passing example shows that the code can work, not that it always does.
+</SelfTest>
+
+<SelfTest question="You notice a mistake in your approach after writing half the code. What is the best next move?">
+Say it out loud and go back to the plan: "This fails when two prices are equal. Let me think about how to
+handle that before I continue." Patching code around a broken idea costs more time than stopping for a
+minute.
+</SelfTest>
+
+<SelfTest question="A function finds the largest number in a list and starts with largest = 0. When is it wrong?">
+When every number is negative. For `[-4, -2, -9]` it returns 0, which isn't in the list. Start with the
+first item instead.
+</SelfTest>

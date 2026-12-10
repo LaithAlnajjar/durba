@@ -1,0 +1,187 @@
+---
+title: Brute force, then optimise
+summary: Start with the slow solution you trust, find the work it wastes, and remove it.
+minutes: 15
+status: draft
+---
+
+You understand the problem. Now you need an idea, and nothing comes. The way out is to stop looking for a
+clever solution and write down an obvious one, however slow.
+
+We'll continue with the trade from the [last chapter](/learn/solving-problems/clarify-and-work-examples):
+you get one price per day, buy once, sell on a later day, and return the largest profit, or 0 if no trade
+makes money.
+
+## The slow solution comes first
+
+Solving a problem by trying every possibility is called **brute force**. Here, every possibility means
+every pair of days: pick a day to sell, then try every earlier day as the day you bought.
+
+<CodePair>
+
+```python
+def best_trade_slow(prices: list[int]) -> int:
+    best = 0
+    for sell in range(len(prices)):
+        for buy in range(sell):
+            best = max(best, prices[sell] - prices[buy])
+    return best
+```
+
+```typescript
+function bestTradeSlow(prices: number[]): number {
+  let best = 0;
+  for (let sell = 0; sell < prices.length; sell++) {
+    for (let buy = 0; buy < sell; buy++) {
+      best = Math.max(best, prices[sell] - prices[buy]);
+    }
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert best_trade_slow([5, 3, 8, 2, 4]) == 5
+assert best_trade_slow([9, 6, 4, 1]) == 0
+assert best_trade_slow([7]) == 0
+```
+
+```typescript check
+assert.equal(bestTradeSlow([5, 3, 8, 2, 4]), 5);
+assert.equal(bestTradeSlow([9, 6, 4, 1]), 0);
+assert.equal(bestTradeSlow([7]), 0);
+```
+
+Describe this to your interviewer even if you don't write it. It does three jobs. It proves you
+understand the problem. It gives you something to fall back on. And it shows you exactly which work needs
+to go.
+
+<Callout kind="interview">
+Say it in one breath and move on: "The simple way is to try every pair of days. That works, but it's slow
+for a long list. Let me see what it repeats." Ask before writing it out in full, because the interviewer
+will often tell you to skip ahead.
+</Callout>
+
+### How slow is it?
+
+Count the pairs. Five days have $4 + 3 + 2 + 1 = 10$ pairs. In general, $n$ days have $\frac{n(n-1)}{2}$.
+
+| Days | Pairs to try |
+|---|---|
+| 5 | 10 |
+| 1,000 | 499,500 |
+| 100,000 | 4,999,950,000 |
+
+The last row is five billion. Python needs minutes for that. The list grew 100 times longer, but the work
+grew 10,000 times. The [next topic](/learn/complexity) gives you a quick way to see this from the code
+alone.
+
+## Find the wasted work
+
+Now follow the slow solution on `[5, 3, 8, 2, 4]` and write down what it looks at for each selling day:
+
+| Sell on day | Price | Earlier prices it checks | Cheapest of them |
+|---|---|---|---|
+| 1 | 3 | 5 | 5 |
+| 2 | 8 | 5, 3 | 3 |
+| 3 | 2 | 5, 3, 8 | 3 |
+| 4 | 4 | 5, 3, 8, 2 | 2 |
+
+Look down the third column. Every row reads the whole row above it again and adds one new price. Now look
+at the last column. For a fixed selling day, only one earlier price matters: **the cheapest one.** All
+the others give a smaller profit.
+
+So we don't need to look back at all. We can walk through the days once and carry the cheapest price
+along with us.
+
+## One pass
+
+<Visualizer algo="best-trade" />
+
+Five steps replace ten pairs. For 100,000 days, 100,000 steps replace five billion, and it finishes in a
+fraction of a second.
+
+### Why it is correct
+
+It looks right on one example, but that isn't a reason to trust it. Here is the argument:
+
+- When we reach a day, `cheapest` is the lowest price among all days before it. (On day 0 there is no
+  earlier day, so we start with that day's own price. That gives a profit of 0, which changes nothing.)
+- So `price - cheapest` is the best possible profit *if we sell on this day*.
+- Every trade sells on some day, and we try every day. So `best` can't miss the best trade.
+
+<Callout kind="invariant">
+When the loop reaches a day, `cheapest` is the lowest price seen before that day.
+</Callout>
+
+A fact like this, which is true every time the loop comes around, is called an **invariant**. Finding the
+invariant is the quickest way to be sure a loop works, and every pattern in these guides has one.
+
+## Five questions that find the improvement
+
+The trade problem was slow because it kept looking up the same thing. That is one kind of waste. When
+you're stuck, hold your slow solution up against this list:
+
+1. **Am I working something out again and again?** Remember it instead. That is what `cheapest` does.
+   [Prefix sums](/learn/prefix-sums) and [dynamic programming](/learn/dp-foundations) are the same idea on
+   a bigger scale.
+2. **Am I searching for something I already passed?** Store it so you can look it up directly. That is
+   [hashing](/learn/hashing).
+3. **Am I trying options that can't win?** Find a rule that lets you skip them. That is how
+   [two pointers](/learn/two-pointers) and [binary search](/learn/binary-search) work.
+4. **Would it be easier if the input were sorted?** Sorting is cheap compared with trying every pair.
+   [Intervals](/learn/intervals) problems nearly always start this way.
+5. **Do I need all of the data at once?** Maybe only the largest few values matter, or only the most
+   recent ones. [Heaps](/learn/heaps) and [stacks](/learn/stacks-queues) keep just those.
+
+You don't know these techniques yet, and that's fine. What you need now is the habit: **write the slow
+way, then ask what it wastes.**
+
+### If you are still stuck
+
+- **Make the problem smaller.** Solve it for two days. Then ask what changes when a third arrives.
+- **Remove a rule.** Solve an easier version, then put the rule back.
+- **Go back to your hand-worked example.** Ask yourself how you knew the answer.
+
+## Know when to stop
+
+Any correct solution has to read every price at least once, because the price it skipped might have been
+the one that mattered. Our solution reads each price exactly once, so nothing can beat it by much. When you
+reach that point, say so and start coding.
+
+<Callout kind="trap">
+Making the same slow idea run slightly faster is not optimising. Skipping a few pairs or breaking out of a
+loop early may halve the five billion steps. You need a different idea, not a tidier version of the old
+one.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- State the brute force first. It proves you understood, and it shows what to improve.
+- Follow the slow solution on an example and look for work it repeats.
+- Back up the faster idea with an invariant: a fact that is true each time the loop comes around.
+- Stop when you can argue that less work is impossible.
+
+</Takeaways>
+
+<SelfTest question="The rule changes: you must make one trade, even at a loss. What breaks in the one-pass solution?">
+Two things. `best` can no longer start at 0, because the answer may be negative. And on day 0 the code
+compares the first price with itself, which counts as "buy and sell on the same day" for a profit of 0.
+Start `best` at minus infinity and begin selling on day 1. For `[9, 6, 4, 1]` the answer is then -2.
+</SelfTest>
+
+<SelfTest question="In the loop, we update best before cheapest. Does swapping the two lines give a wrong answer here?">
+No. After the swap, `cheapest` may be today's own price, which adds one extra option: buy and sell today
+for a profit of 0. Since 0 is always allowed, nothing changes. Under the "you must trade" rule, it would
+be a bug. Whether an order is safe depends on the rules, which is why you clarify them first.
+</SelfTest>
+
+<SelfTest question="For each number in a list, you want the largest number to its right. What does the brute force waste, and how would you fix it?">
+For each position it scans everything to the right, so it reads the end of the list again and again. Walk
+from right to left and carry the largest number seen so far. It is the same idea as `cheapest`, in the
+other direction.
+</SelfTest>

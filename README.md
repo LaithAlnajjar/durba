@@ -42,6 +42,12 @@ assert has_duplicate([4, 7, 1, 7]) is True
 
 `<Visualizer algo="has-duplicate" />` adds a walkthrough from `packages/viz/src/algorithms`.
 
+A finished topic also has:
+
+- `packages/content/guides/<topic>/cheat-sheet.mdx`, with its patterns in the frontmatter. They feed the
+  topic page, the cheat sheet and the page with all patterns.
+- `packages/content/practice/<topic>.ts`, with its problems, our summaries and what each one teaches.
+
 ## Docs
 
 - [Identity: Durba](docs/brand/identity.md)

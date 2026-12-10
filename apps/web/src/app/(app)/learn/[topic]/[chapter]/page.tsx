@@ -2,6 +2,8 @@ import { findTopic } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getPractice } from '@/features/problems/bank';
+import { PracticeList } from '@/features/problems/practice-list';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
 import { Street } from '@/features/reader/street';
@@ -41,6 +43,9 @@ export default async function ChapterPage({ params }: Props) {
     .filter((s) => s.id && s.level <= 3)
     .map(({ id, title, level }) => ({ id, title, level }));
   const topic = findTopic(current.topic);
+  const practice = getPractice(current.topic)
+    .flatMap((stage) => stage.problems)
+    .filter((p) => p.chapter === current.slug);
   const siblings = chapters.filter((c) => c.topic === current.topic);
 
   return (
@@ -84,6 +89,12 @@ export default async function ChapterPage({ params }: Props) {
             <article id={START} className="prose">
               <ChapterBody source={current.body} />
             </article>
+            {practice.length > 0 && (
+              <section className="mt-16">
+                <h2 className="mb-2 text-3xl">Practise it</h2>
+                <PracticeList problems={practice} />
+              </section>
+            )}
             {current.sources.length > 0 && (
               <section className="mt-16 text-muted">
                 <h2 className="text-2xl">Sources</h2>

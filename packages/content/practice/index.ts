@@ -1,5 +1,6 @@
 import type { TopicPractice } from '../src/practice';
 import { hashing } from './hashing';
+import { solvingProblems } from './solving-problems';
 
 /** Practice lists in study order. Add a topic here when its guides are written. */
-export const practice: TopicPractice[] = [hashing];
+export const practice: TopicPractice[] = [solvingProblems, hashing];

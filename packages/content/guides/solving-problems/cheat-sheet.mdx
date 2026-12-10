@@ -1,0 +1,44 @@
+---
+status: draft
+patterns:
+  - clue: The prompt is short or vague
+    approach: Say it back with input, output and rules filled in
+    invariant: You and the interviewer mean the same problem
+    mistake: Assuming a rule without saying so
+  - clue: You have no idea where to start
+    approach: Describe the brute force, then trace it on a small example
+    invariant: The brute force is always correct, only slow
+    mistake: Waiting in silence for the clever solution
+  - clue: The slow solution works something out again and again
+    approach: Carry the result along in a variable
+    invariant: The variable is right for everything seen so far
+    mistake: Updating it before you have used the old value
+  - clue: The code gives a wrong answer
+    approach: Trace the smallest failing example, one row per step
+    invariant: Every row matches what you expect by hand
+    mistake: Changing lines until the output looks right
+---
+
+## The steps
+
+1. **Clarify.** Say it back. Ask what would change the code.
+2. **Example.** Solve a small, messy one by hand. List the awkward inputs with their answers.
+3. **Brute force.** Say it, and say what it costs.
+4. **Improve.** Find the work it repeats. State why the faster idea is correct.
+5. **Agree.** Describe the plan in three sentences and get a yes.
+6. **Code.** Outline first, clear names, reasons out loud.
+7. **Test.** Trace the normal example, then the smallest input, then the awkward ones.
+
+## Questions for almost any problem
+
+- Can the input be empty? How big can it be? Is it sorted?
+- Can there be duplicates, zeros or negative numbers?
+- What do I return when there is no answer, or more than one?
+
+## Questions that find a faster solution
+
+- Am I working something out again and again? Remember it.
+- Am I searching for something I already passed? Store it.
+- Am I trying options that can't win? Skip them.
+- Would sorting make it easier?
+- Do I need all of the data at once?

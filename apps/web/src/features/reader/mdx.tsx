@@ -6,17 +6,24 @@ import { Visualizer } from '@/shared/visualizer/visualizer';
 import { Callout, SelfTest, Takeaways } from './blocks';
 import { SectionHeading } from './section-heading';
 
+/** Everything a guide can use, apart from its headings. */
 const components = {
   Callout,
   CodePair,
   SelfTest,
   Takeaways,
   Visualizer,
-  h2: SectionHeading,
   pre: CodeBlock,
   table: Table,
 };
 
+/** A chapter: its headings light up as you read. */
 export function ChapterBody({ source }: { source: string }) {
+  return (
+    <CompiledText source={source} format="mdx" components={{ ...components, h2: SectionHeading }} />
+  );
+}
+
+export function CheatSheetBody({ source }: { source: string }) {
   return <CompiledText source={source} format="mdx" components={components} />;
 }

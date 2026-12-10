@@ -47,6 +47,19 @@ export function getNotes(slug: string) {
   };
 }
 
+/** A topic's practice list, with the name and difficulty of each problem filled in. */
+export function getPractice(topic: string) {
+  const stages = practice.find((t) => t.topic === topic)?.stages ?? [];
+  return stages.map(({ title, problems }) => ({
+    title,
+    problems: problems.flatMap(({ slug, lesson, must = false, chapter }) => {
+      const problem = getProblems().find((p) => p.slug === slug);
+      if (!problem) return [];
+      return { slug, title: problem.title, difficulty: problem.difficulty, lesson, must, chapter };
+    }),
+  }));
+}
+
 export function slugsWithVisualizer(): Set<string> {
   return new Set(
     practice.flatMap((t) =>

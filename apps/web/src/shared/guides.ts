@@ -1,11 +1,21 @@
 import { join } from 'node:path';
-import { allChapters, type Chapter } from '@lt/content';
+import { allChapters, allCheatSheets, type Chapter, type CheatSheet } from '@lt/content';
 
-let cached: Chapter[] | undefined;
+const dir = join(process.cwd(), '../../packages/content/guides');
 
-/** All written chapters in study order. Read at build time; re-read on each request in dev. */
+let chapters: Chapter[] | undefined;
+let cheatSheets: CheatSheet[] | undefined;
+
+// Both are read at build time, and again on each request in dev.
+
+/** All written chapters in study order. */
 export function getChapters(): Chapter[] {
-  if (cached && process.env.NODE_ENV === 'production') return cached;
-  cached = allChapters(join(process.cwd(), '../../packages/content/guides'));
-  return cached;
+  if (!chapters || process.env.NODE_ENV !== 'production') chapters = allChapters(dir);
+  return chapters;
+}
+
+/** All written cheat sheets in study order. */
+export function getCheatSheets(): CheatSheet[] {
+  if (!cheatSheets || process.env.NODE_ENV !== 'production') cheatSheets = allCheatSheets(dir);
+  return cheatSheets;
 }

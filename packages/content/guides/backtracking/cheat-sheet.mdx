@@ -1,0 +1,118 @@
+---
+status: draft
+patterns:
+  - clue: List all subsets, or all ways to take some items
+    approach: Take or leave each one
+    invariant: After a call, the chosen list is as it was before
+    mistake: Storing the list and not a copy
+  - clue: All groups that fulfil something, where order doesn't matter
+    approach: A start position that only moves forward
+    invariant: Nothing before start may be used
+    mistake: Passing start + 1 in place of i + 1
+  - clue: All orders of some items
+    approach: Mark what's used, try everyone who's free
+    invariant: Exactly the items in the chosen list are marked
+    mistake: Undoing only one of two changes
+  - clue: All different results, though the input has repeats
+    approach: Sort, and start with each value once at every place
+    invariant: Of equal items, the first ones are always used
+    mistake: Comparing with i > 0, which also forbids using a value twice
+  - clue: Build texts that follow rules, such as balanced brackets
+    approach: Only allow steps that can still be finished
+    invariant: Every unfinished text can be completed
+    mistake: Building everything and checking at the end
+  - clue: A path on a board that uses each square once
+    approach: Mark, look around, clear
+    invariant: The marked squares are the current path
+    mistake: Never clearing the marks
+  - clue: Place pieces that mustn't attack each other
+    approach: One per row, and a set for each kind of line
+    invariant: The sets describe the pieces on the board
+    mistake: Scanning the whole board for each check
+---
+
+## Template
+
+<CodePair>
+
+```python
+def search(options, is_done, is_allowed):
+    result, chosen = [], []
+
+    def explore(start):
+        if is_done(chosen):
+            result.append(chosen.copy())
+            return
+        for i in range(start, len(options)):
+            if i > start and options[i] == options[i - 1]:
+                continue              # only if there are repeats, and sorted
+            if not is_allowed(chosen, options[i]):
+                continue              # or break, if sorted and too large
+            chosen.append(options[i])
+            explore(i + 1)            # i, if it can be used again
+            chosen.pop()
+
+    explore(0)
+    return result
+```
+
+```typescript
+function search<T>(
+  options: T[],
+  isDone: (chosen: T[]) => boolean,
+  isAllowed: (chosen: T[], option: T) => boolean,
+): T[][] {
+  const result: T[][] = [];
+  const chosen: T[] = [];
+
+  function explore(start: number): void {
+    if (isDone(chosen)) {
+      result.push([...chosen]);
+      return;
+    }
+    for (let i = start; i < options.length; i++) {
+      if (i > start && options[i] === options[i - 1]) continue; // only with repeats, and sorted
+      if (!isAllowed(chosen, options[i])) continue; // or break, if sorted and too large
+      chosen.push(options[i]);
+      explore(i + 1); // i, if it can be used again
+      chosen.pop();
+    }
+  }
+
+  explore(0);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert search([1, 2, 2, 3], lambda c: len(c) == 2, lambda c, o: True) == [[1, 2], [1, 3], [2, 2], [2, 3]]
+```
+
+```typescript check
+assert.deepEqual(search([1, 2, 2, 3], (c) => c.length === 2, () => true), [[1, 2], [1, 3], [2, 2], [2, 3]]);
+```
+
+## Three questions
+
+1. **What does one call decide?** Take or leave, which one next, where the piece ends, which column.
+2. **Does order matter?** No: a `start`. Yes: a `used`.
+3. **Can an item be used again?** Yes: go on with `i`. No: with `i + 1`.
+
+## Size of the search
+
+| | Ways | Works up to about |
+|---|---|---|
+| take or leave | $2^n$ | 20 |
+| orders | $n!$ | 10 |
+| cuts in a text | $2^{n-1}$ | 20 |
+| path of length $L$ on a board | $m n \cdot 3^L$ | a word of 10 to 15 letters |
+
+## Prune
+
+- Check sums and counts before you search.
+- Sort, and stop at the first one that's too large.
+- Make the hardest decision first.
+- Never try two equal choices at the same place.
+- If the rest doesn't depend on the path, remember its answer.

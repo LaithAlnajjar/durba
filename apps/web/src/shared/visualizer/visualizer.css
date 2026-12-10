@@ -471,6 +471,10 @@
     white-space: nowrap;
     translate: -50% -50%;
     transition: background-color 0.25s ease;
+    @container (width < 30rem) {
+      min-width: 2rem;
+      padding: 0 0.3rem;
+    }
     &[data-tone="here"],
     &[data-tone="found"] {
       border-color: var(--tone-ground);
@@ -505,6 +509,12 @@
   /* Nodes on one level are at least two columns apart, so a large tree still fits on a phone. */
   &[data-binary] {
     --narrowest: 2.05rem;
+  }
+  @container (width < 30rem) {
+    --narrowest: 2.35rem;
+    &[data-binary] {
+      --narrowest: 2.05rem;
+    }
   }
 }
 

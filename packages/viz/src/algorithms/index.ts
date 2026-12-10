@@ -4,6 +4,7 @@ import { bestWindowSum } from './best-window-sum';
 import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { buildTree } from './build-tree';
+import { combinationSum } from './combination-sum';
 import { countAtMost } from './count-at-most';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
@@ -34,8 +35,10 @@ import { mergeSort } from './merge-sort';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
+import { nQueens } from './n-queens';
 import { pairInSorted } from './pair-in-sorted';
 import { pathsWithSum } from './paths-with-sum';
+import { permutations } from './permutations';
 import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
@@ -51,6 +54,8 @@ import { slowestSpeed } from './slowest-speed';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
 import { stairsWithMemo } from './stairs-with-memo';
+import { subsets } from './subsets';
+import { subsetsWithRepeats } from './subsets-with-repeats';
 import { sumEqualsK } from './sum-equals-k';
 import { threeSum } from './three-sum';
 import { toBinary } from './to-binary';
@@ -64,6 +69,7 @@ import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
 import { validateSearchTree } from './validate-search-tree';
 import { windowMaximum } from './window-maximum';
+import { wordSearch } from './word-search';
 import { wordsOnGrid } from './words-on-grid';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
@@ -73,6 +79,7 @@ export const algorithms: Record<string, Algorithm> = {
   'binary-search': binarySearch,
   'block-sum': blockSum,
   'build-tree': buildTree,
+  'combination-sum': combinationSum,
   'count-at-most': countAtMost,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
@@ -103,8 +110,10 @@ export const algorithms: Record<string, Algorithm> = {
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
   'most-water': mostWater,
+  'n-queens': nQueens,
   'pair-in-sorted': pairInSorted,
   'paths-with-sum': pathsWithSum,
+  permutations: permutations,
   'product-except-self': productExceptSelf,
   'range-sum': rangeSum,
   'range-updates': rangeUpdates,
@@ -120,6 +129,8 @@ export const algorithms: Record<string, Algorithm> = {
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
   'stairs-with-memo': stairsWithMemo,
+  subsets: subsets,
+  'subsets-with-repeats': subsetsWithRepeats,
   'sum-equals-k': sumEqualsK,
   'three-sum': threeSum,
   'to-binary': toBinary,
@@ -133,5 +144,6 @@ export const algorithms: Record<string, Algorithm> = {
   'unique-sorted': uniqueSorted,
   'validate-search-tree': validateSearchTree,
   'window-maximum': windowMaximum,
+  'word-search': wordSearch,
   'words-on-grid': wordsOnGrid,
 };

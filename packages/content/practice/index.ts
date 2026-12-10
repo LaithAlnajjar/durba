@@ -1,5 +1,6 @@
 import type { TopicPractice } from '../src/practice';
 import { arraysStrings } from './arrays-strings';
+import { backtracking } from './backtracking';
 import { binarySearch } from './binary-search';
 import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
@@ -34,4 +35,5 @@ export const practice: TopicPractice[] = [
   binarySearchTrees,
   heaps,
   tries,
+  backtracking,
 ];

@@ -1,0 +1,215 @@
+---
+title: Combinations
+summary: When the order doesn't matter, only ever move forward. And stop when nothing can fit any more.
+minutes: 16
+status: draft
+---
+
+A machine sells stamps worth 2, 3 and 5, as many of each as you like. A letter costs 7. Which stamps can you put on it?
+
+Trying it by hand gives 2 + 5. Then 2 + 2 + 3. Then 5 + 2, but wait, that's the same as the first one. So is 3 + 2 + 2.
+
+Two questions come up. How do you avoid the same answer in a different order? And how do you notice early that a path leads nowhere?
+
+## Only forward
+
+Choose one order for the answers, and accept no other. The easiest is the order in which the numbers stand in the list. After a 3 you may use another 3 or a 5, but never a 2 again.
+
+So 2 + 5 can come up, and 5 + 2 can't. **Every combination has exactly one sorted form**, so each is found once and none is lost.
+
+In code that's a single number: `start`, the first position you may still use.
+
+<Visualizer algo="combination-sum" />
+
+<Callout kind="invariant">
+Everything from position `start` on may still be used, and nothing before it. `left` is the target minus the sum of `chosen`.
+</Callout>
+
+## Can I use it again?
+
+Compare these two lines:
+
+| Next call | Meaning |
+|---|---|
+| `extend(i, …)` | the same item may be used again |
+| `extend(i + 1, …)` | each item at most once |
+
+That one difference separates many problems that look alike. Say it out loud in an interview: "I pass `i` and not `i + 1`, because numbers can be reused."
+
+## Stop early
+
+If 5 is too large for what's left, then everything after it is too, as long as the numbers are **sorted**. So use `break`, not `continue`. A whole group of branches falls away without being looked at.
+
+Cutting off branches that can't lead to an answer is called **pruning**. It doesn't change the result, only the time. Often it changes the time a lot.
+
+### Counting what's still needed
+
+Choose `k` numbers out of 1 to `n`. With `k = 4` and `n = 5`, does it make sense to start with 3? No: only 4 and 5 come after it, and you need three more.
+
+In general, if `need` numbers are still missing, the last sensible start is `n - need + 1`:
+
+<CodePair>
+
+```python
+def choose(n: int, k: int) -> list[list[int]]:
+    result = []
+    chosen = []
+
+    def extend(start: int) -> None:
+        need = k - len(chosen)
+        if need == 0:
+            result.append(chosen.copy())
+            return
+        for number in range(start, n - need + 2):  # up to and including n - need + 1
+            chosen.append(number)
+            extend(number + 1)
+            chosen.pop()
+
+    extend(1)
+    return result
+```
+
+```typescript
+function choose(n: number, k: number): number[][] {
+  const result: number[][] = [];
+  const chosen: number[] = [];
+
+  function extend(start: number): void {
+    const need = k - chosen.length;
+    if (need === 0) {
+      result.push([...chosen]);
+      return;
+    }
+    for (let number = start; number <= n - need + 1; number++) {
+      chosen.push(number);
+      extend(number + 1);
+      chosen.pop();
+    }
+  }
+
+  extend(1);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert choose(4, 2) == [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
+assert choose(5, 5) == [[1, 2, 3, 4, 5]]
+assert len(choose(10, 4)) == 210
+```
+
+```typescript check
+assert.deepEqual(choose(4, 2), [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]);
+assert.deepEqual(choose(5, 5), [[1, 2, 3, 4, 5]]);
+assert.equal(choose(10, 4).length, 210);
+```
+
+## Cutting a text into pieces
+
+Here's a problem that doesn't look like a combination at first. Cut "aab" into pieces so that every piece reads the same forwards and backwards.
+
+Ask: **where does the first piece end?** After 1, 2 or 3 letters. If that piece is fine, the rest is the same problem, starting later.
+
+You're choosing the places to cut, always moving forward. `start` is where the next piece begins:
+
+<CodePair>
+
+```python
+def pieces(text: str) -> list[list[str]]:
+    result = []
+    chosen = []
+
+    def cut(start: int) -> None:
+        if start == len(text):
+            result.append(chosen.copy())
+            return
+        for end in range(start + 1, len(text) + 1):
+            piece = text[start:end]
+            if piece == piece[::-1]:
+                chosen.append(piece)
+                cut(end)
+                chosen.pop()
+
+    cut(0)
+    return result
+```
+
+```typescript
+function pieces(text: string): string[][] {
+  const result: string[][] = [];
+  const chosen: string[] = [];
+
+  function cut(start: number): void {
+    if (start === text.length) {
+      result.push([...chosen]);
+      return;
+    }
+    for (let end = start + 1; end <= text.length; end++) {
+      const piece = text.slice(start, end);
+      if (piece === [...piece].reverse().join('')) {
+        chosen.push(piece);
+        cut(end);
+        chosen.pop();
+      }
+    }
+  }
+
+  cut(0);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert pieces("aab") == [["a", "a", "b"], ["aa", "b"]]
+assert pieces("abc") == [["a", "b", "c"]]
+```
+
+```typescript check
+assert.deepEqual(pieces('aab'), [['a', 'a', 'b'], ['aa', 'b']]);
+assert.deepEqual(pieces('abc'), [['a', 'b', 'c']]);
+```
+
+The check comes **before** the call. A bad piece is never extended, so everything in `chosen` is always fine.
+
+The same form solves "which addresses can 25525511135 stand for?" There, a piece is a number from 0 to 255 without a leading zero, and there must be exactly four. The fixed number gives you another way to prune: with two pieces missing, between 2 and 6 digits have to be left.
+
+## What it costs
+
+There's often no neat formula. For the cuts, a text of $n$ letters has $n - 1$ places where you may cut or not, so at most $2^{n-1}$ results of length $n$: $O(n \cdot 2^n)$.
+
+For the stamps, think of the tree. Its height is at most the target divided by the smallest number, and each place has at most as many branches as there are numbers. An honest answer in an interview is: "Exponential. The depth is at most `target / smallest`, and pruning keeps it far below that in practice."
+
+## Mistakes people make
+
+- **Starting every loop at 0.** Then you get every order of the same combination.
+- **Passing `start + 1` in place of `i + 1`.** A classic. The next call has to begin after the item you **just took**, not after where this loop began.
+- **`break` on unsorted numbers.** A smaller one may still come.
+- **Removing duplicates at the end** with a set of sorted lists. It hides the problem and costs time and memory.
+- **Testing only `left == 0`** without ever stopping for `left < 0`. With reuse, that never ends.
+
+## Wrap-up
+
+<Takeaways>
+
+- A `start` position allows only one order per combination.
+- `i` means the item can be reused, `i + 1` means once.
+- Sort, and break when the next number is too large.
+- Cutting a text is choosing where each piece ends.
+
+</Takeaways>
+
+<SelfTest question="Why does moving only forward lose no combination?">
+Every combination can be written in the order of the list, and that form only ever moves forward. So it's found in exactly that form.
+</SelfTest>
+
+<SelfTest question="What goes wrong if you write extend(start + 1) inside the loop, with each number used at most once?">
+When the loop has moved on to a later item, start + 1 can still point at or before it. Then an item is used twice, or an earlier one comes after a later one.
+</SelfTest>
+
+<SelfTest question="When may you use break in place of continue?">
+When the numbers are sorted, so that everything after one that's too large is also too large.
+</SelfTest>

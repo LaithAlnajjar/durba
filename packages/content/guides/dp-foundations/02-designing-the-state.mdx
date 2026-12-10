@@ -1,0 +1,157 @@
+---
+title: Designing the state
+summary: The hardest part is one sentence that says what a place in the table means.
+minutes: 15
+status: draft
+---
+
+Most people who get stuck in dynamic programming get stuck in the same place. They know that a table is needed, they write `dp = [0] * n`, and they can't say what `dp[3]` **means**.
+
+This chapter is about that sentence.
+
+## Houses in a row
+
+A thief walks along a street. Each house has some money in it. Two neighbouring houses have a common alarm, so he can't take both. How much can he get?
+
+Try the method from the last chapter. Ask about the end: what does he do with the **last house**?
+
+- **He leaves it.** Then he gets the best from the houses before it.
+- **He takes it.** Then he gets its money, and the best from everything up to **two houses** before.
+
+Both times, what's left is the same question for fewer houses. So the sentence is:
+
+> `best[i]` is the most he can get from the **first `i` houses**.
+
+<Visualizer algo="rob-houses" />
+
+Read the sentence again, and see how exact it is. Not "the best at house `i`". Not "the best so far". It says which houses are allowed, and what is being counted.
+
+<Callout kind="invariant">
+`best[i]` is the most that's possible with the first `i` houses, whether or not the last one is taken.
+</Callout>
+
+## A state is what you need to know
+
+The numbers that describe a question are called its **state**. Here, it's one number, `i`.
+
+How do you find it? Imagine somebody else has to take over in the middle. **What do you have to tell them, so that they can finish as well as possible?** Everything they need belongs in the state. Everything else doesn't.
+
+The thief stands in front of house 5. What does his partner need to know? Which house is next. And whether the last one was taken. Which houses he took before that? It makes no difference any more. The amount so far? No: it's just added at the end, and doesn't change what's best from here.
+
+Two kinds of mistakes are possible:
+
+- **Too little.** Then the answer isn't clear. If you forget whether the last house was taken, you may trigger the alarm.
+- **Too much.** Then it's right but slow. If you carry the list of all the houses taken, there are $2^n$ states, and no question ever repeats.
+
+## The same problem, two states
+
+"But you said that he needs to know if the last house was taken, and `best[i]` doesn't say that!"
+
+True. There are two ways to deal with it. You can put it in the state, and then you have two tables:
+
+<CodePair>
+
+```python
+def most_money(money: list[int]) -> int:
+    taken, left = 0, 0  # the best, with the last house taken or left
+    for m in money:
+        taken, left = left + m, max(left, taken)
+    return max(taken, left)
+```
+
+```typescript
+function mostMoney(money: number[]): number {
+  let taken = 0, left = 0; // the best, with the last house taken or left
+  for (const m of money) [taken, left] = [left + m, Math.max(left, taken)];
+  return Math.max(taken, left);
+}
+```
+
+</CodePair>
+
+```python check
+assert most_money([3, 8, 4, 2, 9, 5]) == 17
+assert most_money([2, 1, 1, 2]) == 4
+assert most_money([]) == 0
+```
+
+```typescript check
+assert.equal(mostMoney([3, 8, 4, 2, 9, 5]), 17);
+assert.equal(mostMoney([2, 1, 1, 2]), 4);
+assert.equal(mostMoney([]), 0);
+```
+
+Or you avoid it, by jumping back **two** houses when you take one. Then the one in between is left for certain. That's what the walkthrough does.
+
+Both are right. The first is longer, but it goes further. If a rule is added, such as "after a theft he has to rest for two days", you only add one more case. You'll see that again as a [small machine with a few states](/learn/dp-advanced).
+
+## "Ends here" or "up to here"
+
+There's a choice to make in nearly every problem on a list. Does `best[i]` mean:
+
+- the best **somewhere in the first `i`**? Then the answer stands in the last place.
+- the best that **ends exactly at `i`**? Then you need the largest over the whole table.
+
+For the thief, the first is simpler. For rising rows of numbers, you need the second: to add a number, you have to know what the row **ends** with. "The longest row among the first `i`" doesn't tell you that.
+
+A rule of thumb: if the next step depends on the **last element taken**, choose "ends here".
+
+## Five questions
+
+Go through them in this order, out loud if you can:
+
+1. **What's the state?** One sentence: "`best[i]` is the … of …".
+2. **What are the choices?** Usually for the last element: take it or leave it, or which one it is.
+3. **What follows from each choice?** Each points to a smaller state.
+4. **Where does it start?** The states without any choice: nothing left, amount 0, an empty text.
+5. **Where is the answer?** In the last place, or the best of all?
+
+If you can answer them, the code writes itself. If you can't, writing code won't help.
+
+<Callout kind="interview">
+Say the sentence for the state before you write anything. It shows that you understand the problem. And if it's wrong, the interviewer will tell you now, not after twenty minutes.
+</Callout>
+
+## Make it fit
+
+Many problems are the thief in disguise. Some examples:
+
+**The houses form a circle.** Now the first and the last are neighbours. They can't both be taken. So at least one of them is left: solve the street without the first house, and the street without the last one, and take the better result. A circle has become two lines.
+
+**Houses on a tree.** A parent and its child can't both be taken. The same two numbers, "taken" and "left", are returned by each call. Have a look at [returning and passing down](/learn/binary-trees).
+
+**Numbers instead of houses.** If you take a 5, all the 4s and 6s disappear. Count how often each number appears. Then "take all the 5s" earns `5 × count`, and the neighbours 4 and 6 are out. That's the street again, only now the houses are the numbers.
+
+<Callout kind="insight">
+When you see "if you take this one, you can't have that one", think of the thief, and look for the street.
+</Callout>
+
+## Mistakes people make
+
+- **Starting to code without the sentence.**
+- **A vague sentence.** "The best so far" hides whether `i` itself has to be included.
+- **Putting the result so far into the state.** It's added at the end. In the state, it only makes more questions.
+- **Off by one.** If `best[i]` is about the first `i` houses, the last of them is `money[i - 1]`.
+
+## Wrap-up
+
+<Takeaways>
+
+- Say in one sentence what a place in the table means.
+- The state is what somebody would need to know to finish the job.
+- Too little in it gives wrong answers. Too much makes it slow.
+- Decide between "ends here" and "somewhere up to here".
+
+</Takeaways>
+
+<SelfTest question="The thief has passed some houses. Why isn't the amount he has so far part of the state?">
+It doesn't change what he should do from here. The best continuation is the same, and the amount is just added.
+</SelfTest>
+
+<SelfTest question="When do you need a state that means it ends exactly here?">
+When the next step depends on the last element that was taken, for example when numbers have to rise.
+</SelfTest>
+
+<SelfTest question="The houses stand in a circle. How do you get back to a problem you know?">
+The first and the last can't both be taken. So solve the line without the first, and the line without the last, and take the better of the two.
+</SelfTest>

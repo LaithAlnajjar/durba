@@ -1,0 +1,144 @@
+---
+status: draft
+patterns:
+  - clue: Climb, walk or pay in steps, and the last step has a few possibilities
+    approach: Table over the position, try each last step
+    invariant: Every place that's looked up has been filled in before
+    mistake: A table that's one place too short
+  - clue: If you take this one, you can't have its neighbour
+    approach: The best of leaving it and of taking it plus what's two back
+    invariant: best[i] is about the first i items, with or without the last
+    mistake: A circle treated as a line
+  - clue: The fewest items that add up to a target, each as often as you like
+    approach: best[a] = 1 + the smallest best[a - item]
+    invariant: best[a] is the fewest for exactly a
+    mistake: 0 for impossible, or taking the largest first
+  - clue: Can a text be cut into known pieces?
+    approach: works[end] is true if a word ends here and works[start] is true
+    invariant: works[i] is about the first i letters
+    mistake: Forgetting that the empty beginning works
+  - clue: In how many ways?
+    approach: The same table, but add instead of choosing
+    invariant: Each way is counted for exactly one last step
+    mistake: Starting with 0 ways for the empty case
+  - clue: The largest product
+    approach: Keep the largest and the smallest that end here
+    invariant: A negative number swaps the two
+    mistake: Keeping only the largest
+  - clue: The longest rising row with gaps
+    approach: Smallest end for each length, with binary search
+    invariant: The list of ends always rises
+    mistake: Returning the list as the answer
+  - clue: A choice blocks the next few items
+    approach: Fill the table from the end
+    invariant: best[i] is about everything from i on
+    mistake: Going forwards and carrying what's blocked
+---
+
+## Five questions
+
+1. **State**: "`best[i]` is the … of …"
+2. **Choices**: what could the last step be?
+3. **What follows** from each choice? A smaller state.
+4. **Start**: which states are known without any choice?
+5. **Answer**: the last place, or the best of all?
+
+Cost = number of states × work for one of them.
+
+## Combining
+
+| Question | Combine | Impossible | Empty case |
+|---|---|---|---|
+| fewest, cheapest | min | infinity | 0 |
+| most | max | minus infinity | 0 |
+| how many ways | add | 0 | 1 |
+| possible? | or | false | true |
+
+## Templates
+
+<CodePair>
+
+```python
+from bisect import bisect_left
+from functools import cache
+
+def fewest_coins(coins, amount):
+    """Top-down: recursion with memory."""
+    @cache
+    def best(left):
+        if left == 0:
+            return 0
+        return min((best(left - c) + 1 for c in coins if c <= left), default=float("inf"))
+    return best(amount)
+
+def fewest_coins_table(coins, amount):
+    """Bottom-up: a table."""
+    best = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        best[a] = min((best[a - c] + 1 for c in coins if c <= a), default=float("inf"))
+    return best[amount]
+
+def longest_rising(nums):
+    ends = []
+    for n in nums:
+        i = bisect_left(ends, n)
+        ends[i:i + 1] = [n]  # replaces, or adds at the back
+    return len(ends)
+```
+
+```typescript
+// Top-down: recursion with memory
+function fewestCoins(coins: number[], amount: number): number {
+  const known = new Map<number, number>([[0, 0]]);
+  function best(left: number): number {
+    if (!known.has(left)) {
+      known.set(left, Math.min(...coins.map((c) => (c <= left ? best(left - c) + 1 : Infinity))));
+    }
+    return known.get(left)!;
+  }
+  return best(amount);
+}
+
+// Bottom-up: a table
+function fewestCoinsTable(coins: number[], amount: number): number {
+  const best: number[] = [0];
+  for (let a = 1; a <= amount; a++) {
+    best[a] = Math.min(...coins.map((c) => (c <= a ? best[a - c] + 1 : Infinity)));
+  }
+  return best[amount];
+}
+
+function longestRising(nums: number[]): number {
+  const ends: number[] = [];
+  for (const n of nums) {
+    let left = 0, right = ends.length;
+    while (left < right) {
+      const middle = (left + right) >> 1;
+      if (ends[middle] < n) left = middle + 1;
+      else right = middle;
+    }
+    ends[left] = n; // replaces, or adds at the back
+  }
+  return ends.length;
+}
+```
+
+</CodePair>
+
+```python check
+for f in (fewest_coins, fewest_coins_table):
+    assert f([1, 3, 4], 6) == 2 and f([2], 3) == float("inf") and f([5], 0) == 0
+assert longest_rising([4, 6, 2, 5, 8, 3, 7]) == 3 and longest_rising([2, 2]) == 1
+```
+
+```typescript check
+for (const f of [fewestCoins, fewestCoinsTable]) {
+  assert.deepEqual([f([1, 3, 4], 6), f([2], 3), f([5], 0)], [2, Infinity, 0]);
+}
+assert.equal(longestRising([4, 6, 2, 5, 8, 3, 7]), 3);
+assert.equal(longestRising([2, 2]), 1);
+```
+
+## Ask first
+
+Is there always a solution, and what do I return if not? Can something be used more than once? Is it about the number, or about the choice itself? Are equal values allowed?

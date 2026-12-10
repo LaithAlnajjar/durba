@@ -5,6 +5,7 @@ import { binarySearch } from './binary-search';
 import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
 import { complexity } from './complexity';
+import { dpFoundations } from './dp-foundations';
 import { graphTraversal } from './graph-traversal';
 import { greedy } from './greedy';
 import { hashing } from './hashing';
@@ -48,4 +49,5 @@ export const practice: TopicPractice[] = [
   shortestPaths,
   spanningTrees,
   greedy,
+  dpFoundations,
 ];

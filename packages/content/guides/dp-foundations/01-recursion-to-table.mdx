@@ -1,0 +1,204 @@
+---
+title: Recursion to table
+summary: Dynamic programming is recursion that doesn't repeat itself. Write it top-down first, then turn it round.
+minutes: 16
+status: draft
+---
+
+"Dynamic programming" sounds like a difficult new technique. You already know it. In the [last chapter on recursion](/learn/recursion/from-recursion-to-memoisation), you wrote a function that calls itself, saw that it asks the same question many times, and gave it a notebook.
+
+That's dynamic programming. The rest is practice in finding the right question.
+
+## A staircase with prices
+
+Each step of a staircase has a price, which you pay when you leave it. From a step you can climb one or two steps. You may start on step 0 or on step 1. What's the cheapest way to the top?
+
+A [greedy](/learn/greedy) rule, such as "always take the cheaper step next", fails: a cheap step can lead to two expensive ones. So we have to try all the ways. How many are there? Each step offers two choices, so they about double every two steps or so. Far too many to walk one by one.
+
+## Ask about the end
+
+Here's the trick that nearly always opens the door: **look at the last move.**
+
+You're standing at the top. How did you get there? Either from one step below, or from two below. There's no other way. So:
+
+```text
+cheapest(top) = the smaller of
+    cheapest(top − 1) + price of step top − 1
+    cheapest(top − 2) + price of step top − 2
+```
+
+You don't know those two values yet. But they're **the same question for a lower step**. That's all recursion needs, plus a place to stop: steps 0 and 1 cost nothing to stand on.
+
+<CodePair>
+
+```python
+from functools import cache
+
+def cheapest_climb(cost: list[int]) -> int:
+    @cache
+    def cheapest(step: int) -> int:
+        if step < 2:
+            return 0
+        return min(
+            cheapest(step - 1) + cost[step - 1],
+            cheapest(step - 2) + cost[step - 2],
+        )
+
+    return cheapest(len(cost))
+```
+
+```typescript
+function cheapestClimb(cost: number[]): number {
+  const known = new Map<number, number>();
+
+  function cheapest(step: number): number {
+    if (step < 2) return 0;
+    if (!known.has(step)) {
+      known.set(step, Math.min(
+        cheapest(step - 1) + cost[step - 1],
+        cheapest(step - 2) + cost[step - 2],
+      ));
+    }
+    return known.get(step)!;
+  }
+
+  return cheapest(cost.length);
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
+assert cheapest_climb([10, 15, 20]) == 15
+```
+
+```typescript check
+assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
+assert.equal(cheapestClimb([10, 15, 20]), 15);
+```
+
+Without the notebook, this takes about $1.6^n$ calls. With it, each step is worked out once: $O(n)$.
+
+## Turn it round
+
+The recursion starts at the top, goes all the way down, and collects the answers on the way back. You could also skip the way down, and **begin at the bottom**: first steps 0 and 1, then 2, then 3. When you get to a step, the two below it are done.
+
+Then no function has to call itself. The notebook becomes a plain list, and you fill it from left to right. That's called the **table**, or bottom-up.
+
+<Visualizer algo="cheapest-climb" />
+
+<Callout kind="invariant">
+When you fill in a place, everything it needs to look up has been filled in already.
+</Callout>
+
+That's the only thing to watch out for, and it decides the **order**. If an answer needs smaller ones, go up. If it needs larger ones, go down. It's a [topological order](/learn/topological-sort/dynamic-programming-on-dags) of the questions.
+
+## From one to the other
+
+You can do it nearly without thinking:
+
+| Recursion | Table |
+|---|---|
+| what the function is given | the position in the table |
+| what it returns | the value at that position |
+| the case where it stops | what you fill in at the start |
+| the call `cheapest(step - 1)` | reading `best[step - 1]` |
+| the first call | the place where the answer is |
+
+## Which one should you write?
+
+**Recursion with memory first.** It follows your thinking: ask the question, look at the last move, done. You don't have to worry about the order.
+
+The table is worth it when:
+
+- the recursion would go **too deep**. Python stops at about 1,000 calls.
+- you want to **save memory**, as in the next section.
+- somebody asks for it. Some interviewers do.
+
+<Callout kind="interview">
+A good order: say the brute force in one sentence, write the recursion, point out that questions repeat, add the memory, give the cost. Then offer: "I can turn this into a table, if you like." By then, the problem is solved.
+</Callout>
+
+## Keep only what you need
+
+Look at the walkthrough again. Each place looks at the **two before it**, and never further back. So you don't need the table. Two variables will do:
+
+<CodePair>
+
+```python
+def cheapest_climb(cost: list[int]) -> int:
+    below, here = 0, 0  # for steps 0 and 1
+    for step in range(2, len(cost) + 1):
+        below, here = here, min(here + cost[step - 1], below + cost[step - 2])
+    return here
+```
+
+```typescript
+function cheapestClimb(cost: number[]): number {
+  let below = 0, here = 0; // for steps 0 and 1
+  for (let step = 2; step <= cost.length; step++) {
+    [below, here] = [here, Math.min(here + cost[step - 1], below + cost[step - 2])];
+  }
+  return here;
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
+assert cheapest_climb([10, 15, 20]) == 15
+```
+
+```typescript check
+assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
+assert.equal(cheapestClimb([10, 15, 20]), 15);
+```
+
+From $O(n)$ to $O(1)$ space. Do this **last**, and only when the version with the table works.
+
+## What does it cost?
+
+It's always the same little calculation:
+
+$$\text{time} = \text{number of different questions} \times \text{work for one of them}$$
+
+Here: `n` questions, with two look-ups each, so $O(n)$. Count the questions, and you know the cost before you write a line. If there are $10^5$ positions and $10^5$ possible amounts, that's $10^{10}$ questions, and you need another idea.
+
+## When does it work?
+
+Two conditions:
+
+1. **The best answer is made of best answers.** If the best way to the top passes step 4, its first part must be the best way to step 4. Otherwise you could swap that part for a better one.
+2. **The questions repeat.** If they never do, as when you cut a list into halves, there's nothing to remember. Then it's plain [divide and conquer](/learn/recursion/divide-and-conquer).
+
+## Mistakes people make
+
+- **Starting with the table.** You end up guessing formulas. Start with the question.
+- **The table is one too short.** For `n` steps there are `n + 1` places to stand.
+- **A missing stopping case.** Test with 0 and 1 items.
+- **Mixing up the price of a step with the cheapest way to it.** Name the lists so that nobody can confuse them.
+
+## Wrap-up
+
+<Takeaways>
+
+- Dynamic programming is recursion in which no question is asked twice.
+- Look at the last move. What's left is the same question, smaller.
+- Write the recursion with memory first. The table is the same thing in the opposite direction.
+- The cost is the number of questions times the work for each.
+
+</Takeaways>
+
+<SelfTest question="Why is it a good idea to look at the last move?">
+There are only a few possibilities for it. And what's left before it is the same question for something smaller.
+</SelfTest>
+
+<SelfTest question="How do you work out the cost of a solution with dynamic programming?">
+Count the different questions, and multiply by the work that one of them takes when the smaller answers are known.
+</SelfTest>
+
+<SelfTest question="When can you replace the table with a few variables?">
+When each answer only looks at a fixed number of answers just before it. Then the older ones are never needed again.
+</SelfTest>

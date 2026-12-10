@@ -5,11 +5,13 @@ import { bestWindowSum } from './best-window-sum';
 import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { buildTree } from './build-tree';
+import { cheapestClimb } from './cheapest-climb';
 import { combinationSum } from './combination-sum';
 import { countAtMost } from './count-at-most';
 import { countComponents } from './count-components';
 import { countIslands } from './count-islands';
 import { cutIntoPieces } from './cut-into-pieces';
+import { cutIntoWords } from './cut-into-words';
 import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
 import { deleteFromSearchTree } from './delete-from-search-tree';
@@ -18,6 +20,7 @@ import { directedCycle } from './directed-cycle';
 import { edgesToLists } from './edges-to-lists';
 import { everyEdgeOnce } from './every-edge-once';
 import { extraEdge } from './extra-edge';
+import { fewestCoins } from './fewest-coins';
 import { fewestJumps } from './fewest-jumps';
 import { fewestRemovals } from './fewest-removals';
 import { fewestWalls } from './fewest-walls';
@@ -42,6 +45,7 @@ import { largestRectangle } from './largest-rectangle';
 import { levelOrder } from './level-order';
 import { limitedFlights } from './limited-flights';
 import { longestConsecutive } from './longest-consecutive';
+import { longestRising } from './longest-rising';
 import { longestUnique } from './longest-unique';
 import { lowestCommonAncestor } from './lowest-common-ancestor';
 import { lruCache } from './lru-cache';
@@ -63,6 +67,7 @@ import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
 import { removeFromEnd } from './remove-from-end';
 import { reverseList } from './reverse-list';
+import { robHouses } from './rob-houses';
 import { roomsNeeded } from './rooms-needed';
 import { rotateImage } from './rotate-image';
 import { roundTrip } from './round-trip';
@@ -73,6 +78,7 @@ import { shareOut } from './share-out';
 import { shortenTheWay } from './shorten-the-way';
 import { shortestWithSum } from './shortest-with-sum';
 import { slowestSpeed } from './slowest-speed';
+import { smallestEnds } from './smallest-ends';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
 import { spreadFromMany } from './spread-from-many';
@@ -105,11 +111,13 @@ export const algorithms: Record<string, Algorithm> = {
   'binary-search': binarySearch,
   'block-sum': blockSum,
   'build-tree': buildTree,
+  'cheapest-climb': cheapestClimb,
   'combination-sum': combinationSum,
   'count-at-most': countAtMost,
   'count-components': countComponents,
   'count-islands': countIslands,
   'cut-into-pieces': cutIntoPieces,
+  'cut-into-words': cutIntoWords,
   'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
   'delete-from-search-tree': deleteFromSearchTree,
@@ -118,6 +126,7 @@ export const algorithms: Record<string, Algorithm> = {
   'edges-to-lists': edgesToLists,
   'every-edge-once': everyEdgeOnce,
   'extra-edge': extraEdge,
+  'fewest-coins': fewestCoins,
   'fewest-jumps': fewestJumps,
   'fewest-removals': fewestRemovals,
   'fewest-walls': fewestWalls,
@@ -142,6 +151,7 @@ export const algorithms: Record<string, Algorithm> = {
   'level-order': levelOrder,
   'limited-flights': limitedFlights,
   'longest-consecutive': longestConsecutive,
+  'longest-rising': longestRising,
   'longest-unique': longestUnique,
   'lowest-common-ancestor': lowestCommonAncestor,
   'lru-cache': lruCache,
@@ -163,6 +173,7 @@ export const algorithms: Record<string, Algorithm> = {
   'range-updates': rangeUpdates,
   'remove-from-end': removeFromEnd,
   'reverse-list': reverseList,
+  'rob-houses': robHouses,
   'rooms-needed': roomsNeeded,
   'rotate-image': rotateImage,
   'round-trip': roundTrip,
@@ -173,6 +184,7 @@ export const algorithms: Record<string, Algorithm> = {
   'shorten-the-way': shortenTheWay,
   'shortest-with-sum': shortestWithSum,
   'slowest-speed': slowestSpeed,
+  'smallest-ends': smallestEnds,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
   'spread-from-many': spreadFromMany,

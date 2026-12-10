@@ -33,12 +33,9 @@ export function ContinueReading({ chapters }: { chapters: LastRead[] }) {
   const target = last ?? chapters[0];
   if (!target) return null;
   return (
-    <Link
-      href={target.href}
-      className="group block rounded-lg border border-line bg-raised p-6 hover:border-accent"
-    >
-      <span className="text-sm text-muted">{last ? 'Continue reading' : 'Start here'}</span>
-      <span className="mt-1 block font-serif text-2xl font-semibold group-hover:text-accent">
+    <Link href={target.href} className="group block rounded bg-raised p-7 hover:brightness-110">
+      <span className="text-muted">{last ? 'Continue reading' : 'Start here'}</span>
+      <span className="mt-1 block font-display text-4xl/tight font-semibold text-heading group-hover:text-accent">
         {target.title}
       </span>
     </Link>

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getChapters } from '@/features/curriculum/guides';
+import { Sign } from '@/shared/sign';
 
 export const dynamicParams = false;
 
@@ -22,20 +23,27 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
   const planned = topic.outline.filter((title) => !writtenTitles.has(title));
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-5 py-14">
-      <Link href="/learn" className="text-sm text-muted hover:text-ink">
-        Guides
+    <main id="main" className="mx-auto max-w-[42.5rem] px-5 py-14 sm:py-20">
+      <Link
+        href="/learn"
+        className="font-display text-xl font-semibold text-muted hover:text-heading"
+      >
+        All guides
       </Link>
-      <h1 className="mt-2 font-serif text-4xl font-semibold text-balance">{topic.title}</h1>
-      <p className="mt-3 text-lg text-muted">{topic.summary}</p>
+      <h1 className="mt-4 text-4xl sm:text-5xl">
+        <Sign arabic={topic.arabic && `درب ${topic.arabic}`}>{topic.title}</Sign>
+      </h1>
+      <p className="mt-5 text-xl text-ink">{topic.summary}</p>
       {chapters.length > 0 && (
-        <ol className="mt-10 divide-y divide-line border-y border-line">
+        <ol className="mt-10 divide-y divide-line">
           {chapters.map((c) => (
             <li key={c.slug}>
               <Link href={c.href} className="group block py-4">
                 <span className="flex items-baseline justify-between gap-4">
-                  <span className="font-medium group-hover:text-accent">{c.title}</span>
-                  <span className="shrink-0 text-sm text-muted">
+                  <span className="font-display text-2xl/tight font-semibold text-heading group-hover:text-accent">
+                    {c.title}
+                  </span>
+                  <span className="shrink-0 text-muted">
                     {c.status === 'draft' && 'Draft · '}
                     {c.minutes} min
                   </span>
@@ -48,7 +56,7 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
       )}
       {planned.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-sm font-medium text-muted">Not written yet</h2>
+          <h2 className="text-2xl">Not written yet</h2>
           <ul className="mt-2 space-y-1.5 text-muted">
             {planned.map((title) => (
               <li key={title}>{title}</li>

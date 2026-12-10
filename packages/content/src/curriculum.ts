@@ -4,6 +4,8 @@ export interface Topic {
   summary: string;
   /** Planned chapters. Written ones live in guides/<slug>/. */
   outline: string[];
+  /** Arabic name for the topic's street sign. Left out until it has been checked. */
+  arabic?: string;
 }
 
 export interface Part {
@@ -12,12 +14,13 @@ export interface Part {
   topics: Topic[];
 }
 
-const topic = (slug: string, title: string, summary: string, outline: string[]): Topic => ({
-  slug,
-  title,
-  summary,
-  outline,
-});
+const topic = (
+  slug: string,
+  title: string,
+  summary: string,
+  outline: string[],
+  arabic?: string,
+): Topic => ({ slug, title, summary, outline, arabic });
 
 /** Study order: each topic only relies on topics above it. */
 export const curriculum: Part[] = [
@@ -53,12 +56,13 @@ export const curriculum: Part[] = [
         'Contiguous memory, in-place edits, sorting and matrices.',
         ['Dynamic arrays', 'Building strings', 'Sorting and comparators', 'Matrix manipulation'],
       ),
-      topic('hashing', 'Hashing', 'Trade memory for instant lookup.', [
-        'How a hash map finds things',
-        'Counting',
-        'Grouping by a key',
-        'Composite keys',
-      ]),
+      topic(
+        'hashing',
+        'Hashing',
+        'Trade memory for instant lookup.',
+        ['How a hash map finds things', 'Counting', 'Grouping by a key', 'Composite keys'],
+        'التجزئة',
+      ),
       topic('two-pointers', 'Two pointers', 'Use order to discard work from both sides.', [
         'Opposite ends',
         'Read and write pointers',

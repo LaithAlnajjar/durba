@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { safeNext } from './safe-next';
 
 const field =
-  'mt-1.5 w-full rounded-md border border-line bg-raised px-3 py-2.5 text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30';
+  'mt-1.5 w-full rounded border border-line bg-raised px-3 py-2.5 text-ink outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30';
 
 export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-accent px-4 py-2.5 font-medium text-on-accent hover:brightness-110 disabled:opacity-60"
+        className="w-full rounded bg-lamp px-4 py-2.5 font-display text-xl font-bold text-on-lamp hover:brightness-110 disabled:opacity-60"
       >
         {pending ? 'Signing in…' : 'Sign in'}
       </button>

@@ -1,0 +1,104 @@
+---
+title: Finding the cause
+summary: Something's broken right now. What to do first, what to ask, and how not to guess.
+minutes: 10
+status: draft
+---
+
+It's 8:05 pm. Payments are failing. Five people are in a call, and each has a theory. Someone restarts the database, "just in case".
+
+Some interviews have exactly this as a question: "The site has got slow. What do you do?" They want to see whether you have a **way** to find it, or just ideas.
+
+## First stop the bleeding
+
+You want to know why. The users want to pay. So the first question isn't "what's the cause?" but "**what makes it stop?**"
+
+- Was something changed in the last hour? **Take it back.** Don't look for the mistake first.
+- Is it one feature? Switch it off.
+- Is it one machine? Take it out.
+- Is it too much traffic? Let in less.
+
+Look at the recent changes first, because that's where the cause usually is. Going back is nearly always quicker than fixing forward, and you can study the mistake tomorrow.
+
+Say what you're doing, and one thing at a time. If three people change three things and it gets better, nobody knows why.
+
+## Then narrow it down
+
+Four questions, and each one halves the search:
+
+**Since when?** Look at the chart. A cliff at 19:42 means that something happened at 19:42. A slope over three weeks means that something is growing.
+
+**For whom?** Everyone, or only some? One country, one version of the app, one big customer, one server? If it's one of ten servers, it isn't the database.
+
+**What's different?** Compare one that fails with one that works. The same page, with and without a login. Often the difference is the answer.
+
+**Where does the time go?** Take one slow request and look at its trace.
+
+```text
+GET /events/42                        3,180 ms
+  check the session                       2 ms
+  load the event                          4 ms
+  load the seats      ──────────────  3,160 ms
+  build the page                          6 ms
+```
+
+Now you aren't looking for "why is the site slow?" but "why is **this one query** slow?" And that you can answer.
+
+<Callout kind="trap">
+Looking only for what fits your theory. You think it's the database, so you look at the database, and something is always a bit odd there. Instead, ask: **"if I'm wrong, what would I see?"** And look for that.
+</Callout>
+
+## An example, from start to end
+
+*"Since yesterday, the event page is slow in the evening."*
+
+1. **Since when?** Every evening from 7 to 10. During the day it's fine. So it has to do with the load, or with something that runs in the evening.
+2. **For whom?** Only for big concerts. Small ones are quick. So it grows with the number of seats.
+3. **Where?** The trace shows the query for free seats: 3 seconds.
+4. **Why that one?** `explain analyze` says `Seq Scan on bookings`. It reads the whole table each time.
+5. **Why since yesterday?** Yesterday's version changed the query to `where date(booked_at) = …`. The column is [wrapped in a function](/learn/data-modelling/indexes), so the index isn't used any more.
+6. **Why only in the evening?** The query has been slow all day. But with few visitors, they don't get in each other's way. In the evening they pile up.
+
+Step 6 matters. If your explanation doesn't cover **everything** you've seen, you've probably found something else and not the cause.
+
+## The usual suspects
+
+| You see | Look at |
+| --- | --- |
+| slower and slower over weeks | a growing table without an index, a full disk |
+| fine, then suddenly terrible | connections or memory used up, a cache that's gone |
+| every hour, on the hour | a job that runs then, cache entries that end together |
+| one server of many | that machine, or a version it didn't get |
+| only the p99 | locks, one big customer, cold caches |
+| errors after a release | the release |
+
+## Afterwards
+
+Write down what happened, when, and what you'll change. Not **who**. "Someone typed the wrong command" isn't a cause. The cause is that one wrong command could do that. If people are blamed, the next time nobody will tell you.
+
+Then ask two questions: how do we notice it **sooner**, and how do we make it **hurt less**? Those two help against failures that you haven't thought of yet.
+
+<Callout kind="interview">
+Think out loud, and ask them for data: "Is it slow for everyone? Since when? Was there a release?" The interviewer plays the system and has the answers ready. If you say "I'd add an index" at once, you've guessed, even if it happens to be right.
+</Callout>
+
+<Takeaways>
+
+- First make it stop. Take back the latest change.
+- Since when, for whom, what's different, where does the time go?
+- Look for what would prove you wrong.
+- A cause has to explain everything you've seen.
+
+</Takeaways>
+
+<SelfTest question="Right after a release, errors go up. You see a suspicious line in the new code. What do you do first?">
+
+Take the release back. It's quicker and safer than a fix under pressure, and the users can go on. Then look at the line calmly, and check whether it really explains the errors.
+
+</SelfTest>
+
+<SelfTest question="The p50 is normal and the p99 has become ten times as slow. What does that tell you?">
+
+Most requests are fine, and only a few are slow. So it isn't the whole system. Look at what those few have in common: one big customer, a locked row, an empty cache, or one server out of several.
+
+</SelfTest>

@@ -1,0 +1,111 @@
+---
+title: Saved but never sent
+summary: A database and a queue, and only one crash between them. How to keep the two in step.
+minutes: 11
+status: draft
+---
+
+You've learnt it step by step: save the booking, put a message in the queue, answer. Two lines of code:
+
+```python fragment
+save_booking(booking)          # in the database
+queue.send("booked", booking)  # in the queue
+```
+
+And what if the server dies between the two? The booking is there, and the message isn't. No ticket is ever sent. There's no error anywhere, as the thing that could have reported it is gone.
+
+So turn them round? Then it's worse: the message is out, the booking fails, and somebody gets a ticket for a seat that they don't have.
+
+You can't put both into one transaction, because they're two systems. This is called the **dual write** problem. You'll find it wherever one action changes two places.
+
+## Write both into one place
+
+The trick: don't send the message. **Save** it, in the same database, in the same transaction as the booking.
+
+```sql
+begin;
+insert into bookings (seat_id, user_id, price_cents) values (17, 5, 4500);
+insert into outbox (kind, body) values ('booked', '{"seat": 17, "user": 5}');
+commit;
+```
+
+Now there's both or neither, because that's what a transaction is for. The table is called an **outbox**, like the tray for letters on a desk.
+
+A small program, the **relay**, looks into the outbox again and again. It sends what's there to the queue and marks it as sent:
+
+<Diagram id="outbox" caption="The solid arrows are one transaction. The relay can crash at any time and go on where it was." />
+
+```sql
+select id, kind, body from outbox
+where sent_at is null
+order by id
+limit 100
+for update skip locked;
+```
+
+`skip locked` is a nice detail: if another relay has already taken some rows, this one takes the next. So two of them can run without getting in each other's way.
+
+<Callout kind="invariant">
+If the booking exists, then its message exists too, sent or still waiting.
+</Callout>
+
+## And if the relay crashes?
+
+It sends a message and dies before it can mark it as sent. After the restart, it sends it again. So messages may come **twice**, but none is missing. You know that already: it's *at least once*, and the one who receives it has to [recognise a repeat](/learn/queues/doing-it-once). Give each message its outbox id, and that's the key.
+
+The same on the other side: the worker writes "message 841 is done" in the same transaction as its own work. That's sometimes called an **inbox**.
+
+Instead of asking the table again and again, the relay can also read the database's own log of changes. It's called **change data capture**. It's quicker, and there's one more thing to run. Start with the table.
+
+## Longer stories: several steps, several services
+
+A trip needs a flight, a hotel and a car. Each belongs to another service. The flight works, the hotel works, and there are no cars left. There's no transaction over all three that you could undo.
+
+So each step gets a **counter-step**:
+
+| Step | If a later one fails |
+| --- | --- |
+| book the flight | cancel the flight |
+| book the hotel | cancel the hotel |
+| book the car | |
+
+If the car fails, you run the counter-steps backwards: cancel the hotel, cancel the flight. This is a **saga**.
+
+It isn't a real undo. For a few seconds the flight was booked, and somebody else may have seen a full plane. And some things can't be taken back: an e-mail is sent. So do those **last**, when nothing can fail any more.
+
+Keep the state of the story in a row: `flight_booked`, `hotel_booked`, `cancelling`. Then after a crash you know where you were. It's a plain table, and it answers the support team's question as well: "where is this order stuck?"
+
+## Do you need it at all?
+
+Is everything in **one** database? Then use one transaction and be happy. Much of this chapter is the price for having split things up. When somebody suggests making three services out of one, this is the cost that nobody puts on the slide.
+
+<Callout kind="interview">
+If your drawing has an app with an arrow to a database and one to a queue, they'll ask what happens if it crashes in between. "I write the message into an outbox in the same transaction, and a relay sends it. It may be sent twice, and the worker handles that." Then it's their turn to find another question.
+</Callout>
+
+<Takeaways>
+
+- Two systems, one crash between them: one has it, and the other doesn't.
+- Save the message in the same transaction. Send it afterwards from there.
+- It may be sent twice, and never not at all.
+- Over several services, give each step a counter-step, and do what can't be undone last.
+
+</Takeaways>
+
+<SelfTest question="You save an order and then send a message to the queue. What goes wrong now and then, and how do you fix it?">
+
+If the server crashes between the two, the order is saved and the message is never sent. Write the message into an outbox table in the same transaction as the order, and have a relay send it from there.
+
+</SelfTest>
+
+<SelfTest question="Why can an outbox still send a message twice?">
+
+The relay may crash after sending and before marking the row as sent. After the restart, the row still looks unsent. So the receiver has to recognise the id and ignore the second one.
+
+</SelfTest>
+
+<SelfTest question="In a saga, where do you put the step that sends the confirmation e-mail?">
+
+At the end. An e-mail can't be taken back, so it should only go out when no other step can still fail.
+
+</SelfTest>

@@ -1,0 +1,103 @@
+---
+title: Know before your users do
+summary: What to measure, what to write down, and what's worth waking someone up for.
+minutes: 12
+status: draft
+---
+
+On Monday someone writes: "I couldn't buy a ticket on Saturday." You look. The server is running. The processor is fine. Was something wrong? How many people were affected? You don't know, and now it's too late to find out.
+
+A design that can't be watched isn't finished. And in an interview, "how would you notice?" is one of the surest questions at the end.
+
+## Three kinds of traces
+
+Each one answers another question:
+
+| | Looks like | Answers |
+| --- | --- | --- |
+| **Metrics** | numbers over time: 400 requests a second, 2 failed | *Is* something wrong? |
+| **Traces** | one request, with the time for each stop | *Where* is it wrong? |
+| **Logs** | what happened, in detail, line by line | *Why* is it wrong? |
+
+You go through them in that order. The number jumps, the trace shows that the payment service takes three seconds, and the log says "certificate expired".
+
+For that to work, each request gets an **id** at the front door. It's passed on to every service and stands in every line of the log. Without it, you have a million lines from ten machines, and no idea which belong together.
+
+## Measure what the user feels
+
+It's easy to measure the processor, so people do. But a processor at 90% hurts nobody if all answers are quick. And at 5% it can look peaceful, because nobody gets through any more.
+
+Start at the user's end, with four numbers for each service:
+
+- **How much** comes in? Requests per second.
+- **How many** fail? As a share.
+- **How long** does it take? As p50 and p99, [not as an average](/learn/design-goals/goals-in-numbers).
+- **How full** is it? The thing that runs out first: connections, memory, the queue's oldest message.
+
+Then add one or two that only **your** product has. "Tickets sold per minute" is worth more than all the others. If it falls to zero on a Friday evening, something's broken, even when every server says that it's fine.
+
+<Callout kind="insight">
+Count the answers that were **good**, seen from outside. A server that returns an empty page with "200 OK" has no errors at all in its own statistics.
+</Callout>
+
+## What's worth waking someone
+
+An alarm that goes off every night is switched off after a week. Then comes the night when it matters. So each alarm has to pass two questions:
+
+1. **Does a user feel it**, now or very soon?
+2. **Is there something to do** that can't wait until morning?
+
+If not, it's a chart or a ticket, and not an alarm. "A server restarted": nobody noticed. "2% of payments have failed for five minutes": get up.
+
+Use your goal. If 99.9% of requests may succeed and 0.1% may fail, then you have a **budget** for failures. If it's being used up so quickly that a month's worth is gone in two days, ring. If it's only a little faster than planned, it can wait until tomorrow. That way, one bad minute doesn't wake you, and a slow leak doesn't go unnoticed.
+
+```python check
+share_allowed = 0.001
+month_hours = 30 * 24
+burn = month_hours / 48
+assert burn == 15 and round(burn * share_allowed * 100, 1) == 1.5
+```
+
+In numbers: with a goal of 99.9%, "a month's budget in two days" means that 1.5% of requests are failing.
+
+## What goes in a log
+
+Write down what you'll need at three in the morning: what was tried, for which id, how it ended, how long it took. And write it as **fields**, so that you can search them:
+
+```text
+{"at":"…","request":"8f3a","event":"payment_failed","booking":17,
+ "reason":"timeout","ms":503,"attempt":2}
+```
+
+Never write down passwords, tokens or card numbers. Logs are copied to many places and read by many people, and they live for a long time. Think about names and e-mail addresses in the same way: an id is nearly always enough.
+
+## Not only what's there
+
+The worst failures make no noise. The nightly backup hasn't run for three weeks. No error, no line in the log, nothing.
+
+So watch for **what's missing**. A job that should run each night reports "done", and the alarm goes off if that report **doesn't** come. And a backup that nobody has ever restored isn't a backup. It's a hope. Try it out.
+
+<Callout kind="interview">
+Two sentences are enough: "I'd watch the share of successful redirects and their p99, and alarm if we use up the error budget too quickly. I'd also watch the age of the oldest message in the queue, as that shows if the workers are stuck." Specific to **your** design, not "I'd use Grafana".
+</Callout>
+
+<Takeaways>
+
+- Metrics say that, traces say where, logs say why. One id ties them together.
+- Measure at the user's end: how much, how many fail, how long, how full.
+- Wake someone only if users feel it and something can be done.
+- Also watch for things that should have happened and didn't.
+
+</Takeaways>
+
+<SelfTest question="Processor, memory and disk all look fine. Users say that nothing works. How can that be?">
+
+You're measuring the machine and not the service. Requests may not get through at all, or be answered with errors, and then the machine has little to do. Measure the share of good answers, from outside if you can.
+
+</SelfTest>
+
+<SelfTest question="A nightly job crashes before it writes its first log line. How do you find out?">
+
+By expecting its report. The job says "done" at the end, and an alarm goes off if that hasn't come by a certain time. You can't rely on an error message from something that isn't running.
+
+</SelfTest>

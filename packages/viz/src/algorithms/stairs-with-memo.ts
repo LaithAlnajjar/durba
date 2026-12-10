@@ -56,6 +56,7 @@ function countWays(n: number): number {
     ];
 
     function* ways(id: string, left: number): Generator<Step, number> {
+      const steps = left === 1 ? '1 step' : `${left} steps`;
       const node = nodes.find((item) => item.id === id) as TreeItem;
       node.hidden = false;
       node.tone = 'here';
@@ -79,14 +80,14 @@ function countWays(n: number): number {
         node.note = `= ${before[1]}`;
         yield {
           at: 'known',
-          say: `${left} steps left was asked before. The answer is ${before[1]}, with no calls below.`,
+          say: `${steps} left was asked before. The answer is ${before[1]}, with no calls below.`,
           view: view(left),
         };
         return before[1];
       }
       yield {
         at: 'work',
-        say: `${left} steps left is new. Ask about ${left - 1}, then about ${left - 3}.`,
+        say: `${steps} left is new. Ask about ${left - 1}, then about ${left - 3}.`,
         view: view(),
       };
       node.tone = 'waiting';
@@ -98,7 +99,7 @@ function countWays(n: number): number {
       node.note = `= ${answer}`;
       yield {
         at: 'work',
-        say: `${left} steps left: ${one} + ${three} = ${answer} ways. Write it down.`,
+        say: `${steps} left: ${one} + ${three} = ${answer} ${answer === 1 ? 'way' : 'ways'}. Write it down.`,
         view: view(left),
         row: { 'Steps left': left, 'After 1': one, 'After 3': three, Ways: answer },
       };

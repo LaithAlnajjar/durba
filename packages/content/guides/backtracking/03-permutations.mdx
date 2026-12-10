@@ -1,0 +1,139 @@
+---
+title: Permutations
+summary: When the order matters, everyone who isn't used yet can come next.
+minutes: 14
+status: draft
+---
+
+Ana, Ben and Cem line up for a photo. In which orders can they stand?
+
+For the first place there are three people. Once someone stands there, two are left for the second place, and then one for the last. That's $3 \cdot 2 \cdot 1 = 6$ orders. For $n$ people it's $n!$ ("n factorial").
+
+## What's different from combinations
+
+In a combination, 2 + 5 and 5 + 2 were the same thing, so you only moved forward. Here, "Ana, Ben" and "Ben, Ana" are two different photos. You have to be able to go **back** to earlier people. So there's no `start`.
+
+What you need to know is who's **already standing there**:
+
+<Visualizer algo="permutations" />
+
+<Callout kind="invariant">
+`used[i]` is true exactly when item `i` is in `chosen`.
+</Callout>
+
+There are now two things to undo: take the item out of `chosen`, and mark it as free. **Everything you change before the call has to be changed back after it**, in reverse order.
+
+Why mark **positions** and not values? If a value occurs twice, marking the value would block both of them.
+
+## What it costs
+
+There are $n!$ orders with $n$ items each, so it's $O(n \cdot n!)$. This grows even faster than the subsets. Ten items give 3.6 million orders, thirteen give 6 billion.
+
+So if you see a limit of about 8 to 10, think of orders. At about 20, think of subsets.
+
+## Building with rules
+
+Many problems build a sequence place by place, like here, but not everything is allowed at each place.
+
+Which texts of three opening and three closing brackets are balanced? You could build all $2^6 = 64$ texts and [check each one](/learn/stacks-queues/stacks). Only 5 pass.
+
+It's better never to build a wrong one. At each place, ask what's allowed:
+
+- An **opening** bracket, if there are still some left.
+- A **closing** one, if there's an open one to close, so if fewer have been closed than opened.
+
+<CodePair>
+
+```python
+def balanced(n: int) -> list[str]:
+    result = []
+
+    def build(text: str, opened: int, closed: int) -> None:
+        if len(text) == 2 * n:
+            result.append(text)
+            return
+        if opened < n:
+            build(text + "(", opened + 1, closed)
+        if closed < opened:
+            build(text + ")", opened, closed + 1)
+
+    build("", 0, 0)
+    return result
+```
+
+```typescript
+function balanced(n: number): string[] {
+  const result: string[] = [];
+
+  function build(text: string, opened: number, closed: number): void {
+    if (text.length === 2 * n) {
+      result.push(text);
+      return;
+    }
+    if (opened < n) build(`${text}(`, opened + 1, closed);
+    if (closed < opened) build(`${text})`, opened, closed + 1);
+  }
+
+  build('', 0, 0);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert balanced(3) == ["((()))", "(()())", "(())()", "()(())", "()()()"]
+assert balanced(1) == ["()"]
+```
+
+```typescript check
+assert.deepEqual(balanced(3), ['((()))', '(()())', '(())()', '()(())', '()()()']);
+assert.deepEqual(balanced(1), ['()']);
+```
+
+**Why does every path end in an answer?** With these two rules, any text so far can be completed: use up the opening brackets, then close them all. There are no dead ends, so no work is wasted. That's the best kind of pruning.
+
+<Callout kind="interview">
+Say the rules first, as you'd explain them to a friend, then write them as two `if` lines. If you start with the code, it's easy to write `closed < n`, which allows `)(`.
+</Callout>
+
+## The next order
+
+"Give me the order that comes directly after this one, in the order of a dictionary." Building all of them would be a waste. There's a direct way, and it's worth seeing once.
+
+Take 1 3 5 4 2. Look at the end: 5 4 2 falls all the way, so it's already the largest order of these three. Something further left has to grow, and the nearest that can is the 3.
+
+1. From the right, find the first number that's smaller than its right neighbour: the **3**.
+2. From the right, find the first number larger than it, the **4**, and swap them: 1 4 5 3 2.
+3. Everything after it still falls. Turn it around, to make it as small as possible: 1 4 2 3 5.
+
+That's $O(n)$, and needs no extra space. If step 1 finds nothing, you were at the last order, and turning everything around gives the first.
+
+## Mistakes people make
+
+- **Undoing only one of the two.** A number that stays marked is never used again, and you get one single answer.
+- **Using `start`** out of habit. Then you get subsets in one order, not all orders.
+- **`if number in chosen`** in place of `used`. It searches the list each time, and fails with equal values.
+
+## Wrap-up
+
+<Takeaways>
+
+- When order matters, mark what's used, and try everyone who's free.
+- Undo everything you changed, in reverse order.
+- $n!$ orders: only for about 10 items or fewer.
+- Give each place its rules, so that no wrong answer is ever begun.
+
+</Takeaways>
+
+<SelfTest question="Subsets need a start position, permutations don't. Why?">
+In a subset the order doesn't matter, so only moving forward keeps each from being listed twice. In a permutation an earlier item may come after a later one, so every unused item has to be allowed.
+</SelfTest>
+
+<SelfTest question="Why must a closing bracket be allowed only while closed is smaller than opened?">
+Otherwise there'd be no open bracket for it to close. The text would be wrong from there on, whatever follows.
+</SelfTest>
+
+<SelfTest question="What's the next order after 2 4 3 1?">
+3 1 2 4. The end 4 3 1 falls, so the 2 has to grow. The first larger number from the right is 3. Swapped, that's 3 4 2 1, and with the end turned around, 3 1 2 4.
+</SelfTest>

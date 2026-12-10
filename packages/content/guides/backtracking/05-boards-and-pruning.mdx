@@ -1,0 +1,234 @@
+---
+title: Boards and pruning
+summary: Walking on a board, placing pieces on it, and cutting off searches that can't succeed.
+minutes: 18
+status: draft
+---
+
+Is a certain word hidden on a board of letters, if you may go up, down, left and right, and use each square once?
+
+Nobody finds it without trying. You find the first letter, look around for the second, and when there's no way on, you go back to the last place where there was another option. You've been backtracking on paper since you were a child.
+
+## Walking on a board
+
+The choice is the next square. The undo is clearing the mark:
+
+<Visualizer algo="word-search" />
+
+<Callout kind="invariant">
+The marked squares are exactly the path from the start to here.
+</Callout>
+
+Marking needs no extra memory. Write a `#` into the square, and it no longer matches any letter. Then put the letter back.
+
+**Why clear the mark at all?** In other searches on a grid, a visited square stays visited, because reaching it again tells you nothing new. Here it's different. A square that led nowhere **on this path** may be needed on another one. Press through the example again: both letters e are marked on the first try and cleared again. The second try needs them too, in the other order.
+
+The first step has $m \cdot n$ starting points, and each further letter has up to 3 directions, since you can't go back to where you came from. So it's $O(m \cdot n \cdot 3^{L})$ for a word with $L$ letters.
+
+Three cheap checks save a lot of time in practice:
+
+- If the board has too few of some letter, the answer is no.
+- If the last letter is rarer on the board than the first, search for the word **backwards**.
+- For many words at once, use [a trie](/learn/tries/tries-on-a-grid).
+
+## Placing pieces
+
+Put `n` queens on an `n` by `n` board so that none attacks another. A queen attacks along her row, her column and both diagonals.
+
+A board of 8 by 8 has over 4 billion ways to place 8 queens. But each row can hold only one. So don't ask "which squares?" Ask, **row by row, "which column?"** That rules out most of it before the search has even begun.
+
+<Visualizer algo="n-queens" />
+
+How do you check a square without looking over the whole board? Find something that's **the same for all squares on one line**:
+
+- in a column, `c` is the same,
+- on a diagonal that falls to the right, `r - c` is the same, since both grow by one,
+- on one that rises to the right, `r + c` is the same, since one grows while the other shrinks.
+
+So three sets are enough, and each check is $O(1)$.
+
+The same idea solves a sudoku. There's one set per row, per column and per box. The box of a square is `(r // 3, c // 3)`.
+
+<Callout kind="language">
+In Python, `r - c` can be negative, which is no problem in a set. If you use a list of true and false instead, add `n - 1` so that the index never goes below 0. In Python a negative index doesn't fail, it silently reads from the end.
+</Callout>
+
+## Cutting what can't work
+
+Can you divide these numbers into `k` groups with equal sums? Take [4, 3, 2, 3, 5, 2, 1] and `k = 4`.
+
+The sum is 20, so each group has to reach 5. Put the numbers into groups one by one, and go back when a group gets too full. That's right, and far too slow: with 16 numbers and 4 groups, there are 4 billion ways.
+
+Watch how a few lines of pruning change that:
+
+<CodePair>
+
+```python
+def can_split(nums: list[int], k: int) -> bool:
+    target, rest = divmod(sum(nums), k)
+    if rest:
+        return False                       # 1. it can't come out even
+    nums = sorted(nums, reverse=True)      # 2. large ones first
+    groups = [0] * k
+
+    def place(i: int) -> bool:
+        if i == len(nums):
+            return True
+        tried = set()
+        for g in range(k):
+            if groups[g] + nums[i] > target or groups[g] in tried:
+                continue                   # 3. equal groups are the same choice
+            tried.add(groups[g])
+            groups[g] += nums[i]
+            if place(i + 1):
+                return True
+            groups[g] -= nums[i]
+        return False
+
+    return place(0)
+```
+
+```typescript
+function canSplit(nums: number[], k: number): boolean {
+  const total = nums.reduce((sum, n) => sum + n, 0);
+  if (total % k !== 0) return false; // 1. it can't come out even
+  const target = total / k;
+  nums = nums.toSorted((a, b) => b - a); // 2. large ones first
+  const groups = new Array(k).fill(0);
+
+  function place(i: number): boolean {
+    if (i === nums.length) return true;
+    const tried = new Set<number>();
+    for (let g = 0; g < k; g++) {
+      if (groups[g] + nums[i] > target || tried.has(groups[g])) continue; // 3. the same choice
+      tried.add(groups[g]);
+      groups[g] += nums[i];
+      if (place(i + 1)) return true;
+      groups[g] -= nums[i];
+    }
+    return false;
+  }
+
+  return place(0);
+}
+```
+
+</CodePair>
+
+```python check
+assert can_split([4, 3, 2, 3, 5, 2, 1], 4)
+assert not can_split([1, 2, 3, 4], 3)
+assert not can_split([2, 2, 2, 3, 3], 4)
+assert can_split([2] * 16, 4)
+```
+
+```typescript check
+assert.ok(canSplit([4, 3, 2, 3, 5, 2, 1], 4));
+assert.ok(!canSplit([1, 2, 3, 4], 3));
+assert.ok(!canSplit([2, 2, 2, 3, 3], 4));
+assert.ok(canSplit(new Array(16).fill(2), 4));
+```
+
+These three are worth remembering, because they help almost everywhere:
+
+1. **Check the obvious first.** A sum that can't be divided needs no search.
+2. **Make the hardest decision first.** Large numbers have few places to go, so a wrong one is noticed near the top of the tree, where much falls away at once. In a sudoku, that means filling the square with the fewest options.
+3. **Don't try the same thing twice.** Two groups that are equally full are the same choice. At the start all groups are empty, so the first number needs only one try, not four.
+
+## When the same question returns
+
+Cut "catsanddog" into words of a dictionary, in all possible ways. You cut as in [combinations](/learn/backtracking/combinations): which word comes first, and then the rest.
+
+But "cat" + "sand" and "cats" + "and" both leave the same rest, "dog". What can be made from it doesn't depend on how you got there. So work it out once and keep it. Let the function **return** the sentences for the rest, and remember them by position:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def sentences(text: str, words: list[str]) -> list[str]:
+    known = set(words)
+
+    @cache
+    def rest(start: int) -> list[str]:
+        if start == len(text):
+            return [""]
+        found = []
+        for end in range(start + 1, len(text) + 1):
+            word = text[start:end]
+            if word in known:
+                found += [f"{word} {after}".strip() for after in rest(end)]
+        return found
+
+    return rest(0)
+```
+
+```typescript
+function sentences(text: string, words: string[]): string[] {
+  const known = new Set(words);
+  const seen = new Map<number, string[]>();
+
+  function rest(start: number): string[] {
+    if (start === text.length) return [''];
+    const before = seen.get(start);
+    if (before) return before;
+    const found: string[] = [];
+    for (let end = start + 1; end <= text.length; end++) {
+      const word = text.slice(start, end);
+      if (known.has(word)) {
+        for (const after of rest(end)) found.push(`${word} ${after}`.trim());
+      }
+    }
+    seen.set(start, found);
+    return found;
+  }
+
+  return rest(0);
+}
+```
+
+</CodePair>
+
+```python check
+assert sentences("catsanddog", ["cat", "cats", "and", "sand", "dog"]) == ["cat sand dog", "cats and dog"]
+assert sentences("catsandog", ["cat", "cats", "and", "sand", "dog"]) == []
+```
+
+```typescript check
+assert.deepEqual(sentences('catsanddog', ['cat', 'cats', 'and', 'sand', 'dog']), ['cat sand dog', 'cats and dog']);
+assert.deepEqual(sentences('catsandog', ['cat', 'cats', 'and', 'sand', 'dog']), []);
+```
+
+This only works because the rest doesn't depend on the path. On the letter board it does: which squares are free depends on where you've been. So there's nothing to remember there.
+
+**Ask this in every backtracking problem: does the rest depend on how I got here?** If not, remember the answers.
+
+## Mistakes people make
+
+- **Returning before clearing the mark.** If you find the word and return from the middle, the board stays changed. It's fine if nobody needs it any more, and a bug otherwise. The safe form stores the result, clears, then returns.
+- **Looking at the neighbours before marking.** Then the path can step back onto itself.
+- **Scanning the board for each queen**, where three sets would do.
+- **Pruning too much.** Every cut needs a reason why nothing is lost. If you can't give one, leave it out.
+
+## Wrap-up
+
+<Takeaways>
+
+- On a board, mark on the way in and clear on the way out.
+- Find what's the same along a line: `c`, `r - c`, `r + c`.
+- Prune: check the obvious, hardest decision first, never the same choice twice.
+- If the rest doesn't depend on the path, remember its answer.
+
+</Takeaways>
+
+<SelfTest question="When you count islands, visited squares stay marked. In the word search they're cleared. What's the difference?">
+For islands, a square belongs to one island, and visiting it again brings nothing new. In the word search the same square may be useless on one path and part of the answer on another.
+</SelfTest>
+
+<SelfTest question="Queens stand at row 1, column 3 and at row 4, column 0. Do they attack each other?">
+Yes. The sums are both 4, so they stand on the same rising diagonal.
+</SelfTest>
+
+<SelfTest question="Why does sorting the numbers from large to small make the search for equal groups faster?">
+Large numbers fit into few groups, so wrong placements fail early, close to the top of the tree. Small ones first would leave the failure to the very bottom, again and again.
+</SelfTest>

@@ -1,16 +1,21 @@
 import type { Algorithm } from '../define';
 import { bestTrade } from './best-trade';
 import { bestWindowSum } from './best-window-sum';
+import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { countAtMost } from './count-at-most';
+import { dailyTemperatures } from './daily-temperatures';
 import { fibonacciCalls } from './fibonacci-calls';
+import { firstAtLeast } from './first-at-least';
 import { groupAnagrams } from './group-anagrams';
 import { growingArray } from './growing-array';
 import { hasDuplicate } from './has-duplicate';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
+import { largestRectangle } from './largest-rectangle';
 import { longestConsecutive } from './longest-consecutive';
 import { longestUnique } from './longest-unique';
+import { matchingBrackets } from './matching-brackets';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
@@ -19,7 +24,9 @@ import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
 import { rotateImage } from './rotate-image';
+import { searchRotated } from './search-rotated';
 import { shortestWithSum } from './shortest-with-sum';
+import { slowestSpeed } from './slowest-speed';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
 import { sumEqualsK } from './sum-equals-k';
@@ -28,21 +35,27 @@ import { topKFrequent } from './top-k-frequent';
 import { trapRain } from './trap-rain';
 import { twoSum } from './two-sum';
 import { uniqueSorted } from './unique-sorted';
+import { windowMaximum } from './window-maximum';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
   'best-trade': bestTrade,
   'best-window-sum': bestWindowSum,
+  'binary-search': binarySearch,
   'block-sum': blockSum,
   'count-at-most': countAtMost,
+  'daily-temperatures': dailyTemperatures,
   'fibonacci-calls': fibonacciCalls,
+  'first-at-least': firstAtLeast,
   'group-anagrams': groupAnagrams,
   'growing-array': growingArray,
   'has-duplicate': hasDuplicate,
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
+  'largest-rectangle': largestRectangle,
   'longest-consecutive': longestConsecutive,
   'longest-unique': longestUnique,
+  'matching-brackets': matchingBrackets,
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
   'most-water': mostWater,
@@ -51,7 +64,9 @@ export const algorithms: Record<string, Algorithm> = {
   'range-sum': rangeSum,
   'range-updates': rangeUpdates,
   'rotate-image': rotateImage,
+  'search-rotated': searchRotated,
   'shortest-with-sum': shortestWithSum,
+  'slowest-speed': slowestSpeed,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
   'sum-equals-k': sumEqualsK,
@@ -60,4 +75,5 @@ export const algorithms: Record<string, Algorithm> = {
   'trap-rain': trapRain,
   'two-sum': twoSum,
   'unique-sorted': uniqueSorted,
+  'window-maximum': windowMaximum,
 };

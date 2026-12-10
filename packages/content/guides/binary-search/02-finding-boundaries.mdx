@@ -1,0 +1,218 @@
+---
+title: Finding boundaries
+summary: One template that finds the first position where a yes/no question turns to yes.
+minutes: 18
+status: draft
+---
+
+In a sorted list, the value 5 appears a thousand times. Where is the **first** one?
+
+The classic search stops at any 5 it happens to hit. Walking left from there could take a thousand steps. What we need isn't "a 5" but **the place where the values change from below 5 to 5 or more**.
+
+## Think in yes and no
+
+Ask every position the same question: *is the value at least 5?*
+
+| Value | 1 | 3 | 5 | 5 | 5 | 8 | 9 |
+|---|---|---|---|---|---|---|---|
+| at least 5? | no | no | **yes** | yes | yes | yes | yes |
+
+Because the list is sorted, the answers come in order: first only no, then only yes. There's exactly one place where it changes, and **the first yes** is the answer.
+
+This view is more useful than "look for a value". It turns dozens of different problems into one: *find the first yes.*
+
+## The template
+
+Look at the middle. If it says **yes**, it may be the first one. Keep it, and search on the left. If it says **no**, the first yes is further right.
+
+<Visualizer algo="first-at-least" />
+
+<Callout kind="invariant">
+Everything before `low` is no. Everything from `high` on is yes.
+</Callout>
+
+When `low` and `high` meet, there's nothing unknown in between. Everything before is no, and everything from here on is yes. So `low` is the first yes.
+
+Compare it with the classic version. Here `high` is **not** a candidate to check. It's the edge of the known yes part. That's why the lines are different:
+
+| | Classic | First yes |
+|---|---|---|
+| `high` starts at | `n - 1` | `n` |
+| Loop while | `low <= high` | `low < high` |
+| On yes | `high = middle - 1` | `high = middle` |
+| Result | the position or -1 | always a position, maybe `n` |
+
+`high` starts at `n`, because it's possible that nobody says yes. Then the answer is `n`, one past the end.
+
+**Can it hang?** No. The middle is always below `high`, since the division rounds down. So `high = middle` makes the range smaller, and so does `low = middle + 1`.
+
+Learn this version by heart. From here on, you only have to find the right question.
+
+## One template, many questions
+
+| You want | Question | Then |
+|---|---|---|
+| the first 5 | `value >= 5` | check that it's really a 5 |
+| the last 5 | `value > 5` | the answer is one before that |
+| how many fives | both | the difference |
+| where to insert 5 | `value >= 5` | done |
+| the last value that's at most 5 | `value > 5` | one before |
+
+"The **last no**" is always one before the first yes. So you never need a second template.
+
+### First and last position
+
+<CodePair>
+
+```python
+def first_yes(size: int, question) -> int:
+    low, high = 0, size
+    while low < high:
+        middle = (low + high) // 2
+        if question(middle):
+            high = middle
+        else:
+            low = middle + 1
+    return low
+
+def search_range(nums: list[int], target: int) -> list[int]:
+    start = first_yes(len(nums), lambda i: nums[i] >= target)
+    end = first_yes(len(nums), lambda i: nums[i] > target)
+    return [start, end - 1] if start < end else [-1, -1]
+```
+
+```typescript
+function firstYes(size: number, question: (i: number) => boolean): number {
+  let [low, high] = [0, size];
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (question(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
+function searchRange(nums: number[], target: number): number[] {
+  const start = firstYes(nums.length, (i) => nums[i] >= target);
+  const end = firstYes(nums.length, (i) => nums[i] > target);
+  return start < end ? [start, end - 1] : [-1, -1];
+}
+```
+
+</CodePair>
+
+```python check
+assert search_range([1, 3, 5, 5, 5, 8, 9], 5) == [2, 4]
+assert search_range([1, 3, 8], 5) == [-1, -1]
+assert search_range([], 5) == [-1, -1]
+import bisect
+assert first_yes(7, lambda i: [1, 3, 5, 5, 5, 8, 9][i] >= 5) == bisect.bisect_left([1, 3, 5, 5, 5, 8, 9], 5)
+```
+
+```typescript check
+assert.deepEqual(searchRange([1, 3, 5, 5, 5, 8, 9], 5), [2, 4]);
+assert.deepEqual(searchRange([1, 3, 8], 5), [-1, -1]);
+assert.deepEqual(searchRange([], 5), [-1, -1]);
+```
+
+If the target is missing, both searches end at the same place, so `start < end` is false. No separate check is needed.
+
+<Callout kind="language">
+Python has both built in: `bisect_left(nums, x)` is the first position with a value of at least `x`, and `bisect_right(nums, x)` the first one above `x`.
+</Callout>
+
+### The value at a certain time
+
+A store remembers every value a key ever had, with the time. Asked for a key and a time, it returns the latest value that was set **at or before** that time.
+
+Times only go up, so the list for each key is already sorted. "The last time that's at most `t`" is one before "the first time above `t`":
+
+<CodePair>
+
+```python
+from bisect import bisect_right
+from collections import defaultdict
+
+class TimeStore:
+    def __init__(self) -> None:
+        self.times: defaultdict[str, list[int]] = defaultdict(list)
+        self.values: defaultdict[str, list[str]] = defaultdict(list)
+
+    def set(self, key: str, value: str, time: int) -> None:
+        self.times[key].append(time)
+        self.values[key].append(value)
+
+    def get(self, key: str, time: int) -> str:
+        after = bisect_right(self.times[key], time)
+        return self.values[key][after - 1] if after > 0 else ""
+```
+
+```typescript
+class TimeStore {
+  private entries = new Map<string, { time: number; value: string }[]>();
+
+  set(key: string, value: string, time: number): void {
+    const list = this.entries.get(key) ?? [];
+    list.push({ time, value });
+    this.entries.set(key, list);
+  }
+
+  get(key: string, time: number): string {
+    const list = this.entries.get(key) ?? [];
+    let [low, high] = [0, list.length];
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (list[middle].time > time) high = middle;
+      else low = middle + 1;
+    }
+    return low > 0 ? list[low - 1].value : '';
+  }
+}
+```
+
+</CodePair>
+
+```python check
+store = TimeStore()
+store.set("door", "open", 1)
+store.set("door", "shut", 4)
+assert [store.get("door", t) for t in (0, 1, 3, 4, 9)] == ["", "open", "open", "shut", "shut"]
+assert store.get("window", 5) == ""
+```
+
+```typescript check
+const store = new TimeStore();
+store.set('door', 'open', 1);
+store.set('door', 'shut', 4);
+assert.deepEqual([0, 1, 3, 4, 9].map((t) => store.get('door', t)), ['', 'open', 'open', 'shut', 'shut']);
+assert.equal(store.get('window', 5), '');
+```
+
+## Mistakes people make
+
+- **Mixing the two versions**, for example `low <= high` with `high = middle`. That hangs when both are equal.
+- **Reading `nums[low]` without checking.** `low` can be `n`.
+- **A question whose answers aren't in order.** "Is the value equal to 5?" gives no, yes, yes, no. There's no single change, and the search can end up anywhere.
+
+## Wrap-up
+
+<Takeaways>
+
+- Turn the problem into a question that's first always no and then always yes.
+- `high = n`, `low < high`, on yes `high = middle`, on no `low = middle + 1`. The answer is `low`.
+- The last no is one before the first yes.
+- The answer can be `n`, meaning nobody said yes.
+
+</Takeaways>
+
+<SelfTest question="Find the whole part of the square root of 10, without a square root function. What's the question?">
+Ask each whole number `x`: is $x \cdot x > 10$? For 0, 1, 2, 3 it's no, and from 4 on it's yes. The first yes is 4, so the answer is one before: 3.
+</SelfTest>
+
+<SelfTest question="Versions of a program are numbered 1 to n, and from some version on, all are broken. You can test a version. How many tests for a million versions?">
+About 20. "Is it broken?" is first no, then yes. So it's the template as it stands, starting with `low = 1`.
+</SelfTest>
+
+<SelfTest question="A sorted list holds every value twice, except one that's there once. How can a yes/no question find it in O(log n)?">
+Before the single value, pairs start at even positions. After it, they start at odd ones. Ask for each pair number `i`: does `nums[2i]` differ from `nums[2i + 1]`? It's no before the single value, and yes from there on.
+</SelfTest>

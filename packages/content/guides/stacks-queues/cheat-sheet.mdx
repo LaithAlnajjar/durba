@@ -1,0 +1,130 @@
+---
+status: draft
+patterns:
+  - clue: Nested things (brackets, folders, calls)
+    approach: Push what opens, pop when it closes
+    invariant: The stack holds everything still open, newest on top
+    mistake: Not checking what's left at the end
+  - clue: Set something aside and come back to it
+    approach: Push what you need to continue
+    invariant: The top belongs to the innermost level
+    mistake: Numbers with more than one digit
+  - clue: Smallest value of a stack at any time
+    approach: Store the smallest so far with each item
+    invariant: What's below an item never changes
+    mistake: A single variable, which is wrong after a pop
+  - clue: Serve in the order of arrival, or level by level
+    approach: Queue
+    invariant: The front has waited longest
+    mistake: "`pop(0)` or `shift()` on a long list"
+  - clue: Next or previous larger or smaller item
+    approach: Monotonic stack of positions
+    invariant: The stack holds those without an answer, in order
+    mistake: Storing values when distances are needed
+  - clue: Largest rectangle, how far something reaches
+    approach: Close a bar when a lower one comes
+    invariant: The new top is the nearest lower bar on the left
+    mistake: Taking the width from the bar's own position
+  - clue: Largest or smallest in a moving window
+    approach: Monotonic deque
+    invariant: The front is the answer, and nobody behind it is larger
+    mistake: Not removing the expired front
+---
+
+## Templates
+
+<CodePair>
+
+```python
+from collections import deque
+
+def next_larger(nums):
+    result, stack = [-1] * len(nums), []
+    for i, n in enumerate(nums):
+        while stack and nums[stack[-1]] < n:
+            result[stack.pop()] = n       # answered when taken off
+        stack.append(i)
+    return result
+
+def previous_smaller(nums):
+    result, stack = [-1] * len(nums), []
+    for i, n in enumerate(nums):
+        while stack and nums[stack[-1]] >= n:
+            stack.pop()
+        if stack:
+            result[i] = nums[stack[-1]]   # answered when put on
+        stack.append(i)
+    return result
+
+def window_max(nums, k):
+    queue, result = deque(), []
+    for right, n in enumerate(nums):
+        while queue and nums[queue[-1]] <= n:
+            queue.pop()
+        queue.append(right)
+        if queue[0] <= right - k:
+            queue.popleft()
+        if right >= k - 1:
+            result.append(nums[queue[0]])
+    return result
+```
+
+```typescript
+function nextLarger(nums: number[]): number[] {
+  const result = Array<number>(nums.length).fill(-1);
+  const stack: number[] = [];
+  for (const [i, n] of nums.entries()) {
+    while (stack.length > 0 && nums[stack.at(-1)!] < n) result[stack.pop()!] = n;
+    stack.push(i);
+  }
+  return result;
+}
+
+function previousSmaller(nums: number[]): number[] {
+  const result = Array<number>(nums.length).fill(-1);
+  const stack: number[] = [];
+  for (const [i, n] of nums.entries()) {
+    while (stack.length > 0 && nums[stack.at(-1)!] >= n) stack.pop();
+    if (stack.length > 0) result[i] = nums[stack.at(-1)!];
+    stack.push(i);
+  }
+  return result;
+}
+
+function windowMax(nums: number[], k: number): number[] {
+  const queue: number[] = [];
+  const result: number[] = [];
+  let front = 0;
+  for (const [right, n] of nums.entries()) {
+    while (queue.length > front && nums[queue.at(-1)!] <= n) queue.pop();
+    queue.push(right);
+    if (queue[front] <= right - k) front++;
+    if (right >= k - 1) result.push(nums[queue[front]]);
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert next_larger([2, 1, 2, 4, 3]) == [4, 2, 4, -1, -1]
+assert previous_smaller([3, 1, 2, 2]) == [-1, -1, 1, 1]
+assert window_max([4, 2, 1, 3, 5, 2, 1], 3) == [4, 3, 5, 5, 5]
+```
+
+```typescript check
+assert.deepEqual(nextLarger([2, 1, 2, 4, 3]), [4, 2, 4, -1, -1]);
+assert.deepEqual(previousSmaller([3, 1, 2, 2]), [-1, -1, 1, 1]);
+assert.deepEqual(windowMax([4, 2, 1, 3, 5, 2, 1], 3), [4, 3, 5, 5, 5]);
+```
+
+## Costs
+
+| | Add | Remove | Look |
+|---|---|---|---|
+| Stack (end of a list) | $O(1)$ on average | $O(1)$ | top: $O(1)$ |
+| Queue (`deque`, or a front position) | $O(1)$ | $O(1)$ | front: $O(1)$ |
+| List used as a queue | $O(1)$ | $O(n)$ | front: $O(1)$ |
+
+Monotonic stacks and deques take $O(n)$ for the whole pass: every item goes on once and off once.

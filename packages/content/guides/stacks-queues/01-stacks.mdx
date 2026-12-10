@@ -1,0 +1,300 @@
+---
+title: Stacks
+summary: When the newest open thing has to be finished first, put it on a pile and look only at the top.
+minutes: 20
+status: draft
+---
+
+Are the brackets in `{[()]()}` correct? Every opening bracket needs a partner of the same kind, and pairs may contain other pairs, but never overlap. `([)]` is wrong.
+
+Counting isn't enough: `([)]` has the right number of everything. What matters is which bracket is **still open and was opened last**. That's the only one that may be closed next.
+
+## A pile with one rule
+
+A **stack** is a pile. You can put something on top, look at the top, and take the top off. Nothing else. So the last thing in is the first thing out.
+
+That rule fits the brackets exactly. Put every opening bracket on the pile. When a closing one comes, the top has to be its partner:
+
+<Visualizer algo="matching-brackets" />
+
+<Callout kind="invariant">
+The stack holds all brackets that are still open, in the order they were opened. The top one has to be closed first.
+</Callout>
+
+There are three ways to fail, and people tend to forget the last two:
+
+1. The closing bracket doesn't fit the top: `(]`.
+2. There's nothing to close: `)`.
+3. Something is left over at the end: `((`.
+
+Each bracket goes on once and comes off at most once, so it's $O(n)$ time and $O(n)$ memory.
+
+## You already have one
+
+A list is a stack, if you only touch its end. Both operations cost $O(1)$ ([on average](/learn/complexity/amortised-cost)):
+
+| | Python | TypeScript |
+|---|---|---|
+| put on | `stack.append(x)` | `stack.push(x)` |
+| look at the top | `stack[-1]` | `stack.at(-1)` |
+| take off | `stack.pop()` | `stack.pop()` |
+| is it empty? | `not stack` | `stack.length === 0` |
+
+<Callout kind="trap">
+In Python, `stack[-1]` and `stack.pop()` on an empty list raise an error. In JavaScript they quietly give `undefined`. Check for an empty stack before you look.
+</Callout>
+
+## Remembering while you go down
+
+A stack can also tell you the **smallest value it contains**, at any time, in $O(1)$. How?
+
+One variable isn't enough. When the smallest value is taken off, you'd have to search for the next one. But think about what lies *below* an item: that never changes while the item is there. So each item can remember the smallest value of everything up to and including itself:
+
+<CodePair>
+
+```python
+class MinStack:
+    def __init__(self) -> None:
+        self.items: list[tuple[int, int]] = []  # (value, smallest so far)
+
+    def push(self, value: int) -> None:
+        smallest = min(value, self.items[-1][1]) if self.items else value
+        self.items.append((value, smallest))
+
+    def pop(self) -> None:
+        self.items.pop()
+
+    def top(self) -> int:
+        return self.items[-1][0]
+
+    def get_min(self) -> int:
+        return self.items[-1][1]
+```
+
+```typescript
+class MinStack {
+  private items: { value: number; smallest: number }[] = [];
+
+  push(value: number): void {
+    const below = this.items.at(-1)?.smallest ?? Infinity;
+    this.items.push({ value, smallest: Math.min(value, below) });
+  }
+
+  pop(): void {
+    this.items.pop();
+  }
+
+  top(): number {
+    return this.items.at(-1)!.value;
+  }
+
+  getMin(): number {
+    return this.items.at(-1)!.smallest;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+s = MinStack()
+for v in (5, 3, 7, 3):
+    s.push(v)
+assert s.get_min() == 3
+s.pop(); s.pop()
+assert s.get_min() == 3 and s.top() == 3
+s.pop()
+assert s.get_min() == 5
+```
+
+```typescript check
+const s = new MinStack();
+for (const v of [5, 3, 7, 3]) s.push(v);
+assert.equal(s.getMin(), 3);
+s.pop();
+s.pop();
+assert.equal(s.top(), 3);
+s.pop();
+assert.equal(s.getMin(), 5);
+```
+
+When an item goes, its note goes too, and the note below is right again. This trick of storing the answer **along with** each item works for maximums, sums and counts as well.
+
+## Setting work aside
+
+`3[a2[c]]` means: repeat `a2[c]` three times, where `2[c]` is "cc". So the result is "accaccacc".
+
+Read from left to right. At the inner `2[`, you're in the middle of building the outer part. You have to **set it aside**, finish the inner part, and come back. What do you need to remember to continue? The text so far, and how often the inner part will be repeated:
+
+<CodePair>
+
+```python
+def decode(text: str) -> str:
+    stack: list[tuple[str, int]] = []
+    current, times = "", 0
+    for c in text:
+        if c.isdigit():
+            times = times * 10 + int(c)
+        elif c == "[":
+            stack.append((current, times))
+            current, times = "", 0
+        elif c == "]":
+            before, repeat = stack.pop()
+            current = before + current * repeat
+        else:
+            current += c
+    return current
+```
+
+```typescript
+function decode(text: string): string {
+  const stack: [string, number][] = [];
+  let [current, times] = ['', 0];
+  for (const c of text) {
+    if (c >= '0' && c <= '9') {
+      times = times * 10 + Number(c);
+    } else if (c === '[') {
+      stack.push([current, times]);
+      [current, times] = ['', 0];
+    } else if (c === ']') {
+      const [before, repeat] = stack.pop()!;
+      current = before + current.repeat(repeat);
+    } else {
+      current += c;
+    }
+  }
+  return current;
+}
+```
+
+</CodePair>
+
+```python check
+assert decode("3[a2[c]]") == "accaccacc"
+assert decode("2[abc]3[cd]ef") == "abcabccdcdcdef"
+assert decode("10[a]") == "a" * 10
+```
+
+```typescript check
+assert.equal(decode('3[a2[c]]'), 'accaccacc');
+assert.equal(decode('2[abc]3[cd]ef'), 'abcabccdcdcdef');
+assert.equal(decode('10[a]'), 'aaaaaaaaaa');
+```
+
+On `3[a2[c]]`:
+
+| Read | `current` | `times` | Stack |
+|---|---|---|---|
+| `3` | "" | 3 | |
+| `[` | "" | 0 | ("", 3) |
+| `a` | "a" | 0 | ("", 3) |
+| `2` | "a" | 2 | ("", 3) |
+| `[` | "" | 0 | ("", 3), ("a", 2) |
+| `c` | "c" | 0 | ("", 3), ("a", 2) |
+| `]` | "acc" | 0 | ("", 3) |
+| `]` | "accaccacc" | 0 | |
+
+`times * 10 + digit` is there for numbers with more than one digit. It's easy to forget.
+
+This is exactly what your computer does when a function calls itself. It sets aside the variables of the outer call, and continues with them later. That pile is even called the [call stack](/learn/recursion), and you can always replace recursion with a stack of your own.
+
+## Calculating with a stack
+
+In `4 13 5 / +`, the sign comes after its two numbers. It means 4 + (13 / 5). Numbers go on the stack. A sign takes off two, calculates, and puts the result back:
+
+<CodePair>
+
+```python
+def evaluate(tokens: list[str]) -> int:
+    stack: list[int] = []
+    for token in tokens:
+        if token not in ("+", "-", "*", "/"):
+            stack.append(int(token))
+            continue
+        right, left = stack.pop(), stack.pop()
+        if token == "+":
+            stack.append(left + right)
+        elif token == "-":
+            stack.append(left - right)
+        elif token == "*":
+            stack.append(left * right)
+        else:
+            stack.append(int(left / right))
+    return stack[0]
+```
+
+```typescript
+function evaluate(tokens: string[]): number {
+  const stack: number[] = [];
+  for (const token of tokens) {
+    if (!['+', '-', '*', '/'].includes(token)) {
+      stack.push(Number(token));
+      continue;
+    }
+    const right = stack.pop()!;
+    const left = stack.pop()!;
+    if (token === '+') stack.push(left + right);
+    else if (token === '-') stack.push(left - right);
+    else if (token === '*') stack.push(left * right);
+    else stack.push(Math.trunc(left / right));
+  }
+  return stack[0];
+}
+```
+
+</CodePair>
+
+```python check
+assert evaluate(["4", "13", "5", "/", "+"]) == 6
+assert evaluate(["2", "7", "-"]) == -5
+assert evaluate(["-7", "2", "/"]) == -3
+```
+
+```typescript check
+assert.equal(evaluate(['4', '13', '5', '/', '+']), 6);
+assert.equal(evaluate(['2', '7', '-']), -5);
+assert.equal(evaluate(['-7', '2', '/']), -3);
+```
+
+**The first one you take off is the right-hand number.** With plus, it doesn't matter. With minus and divide, it does.
+
+<Callout kind="language">
+The task cuts towards zero: -7 / 2 is -3. Python's `//` rounds down and gives -4, so use `int(left / right)`.
+</Callout>
+
+## How to recognise it
+
+- Things are **nested**: brackets, tags, folders, calls.
+- You need the **most recent** item that isn't finished.
+- You have to undo something, or go back the way you came.
+- New items can **cancel out** earlier ones, starting with the nearest.
+
+## Mistakes people make
+
+- **Looking at the top of an empty stack.**
+- **Forgetting what's left at the end.**
+- **Mixing up the order** when taking off two values.
+- **Building long text piece by piece** inside the loop, when a list that you join at the end would do. See [Building strings](/learn/arrays-strings/building-strings).
+
+## Wrap-up
+
+<Takeaways>
+
+- Last in, first out. The top is the newest thing that isn't finished.
+- Every item goes on and comes off once: $O(n)$ in total.
+- Store a note with each item if you need to know something about everything below it.
+- "Set aside, do the inner part, come back" is a stack.
+
+</Takeaways>
+
+<SelfTest question="A path such as /home//user/../docs/./file has to be simplified. What goes on the stack, and when do you take something off?">
+Split at `/`. A name goes on. `..` takes the top off, if there is one. Empty parts and `.` do nothing. In the end, join the stack with `/`: `/home/docs/file`.
+</SelfTest>
+
+<SelfTest question="Could you check brackets with a counter if there were only one kind, ( and )?">
+Yes. Count up for `(` and down for `)`. The count must never drop below 0 and must end at 0. With a single kind, the stack would hold only equal items, so its height is all that matters.
+</SelfTest>
+
+<SelfTest question="Asteroids fly in a row. Positive ones go right, negative ones go left, and their number is their size. When two meet, the smaller one breaks. Why is this a stack?">
+The stack holds those that have survived so far. A new one flying left first meets the nearest one flying right, which is the top. If that breaks, it meets the next one below. Only neighbours that fly towards each other collide: right on the stack, left coming in.
+</SelfTest>

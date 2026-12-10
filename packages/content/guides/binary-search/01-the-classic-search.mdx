@@ -1,0 +1,138 @@
+---
+title: The classic search
+summary: Find a value in a sorted list by ruling out half of it at every step.
+minutes: 15
+status: draft
+---
+
+Think of a number between 1 and 100. I guess 50, and you say "higher". With one question, half of the numbers are gone. I guess 75, then 62 or 88, and after at most 7 guesses I have it.
+
+Why 50 and not 10? If I guess 10 and you say "higher", I've only ruled out 10 numbers. The middle is the best guess, because it removes half **whatever you answer**.
+
+Binary search is this game, played on a sorted list.
+
+## Step by step
+
+Keep two positions, `low` and `high`. If the target is in the list, it's between them. Look in the middle, and drop the half where it can't be:
+
+<Visualizer algo="binary-search" />
+
+<Callout kind="invariant">
+If the target is in the list, its position is at least `low` and at most `high`.
+</Callout>
+
+**Why dropping is safe.** The middle is 16 and we look for 23. The list is sorted, so everything left of 16 is 16 or less. None of it can be 23. We ruled out all of those without looking at them.
+
+Each step halves what's left, so it takes about $\log_2 n$ steps: 10 for a thousand values, 20 for a million, 30 for a billion. The time is $O(\log n)$ and the memory is $O(1)$.
+
+## Three lines that have to fit together
+
+Nearly everyone has written a binary search that runs forever or misses the last value. It's always one of these three lines, and they all follow from one decision: **`high` is a position that's still possible.**
+
+1. **Start with `high = len(nums) - 1`.** The last position is possible, and the length itself isn't.
+2. **Continue while `low <= high`.** When they're equal, one candidate is left, and it has to be checked.
+3. **Move to `middle + 1` or `middle - 1`.** The middle has been checked, so it's no longer possible. This also makes the range smaller every time, so the loop has to end.
+
+<Callout kind="trap">
+With `low = middle` the search can hang. For `low = 3` and `high = 4`, the middle is 3. Then `low` becomes 3 again, and nothing ever changes.
+</Callout>
+
+The [next chapter](/learn/binary-search/finding-boundaries) makes a different decision about `high`, and then all three lines change. Both versions are right. Mixing them isn't.
+
+### The middle in other languages
+
+`(low + high) / 2` can overflow in Java or C++ when the list is huge. `low + (high - low) / 2` is safe. Python has no limit for whole numbers. JavaScript needs `Math.floor`, because `/` gives fractions.
+
+## A grid that's secretly a list
+
+In a grid, each row is sorted, and each row starts with a larger value than the one before ended with. Is a target in it?
+
+Read row after row, it's one long sorted list. You don't have to build that list. You only need to know where position `i` would be: row `i // columns`, column `i % columns`:
+
+<CodePair>
+
+```python
+def search_grid(grid: list[list[int]], target: int) -> bool:
+    rows, columns = len(grid), len(grid[0])
+    low, high = 0, rows * columns - 1
+    while low <= high:
+        middle = (low + high) // 2
+        value = grid[middle // columns][middle % columns]
+        if value == target:
+            return True
+        if value < target:
+            low = middle + 1
+        else:
+            high = middle - 1
+    return False
+```
+
+```typescript
+function searchGrid(grid: number[][], target: number): boolean {
+  const columns = grid[0].length;
+  let [low, high] = [0, grid.length * columns - 1];
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const value = grid[Math.floor(middle / columns)][middle % columns];
+    if (value === target) return true;
+    if (value < target) low = middle + 1;
+    else high = middle - 1;
+  }
+  return false;
+}
+```
+
+</CodePair>
+
+```python check
+g = [[1, 3, 5], [7, 10, 12], [20, 21, 30]]
+assert all(search_grid(g, v) for row in g for v in row)
+assert not any(search_grid(g, v) for v in (0, 4, 13, 99))
+```
+
+```typescript check
+const g = [[1, 3, 5], [7, 10, 12], [20, 21, 30]];
+assert.ok(g.flat().every((v) => searchGrid(g, v)));
+assert.ok(![0, 4, 13, 99].some((v) => searchGrid(g, v)));
+```
+
+That's $O(\log(m \cdot n))$ for $m$ rows and $n$ columns.
+
+## How to recognise it
+
+- The input is **sorted**, and you're looking for something in it.
+- The prompt demands **$O(\log n)$**. Little else is that fast.
+- You can look at any position directly. In a linked list you can't, so it doesn't help there.
+
+If you search an unsorted list just once, don't sort it first. Sorting takes $O(n \log n)$, and simply looking at everything takes $O(n)$. Sorting pays off when you search many times.
+
+<Callout kind="language">
+In real code, use the library: `bisect.bisect_left` in Python and `Collections.binarySearch` in Java. JavaScript has nothing built in. In an interview, write it yourself unless you're told otherwise.
+</Callout>
+
+## Test it on the small cases
+
+Four tests catch almost every mistake: the empty list, one element that matches, one that doesn't, and a list with two elements where you look for each of them.
+
+## Wrap-up
+
+<Takeaways>
+
+- The middle rules out half, whatever the answer is.
+- Decide what `high` means, then start, condition and moves follow from it.
+- With `high` as a possible position: `low <= high`, `middle + 1`, `middle - 1`.
+- Anything you can read in sorted order can be searched, even if it isn't stored as a list.
+
+</Takeaways>
+
+<SelfTest question="How many steps does it take at most for 1,000 values? And for 2,000?">
+10 and 11. Doubling the list adds a single step, because the first look removes the extra half again.
+</SelfTest>
+
+<SelfTest question="The target appears several times. Which position does this version return?">
+Any of them, depending on where the middle lands. If you need the first or the last, use the version from the next chapter.
+</SelfTest>
+
+<SelfTest question="When the loop ends without a match, where is low?">
+At the position where the target would have to be inserted: everything before `low` is smaller, and everything after `high` is larger. They have just crossed, so `low` is the first larger value.
+</SelfTest>

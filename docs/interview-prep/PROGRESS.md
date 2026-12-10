@@ -22,8 +22,22 @@ Where the build stands. Updated with each finished piece; details are in the git
    code, but nobody has looked at them in the browser yet. Still to write: the five chapters, the cheat
    sheet and the practice list.
 2. Intervals and sweep line, the last topic of Part 1.
-3. Spaced review, the roadmap graph and quizzes. Then Parts 2 to 5, then system design.
-4. Small gaps: arrow keys between chapters, j/k between problems, custom lists.
+3. Roadmap ([§4.9](REQUIREMENTS.md#49-roadmap-p1)), on the lists we have now.
+4. Our own problem list ([§4.2](REQUIREMENTS.md#our-own-list-p1)): the known gaps first, then evidence for
+   the first company batch.
+5. Spaced review and quizzes. Reviews then show up on the roadmap.
+6. Parts 2 to 5 of the guides. Each topic also adds its problems to our list. A company batch runs between
+   parts.
+7. System design.
+
+Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
+
+## On their own
+
+In scope, but not part of the list above. Start each one only when you ask for it.
+
+- **Reading without an account** ([§4.10](REQUIREMENTS.md#410-reading-without-an-account-p1-its-own-piece-of-work)).
+- **New home page** ([§4.11](REQUIREMENTS.md#411-home-page-p1-its-own-piece-of-work)). Design directions on the canvas first.
 
 ## Decisions
 
@@ -42,9 +56,14 @@ Where the build stands. Updated with each finished piece; details are in the git
 - A problem's status and confidence come from its attempts, so they can't disagree with the history.
 - Sections read while the API is down wait in the browser and are sent the next time it answers.
 
+- The way of working stays as it is: one topic at a time, with checked code and a look at it in the app.
+  A review pass over the existing content may come later.
+- Solving happens on LeetCode. There will be no editor or judge.
+
 ## Needs you
 
 - Read the draft guides and tell me what is unclear. A guide is marked ready by changing `status` at
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
+- Later, company evidence to approve. Unapproved entries are labelled and don't hold up the work.

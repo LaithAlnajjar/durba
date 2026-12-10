@@ -50,7 +50,9 @@ and sizes live in `apps/web/src/app/globals.css`.
 - **Type:** Barlow Condensed for headings and labels, Atkinson Hyperlegible Next for reading, Overpass
   Mono for code, Cairo for Arabic. All are open source and served by the app.
 
-Designed but not built: the town as the home screen, and the algorithm steppers.
+The town is built as the home screen, but it's too cluttered and doesn't say what Durba is. It will be
+redesigned ([home page](../interview-prep/REQUIREMENTS.md#411-home-page-p1-its-own-piece-of-work)). The
+map of all topics moves to the roadmap.
 
 ## Platform and modules
 

@@ -1,9 +1,11 @@
 # Interview Prep Module — Requirements
 
 > Repo: **life-tracker**. The platform is named **Durba** ([identity](../brand/identity.md)). This doc covers its first module, interview prep.
-> Status: draft v0.2, 2026-12-08. v0.1 was built from a review of NeetCode (logged-in account), the
+> Status: v0.3, 2026-12-10. v0.1 was built from a review of NeetCode (logged-in account), the
 > "Leetcode Revision" and "System Design" projects in ChatGPT, and the licences of candidate sources.
 > v0.2 adds your answers: the platform framing, the stack, Java, a restructured curriculum, and company-tag research.
+> v0.3 adds our own problem list (§4.2), a roadmap (§4.9), reading without an account (§4.10) and a new
+> home page (§4.11), and drops the in-app code editor.
 
 ---
 
@@ -28,9 +30,9 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
 - Software engineer with real production experience (Node.js, NestJS, PostgreSQL, Docker, microservices, some AWS), targeting junior/mid backend, full-stack, and general SWE roles, FAANG included.
 - Prefers **reading** over video (video may come later).
 - Learns in **Python first, then TypeScript**, and wants both side by side. **Java** is an optional third language (off by default). No other languages.
-- Single user. Private. No social features needed.
+- One account, mine. Anyone can read without one (§4.10). No social features.
 
-**Success criteria:** For any topic, I can open the app and, without leaving it, (1) learn it from first principles, (2) watch the key algorithms step by step, (3) find and track the right practice problems, (4) read solutions with visualizations, and (5) revise quickly from a cheat sheet. Pages must load instantly no matter how long the content is.
+**Success criteria:** For any topic, I can open the app and (1) learn it from first principles, (2) watch the key algorithms step by step, (3) find and track the right practice problems, (4) read solutions with visualizations, and (5) revise quickly from a cheat sheet. Solving happens on LeetCode, one click away. Pages must load instantly no matter how long the content is.
 
 ---
 
@@ -71,6 +73,16 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
 
 **Your progress there:** NeetCode 150 roadmap shows 67/150, with partial progress across Arrays, Two Pointers, Linked List, Trees, Tries, Graphs, Backtracking, Heap, and 1-D DP. → **Import this** (see §4.4).
 
+**Roadmap page (looked at again on 2026-12-10, signed out):** 18 topics in a tree, read from top to
+bottom, joined by lines. Each box has a thin progress bar. A switch picks the list (150, 250…), and a
+side panel shows solved counts and a calendar. Clicking a topic opens a panel with its problems: status,
+star, link, difficulty and solution.
+
+- **Worth keeping:** one screen, one direction, progress visible at a glance, problems one click away.
+- **Missing:** it doesn't say what to do next. The "prerequisites" in a topic are paid course lessons. A
+  topic's problems are sorted but not staged. The bar counts solved problems only, so something solved
+  months ago and forgotten still looks finished.
+
 ### 2.2 Your ChatGPT guides: format and inventory
 
 **Inventory (Leetcode Revision project, in study order):**
@@ -110,10 +122,12 @@ Each chapter ends with **Key Takeaways · Recognition Checklist · Pitfalls · 2
 | **github.com/neetcode-gh/leetcode**                                                                                     | **MIT** (© 2022 neetcode-gh)                                                       | `articles/` = **805 solution write-ups** in the exact format above (prerequisites, approaches, intuition, algorithm, code tabs via `::tabs-start`, complexity, pitfalls). `hints/` = **150 progressive hint files** (recommended complexity + Hint 1..n). `.problemSiteData.json` = **450 problems** with pattern, difficulty, `blind75`/`neetcode150` flags, LeetCode slug, YouTube video id, and per-language availability. Per-language solution folders. | **Import directly**, keeping the MIT notice and attribution. This is the backbone of the problem bank.                                                                                      |
 | NeetCode visualizations, course lessons (`neetcode-gh/lesson-data`), site UI                                            | No licence = all rights reserved                                                   | —                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **Do not copy.** Rebuild our own visualizer engine and author our own traces. The algorithms and the _idea_ of a step-through are not protected; their specific code, assets, and text are. |
 | LeetCode problem statements                                                                                             | Proprietary                                                                        | —                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **Don't copy statements.** Store a short summary in our own words, our own examples, and a link to leetcode.com.                                                                            |
-| judge0/judge0                                                                                                           | GPL-3.0                                                                            | Self-hostable code-execution sandbox (what NeetCode runs on)                                                                                                                                                                                                                                                                                                                                                                                                 | Optional Phase 4: run it as a separate service.                                                                                                                                             |
 | algorithm-visualizer/algorithm-visualizer                                                                               | MIT                                                                                | Prior art for a tracer-based visualizer API                                                                                                                                                                                                                                                                                                                                                                                                                  | Reference/inspiration. Code reuse is allowed.                                                                                                                                               |
 | cp-algorithms                                                                                                           | CC BY-SA 4.0                                                                       | Rigorous algorithm articles                                                                                                                                                                                                                                                                                                                                                                                                                                  | Read and cite. Adapted text must carry attribution and share-alike.                                                                                                                         |
-| Tech Interview Handbook (yangshun)                                                                                      | MIT                                                                                | Interview cheat sheets, study plans, behavioural content                                                                                                                                                                                                                                                                                                                                                                                                     | Reuse with attribution.                                                                                                                                                                     |
+| Tech Interview Handbook (yangshun)                                                                                      | MIT                                                                                | Interview cheat sheets, study plans, behavioural content, and the Grind 75 / 169 list                                                                                                                                                                                                                                                                                                                                                                        | Reuse with attribution. The list is a cross-check for ours (§4.2).                                                                                                                          |
+| LeetCode 75, LeetCode Top Interview 150                                                                                 | Proprietary site                                                                   | Which problems LeetCode itself recommends                                                                                                                                                                                                                                                                                                                                                                                                                    | Names only, as a cross-check.                                                                                                                                                               |
+| seanprashad/leetcode-patterns                                                                                           | CC BY-NC 4.0 (checked 2026-12-10)                                                  | Problems grouped by pattern                                                                                                                                                                                                                                                                                                                                                                                                                                  | Names only, as a cross-check. Nothing copied.                                                                                                                                               |
+| doocs/leetcode                                                                                                          | CC BY-SA 4.0 (checked 2026-12-10)                                                  | Solutions to most problems                                                                                                                                                                                                                                                                                                                                                                                                                                   | Compare our own solutions against it. Don't copy: share-alike would apply to our text.                                                                                                      |
 | williamfiset/Algorithms, TheAlgorithms/Python, trekhleb/javascript-algorithms                                           | MIT                                                                                | Reference implementations                                                                                                                                                                                                                                                                                                                                                                                                                                    | Cross-check our code.                                                                                                                                                                       |
 | System Design Primer                                                                                                    | CC BY 4.0 (stated in its README)                                                   | HLD concepts, exercises                                                                                                                                                                                                                                                                                                                                                                                                                                      | Reuse with attribution.                                                                                                                                                                     |
 | awesome-low-level-design (ashishps1)                                                                                    | GPL-3.0                                                                            | LLD problems and code                                                                                                                                                                                                                                                                                                                                                                                                                                        | Link or read only. Copying code would make our code GPL.                                                                                                                                    |
@@ -121,7 +135,7 @@ Each chapter ends with **Key Takeaways · Recognition Checklist · Pitfalls · 2
 | "Company-wise LeetCode" GitHub datasets (liquidslr ★36k, krishnadey30, snehasishroy, MysteryVaibhav, hxu296, codejeet…) | Mostly no licence. Content is copied from **LeetCode Premium's paid company tags** | Company → problem lists with frequency                                                                                                                                                                                                                                                                                                                                                                                                                       | **Not imported.** They are copies of a paid product, the same problem as copying NeetCode Pro. Company tags come from our own evidence-based research instead (§4.8).                       |
 | Your own ChatGPT guides                                                                                                 | Yours                                                                              | 23 guides                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Import (see §4.7).                                                                                                                                                                          |
 
-Rule of thumb: **MIT/CC-BY content can be imported with attribution. Anything else is linked and rewritten in our own words.** The app is private and personal, which lowers the risk further, but we keep the rules strict in case it ever goes public.
+Rule of thumb: **MIT/CC-BY content can be imported with attribution. Anything else is linked and rewritten in our own words.** Visitors will be able to read the app without an account (§4.10), so treat everything in it as published.
 
 ---
 
@@ -130,18 +144,21 @@ Rule of thumb: **MIT/CC-BY content can be imported with attribution. Anything el
 ### Goals
 
 1. **Guide library** in the format of §2.2, fast to read, with chapters, a TOC, and search.
-2. **Problem bank** covering Blind 75 / NeetCode 150 / NeetCode 250 / Core Skills, each problem with hints, solutions, and **visualizations**.
+2. **Problem bank** with our own, larger list, built from what companies really ask (§4.2), next to Blind 75 / NeetCode 150 / NeetCode 250 / Core Skills. Each problem has hints, solutions, and **visualizations**.
 3. **Visualizer engine** reusable in both guides and solutions.
 4. **Progress and revision**: status, stars, notes, spaced review, streaks.
 5. **System design track** (HLD + LLD), built on the ChatGPT research plan.
 6. **Company tags from our own research**: every tag backed by dated, linked public evidence (§4.8). The aim is to be _better_ than NeetCode's tags (recency and sources visible), not a copy of them.
-7. **Every NeetCode feature that is visible for free**, rebuilt our own way: lists (Blind 75 / 150 / 250 / Core Skills), roadmap, cheat sheets, quizzes, hints, solutions, visualizations, and progress. List membership (which problems are in which list) is collected from the logged-in NeetCode pages; problem names are facts, not content.
+7. **The free NeetCode features worth having**, rebuilt our own way: lists, cheat sheets, quizzes, hints, solutions, visualizations, and progress. List membership (which problems are in which list) is collected from NeetCode's pages; problem names are facts, not content.
+8. **A roadmap** that shows where I am and what to do next (§4.9).
+9. **Open reading:** everything that doesn't need saving works without an account (§4.10).
+10. **A home page** that says what this is and makes you want to start (§4.11).
 
 ### Non-goals (for now)
 
-- Multi-user, social features, discussions, versus mode.
+- More accounts, sign-up, social features, discussions, versus mode.
 - Video courses (revisit later).
-- A LeetCode clone with a full judge on day one. LeetCode stays the place to submit until Phase 4.
+- **A code editor, test runner or judge.** Every problem links to LeetCode, and that's where solving and submitting happen.
 - AI chat inside the app (possible later; see §8).
 - Languages other than Python, TypeScript, and (optional) Java.
 - Copying the ChatGPT guides as they are. They are a **style reference**. Content is re-authored in the new structure (§5).
@@ -168,9 +185,9 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later.
 ### 4.2 Problem bank (P0)
 
 - P1. Import the 450 problems from `.problemSiteData.json`: name, slug, pattern, difficulty, list membership, video id.
-- P2. Lists: **Blind 75, NeetCode 150, NeetCode 250, Core Skills**, plus my own custom lists (e.g. each guide's practice roadmap, with _Must Solve_ flags).
+- P2. Lists: **our own list first** (below), then **Blind 75, NeetCode 150, NeetCode 250, Core Skills**, plus my own custom lists (e.g. each guide's practice roadmap, with _Must Solve_ flags).
 - P3. List view grouped by pattern: status · star · name · difficulty · **has-visualization** badge · links (LeetCode, NeetCode video on YouTube). Filters: list, pattern, difficulty, status, starred, "due for review". Search by name or number.
-- P4. **Problem page** (reading-first, single column, no editor in the MVP):
+- P4. **Problem page** (reading-first, single column):
   - Summary _in our own words_ + our own example + "Open on LeetCode" link
   - **Progressive hints** (recommended complexity, then Hint 1…n, each revealed on click), imported from `hints/`
   - **Prerequisites**, each linking to the relevant guide section
@@ -180,6 +197,31 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later.
   - "Related problems" (same pattern) and "Taught in" (guide sections that use it)
   - My notes, status, confidence, and "solve again on" date
 - P5. Solutions are imported from `articles/*.md` (convert the `::tabs-start` blocks to our code-tabs component). Where the article lacks Python or TypeScript, fill from the language folders.
+
+#### Our own list (P1)
+
+The bank is currently NeetCode's: 436 of its problems and its lists. That is a good base, but not the
+goal. We add a list of our own, bigger than NeetCode 250 and chosen for what large companies ask now.
+
+- B1. **Size:** around 350 to 400 problems. The evidence decides the number; we don't pad it.
+- B2. **Three sizes in one list:** _Core_ (about 100), _Main_ (about 250) and _Full_. Each contains the
+  one before, so stopping at any size still leaves you with a balanced set.
+- B3. **A problem gets in for one of two reasons:** at least two independent reports say that a large
+  company asked it in the last two years (evidence rules in §4.8), or it teaches a pattern that nothing
+  else in the list teaches. It stays out if it's nearly the same as one already in.
+- B4. **The reason is visible** on the problem page, in one line: "Reported by 3 candidates at Meta and
+  Uber, last in Oct 2026" or "The clearest example of a monotonic deque".
+- B5. **Cross-check** against other curated lists (§2.3). A problem that several of them recommend and we
+  don't have is looked at again. Being on a list is a hint, not evidence.
+- B6. **New problems need our own content**, because the MIT articles don't cover them: a summary and
+  example, hints, at least one worked approach with its cost, and tested Python and TypeScript. They may
+  join the bank without a walkthrough. Java is optional.
+- B7. **Known gaps to start with.** These well-known problems are missing from the bank today, and
+  Part 1 covers their patterns: Contiguous Array, Subarray Sums Divisible by K, Subarray Product
+  Less Than K, Subarrays with K Different Integers, Max Consecutive Ones III, Next Greater Element II,
+  Basic Calculator II, Linked List Cycle II, Interval List Intersections, Minimum Number of Arrows.
+- B8. **Work in batches,** by topic for patterns and by company for evidence (§4.8). Every batch leaves
+  the list usable. Version and date are shown, and old evidence fades (CT2), so problems can drop out.
 
 ### 4.3 Visualizer engine (P0 core, coverage grows)
 
@@ -200,10 +242,10 @@ Priority: **P0** = MVP, **P1** = next, **P2** = later.
 
 - R1. Per problem: status _(not started / attempted / solved / solved with help)_, star, confidence 1–5, notes, solve history (date + time taken).
 - R2. Per guide chapter: unread / reading / done. Self-test answers logged.
-- R3. Dashboard: solved counts by difficulty, progress per pattern (like the NeetCode roadmap bars), an activity heatmap, and "continue" cards.
+- R3. Solved counts by difficulty and an activity heatmap. Progress per topic is the roadmap's job (§4.9), and "continue" belongs on the home page (§4.11).
 - R4. (P1) **Spaced repetition:** problems and self-test questions resurface on a schedule (SM-2 or FSRS) based on confidence. Shows a daily "Review today" queue.
 - R5. (P0) **Import from NeetCode:** one-time import of my solved/starred state. Exact source TBD: a manual CSV or a browser-console export from the logged-in page. I'll run that myself.
-- R6. (P1) **Roadmap graph:** topic dependency graph (NeetCode-style tree), with nodes coloured by my progress and clickable to the topic.
+- R6. (P1) **Roadmap:** see §4.9.
 
 ### 4.5 Search and navigation (P0)
 
@@ -238,9 +280,10 @@ Goal: _"Which problems has company X actually asked recently, and how do we know
   1. Official company prep pages (Google, Meta, Amazon, Microsoft… describe formats and question types; rarely exact problems)
   2. First-person interview reports: LeetCode Discuss "Interview Experience" posts, Reddit (r/leetcode, r/cscareerquestions, r/csMajors), public Blind posts, GeeksforGeeks interview experiences, Glassdoor (where publicly visible)
   3. Mock/"I was asked" write-ups on personal blogs
+  4. Sites that collect reports from others (FastPrep, PracHub and similar): use them as leads. Find the original report. If there is none, the entry counts for less, and two such sites repeating each other count once.
 
   A report counts only if it names or unambiguously describes the problem. Variants ("asked a twist on Course Schedule") link to the base problem with a `variant` flag.
-- CT4. **Research pipeline (agent-assisted, low volume):** per company, a research run (web search + browser) collects candidate reports, extracts _(problem, date, role, round)_, maps them to a problem slug, and writes evidence rows **for my review before they're accepted**. We store facts and links plus a short summary in our own words, never copied post text. We respect each site's terms: no bulk scraping, and we read as a person would.
+- CT4. **Research pipeline (agent-assisted, low volume):** per company, a research run (web search + browser) collects candidate reports, extracts _(problem, date, role, round)_, maps them to a problem slug, and writes evidence rows. Rows I haven't approved are labelled "not reviewed yet" and never hold up the next batch; a report that doesn't clearly name one problem is left out until I decide. We store facts and links plus a short summary in our own words, never copied post text. We respect each site's terms: no bulk scraping, and we read as a person would.
 - CT5. **Coverage plan:** research in batches, then re-run each company quarterly to keep recency honest.
   - **Batch 1 (big tech):** Google · Meta · Amazon · Apple · Microsoft · Netflix
   - **Batch 2 (top tech/product):** Nvidia · Bloomberg · Uber · LinkedIn · Airbnb · Stripe · ByteDance/TikTok · Salesforce · Adobe · Oracle · Atlassian · Databricks
@@ -248,12 +291,94 @@ Goal: _"Which problems has company X actually asked recently, and how do we know
   - **Later, on demand:** any company I'm actively interviewing with, including regional employers.
 - CT6. **UI:** Company page (problems sorted by score, filters by role/round/recency, evidence drawer) · a company filter on every list · "Asked at" chips on problem pages · a "Prep for company X" list generator that mixes company-tagged problems with pattern gaps from my progress.
 - CT7. **Not used:** the LeetCode Premium copies on GitHub (§2.3).
+- CT8. **Format notes per company**, dated and linked: number of rounds, length, whether code is run, whether
+  AI tools are allowed. Interview formats are changing (several 2026 guides report AI-assisted coding
+  rounds at Meta; not verified by us yet), and that affects how to practise.
 
-### 4.9 Code practice (P2)
+### 4.9 Roadmap (P1)
 
-- E1. In-browser editor (Monaco) on the problem page, with Python via **Pyodide** (runs in the browser, no server) and TypeScript in a web worker. Each problem runs against our own test cases.
-- E2. Optional: self-hosted **Judge0** for more languages and resource limits.
-- E3. Code autosaves per problem.
+NeetCode's tree is the starting point, because its form is right: one screen, from top to bottom, with
+progress on every topic. We keep that and fix what's missing (§2.1).
+
+- M1. **One page, `/roadmap`**, in the main navigation. Topics are places on a map, joined by lanes that
+  show what builds on what. Lit means done, like everywhere else in Darb.
+- M2. **Always one clear next step**, marked "You are here": first reviews that are due, then the topic
+  already started, then the next topic whose prerequisites are done.
+- M3. **Two kinds of progress per topic:** chapters read and problems solved. Both are written out, not
+  only coloured.
+- M4. **Forgetting is visible.** A finished topic with due reviews shows that. (Needs R4.)
+- M5. **Click a topic** to open a panel beside the map (a full-height sheet on phones): its one-line summary,
+  what it needs, its chapters, then its problems in the stages from our guides. Each problem has status,
+  star, difficulty and a direct LeetCode link. Nothing is more than two clicks away.
+- M6. **A switch for the list** (ours in its three sizes, NeetCode 150, 250, Blind 75). The map stays the
+  same and the counts change.
+- M7. **Nothing is locked.** Prerequisites are advice.
+- M8. **Simple to build:** prerequisites live in `curriculum.ts`, and a test checks that they have no loop
+  and agree with the study order. No dragging or zooming. On phones, the same topics appear as one
+  vertical path.
+- M9. Signed out, it shows the same map without progress and suggests starting at the top.
+
+First version of the lanes. Only direct prerequisites are listed, and the three Toolkit topics stand
+before the first one. Optional topics are drawn apart.
+
+| Topic                                                                  | Builds on                    |
+| ---------------------------------------------------------------------- | ---------------------------- |
+| Hashing · Two pointers · Stacks and queues · Bits · Maths and geometry | Arrays and strings           |
+| Sliding window                                                         | Two pointers, Hashing        |
+| Prefix sums                                                            | Hashing                      |
+| Binary search · Linked lists                                           | Two pointers                 |
+| Intervals                                                              | Prefix sums                  |
+| Recursion                                                              | Stacks and queues            |
+| Binary trees · Backtracking                                            | Recursion                    |
+| Binary search trees                                                    | Binary trees, Binary search  |
+| Heaps · Tries · Graph traversal                                        | Binary trees                 |
+| Topological sort · Union-Find                                          | Graph traversal              |
+| Shortest paths                                                         | Graph traversal, Heaps       |
+| Spanning trees                                                         | Union-Find, Heaps            |
+| Greedy                                                                 | Intervals                    |
+| DP: foundations                                                        | Backtracking                 |
+| DP: grids, strings, knapsack                                           | DP: foundations              |
+| DP: advanced                                                           | DP: grids, strings, knapsack |
+| _Optional:_ Segment and Fenwick trees                                  | Prefix sums, Binary trees    |
+| _Optional:_ String algorithms                                          | Hashing                      |
+| _Optional:_ Advanced graphs                                            | Graph traversal              |
+
+### 4.10 Reading without an account (P1, its own piece of work)
+
+Today every page sends you to the login. Instead, visitors can do everything that doesn't need saving.
+
+|                                                          | Signed out            | Signed in           |
+| -------------------------------------------------------- | --------------------- | ------------------- |
+| Guides, cheat sheets, all patterns, search               | yes                   | yes                 |
+| Walkthroughs, including editing the input                | yes                   | yes                 |
+| Problems, hints, solutions, lists, filters               | yes                   | yes                 |
+| Roadmap, company pages                                   | yes, without progress | yes                 |
+| Language and light/dark choice                           | kept in the browser   | kept in the browser |
+| Status, confidence, stars, notes, sections read, reviews | no                    | saved               |
+
+- A1. **No walls.** A page never redirects to the login. Login stays a page you choose to open.
+- A2. **Say it once, quietly.** Where saving would happen, one line says "Sign in to save your progress". No
+  pop-ups, and no buttons that look usable and then fail.
+- A3. **Nothing is stored for visitors,** so nothing is promised that could get lost.
+- A4. **The API stays closed.** Every endpoint with personal data still needs a session, with tests that
+  prove it. Public pages make no calls that fail for visitors.
+- A5. Registration isn't part of this. There is one account.
+- A6. Before the app is put online: attribution on every page that uses imported content (C4), and the checks
+  in the [identity](../brand/identity.md#before-opening-it-to-other-people).
+
+### 4.11 Home page (P1, its own piece of work)
+
+The current town is cluttered, its parts run into each other, and a newcomer can't tell what the site is.
+
+- H1. **In five seconds you know** what this is, who it's for and what to click.
+- H2. **Signed out:** a short, plain promise, one main button into a guide, and the real thing on the page, such as a
+  walkthrough you can step through. Then, clearly apart: guides, roadmap, problems.
+- H3. **Signed in:** what to do now comes first (continue, reviews due), then progress. The whole map lives
+  on the roadmap, so home doesn't have to show every topic.
+- H4. **One idea per section**, with clear space between sections. If two things compete, one goes.
+- H5. Still Darb, and still calm: no streak pressure and no marketing talk.
+- H6. **Design before code:** two or three directions on the design canvas, at desktop and phone size, night
+  and day. I choose one, then it's built.
 
 ---
 
@@ -350,9 +475,9 @@ Topic close: recognition cheat-sheet table (_clue → approach → invariant →
 ## 6. Non-functional requirements
 
 - N1. **Speed:** content pages are statically generated. First load under 1s on a normal connection, with no lag regardless of guide length (chapters are split into pages, and visualizers hydrate lazily). Content must render even if the API is down.
-- N2. **Reading comfort:** dark-first with a light mode, roughly 70-character line length, good type scale, responsive (phone readable; editor features desktop-only).
+- N2. **Reading comfort:** dark-first with a light mode, roughly 70-character line length, good type scale, readable on phones.
 - N3. **Offline:** PWA. Visited content and progress work offline and sync later. (P1)
-- N4. **Private:** one user account (me). Runs locally from day one, and the same setup deploys to a server unchanged.
+- N4. **One account (me), open reading.** Personal data is only ever sent to its owner (§4.10). Runs locally from day one, and the same setup deploys to a server unchanged.
 - N5. **Data safety:** nightly Postgres backups. Progress is exportable as JSON.
 - N6. **Accessibility:** keyboard-operable visualizers, `prefers-reduced-motion` honoured, colour plus label (never colour alone) in legends.
 - N7. **Extensibility:** adding a new life-area module must not touch the interview-prep module. Modules talk only through the shared platform (auth, user, review engine, search, notifications).
@@ -406,28 +531,35 @@ All three fit a standalone API better than Next's route handlers, and NestJS is 
 
 ## 8. Phased delivery
 
-| Phase                               | Delivers                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0: Foundation**                   | Monorepo, compose, Nest API with auth + Postgres/Drizzle, Next shell with login, design system, reader components (nav, TOC, toggles, callouts, math, code tabs), MDX pipeline, search, CI.                                                                                                                                               |
-| **1: MVP**                          | Problem bank (450 problems, articles, hints from neetcode-gh; trimmed to Py/TS/Java) · lists incl. NeetCode 250 and Core Skills collected from logged-in pages · progress tracking + NeetCode progress import · visualizer engine (P0 primitives) + visualizations for the NeetCode 150 optimal approaches · Parts 0–1 of the curriculum. |
-| **2: Curriculum**                   | Parts 2–5 · visualizations for all approaches · spaced repetition · roadmap graph · cheat sheets · quizzes.                                                                                                                                                                                                                               |
-| **3: Company tags + system design** | Research pipeline and review UI, first company batch · HLD/LLD track, framework pages, scorecard.                                                                                                                                                                                                                                         |
-| **4: Practice in-app**              | Editor + Pyodide/TS/Java runner + our own test cases · optional Judge0 · optional AI hints · optional video.                                                                                                                                                                                                                              |
+| Phase                                | Delivers                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0: Foundation**                    | Monorepo, compose, Nest API with auth + Postgres/Drizzle, Next shell with login, design system, reader components (nav, TOC, toggles, callouts, math, code tabs), MDX pipeline, search, CI.                                                                                                                                               |
+| **1: MVP**                           | Problem bank (450 problems, articles, hints from neetcode-gh; trimmed to Py/TS/Java) · lists incl. NeetCode 250 and Core Skills collected from logged-in pages · progress tracking + NeetCode progress import · visualizer engine (P0 primitives) + visualizations for the NeetCode 150 optimal approaches · Parts 0–1 of the curriculum. |
+| **2: Curriculum**                    | Parts 2–5 · roadmap · our own problem list with the first company batches · spaced repetition · quizzes.                                                                                                                                                                                                                                  |
+| **3: Company pages + system design** | Company pages and filters, further batches · HLD/LLD track, framework pages, scorecard.                                                                                                                                                                                                                                                   |
+| **On their own**                     | Reading without an account (§4.10) · new home page (§4.11).                                                                                                                                                                                                                                                                               |
+
+The order of work right now is in [PROGRESS.md](PROGRESS.md).
 
 ---
 
-## 9. Decisions (2026-12-08)
+## 9. Decisions
 
-| Question                   | Decision                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Hosting & auth             | Local first, with single-user auth built in from the start so deploying later needs no rework.                          |
-| Stack                      | Monorepo: Next.js web + NestJS API + Postgres/Drizzle (§7).                                                             |
-| Languages                  | Python + TypeScript; Java optional; nothing else.                                                                       |
-| NeetCode 250 / Core Skills | Collect list membership (names only) from the logged-in NeetCode pages. Rebuild every free-visible feature our own way. |
-| ChatGPT guides             | Style reference only. Re-author in the new structure (§5).                                                              |
-| Company tags               | Yes, from our own evidence-based public research (§4.8). Don't import the Premium copies.                               |
-| Repo                       | New private GitHub repo, generic name **life-tracker**. Brand: Durba (§10).                                             |
-| Company batches            | Big players first (CT5).                                                                                                |
+| Question                      | Decision                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Hosting & auth                | Local first, with single-user auth built in from the start so deploying later needs no rework.                          |
+| Stack                         | Monorepo: Next.js web + NestJS API + Postgres/Drizzle (§7).                                                             |
+| Languages                     | Python + TypeScript; Java optional; nothing else.                                                                       |
+| NeetCode 250 / Core Skills    | Collect list membership (names only) from the logged-in NeetCode pages. Rebuild every free-visible feature our own way. |
+| ChatGPT guides                | Style reference only. Re-author in the new structure (§5).                                                              |
+| Company tags                  | Yes, from our own evidence-based public research (§4.8). Don't import the Premium copies.                               |
+| Repo                          | New private GitHub repo, generic name **life-tracker**. Brand: Durba (§10).                                             |
+| Company batches               | Big players first (CT5).                                                                                                |
+| Own problem list (2026-12-10) | Yes, bigger than NeetCode 250 and based on what companies ask (§4.2).                                                   |
+| Roadmap (2026-12-10)          | Keep NeetCode's top-to-bottom tree and add a next step, chapters, stages and reviews (§4.9).                            |
+| Solving (2026-12-10)          | On LeetCode. We don't build an editor or judge.                                                                         |
+| Visitors (2026-12-10)         | Can read and use everything that doesn't save (§4.10).                                                                  |
+| Home page (2026-12-10)        | To be redesigned as its own piece, canvas first (§4.11).                                                                |
 
 ### Still open
 

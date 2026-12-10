@@ -1,0 +1,165 @@
+---
+title: Counting bits
+summary: One small subtraction removes the lowest 1. And if you need the count for every number, build on smaller ones.
+minutes: 11
+status: draft
+---
+
+How many ones does a number have in binary? For 44, which is `101100`, it's three.
+
+The simple way: look at the last bit, move the number to the right, and repeat. For 32 bits, that's up to 32 rounds, even if there's only a single 1 at the far left. Can you jump from 1 to 1?
+
+## Remove the lowest 1
+
+Look at what happens when you take away 1:
+
+```text
+n      =  101100
+n - 1  =  101011
+```
+
+The zeros at the end can't give anything, so they borrow, and turn into ones. The **lowest 1** becomes a 0. Everything further left stays the same.
+
+So from the lowest 1 on, the two are exact opposites. With AND, that part becomes 0, and the rest stays:
+
+```text
+n & (n - 1)  =  101000
+```
+
+The lowest 1 is gone, and nothing else has changed. So repeat that until nothing is left, and count the rounds.
+
+<Visualizer algo="lowest-one" />
+
+It takes as many rounds as there are ones.
+
+<Callout kind="insight">
+`n & (n - 1)` is worth remembering. If it's 0, the number had **only one** 1. So it's a **power of two**: 1, 2, 4, 8, 16. Only 0 has to be ruled out first.
+</Callout>
+
+In real code, use what the language offers: `n.bit_count()` in Python. TypeScript has nothing like it.
+
+## For every number up to n
+
+Now you want the count for **all** the numbers from 0 to `n`. Doing each on its own works. But the numbers have a lot in common.
+
+Write 13 as `1101`. Without the last bit, it's `110`, and that's 6. You've already counted that one! So:
+
+```text
+ones(13) = ones(6) + the last bit of 13
+```
+
+That's [dynamic programming](/learn/dp-foundations/recursion-to-table): each answer comes from a smaller one.
+
+<CodePair>
+
+```python
+def ones_up_to(n: int) -> list[int]:
+    ones = [0] * (n + 1)
+    for i in range(1, n + 1):
+        ones[i] = ones[i >> 1] + (i & 1)
+    return ones
+```
+
+```typescript
+function onesUpTo(n: number): number[] {
+  const ones = [0];
+  for (let i = 1; i <= n; i++) ones[i] = ones[i >> 1] + (i & 1);
+  return ones;
+}
+```
+
+</CodePair>
+
+```python check
+assert ones_up_to(5) == [0, 1, 1, 2, 1, 2]
+assert ones_up_to(0) == [0]
+assert all(c == bin(i).count("1") for i, c in enumerate(ones_up_to(200)))
+```
+
+```typescript check
+assert.deepEqual(onesUpTo(5), [0, 1, 1, 2, 1, 2]);
+assert.deepEqual(onesUpTo(0), [0]);
+```
+
+$O(n)$ for everything together. The other trick works too: `ones[i & (i - 1)] + 1`, since exactly one 1 has been removed.
+
+## In how many places do two numbers differ?
+
+`a ^ b` has a 1 exactly where they differ. So count the ones of `a ^ b`. This number is called the **Hamming distance**.
+
+And what's the total over **all pairs** in a list? Don't go through the pairs. Go through the **places**. If `k` of the `n` numbers have a 1 in some place, then there are $k \cdot (n - k)$ pairs that differ there. Add that up for all 32 places. That makes it $O(32 \cdot n)$ instead of $O(n^2)$.
+
+## What do all the numbers in a range have in common?
+
+Take every number from 5 to 7, and combine them with AND. What's left?
+
+```text
+5  =  101
+6  =  110
+7  =  111
+```
+
+A place only stays on if it's on in **every** number. While counting up from 5 to 7, the last places change all the time, and each is 0 at some point. Only the **common beginning** of the two ends survives, here `1__`, so 4.
+
+So remove the lowest ones from the **larger** number until it's no longer above the smaller one:
+
+<CodePair>
+
+```python
+def common(low: int, high: int) -> int:
+    while high > low:
+        high &= high - 1
+    return high
+```
+
+```typescript
+function common(low: number, high: number): number {
+  while (high > low) high &= high - 1;
+  return high;
+}
+```
+
+</CodePair>
+
+```python check
+from functools import reduce
+assert common(5, 7) == 4 and common(0, 0) == 0 and common(1, 2147483647) == 0
+assert all(common(a, b) == reduce(lambda x, y: x & y, range(a, b + 1)) for a in range(20) for b in range(a, 40))
+```
+
+```typescript check
+assert.deepEqual([common(5, 7), common(0, 0), common(1, 2147483647)], [4, 0, 0]);
+```
+
+## Place by place
+
+Several of these have one thing in common: they look at each **place** separately. Numbers are just 32 independent columns of switches, as long as nothing is carried over. Think of that when a question combines **many** numbers with AND, OR or XOR: sort it by places, not by numbers.
+
+## Mistakes people make
+
+- **`n & n - 1` without brackets.** It's right in both languages, by chance. But nobody wants to check that when reading.
+- **0 counted as a power of two.** `0 & -1` is 0, so it passes the test. Check `n > 0` as well.
+- **An endless loop for negative numbers in Python.** Cut them off to 32 bits first.
+
+## Wrap-up
+
+<Takeaways>
+
+- `n & (n - 1)` removes the lowest 1.
+- A power of two has exactly one 1.
+- For all the numbers up to `n`, use the count of `i >> 1`.
+- For many numbers at once, go through the places.
+
+</Takeaways>
+
+<SelfTest question="Why does n & (n − 1) remove exactly the lowest 1?">
+Subtracting 1 turns round everything from the lowest 1 to the right and leaves the rest alone. So AND clears that part, and keeps everything on the left.
+</SelfTest>
+
+<SelfTest question="How can you tell in one step whether a number is a power of two?">
+It's above 0, and n & (n − 1) is 0. Then it has only a single 1.
+</SelfTest>
+
+<SelfTest question="Ten numbers, and four of them have a 1 in some place. How many pairs differ there?">
+4 · 6 = 24. Each of the four forms a pair with each of the other six.
+</SelfTest>

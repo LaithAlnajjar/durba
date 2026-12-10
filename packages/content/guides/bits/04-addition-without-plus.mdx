@@ -1,0 +1,167 @@
+---
+title: Addition without plus
+summary: Add as you learned at school, but in two steps, the digits and then the carries.
+minutes: 10
+status: draft
+---
+
+Add two numbers, without using `+` or `-`. Nobody needs that in everyday work. It's asked because it shows whether you know what adding **is**.
+
+## Adding on paper
+
+You add 11 and 6 in binary, as you would on paper, from right to left:
+
+```text
+    1011
+  + 0110
+  ------
+   10001
+```
+
+In each place, there are four cases:
+
+| a | b | digit | carry |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 |
+
+Look at the last two columns. The **digit** is 1 if the two are different: that's XOR. The **carry** is 1 if both are 1: that's AND. And a carry goes one place to the **left**.
+
+## All the places at once
+
+On paper, you go place by place. But the operators work on all of them at the same time. So split the sum into two parts:
+
+- `a ^ b`: the sum, **ignoring all the carries**
+- `(a & b) << 1`: **only the carries**, already in the right place
+
+Together, these two are exactly the sum of `a` and `b`. But now you have to add two numbers again. So repeat it.
+
+Do you ever finish? Yes. Each round, the carries move at least one place to the left, and on their right there are only zeros. Sooner or later, there are none left. Then `a ^ b` is the sum.
+
+<Visualizer algo="add-with-carry" />
+
+<Callout kind="invariant">
+In each round, `a` and `b` change, but `a + b` stays the same. When `b` is 0, `a` is the sum.
+</Callout>
+
+## Negative numbers
+
+With 32 bits, it works for negative numbers without any change. That's the reason why computers store them in that odd way: one circuit is enough for adding and subtracting.
+
+In TypeScript, the operators always work with 32 bits, so you don't have to do anything. In Python, numbers have no end. A carry could move to the left for ever. So you cut everything off to 32 bits, and turn the result back into a negative number if needed:
+
+<CodePair>
+
+```python
+def add(a: int, b: int) -> int:
+    all_ones = 0xFFFFFFFF
+    while b & all_ones:
+        a, b = a ^ b, (a & b) << 1
+    a &= all_ones
+    return a if a < 2**31 else ~(a ^ all_ones)
+```
+
+```typescript
+function add(a: number, b: number): number {
+  while (b !== 0) [a, b] = [a ^ b, (a & b) << 1];
+  return a;
+}
+```
+
+</CodePair>
+
+```python check
+for a in (-5, -1, 0, 3, 17, 1000):
+    for b in (-8, -1, 0, 5, 999):
+        assert add(a, b) == a + b, (a, b)
+```
+
+```typescript check
+for (const a of [-5, -1, 0, 3, 17, 1000]) for (const b of [-8, -1, 0, 5, 999]) assert.equal(add(a, b) + 0, a + b);
+```
+
+What does the last line of the Python version do? If the highest of the 32 bits is on, the number is meant to be negative. `a ^ all_ones` turns the 32 bits round, and `~` turns round all the bits, also the endless ones on the left. In the end, the 32 bits are as before, but in front of them there are only ones. And that's how Python stores a negative number.
+
+## Adding texts
+
+The question with carries also comes in another form: two numbers are given as **texts**, and they're too long for an ordinary number. Then go place by place, from the end, as on paper:
+
+<CodePair>
+
+```python
+def add_binary(a: str, b: str) -> str:
+    i, j, carry = len(a) - 1, len(b) - 1, 0
+    digits = []
+    while i >= 0 or j >= 0 or carry:
+        if i >= 0:
+            carry += int(a[i])
+        if j >= 0:
+            carry += int(b[j])
+        digits.append(str(carry % 2))
+        carry //= 2
+        i, j = i - 1, j - 1
+    return "".join(reversed(digits))
+```
+
+```typescript
+function addBinary(a: string, b: string): string {
+  let i = a.length - 1, j = b.length - 1, carry = 0;
+  const digits: number[] = [];
+  while (i >= 0 || j >= 0 || carry > 0) {
+    const sum = carry + Number(a[i--] ?? 0) + Number(b[j--] ?? 0);
+    digits.push(sum % 2);
+    carry = sum >> 1;
+  }
+  return digits.reverse().join('');
+}
+```
+
+</CodePair>
+
+```python check
+assert add_binary("1011", "110") == "10001"
+assert add_binary("11", "1") == "100"
+assert add_binary("0", "0") == "0"
+```
+
+```typescript check
+assert.equal(addBinary('1011', '110'), '10001');
+assert.equal(addBinary('11', '1'), '100');
+assert.equal(addBinary('0', '0'), '0');
+```
+
+Put a 10 where the 2 is, and it adds decimal numbers. It's the same loop as for two numbers in [linked lists](/learn/linked-lists).
+
+Two things are easy to forget: the texts may have **different lengths**, and at the end, **one carry may be left**. Both are covered by the condition of the loop.
+
+## Mistakes people make
+
+- **Changing `a` before the carry has been worked out.** The carry needs the old `a`. Change both at once.
+- **Forgetting `<< 1`.** A carry belongs to the next place.
+- **Python without a limit.** For a negative number, the loop may never end.
+- **The last carry.** `11 + 1` is `100`, one digit longer than both.
+
+## Wrap-up
+
+<Takeaways>
+
+- XOR adds without carries. AND finds the carries.
+- Move the carries to the left, and repeat until there are none.
+- The sum of the two numbers stays the same in every round.
+- For texts, go from the end, and don't forget the last carry.
+
+</Takeaways>
+
+<SelfTest question="What do a ^ b and (a & b) << 1 stand for when adding?">
+The first is the sum without any carries. The second is all the carries, moved to the place where they belong. Together they make the sum.
+</SelfTest>
+
+<SelfTest question="Why does the loop end?">
+In each round, the carries have at least one more zero on the right. With a fixed number of bits, none are left after at most 32 rounds.
+</SelfTest>
+
+<SelfTest question="Why does the loop for adding texts also check the carry?">
+When both texts are used up, a 1 may still be left. It becomes one more digit at the front.
+</SelfTest>

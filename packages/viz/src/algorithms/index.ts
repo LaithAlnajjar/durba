@@ -1,4 +1,5 @@
 import type { Algorithm } from '../define';
+import { addWithCarry } from './add-with-carry';
 import { bestStretch } from './best-stretch';
 import { bestTrade } from './best-trade';
 import { bestWindowSum } from './best-window-sum';
@@ -53,6 +54,7 @@ import { longestConsecutive } from './longest-consecutive';
 import { longestRising } from './longest-rising';
 import { longestUnique } from './longest-unique';
 import { lowestCommonAncestor } from './lowest-common-ancestor';
+import { lowestOne } from './lowest-one';
 import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
 import { mergeIntervals } from './merge-intervals';
@@ -65,6 +67,7 @@ import { mostWater } from './most-water';
 import { nQueens } from './n-queens';
 import { packTheBag } from './pack-the-bag';
 import { pairInSorted } from './pair-in-sorted';
+import { pairsCancel } from './pairs-cancel';
 import { pathsWithSum } from './paths-with-sum';
 import { permutations } from './permutations';
 import { prim } from './prim';
@@ -114,6 +117,7 @@ import { wordsOnGrid } from './words-on-grid';
 
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
+  'add-with-carry': addWithCarry,
   'best-stretch': bestStretch,
   'best-trade': bestTrade,
   'best-window-sum': bestWindowSum,
@@ -168,6 +172,7 @@ export const algorithms: Record<string, Algorithm> = {
   'longest-rising': longestRising,
   'longest-unique': longestUnique,
   'lowest-common-ancestor': lowestCommonAncestor,
+  'lowest-one': lowestOne,
   'lru-cache': lruCache,
   'matching-brackets': matchingBrackets,
   'merge-intervals': mergeIntervals,
@@ -180,6 +185,7 @@ export const algorithms: Record<string, Algorithm> = {
   'n-queens': nQueens,
   'pack-the-bag': packTheBag,
   'pair-in-sorted': pairInSorted,
+  'pairs-cancel': pairsCancel,
   'paths-with-sum': pathsWithSum,
   permutations: permutations,
   prim: prim,

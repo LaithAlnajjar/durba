@@ -4,6 +4,7 @@ import { backtracking } from './backtracking';
 import { binarySearch } from './binary-search';
 import { binarySearchTrees } from './binary-search-trees';
 import { binaryTrees } from './binary-trees';
+import { bits } from './bits';
 import { complexity } from './complexity';
 import { dpAdvanced } from './dp-advanced';
 import { dpFoundations } from './dp-foundations';
@@ -54,4 +55,5 @@ export const practice: TopicPractice[] = [
   dpFoundations,
   dpGridsStrings,
   dpAdvanced,
+  bits,
 ];

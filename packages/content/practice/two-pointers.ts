@@ -124,6 +124,11 @@ export const twoPointers: TopicPractice = {
           },
           chapter: 'read-and-write-pointers',
         },
+        {
+          slug: 'valid-triangle-number',
+          lesson: 'One sum answers for a whole range of pairs',
+          chapter: 'opposite-ends',
+        },
       ],
     },
     {

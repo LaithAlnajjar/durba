@@ -5,6 +5,7 @@ import { listNames } from '@lt/content/lists';
 import Link from 'next/link';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { type RoadList, usePreference } from '@/shared/preferences';
+import { ListSelect } from '@/shared/problems/list-select';
 import type { PlacedProblem } from '@/shared/problems/practice-list';
 import type { WrittenChapter } from '@/shared/progress/chapters';
 import { useProgress } from '@/shared/progress/progress';
@@ -13,8 +14,6 @@ import { nextStep, type Standing, standingOf } from './roadmap-rules';
 import { TopicPanel } from './topic-panel';
 
 export type RoadTopic = Omit<Topic, 'arabic'> & { part: string };
-
-const LISTS: RoadList[] = ['neetcode150', 'neetcode250', 'blind75'];
 
 /** Every topic, what it builds on, how far along you are and what to do next. */
 export function Roadmap({
@@ -64,14 +63,11 @@ export function Roadmap({
           <p>
             <strong>{solved}</strong> of {listed.length} problems solved
           </p>
-          <fieldset className="code-switch">
-            <legend className="sr-only">Problem list</legend>
-            {LISTS.map((id) => (
-              <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>
-                {listNames[id]}
-              </button>
-            ))}
-          </fieldset>
+          <ListSelect<RoadList>
+            value={list}
+            onChange={setList}
+            sizes={(id) => problems.filter((p) => p.lists.includes(id)).length}
+          />
         </div>
       </header>
 

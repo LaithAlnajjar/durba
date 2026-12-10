@@ -5,15 +5,15 @@ const problem = (p: Partial<ListedProblem>): ListedProblem => ({
   slug: 'x',
   title: 'X',
   difficulty: 'Easy',
-  pattern: 'Arrays',
+  topic: 'Arrays',
   lists: [],
   leetcode: true,
   hasVisualizer: false,
   ...p,
 });
 const bank = [
-  problem({ slug: 'two-sum', title: 'Two Sum', number: 1, lists: ['blind75', 'neetcode150'] }),
-  problem({ title: '3Sum', number: 15, difficulty: 'Medium', lists: ['neetcode150'] }),
+  problem({ slug: 'two-sum', title: 'Two Sum', number: 1, lists: ['blind75', 'durbaMain'] }),
+  problem({ title: '3Sum', number: 15, difficulty: 'Medium', lists: ['durbaMain'] }),
   problem({ title: 'Sort Colors', number: 75, difficulty: 'Medium' }),
 ];
 const progress = new Map([['two-sum', { status: 'helped' as const, starred: true }]]);

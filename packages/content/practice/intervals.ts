@@ -84,6 +84,17 @@ export const intervals: TopicPractice = {
           },
           chapter: 'merge-and-insert',
         },
+        {
+          slug: 'interval-list-intersections',
+          lesson: 'Two sorted lists, and the one that ends first moves on',
+          must: true,
+          chapter: 'merge-and-insert',
+        },
+        {
+          slug: 'minimum-number-of-arrows-to-burst-balloons',
+          lesson: 'The same choice as before, seen as points instead of removals',
+          chapter: 'counting-overlaps',
+        },
       ],
     },
     {
@@ -111,6 +122,11 @@ export const intervals: TopicPractice = {
             output: '0',
             why: 'Both rooms end up with two meetings, and the lower number wins.',
           },
+          chapter: 'sweep-events',
+        },
+        {
+          slug: 'the-skyline-problem',
+          lesson: 'A sweep that always needs the highest open building',
           chapter: 'sweep-events',
         },
       ],

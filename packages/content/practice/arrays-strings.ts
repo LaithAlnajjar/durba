@@ -144,6 +144,11 @@ export const arraysStrings: TopicPractice = {
           },
           chapter: 'matrix-manipulation',
         },
+        {
+          slug: 'next-permutation',
+          lesson: 'Change as little as possible, as far right as possible',
+          chapter: 'sorting-and-comparators',
+        },
       ],
     },
     {

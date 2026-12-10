@@ -1,18 +1,19 @@
 'use client';
 
-import { type ListId, listNames } from '@lt/content/lists';
+import { listNames } from '@lt/content/lists';
 import type { ProblemProgress } from '@lt/shared';
 import { Play, Search, SquareArrowOutUpRight, Star } from 'lucide-react';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
+import { ListSelect } from '@/shared/problems/list-select';
 import { resultNames } from '@/shared/problems/results';
 import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
 import { Sign } from '@/shared/sign';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
 
-const LISTS = [...Object.entries(listNames), ['all', 'All']] as [ListId | 'all', string][];
+const LISTS = [...Object.keys(listNames), 'all'] as Filters['list'][];
 const DIFFICULTIES: Filters['difficulty'][] = ['any', 'Easy', 'Medium', 'Hard'];
 
 const STATUSES: [Filters['status'], string][] = [
@@ -30,25 +31,21 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
   const shown = filterProblems(problems, filters, progress);
   const solved = (list: ListedProblem[]) =>
     list.filter((p) => progress.get(p.slug)?.status === 'solved').length;
-  const groups = [...Map.groupBy(shown, (p) => p.pattern)];
+  const groups = [...Map.groupBy(shown, (p) => p.topic)];
   const change = (part: Partial<Filters>) => setFilters({ ...filters, ...part });
 
   return (
     <>
       <div className="problem-filters">
-        <fieldset className="code-switch flex-wrap">
-          <legend className="sr-only">List</legend>
-          {LISTS.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filters.list === id && !filters.search}
-              onClick={() => change({ list: id, search: '' })}
-            >
-              {name}
-            </button>
-          ))}
-        </fieldset>
+        <ListSelect
+          value={filters.list}
+          onChange={(list) => change({ list, search: '' })}
+          sizes={(list) => problems.filter((p) => list === 'all' || p.lists.includes(list)).length}
+          extra={[
+            ['coreSkills', 'Core Skills'],
+            ['all', 'Everything'],
+          ]}
+        />
         <label className="problem-search">
           <Search size={16} aria-hidden />
           <span className="sr-only">Search problems</span>
@@ -93,10 +90,10 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
         <span className="hidden sm:inline"> Press j and k to move, Enter to open.</span>
       </p>
 
-      {groups.map(([pattern, group]) => (
-        <section key={pattern} className="mt-12">
+      {groups.map(([topic, group]) => (
+        <section key={topic} className="mt-12">
           <h2 className="mb-2 flex items-baseline gap-4 text-2xl">
-            <Sign>{pattern}</Sign>
+            <Sign>{topic}</Sign>
             <span className="text-lg text-muted">
               {solved(group)} of {group.length} solved
             </span>
@@ -174,7 +171,7 @@ function useFilters(): [Filters, (next: Filters) => void] {
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     setFilters({
-      list: LISTS.find(([id]) => id === query.get('list'))?.[0] ?? noFilters.list,
+      list: LISTS.find((id) => id === query.get('list')) ?? noFilters.list,
       status: STATUSES.find(([id]) => id === query.get('status'))?.[0] ?? noFilters.status,
       difficulty: DIFFICULTIES.find((d) => d === query.get('difficulty')) ?? noFilters.difficulty,
       search: query.get('search') ?? '',

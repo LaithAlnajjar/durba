@@ -1,0 +1,328 @@
+import type { Report } from '../src/evidence';
+
+const discuss = (id: number) => `https://leetcode.com/discuss/post/${id}/`;
+
+/**
+ * Batch 1, read one by one in December 2026. A report is left out of `asked` where it only names a
+ * topic ("a graph problem"). Problems a person described without naming were matched by us.
+ */
+export const reports: Report[] = [
+  // Google
+  {
+    company: 'Google',
+    url: discuss(8564735),
+    date: '2026-10',
+    role: 'L4, India, technical round',
+    asked: [
+      { slug: 'number-of-islands' },
+      { slug: 'number-of-closed-islands', variant: 'Count lakes that land encloses' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8551877),
+    date: '2026-10',
+    role: 'L4, India, technical round',
+    asked: [{ slug: 'two-sum' }],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8522716),
+    date: '2026-09',
+    role: 'L4, virtual and onsite',
+    asked: [{ slug: 'minimum-area-rectangle-ii', variant: 'A changed version' }],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8355549),
+    date: '2026-06',
+    role: 'L4, Bangalore, onsite',
+    asked: [
+      { slug: 'longest-increasing-subsequence-ii', variant: 'First with a step of exactly 1' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8306526),
+    date: '2026-02',
+    role: 'L4, phone screen',
+    asked: [{ slug: 'design-a-text-editor', variant: 'Similar, with a focus on clean classes' }],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8265899),
+    date: '2026-05',
+    role: 'L4, Bengaluru, virtual and onsite',
+    asked: [
+      { slug: 'course-schedule', variant: 'Very similar' },
+      { slug: 'course-schedule-ii', variant: 'Very similar' },
+      { slug: 'lfu-cache', variant: 'Only entries with an even score may be removed' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Google',
+    url: discuss(8276966),
+    date: '2026-05',
+    role: 'L4, Bangalore',
+    asked: [{ slug: 'number-of-closed-islands', variant: 'Count lakes in a grid' }],
+    reviewed: false,
+  },
+
+  // Meta
+  {
+    company: 'Meta',
+    url: discuss(8637056),
+    date: '2026-12',
+    role: 'Role not given',
+    asked: [{ slug: 'valid-number', variant: 'Follow-up: the text arrives as a stream' }],
+    reviewed: false,
+  },
+  {
+    company: 'Meta',
+    url: discuss(7352680),
+    date: '2025-11',
+    role: 'E4, phone screen and onsite',
+    asked: [
+      { slug: 'range-sum-query-immutable', variant: 'Count the ones in a range' },
+      { slug: 'lowest-common-ancestor-of-a-binary-tree' },
+      { slug: 'leftmost-column-with-at-least-a-one' },
+      { slug: 'trapping-rain-water' },
+      { slug: 'valid-palindrome-ii' },
+      { slug: 'valid-word-abbreviation' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Meta',
+    url: discuss(6456317),
+    date: '2025-02',
+    role: 'E6, USA, virtual onsite',
+    asked: [
+      { slug: 'subarray-sum-equals-k', variant: 'Only asks whether such a part exists' },
+      { slug: 'range-sum-of-bst' },
+      { slug: 'copy-list-with-random-pointer' },
+      { slug: 'populating-next-right-pointers-in-each-node' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Meta',
+    url: discuss(6370080),
+    date: '2025-02',
+    role: 'E4 infrastructure, USA, phone screen and onsite',
+    asked: [
+      { slug: 'range-sum-of-bst' },
+      { slug: 'merge-intervals', variant: 'Merge two sorted lists of ranges' },
+      { slug: 'binary-tree-right-side-view', variant: 'The left view as well' },
+      { slug: 'nested-list-weight-sum' },
+      { slug: 'kth-missing-positive-number', variant: 'Count from the first number of the list' },
+      { slug: 'kth-smallest-element-in-a-sorted-matrix' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Meta',
+    url: discuss(6291442),
+    date: '2025-01',
+    role: 'E4, USA, onsite',
+    asked: [
+      { slug: 'valid-palindrome-ii' },
+      { slug: 'all-nodes-distance-k-in-binary-tree' },
+      { slug: 'valid-number' },
+      { slug: 'top-k-frequent-elements' },
+    ],
+    reviewed: false,
+  },
+
+  // Amazon
+  {
+    company: 'Amazon',
+    url: discuss(8631352),
+    date: '2026-12',
+    role: 'L5 front end, onsite',
+    asked: [{ slug: 'next-greater-element-i' }],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8641380),
+    date: '2026-12',
+    role: 'SDE II, Mexico, onsite',
+    asked: [{ slug: 'trapping-rain-water', variant: 'The same idea with two pointers' }],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8618120),
+    date: '2026-11',
+    role: 'SDE II, Seattle, phone screen and onsite',
+    asked: [
+      { slug: 'number-of-connected-components-in-an-undirected-graph', variant: 'Similar' },
+      { slug: 'lru-cache', variant: 'Follow-up: entries that expire' },
+      { slug: 'task-scheduler', variant: 'Similar' },
+      { slug: 'optimal-account-balancing', variant: 'Similar' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8457154),
+    date: '2026-08',
+    role: 'SDE II, phone screen and onsite',
+    asked: [
+      { slug: 'subarray-sum-equals-k' },
+      { slug: 'lru-cache', variant: 'A cache for a file system, where you choose the rule' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8420230),
+    date: '2026-07',
+    role: 'SDE II, Bangalore, onsite',
+    asked: [{ slug: 'longest-increasing-subsequence-ii' }],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(8014509),
+    date: '2026-04',
+    role: 'SDE I, onsite',
+    asked: [
+      { slug: 'search-in-rotated-sorted-array' },
+      { slug: 'maximum-sum-circular-subarray' },
+      { slug: 'maximum-good-subarray-sum' },
+      { slug: 'number-of-islands' },
+      { slug: 'lowest-common-ancestor-of-a-binary-tree' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7562840),
+    date: '2026-02',
+    role: 'SDE II, Hyderabad, virtual onsite',
+    asked: [
+      { slug: 'redundant-connection', variant: 'Find a loop, then do it while edges arrive' },
+      { slug: 'maximum-profit-in-job-scheduling' },
+      { slug: 'car-pooling', variant: 'The most bandwidth needed at any time' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Amazon',
+    url: discuss(7435259),
+    date: '2025-12',
+    role: 'SDE I, phone screen and onsite',
+    asked: [
+      { slug: 'rotting-oranges', variant: 'Similar' },
+      { slug: 'decode-ways' },
+      { slug: 'max-consecutive-ones-iii', variant: 'Return the places to flip' },
+      { slug: 'even-odd-tree' },
+    ],
+    reviewed: false,
+  },
+
+  // Microsoft
+  {
+    company: 'Microsoft',
+    url: discuss(8462091),
+    date: '2026-08',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'longest-repeating-character-replacement', variant: 'A changed version' }],
+    reviewed: false,
+  },
+  {
+    company: 'Microsoft',
+    url: discuss(8426715),
+    date: '2026-07',
+    role: 'SDE II, design round',
+    asked: [{ slug: 'lru-cache', variant: 'With dependencies between entries' }],
+    reviewed: false,
+  },
+  {
+    company: 'Microsoft',
+    url: discuss(7636712),
+    date: '2026-03',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'top-k-frequent-words', variant: 'Error codes in a log' }],
+    reviewed: false,
+  },
+  {
+    company: 'Microsoft',
+    url: discuss(7545165),
+    date: '2026-02',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'meeting-rooms-ii', variant: 'A changed version' }],
+    reviewed: false,
+  },
+  {
+    company: 'Microsoft',
+    url: discuss(7357425),
+    date: '2025-11',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'maximum-frequency-stack' }],
+    reviewed: false,
+  },
+
+  // Others
+  {
+    company: 'Apple',
+    url: discuss(8354843),
+    date: '2026-06',
+    role: 'Full stack engineer, phone screen and onsite',
+    asked: [
+      { slug: 'valid-sudoku' },
+      { slug: 'merge-intervals' },
+      { slug: 'sort-an-array', variant: 'Write quick sort' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Uber',
+    url: discuss(7300207),
+    date: '2025-10',
+    role: 'SDE II, Bangalore, phone screen and onsite',
+    asked: [
+      { slug: 'shortest-way-to-form-string' },
+      { slug: 'cheapest-flights-within-k-stops' },
+      { slug: 'maximum-points-you-can-obtain-from-cards' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'Uber',
+    url: discuss(7672800),
+    date: '2025-11',
+    role: 'SDE II, technical round',
+    asked: [{ slug: 'stone-game', variant: 'Return the best score' }],
+    reviewed: false,
+  },
+  {
+    company: 'Bloomberg',
+    url: discuss(8634431),
+    date: '2026-12',
+    role: 'Phone screen',
+    asked: [{ slug: 'pascals-triangle' }, { slug: 'valid-triangle-number' }],
+    reviewed: false,
+  },
+  {
+    company: 'Bloomberg',
+    url: discuss(6614891),
+    date: '2025-04',
+    role: 'Senior engineer, London, phone screen and onsite',
+    asked: [
+      { slug: 'invalid-transactions' },
+      { slug: 'min-stack' },
+      { slug: 'valid-triangle-number' },
+      { slug: 'word-search' },
+    ],
+    reviewed: false,
+  },
+];

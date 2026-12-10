@@ -130,6 +130,23 @@ export const stacksQueues: TopicPractice = {
           },
           chapter: 'monotonic-stacks',
         },
+        {
+          slug: 'minimum-remove-to-make-valid-parentheses',
+          lesson: 'Keep positions on the stack, not characters',
+          must: true,
+          chapter: 'stacks',
+        },
+        {
+          slug: 'basic-calculator-ii',
+          lesson: 'Wait with the sum until the products are done',
+          must: true,
+          chapter: 'stacks',
+        },
+        {
+          slug: 'next-greater-element-ii',
+          lesson: 'Go round twice, but only add positions once',
+          chapter: 'monotonic-stacks',
+        },
       ],
     },
     {
@@ -168,6 +185,21 @@ export const stacksQueues: TopicPractice = {
             output: '5, 7, 5',
           },
           chapter: 'stacks',
+        },
+        {
+          slug: 'basic-calculator',
+          lesson: 'Set the outer sum aside at every bracket',
+          chapter: 'stacks',
+        },
+        {
+          slug: 'sum-of-subarray-minimums',
+          lesson: 'Ask in how many groups each value is the smallest',
+          chapter: 'monotonic-stacks',
+        },
+        {
+          slug: 'longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit',
+          lesson: 'Know the largest and smallest of a window at all times',
+          chapter: 'monotonic-deques',
         },
       ],
     },

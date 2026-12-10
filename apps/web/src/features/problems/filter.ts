@@ -1,8 +1,10 @@
 import type { ListId, Problem } from '@lt/content';
+import { DEFAULT_LIST } from '@lt/content/lists';
 import type { AttemptResult, ProblemProgress } from '@lt/shared';
 
-export interface ListedProblem
-  extends Pick<Problem, 'slug' | 'number' | 'title' | 'difficulty' | 'pattern'> {
+export interface ListedProblem extends Pick<Problem, 'slug' | 'number' | 'title' | 'difficulty'> {
+  /** The name of the topic it is sorted under. */
+  topic: string;
   lists: ListId[];
   video?: string;
   leetcode: boolean;
@@ -17,7 +19,7 @@ export interface Filters {
 }
 
 export const noFilters: Filters = {
-  list: 'neetcode150',
+  list: DEFAULT_LIST,
   difficulty: 'any',
   status: 'any',
   search: '',

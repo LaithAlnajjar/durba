@@ -1,13 +1,19 @@
 import { join } from 'node:path';
 import {
+  durbaList,
+  durbaUpdated,
+  evidenceFor,
   findTopic,
   type Hints,
   loadArticle,
   loadHints,
+  loadOwnProblems,
   loadProblems,
-  type PracticeProblem,
+  type OwnProblem,
   type Problem,
+  parseArticle,
   practice,
+  reports,
 } from '@lt/content';
 import { getChapters } from '@/shared/guides';
 import type { PlacedProblem, PracticeRow } from '@/shared/problems/practice-list';
@@ -15,6 +21,8 @@ import type { PlacedProblem, PracticeRow } from '@/shared/problems/practice-list
 const dir = join(process.cwd(), '../../packages/content/problems');
 
 let problems: Problem[] | undefined;
+let ownProblems: Map<string, OwnProblem> | undefined;
+let placedProblems: PlacedProblem[] | undefined;
 let hints: Record<string, Hints> | undefined;
 
 /** Read once per process: the imported data only changes when the import script runs. */
@@ -23,20 +31,44 @@ export function getProblems(): Problem[] {
   return problems;
 }
 
-export function getHints(slug: string): Hints | undefined {
-  hints ??= loadHints(dir);
-  return hints[slug];
+/** Set for the problems we wrote up ourselves. The rest of the bank is imported. */
+export function getOwnProblem(slug: string): OwnProblem | undefined {
+  ownProblems ??= new Map(loadOwnProblems(dir).map((p) => [p.slug, p]));
+  return ownProblems.get(slug);
 }
 
-export const getArticle = (slug: string) => loadArticle(dir, slug);
+export function getHints(slug: string): Hints | undefined {
+  hints ??= loadHints(dir);
+  return getOwnProblem(slug) ?? hints[slug];
+}
+
+export function getArticle(slug: string) {
+  const own = getOwnProblem(slug);
+  return own ? parseArticle(own.body) : loadArticle(dir, slug);
+}
+
+/** Why a problem is in our own list: what it teaches, and who was asked it. */
+export function getReason(slug: string) {
+  return {
+    teaches: lessonOf(slug),
+    evidence: evidenceFor(slug, reports, durbaUpdated),
+  };
+}
+
+const lessonOf = (slug: string) =>
+  durbaList.find((e) => e.slug === slug)?.teaches ??
+  practice.flatMap((t) => t.stages.flatMap((s) => s.problems)).find((p) => p.slug === slug)?.lesson;
 
 /** What we wrote about a problem ourselves, and where the guides teach it. */
 export function getNotes(slug: string) {
   const entries = practice.flatMap(({ topic, stages }) =>
     stages.flatMap((s) => s.problems.filter((p) => p.slug === slug).map((p) => ({ topic, ...p }))),
   );
+  const own = getOwnProblem(slug);
   return {
-    problem: entries[0] as PracticeProblem | undefined,
+    summary: own?.summary ?? entries[0]?.summary,
+    example: own?.example ?? entries[0]?.example,
+    visualizer: entries[0]?.visualizer,
     taughtIn: entries.map(({ topic, chapter }) => {
       const written = getChapters().find((c) => c.topic === topic && c.slug === chapter);
       return {
@@ -48,7 +80,7 @@ export function getNotes(slug: string) {
   };
 }
 
-/** Where a problem belongs until a guide's practice list says more. Core Skills have no default. */
+/** Where a problem outside our own list belongs. Core Skills have no default. */
 const TOPIC_OF_PATTERN: Record<string, string> = {
   'Arrays & Hashing': 'arrays-strings',
   'Two Pointers': 'two-pointers',
@@ -72,9 +104,28 @@ const TOPIC_OF_PATTERN: Record<string, string> = {
 
 /**
  * Every problem under exactly one topic: first those from the practice lists, stage by stage, then
- * the rest of the bank.
+ * our own list, then the rest of the bank.
  */
 export function getPlacedProblems(): PlacedProblem[] {
+  placedProblems ??= placeProblems();
+  return placedProblems;
+}
+
+/** The whole bank, topic by topic. Core Skills without a place come last. */
+export function getProblemsInStudyOrder(): Problem[] {
+  const order = new Map(getPlacedProblems().map((p, i) => [p.slug, i]));
+  const at = (p: Problem) => order.get(p.slug) ?? order.size;
+  return getProblems().toSorted((a, b) => at(a) - at(b));
+}
+
+/** The topic a problem is sorted under, or its own group for a Core Skill without one. */
+export function getTopicName(slug: string): string {
+  const topic = getPlacedProblems().find((p) => p.slug === slug)?.topic;
+  const problem = getProblems().find((p) => p.slug === slug);
+  return (topic && findTopic(topic)?.title) ?? problem?.pattern ?? '';
+}
+
+function placeProblems(): PlacedProblem[] {
   const bySlug = new Map(getProblems().map((p) => [p.slug, p]));
   const placed = new Map<string, PlacedProblem>();
   const place = (
@@ -95,6 +146,7 @@ export function getPlacedProblems(): PlacedProblem[] {
       }
     }
   }
+  for (const { slug, topic } of durbaList) place(slug, { topic }, { lesson: lessonOf(slug) });
   for (const { slug, pattern } of getProblems()) {
     const topic = TOPIC_OF_PATTERN[pattern];
     if (topic) place(slug, { topic });

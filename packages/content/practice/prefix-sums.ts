@@ -89,6 +89,17 @@ export const prefixSums: TopicPractice = {
           },
           chapter: 'difference-arrays',
         },
+        {
+          slug: 'contiguous-array',
+          lesson: 'Give the values a weight so that "equal" becomes "sum zero"',
+          must: true,
+          chapter: 'prefix-sums-with-a-hash-map',
+        },
+        {
+          slug: 'subarray-sums-divisible-by-k',
+          lesson: 'Equal remainders cancel out',
+          chapter: 'prefix-sums-with-a-hash-map',
+        },
       ],
     },
     {

@@ -1,0 +1,120 @@
+---
+title: Goals in numbers
+summary: “Fast” and “reliable” can't be checked. A number and a share can.
+minutes: 12
+status: draft
+---
+
+"The page should be fast." You build it, and it answers in 300 milliseconds. Is that fast? You can't say, and neither can anyone else. So there's nothing to design for, and no way to tell whether you're done.
+
+A goal you can check has three parts: **what** you measure, **how good** it should be, and **how often** it has to be that good.
+
+> Opening a link takes less than 100 ms, for 99 of 100 requests.
+
+## Why “how often” matters
+
+Say ten requests take these times:
+
+```text
+20  21  22  22  23  24  25  26  30  900   milliseconds
+```
+
+The **average** is 111 ms. But not a single request took 111 ms. Nine were quick and one was terrible. The average describes nobody.
+
+So sort the times and ask for a position instead. The one in the middle is the **median**, also called **p50**: half of the requests were at least that quick. Here it's about 23. The **p99** is the time that 99 of 100 requests stay under. It tells you about the unlucky ones.
+
+```python
+def percentile(times: list[float], p: int) -> float:
+    """The smallest measured time that at least p percent of requests stay within."""
+    ordered = sorted(times)
+    rank = -(-len(ordered) * p // 100)  # round up
+    return ordered[max(rank, 1) - 1]
+```
+
+```python check
+t = [20, 21, 22, 22, 23, 24, 25, 26, 30, 900]
+assert round(sum(t) / len(t)) == 111
+assert percentile(t, 50) == 23 and percentile(t, 90) == 30 and percentile(t, 99) == 900
+assert round(1 - 0.99 ** 100, 3) == 0.634
+```
+
+Why care about 1 in 100? Because it isn't 1 in 100 **people**. If a page makes 100 requests, and each has a 1 in 100 chance of being slow, then about **63 of 100** pages have at least one slow part. The rare case becomes the normal one.
+
+<Callout kind="insight">
+Percentiles can't be averaged. If one server has a p99 of 100 ms and another 300 ms, the p99 of both together is not 200 ms. You need the times themselves, or counts of how many fell into each range.
+</Callout>
+
+## Up, and how much down you can afford
+
+**Availability** is the share of time, or of requests, that works. It's usually given in nines. More useful is how much may go wrong:
+
+| Goal | Down per month | Down per year |
+| --- | --- | --- |
+| 99% | about 7 hours | 3.7 days |
+| 99.9% | 43 minutes | 8.8 hours |
+| 99.99% | 4 minutes | 53 minutes |
+| 99.999% | 26 seconds | 5 minutes |
+
+```python check
+month, year = 30 * 24 * 60, 365 * 24 * 60
+down = lambda goal, total: total * (1 - goal / 100)
+assert round(down(99, month) / 60, 1) == 7.2 and round(down(99, year) / 60 / 24, 2) == 3.65
+assert round(down(99.9, month)) == 43 and round(down(99.9, year) / 60, 1) == 8.8
+assert round(down(99.99, month), 1) == 4.3 and round(down(99.99, year)) == 53
+assert round(down(99.999, month) * 60) == 26 and round(down(99.999, year), 1) == 5.3
+assert round(0.999 ** 3 * 100, 2) == 99.7
+assert round((1 - 0.01 ** 2) * 100, 2) == 99.99
+```
+
+Look at 99.99%: four minutes in a month. A person can't even open a laptop in that time, so everything has to recover by itself. Each nine costs a lot more than the one before. Ask for the one you need.
+
+### Parts in a row, parts side by side
+
+If a request needs three parts, and each works 99.9% of the time, then all three work only 99.7% of the time. **Every part you need makes it worse.** That's a good reason to leave boxes out.
+
+It goes the other way too. If **either** of two servers is enough, and each works 99% of the time, then both are down only 0.01% of the time. Together they reach 99.99%. But that only holds if they don't fail **for the same reason**. Two servers with the same bug, or on the same power cable, are really one.
+
+## Never lost
+
+**Durability** asks something else: once you've said "saved", is it still there next year? A system can be down and lose nothing. It can also be up, quick and friendly, and have lost your photo.
+
+You get durability from copies in different places, and from backups, which also protect you from yourself. A copy repeats your mistakes faithfully: if you delete a table by accident, the copy deletes it too. A backup from last night doesn't.
+
+## Three words you'll hear
+
+- An **SLI** is what you measure. "The share of requests under 100 ms."
+- An **SLO** is your goal for it. "99% of them, over 30 days."
+- An **SLA** is a promise to customers, with money in it if you break it.
+
+What's left between the goal and perfect is the **error budget**. With a goal of 99.9%, one request in a thousand may fail. As long as there's budget left, you can take risks and ship. When it's used up, you fix things first. It turns an argument about feelings into a number.
+
+<Callout kind="trap">
+Asking for 99.999% because it sounds good. Nobody's photo feed needs it, and the phone network between you and the user is worse than that anyway. A goal that's too high costs you money and speed, and nobody notices.
+</Callout>
+
+<Takeaways>
+
+- A goal says what, how good, and how often: "under 100 ms for 99 of 100".
+- Don't use averages for times. Look at p50 and p99.
+- Parts in a row multiply their failures. Copies help only if they fail for different reasons.
+- Available, quick and durable are three different things.
+
+</Takeaways>
+
+<SelfTest question="The average response time is 80 ms. Why might users still complain?">
+
+An average hides the slow ones. Most requests might take 30 ms and a few of them two seconds. And since a page makes many requests, a lot of people meet a slow one. Look at the p99.
+
+</SelfTest>
+
+<SelfTest question="Your request needs four services, each up 99.9% of the time. What's the best you can promise?">
+
+About 99.6%, because all four have to work at once: 0.999 to the power of 4. To do better, need fewer of them, or be able to answer without some of them.
+
+</SelfTest>
+
+<SelfTest question="You keep a live copy of the database on a second machine. Why do you still need backups?">
+
+The copy does whatever the original does. If a bug or a person deletes the wrong rows, they're gone in both places within a second. A backup is from before the mistake.
+
+</SelfTest>

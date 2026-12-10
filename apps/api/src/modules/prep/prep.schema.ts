@@ -1,8 +1,9 @@
-import { attemptResults } from '@lt/shared';
+import { attemptResults, type NewDesignAttempt } from '@lt/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
+  jsonb,
   pgSchema,
   primaryKey,
   smallint,
@@ -44,6 +45,21 @@ export const attempts = prep.table(
     minutes: smallint('minutes'),
   },
   (t) => [index('attempts_user_id_at_idx').on(t.userId, t.at)],
+);
+
+/** Every try at a system design problem, with your own scores. */
+export const designAttempts = prep.table(
+  'design_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    slug: text('slug').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    minutes: smallint('minutes'),
+    scores: jsonb('scores').$type<NewDesignAttempt['scores']>().notNull(),
+    notes: text('notes').notNull().default(''),
+  },
+  (t) => [index('design_attempts_user_id_at_idx').on(t.userId, t.at)],
 );
 
 /** Every answer to a question from the guides. When to ask again is worked out from these. */

@@ -6,5 +6,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "practice", "evidence", "problems"]
+  "include": ["src", "practice", "evidence", "problems", "diagrams"]
 }

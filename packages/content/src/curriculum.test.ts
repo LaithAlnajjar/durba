@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { topics } from './curriculum';
+import { curriculum } from './curriculum';
+
+const topics = curriculum.flatMap((part) => part.topics);
 
 describe('curriculum', () => {
   it('only builds on topics that come earlier, so nothing can depend on itself', () => {

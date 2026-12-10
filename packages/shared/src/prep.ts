@@ -7,6 +7,7 @@ export type AttemptResult = (typeof attemptResults)[number];
 const slug = z.string().regex(/^[a-z0-9-]{1,120}$/);
 
 export const problemParamsSchema = z.object({ slug });
+export const designParamsSchema = z.object({ slug });
 export const chapterParamsSchema = z.object({ topic: slug, chapter: slug });
 
 export const newAttemptSchema = z.object({
@@ -29,6 +30,17 @@ export const newAnswerSchema = z.object({
   knew: z.boolean(),
 });
 export type NewAnswer = z.infer<typeof newAnswerSchema>;
+
+export const newDesignAttemptSchema = z.object({
+  minutes: z.number().int().min(1).max(600).optional(),
+  /** 0, 1 or 2 for each criterion. The rubric lives with the content, so only the shape is checked. */
+  scores: z
+    .record(slug, z.union([z.literal(0), z.literal(1), z.literal(2)]))
+    .refine((scores) => Object.keys(scores).length > 0 && Object.keys(scores).length <= 20),
+  /** What to do better next time. */
+  notes: z.string().max(20_000).default(''),
+});
+export type NewDesignAttempt = z.infer<typeof newDesignAttemptSchema>;
 
 export const readSectionsSchema = z.object({
   /** Heading ids. Empty when the chapter was only opened. */
@@ -66,8 +78,17 @@ export interface QuestionProgress {
   answers: { knew: boolean; at: string }[];
 }
 
+/** A timed try at a system design problem, judged by yourself. */
+export interface DesignAttempt extends NewDesignAttempt {
+  id: string;
+  slug: string;
+  at: string;
+}
+
 export interface PrepProgress {
   problems: ProblemProgress[];
   chapters: ChapterProgress[];
   questions: QuestionProgress[];
+  /** Newest first. */
+  designs: DesignAttempt[];
 }

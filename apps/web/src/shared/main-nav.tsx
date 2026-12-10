@@ -7,7 +7,7 @@ const PLACES = [
   { href: '/', name: 'Today' },
   { href: '/review', name: 'Review' },
   { href: '/roadmap', name: 'Roadmap' },
-  { href: '/learn', name: 'Guides' },
+  { href: '/learn', name: 'Guides', also: '/design' },
   { href: '/problems', name: 'Problems' },
 ];
 
@@ -16,8 +16,11 @@ export function MainNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="main-nav">
-      {PLACES.map(({ href, name }) => {
-        const here = href === '/' ? pathname === '/' : pathname.startsWith(href);
+      {PLACES.map(({ href, name, also }) => {
+        const here =
+          href === '/'
+            ? pathname === '/'
+            : pathname.startsWith(href) || (also !== undefined && pathname.startsWith(also));
         return (
           <Link key={href} href={href} aria-current={here ? 'page' : undefined}>
             {name}

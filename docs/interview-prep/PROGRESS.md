@@ -26,10 +26,16 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
+- **System design, in progress.** `/design` is a second track beside the algorithms: guides for whole
+  systems and for classes, and problems to practise. A problem has a clock with a plan, answers you
+  would get from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2
+  points for each thing) saved to the account. Written so far: The design interview, Requirements and
+  goals, and the URL shortener.
 
 ## Next
 
-1. System design.
+1. System design: the remaining topics in `curriculum.ts` (`systemDesign`), then the practice problems
+   deck of cards, export jobs, parking lot, email notifications, rate limiter (class, then service).
 
 Small gaps, when they fit: arrow keys between chapters, j/k between problems, custom lists.
 
@@ -75,6 +81,11 @@ In scope, but not part of the list above. Start each one only when you ask for i
   grows with how sure you were and with the days that really passed, and a failure starts it again.
   Due dates are worked out from the history and never stored.
 - A question is named by its own words. Rewording one makes it new again.
+
+- System design has its own page and is not on the roadmap or in the town. Its drawings are data in
+  `packages/content/diagrams`, so they all look alike, work in both themes and fit a phone. The plan for
+  each interview and the scorecard live in one place (`design-interview.ts`) and are used by the guides
+  and the practice pages. The clock waits in the browser until a try is saved.
 
 ## Needs you
 

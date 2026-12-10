@@ -1,6 +1,9 @@
 import { CodeBlock } from '@/shared/code-block';
 import { CodePair } from '@/shared/code-pair';
 import { CompiledText } from '@/shared/compile-mdx';
+import { Outline } from '@/shared/design/outline';
+import { Rubric } from '@/shared/design/rubric';
+import { Diagram } from '@/shared/diagram/diagram';
 import { Table } from '@/shared/table';
 import { Visualizer } from '@/shared/visualizer/visualizer';
 import { Callout, Takeaways } from './blocks';
@@ -11,6 +14,9 @@ import { SelfTest } from './self-test';
 const components = {
   Callout,
   CodePair,
+  Diagram,
+  Outline,
+  Rubric,
   SelfTest,
   Takeaways,
   Visualizer,
@@ -25,6 +31,7 @@ export function ChapterBody({ source }: { source: string }) {
   );
 }
 
-export function CheatSheetBody({ source }: { source: string }) {
+/** Text without lights: cheat sheets and worked designs. */
+export function PlainBody({ source }: { source: string }) {
   return <CompiledText source={source} format="mdx" components={components} />;
 }

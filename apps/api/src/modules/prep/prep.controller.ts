@@ -1,10 +1,14 @@
 import {
   type ChapterProgress,
   chapterParamsSchema,
+  type DesignAttempt,
+  designParamsSchema,
   type NewAnswer,
   type NewAttempt,
+  type NewDesignAttempt,
   newAnswerSchema,
   newAttemptSchema,
+  newDesignAttemptSchema,
   type PrepProgress,
   type ProblemNotes,
   type ProblemProgress,
@@ -14,7 +18,17 @@ import {
   type ReadSections,
   readSectionsSchema,
 } from '@lt/shared';
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { ZodPipe } from '../../platform/http/zod.pipe';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -56,6 +70,24 @@ export class PrepController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ProblemProgress> {
     return this.prep.removeAttempt(user.id, slug, id);
+  }
+
+  @Post('designs/:slug/attempts')
+  addDesignAttempt(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodPipe(designParamsSchema)) { slug }: { slug: string },
+    @Body(new ZodPipe(newDesignAttemptSchema)) body: NewDesignAttempt,
+  ): Promise<DesignAttempt> {
+    return this.prep.addDesignAttempt(user.id, slug, body);
+  }
+
+  @Delete('design-attempts/:id')
+  @HttpCode(204)
+  removeDesignAttempt(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.prep.removeDesignAttempt(user.id, id);
   }
 
   @Post('answers')

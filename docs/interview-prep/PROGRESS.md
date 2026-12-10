@@ -13,7 +13,7 @@ Where the build stands. Updated with each finished piece; details are in the git
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
 - **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
   Home shows the town, with the next chapter and problem to open.
-- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing.
+- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers.
 
 ## Next
 

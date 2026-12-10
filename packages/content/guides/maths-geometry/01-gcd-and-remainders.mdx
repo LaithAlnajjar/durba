@@ -1,0 +1,134 @@
+---
+title: GCD and remainders
+summary: The remainder answers more questions than you'd think, from common divisors to primes and clocks.
+minutes: 14
+status: draft
+---
+
+A floor is 84 wide and 30 deep. You want to cover it with **square** plates, all of the same size, without cutting any. How large can they be?
+
+The side has to divide 84 and 30 exactly. You want the largest number that does that: the **greatest common divisor**, or GCD.
+
+## Take away what fits
+
+You could try every number from 30 down. It works, but there's something much faster, and it's more than 2,000 years old.
+
+Lay a 30 × 30 square on the floor. Then another. Now a strip of 24 by 30 is left. And here's the idea: **any plate that fits the whole floor also fits that strip**, as it fits the 60 that you've covered. So you can forget about the large floor, and go on with the strip.
+
+That means: replace the larger number with the **remainder**, and repeat.
+
+<Visualizer algo="common-divisor" />
+
+When the remainder is 0, the smaller number fits exactly. That's the answer.
+
+<Callout kind="invariant">
+The pair changes in every step, but the numbers that divide both stay the same.
+</Callout>
+
+**How fast is it?** After two steps, the larger number is at most half of what it was. So it's $O(\log n)$. Even for numbers with a billion, there are only a few dozen steps.
+
+Python has `math.gcd`. In TypeScript, you write it yourself, and it's one line:
+
+<CodePair>
+
+```python
+def gcd(a: int, b: int) -> int:
+    return gcd(b, a % b) if b else a
+
+def lcm(a: int, b: int) -> int:
+    return a // gcd(a, b) * b
+```
+
+```typescript
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
+```
+
+</CodePair>
+
+```python check
+assert gcd(84, 30) == 6 and gcd(30, 84) == 6 and gcd(5, 0) == 5
+assert lcm(4, 6) == 12
+```
+
+```typescript check
+assert.deepEqual([gcd(84, 30), gcd(30, 84), gcd(5, 0), lcm(4, 6)], [6, 6, 5, 12]);
+```
+
+The second function finds the **least common multiple**: two buses leave every 4 and every 6 minutes, and meet every 12. Multiply the two, and divide by what they have in common. Dividing first keeps the numbers small.
+
+## Remainders are like a clock
+
+After 12 o'clock comes 1 o'clock. Counting with remainders always goes round in a circle: `x % n` is a position on a clock with `n` hours.
+
+You've used that already. [Rotating a list](/learn/arrays-strings) goes to `(i + k) % n`. [Prefix sums](/learn/prefix-sums) with the same remainder lie a multiple apart. A hash table finds the bucket with it.
+
+In long calculations, you may take the remainder **after every step**:
+
+```text
+(a + b) % m  =  ((a % m) + (b % m)) % m
+(a · b) % m  =  ((a % m) · (b % m)) % m
+```
+
+That's why many tasks say "return the answer modulo $10^9 + 7$". The real number would be huge, and this way it never grows. Take the remainder at each step, and not only at the end.
+
+<Callout kind="language">
+For negative numbers, the languages differ. `-1 % 5` is **4** in Python and **-1** in TypeScript. If you need a position on the clock in TypeScript, write `((x % n) + n) % n`.
+
+TypeScript also loses precision above $2^{53}$. Multiplying two numbers near $10^9$ goes beyond that, so use `BigInt` there: `Number((BigInt(a) * BigInt(b)) % BigInt(m))`.
+</Callout>
+
+## Primes
+
+A **prime** can only be divided by 1 and itself: 2, 3, 5, 7, 11. To check a single number, try to divide it. But how far do you have to go?
+
+Only to the **square root**. If `n` is `a · b`, the two can't both be larger than $\sqrt{n}$, or the product would be more than `n`. So if there's a divisor at all, there's one up to the root. For a million, that's 1,000 tries instead of a million.
+
+Now you need **all** the primes below `n`. Checking each one is slower than it has to be. Turn it round: don't ask for each number whether something divides it. Take each prime, and **cross out its multiples**.
+
+<Visualizer algo="sieve" />
+
+Two savings are in there:
+
+- For 5, you can begin at 25. Smaller multiples such as 10, 15 and 20 have a smaller divisor too, so they're crossed out already.
+- For the same reason, you can stop at the root of `n`. Every number left over is prime.
+
+It takes $O(n \log \log n)$. That's hardly more than $O(n)$.
+
+## Splitting a number into primes
+
+Divide by 2 as often as possible, then by 3, and so on, up to the root. If something is left above 1, it's the last prime factor.
+
+A favourite question uses this: how many **zeros** are at the end of `100!`? A zero comes from a 10, so from a 2 and a 5. There are always enough 2s. So count the 5s: there are 20 multiples of 5 up to 100, and 4 of them, the multiples of 25, bring a second one. That makes 24.
+
+## Mistakes people make
+
+- **Counting 1 as a prime.** It isn't. 2 is the smallest, and the only even one.
+- **Stopping before the root instead of at it.** For 49, the 7 has to be tried.
+- **Trying the GCD with subtraction only.** It's right, but for 1,000,000 and 1, it takes a million steps.
+- **Remainders of negative numbers in TypeScript.**
+
+## Wrap-up
+
+<Takeaways>
+
+- The GCD of `a` and `b` is the GCD of `b` and the remainder.
+- The least common multiple is the product, divided by the GCD.
+- With remainders, you may shorten at every step of adding and multiplying.
+- A divisor is found by the square root at the latest.
+- For many primes, cross out the multiples.
+
+</Takeaways>
+
+<SelfTest question="Why may you replace the larger number with the remainder when looking for the GCD?">
+Whatever divides both numbers also divides what's left when one is taken away from the other. So the common divisors stay the same.
+</SelfTest>
+
+<SelfTest question="Why is it enough to look for divisors up to the square root?">
+Divisors come in pairs whose product is n. They can't both be larger than the root, so one of each pair is found by then.
+</SelfTest>
+
+<SelfTest question="What is -1 % 5 in Python and in TypeScript?">
+4 in Python and -1 in TypeScript. For a position on a circle, add n and take the remainder again.
+</SelfTest>

@@ -94,4 +94,38 @@ export interface GridView {
   columnNames?: Value[];
 }
 
-export type View = GridView | RowView | StreetView | VarsView | MapView | PileView | TreeView;
+/** One node of a linked list. */
+export interface ListItem {
+  id: string;
+  value: Value;
+  /** Where its arrow points: another node, or `null` for the end. Left out, no arrow is drawn. */
+  next?: string | null;
+  tone?: Tone;
+  /** Marks the arrow, for example because it just changed. */
+  arrowTone?: Tone;
+  /** Which line of the drawing it stands on, from 0. */
+  line?: number;
+}
+
+/**
+ * Linked lists. Nodes keep the place they are given, in the order of `nodes`, and only the arrows
+ * move. That makes it visible that rewiring a list doesn't move anything.
+ */
+export interface ListView {
+  kind: 'list';
+  label?: string;
+  nodes: ListItem[];
+  pointers?: { name: string; at: string | null }[];
+  /** Every arrow points both ways. */
+  twoWay?: boolean;
+}
+
+export type View =
+  | ListView
+  | GridView
+  | RowView
+  | StreetView
+  | VarsView
+  | MapView
+  | PileView
+  | TreeView;

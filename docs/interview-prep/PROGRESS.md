@@ -17,7 +17,13 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Next
 
-1. The rest of the Part 1 guides, in curriculum order.
+1. Linked lists. Its drawing (`linked-list.tsx`, `list-layout.ts`) and five walkthroughs
+   (`reverse-list`, `remove-from-end`, `cycle-start`, `merge-lists`, `lru-cache`) exist and match their
+   code, but nobody has looked at them in the browser yet. Still to write: the five chapters, the cheat
+   sheet and the practice list.
+2. Intervals and sweep line, the last topic of Part 1.
+3. Spaced review, the roadmap graph and quizzes. Then Parts 2 to 5, then system design.
+4. Small gaps: arrow keys between chapters, j/k between problems, custom lists.
 
 ## Decisions
 

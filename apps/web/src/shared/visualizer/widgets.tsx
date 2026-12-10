@@ -13,6 +13,7 @@ import {
 } from '@lt/viz';
 import type { CSSProperties, ReactNode } from 'react';
 import { House } from '../house';
+import { LinkedList } from './linked-list';
 
 /** Draws the current step. The other steps are only used to reserve room for things that grow. */
 export function Views({ steps, at }: { steps: Step[]; at: number }) {
@@ -32,6 +33,10 @@ export function Views({ steps, at }: { steps: Step[]; at: number }) {
 function sizeOf(view: View | undefined): number {
   if (view?.kind === 'map') return view.entries.length;
   if (view?.kind === 'stack' || view?.kind === 'queue') return view.items.length;
+  if (view?.kind === 'list') {
+    const at = Map.groupBy(view.pointers ?? [], (p) => p.at);
+    return Math.max(0, ...[...at.values()].map((names) => names.length));
+  }
   return 0;
 }
 
@@ -48,6 +53,8 @@ function Widget({ view, room }: { view: View; room: number }) {
     case 'stack':
     case 'queue':
       return <Pile view={view} room={room} />;
+    case 'list':
+      return <LinkedList view={view} names={room} />;
     case 'grid':
       return <Grid view={view} />;
     case 'tree':

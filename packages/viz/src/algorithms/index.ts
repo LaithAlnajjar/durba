@@ -4,6 +4,7 @@ import { bestWindowSum } from './best-window-sum';
 import { binarySearch } from './binary-search';
 import { blockSum } from './block-sum';
 import { countAtMost } from './count-at-most';
+import { cycleStart } from './cycle-start';
 import { dailyTemperatures } from './daily-temperatures';
 import { fibonacciCalls } from './fibonacci-calls';
 import { firstAtLeast } from './first-at-least';
@@ -15,7 +16,9 @@ import { insertionSort } from './insertion-sort';
 import { largestRectangle } from './largest-rectangle';
 import { longestConsecutive } from './longest-consecutive';
 import { longestUnique } from './longest-unique';
+import { lruCache } from './lru-cache';
 import { matchingBrackets } from './matching-brackets';
+import { mergeLists } from './merge-lists';
 import { mergeSorted } from './merge-sorted';
 import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
@@ -23,6 +26,8 @@ import { pairInSorted } from './pair-in-sorted';
 import { productExceptSelf } from './product-except-self';
 import { rangeSum } from './range-sum';
 import { rangeUpdates } from './range-updates';
+import { removeFromEnd } from './remove-from-end';
+import { reverseList } from './reverse-list';
 import { rotateImage } from './rotate-image';
 import { searchRotated } from './search-rotated';
 import { shortestWithSum } from './shortest-with-sum';
@@ -44,6 +49,7 @@ export const algorithms: Record<string, Algorithm> = {
   'binary-search': binarySearch,
   'block-sum': blockSum,
   'count-at-most': countAtMost,
+  'cycle-start': cycleStart,
   'daily-temperatures': dailyTemperatures,
   'fibonacci-calls': fibonacciCalls,
   'first-at-least': firstAtLeast,
@@ -55,7 +61,9 @@ export const algorithms: Record<string, Algorithm> = {
   'largest-rectangle': largestRectangle,
   'longest-consecutive': longestConsecutive,
   'longest-unique': longestUnique,
+  'lru-cache': lruCache,
   'matching-brackets': matchingBrackets,
+  'merge-lists': mergeLists,
   'merge-sorted': mergeSorted,
   'minimum-window': minimumWindow,
   'most-water': mostWater,
@@ -63,6 +71,8 @@ export const algorithms: Record<string, Algorithm> = {
   'product-except-self': productExceptSelf,
   'range-sum': rangeSum,
   'range-updates': rangeUpdates,
+  'remove-from-end': removeFromEnd,
+  'reverse-list': reverseList,
   'rotate-image': rotateImage,
   'search-rotated': searchRotated,
   'shortest-with-sum': shortestWithSum,

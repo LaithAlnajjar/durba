@@ -503,6 +503,52 @@
   height: calc(var(--levels) * 5rem);
 }
 
+.viz-list {
+  display: block;
+  width: 100%;
+  min-width: calc(var(--columns) * 2.6rem);
+  max-width: calc(var(--columns) * 5rem);
+  & rect {
+    fill: var(--tone-ground);
+    stroke: var(--lane);
+    stroke-width: 2;
+    transition: fill 0.25s ease;
+  }
+  & :is([data-tone="here"], [data-tone="found"]) rect {
+    stroke: var(--tone-ground);
+  }
+  & :is([data-tone="lit"], [data-tone="waiting"]) rect {
+    stroke: var(--lit);
+  }
+  & [data-tone="out"] rect {
+    stroke-dasharray: 4 3;
+  }
+  & text {
+    fill: var(--tone-ink);
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  & .viz-list-pointer {
+    fill: var(--heading);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & .viz-arrow {
+    fill: none;
+    stroke: var(--lane);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    &[data-tone] {
+      stroke: var(--tone-ground);
+    }
+  }
+}
+
 .viz-grid {
   width: max-content;
   padding: 0.2rem 0.6rem 0.6rem 0.2rem;

@@ -1,5 +1,7 @@
 import type { Algorithm } from '../define';
 import { bestTrade } from './best-trade';
+import { bestWindowSum } from './best-window-sum';
+import { countAtMost } from './count-at-most';
 import { fibonacciCalls } from './fibonacci-calls';
 import { groupAnagrams } from './group-anagrams';
 import { growingArray } from './growing-array';
@@ -7,10 +9,13 @@ import { hasDuplicate } from './has-duplicate';
 import { insertAndShift } from './insert-and-shift';
 import { insertionSort } from './insertion-sort';
 import { longestConsecutive } from './longest-consecutive';
+import { longestUnique } from './longest-unique';
 import { mergeSorted } from './merge-sorted';
+import { minimumWindow } from './minimum-window';
 import { mostWater } from './most-water';
 import { pairInSorted } from './pair-in-sorted';
 import { rotateImage } from './rotate-image';
+import { shortestWithSum } from './shortest-with-sum';
 import { sortColors } from './sort-colors';
 import { spiralOrder } from './spiral-order';
 import { threeSum } from './three-sum';
@@ -22,6 +27,8 @@ import { uniqueSorted } from './unique-sorted';
 /** Every walkthrough, by the id used in `<Visualizer algo="..." />`. */
 export const algorithms: Record<string, Algorithm> = {
   'best-trade': bestTrade,
+  'best-window-sum': bestWindowSum,
+  'count-at-most': countAtMost,
   'fibonacci-calls': fibonacciCalls,
   'group-anagrams': groupAnagrams,
   'growing-array': growingArray,
@@ -29,10 +36,13 @@ export const algorithms: Record<string, Algorithm> = {
   'insert-and-shift': insertAndShift,
   'insertion-sort': insertionSort,
   'longest-consecutive': longestConsecutive,
+  'longest-unique': longestUnique,
   'merge-sorted': mergeSorted,
+  'minimum-window': minimumWindow,
   'most-water': mostWater,
   'pair-in-sorted': pairInSorted,
   'rotate-image': rotateImage,
+  'shortest-with-sum': shortestWithSum,
   'sort-colors': sortColors,
   'spiral-order': spiralOrder,
   'three-sum': threeSum,

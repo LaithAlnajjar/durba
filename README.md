@@ -31,8 +31,20 @@ pnpm dev                                        # web: http://localhost:3100
 Add `packages/content/guides/<topic>/<order>-<slug>.mdx`. Topics are listed in
 `packages/content/src/curriculum.ts`. Bad names or missing frontmatter fail the build.
 
+Code in a guide has to run. After each `python` or `typescript` block, add a block marked `check` with
+assertions. Readers never see it. Mark an excerpt that can't run alone as `fragment`.
+
+````md
+```python check
+assert has_duplicate([4, 7, 1, 7]) is True
+```
+````
+
+`<Visualizer algo="has-duplicate" />` adds a walkthrough from `packages/viz/src/algorithms`.
+
 ## Docs
 
 - [Identity: Durba](docs/brand/identity.md)
 - [Architecture](docs/architecture.md)
+- [Interview prep progress](docs/interview-prep/PROGRESS.md)
 - [Interview prep requirements](docs/interview-prep/REQUIREMENTS.md)

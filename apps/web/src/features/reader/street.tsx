@@ -1,6 +1,6 @@
 'use client';
 
-import { House } from './house';
+import { House } from '@/shared/house';
 import { useSectionState } from './reading';
 import { START } from './reading-rules';
 import type { TocEntry } from './toc';

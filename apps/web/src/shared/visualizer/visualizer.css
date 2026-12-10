@@ -1,0 +1,592 @@
+/* The step-through player. Sizes follow its own width, so it works in a guide and full screen. */
+.viz {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border-radius: 0.25rem;
+  background: var(--sky);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.45;
+
+  &[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    gap: 1.5rem;
+    padding: 1.25rem clamp(1.25rem, 4vw, 3rem) 2rem;
+    border-radius: 0;
+    overflow-y: auto;
+  }
+}
+
+.viz-head {
+  display: flex;
+  align-items: center;
+  margin-right: -0.5rem;
+  & .viz-title {
+    flex: 1;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+}
+
+.viz-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  & label {
+    flex: 1 1 11rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+  & input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: 0.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.25rem;
+    background: var(--page);
+    color: var(--heading);
+    font-size: 1rem;
+  }
+  & button {
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border-radius: 0.25rem;
+    background: var(--control);
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  & [role="alert"] {
+    flex-basis: 100%;
+    color: var(--danger);
+  }
+}
+
+.viz-say {
+  display: grid;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+  & > p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    &[data-current] {
+      visibility: visible;
+    }
+  }
+  @container (width >= 60rem) {
+    max-width: 52rem;
+    font-size: 2.25rem;
+    line-height: 1.12;
+  }
+}
+
+.viz-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.25rem 2rem;
+}
+
+.viz-panel {
+  min-width: 0;
+  & > figcaption {
+    margin-bottom: 0.35rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+}
+
+.viz-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.viz :is(ul, ol) {
+  list-style: none;
+  padding: 0;
+  & > li {
+    margin: 0;
+  }
+}
+
+/* Shared by every boxed value: unlit, lit, where you are, the answer, paused, ruled out. */
+.viz {
+  --tone-ground: var(--window-dark);
+  --tone-ink: var(--on-window);
+  & [data-tone="here"] {
+    --tone-ground: var(--here);
+    --tone-ink: var(--on-here);
+  }
+  & [data-tone="lit"] {
+    --tone-ground: var(--lit);
+    --tone-ink: var(--on-lamp);
+  }
+  & [data-tone="found"] {
+    --tone-ground: var(--found);
+    --tone-ink: var(--on-lamp);
+  }
+  & [data-tone="waiting"] {
+    --tone-ground: var(--sign);
+    --tone-ink: var(--on-sign);
+  }
+  & [data-tone="out"] {
+    --tone-ground: transparent;
+    --tone-ink: var(--muted);
+  }
+}
+
+/* A row of values: each is a doorway in a terrace. */
+.viz-row {
+  flex: 1 1 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  & ol {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(min-content, 4.25rem));
+    align-items: end;
+    width: max-content;
+    min-width: min(100%, calc(var(--count) * 2.25rem));
+    max-width: max(100%, calc(var(--count) * 2.25rem));
+  }
+  & li {
+    display: grid;
+    min-width: 2.25rem;
+    text-align: center;
+  }
+  & .viz-wall {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0.7rem 0.2rem 0;
+    border-top: 5px solid var(--wall-shade);
+    background: var(--wall-1);
+    background-clip: padding-box;
+    transition: background-color 0.25s ease;
+  }
+  & li:nth-child(5n + 2) .viz-wall {
+    background-color: var(--wall-2);
+  }
+  & li:nth-child(5n + 3) .viz-wall {
+    background-color: var(--wall-3);
+  }
+  & li:nth-child(5n + 4) .viz-wall {
+    background-color: var(--wall-4);
+  }
+  & li:nth-child(5n) .viz-wall {
+    background-color: var(--wall-5);
+  }
+  & .viz-door {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    max-width: 3.25rem;
+    min-width: 1.8rem;
+    height: 2.75rem;
+    padding: 0.35rem 0.25rem 0;
+    border-radius: 1.6rem 1.6rem 0 0;
+    background: var(--tone-ground);
+    color: var(--tone-ink);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+  & [data-tone="found"] .viz-door {
+    height: 3.25rem;
+    box-shadow:
+      0 0 0 2px var(--on-lamp),
+      0 0 0 4px var(--found);
+  }
+  & [data-tone="out"] {
+    & .viz-wall {
+      opacity: 0.45;
+    }
+    & .viz-door {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
+  }
+  & .viz-index {
+    padding: 0.2rem 0;
+    background: var(--pavement);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  & [data-in-range] .viz-index {
+    background: var(--pavement-here);
+    color: var(--on-pavement-here);
+  }
+  & .viz-pointers {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 1.75rem;
+    padding-top: 0.3rem;
+    & > span {
+      padding: 0.1rem 0.4rem 0.15rem;
+      border-radius: 0.2rem;
+      background: var(--here);
+      color: var(--on-here);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+  }
+  & ol:not(:has(.viz-pointers > span)) .viz-pointers {
+    min-height: 0;
+    padding: 0;
+  }
+  & .viz-range-label {
+    color: var(--ink);
+  }
+}
+
+/* A hash table: one house per bucket. */
+.viz-street {
+  position: relative;
+  flex: 1 1 100%;
+  margin-inline: -1.25rem;
+  & ol {
+    display: flex;
+    align-items: flex-end;
+  }
+  & li {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  & .house {
+    height: 10.5rem;
+    @container (width >= 60rem) {
+      height: 15rem;
+    }
+  }
+  & li[data-found] .house .pane {
+    fill: var(--here);
+  }
+  & .viz-plaque {
+    display: block;
+    padding-top: 0.2rem;
+    background: var(--pavement);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+  & .viz-residents {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 6rem;
+    padding-top: 0.2rem;
+    background: var(--pavement);
+    & > span {
+      min-width: 1.6rem;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.2rem;
+      background: var(--lamp);
+      color: var(--on-lamp);
+      font-family: var(--font-display);
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+    }
+  }
+  & .viz-visitor {
+    position: absolute;
+    bottom: 0.5rem;
+    display: grid;
+    place-items: center;
+    min-width: 2.25rem;
+    height: 2.4rem;
+    padding: 0 0.3rem;
+    border-radius: 0.25rem;
+    background: var(--here);
+    color: var(--on-here);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    translate: -50% 0;
+    transition: left 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+.viz-vars dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  & > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+  & dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+  & dd {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+
+.viz-map ul,
+.viz-pile ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  & li {
+    display: flex;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.2rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1;
+    overflow: hidden;
+  }
+  & .viz-empty {
+    padding: 0;
+  }
+  & .viz-spare {
+    visibility: hidden;
+    padding: 0 0.6rem;
+  }
+}
+
+.viz-map li:not(.viz-empty, .viz-spare) {
+  background: var(--lit);
+  color: var(--on-lamp);
+  & > span {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    padding: 0 0.6rem;
+  }
+  & > span + span {
+    background: var(--window-dark);
+    color: var(--on-window);
+  }
+  &[data-tone] > span:first-child {
+    background: var(--tone-ground);
+    color: var(--tone-ink);
+  }
+}
+
+.viz-pile {
+  & li:not(.viz-empty, .viz-spare) {
+    padding: 0 0.6rem;
+    background: var(--tone-ground);
+    color: var(--tone-ink);
+  }
+  & .viz-ends {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+}
+
+.viz-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  @container (width >= 60rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4rem;
+    align-items: start;
+    & > div:has(.viz-code) {
+      order: -1;
+    }
+  }
+}
+
+.viz-ticks {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  & button {
+    display: flex;
+    flex: 1 1 0;
+    align-items: flex-end;
+    min-width: 0;
+    height: 2rem;
+    &::before {
+      content: "";
+      width: 100%;
+      height: 0.7rem;
+      border-radius: 0.6rem 0.6rem 0 0;
+      background: var(--unread);
+    }
+    &[data-passed]::before {
+      background: var(--read);
+    }
+    &[aria-current]::before {
+      height: 1.4rem;
+    }
+  }
+}
+
+.viz-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  & button {
+    min-height: 2.9rem;
+    padding: 0 1.1rem;
+    border-radius: 0.25rem;
+    background: var(--control);
+    color: var(--heading);
+    font-weight: 700;
+    line-height: 1;
+    &:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+  & .viz-play {
+    width: 6.5rem;
+    background: var(--lamp);
+    color: var(--on-lamp);
+  }
+  & .viz-speed {
+    min-width: 3.5rem;
+    padding: 0 0.5rem;
+    background: none;
+    color: var(--muted);
+  }
+  & .viz-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  & [data-tone] {
+    width: 0.9rem;
+    height: 1.2rem;
+    border-radius: 0.45rem 0.45rem 0 0;
+    background: var(--tone-ground);
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+}
+
+.viz-code {
+  [data-code="python"] &[data-language="typescript"],
+  [data-code="typescript"] &[data-language="python"] {
+    display: none;
+  }
+  & + & {
+    margin-top: 0.75rem;
+  }
+  overflow-x: auto;
+  padding: 0.9rem 0;
+  border-radius: 0.25rem;
+  background: var(--code);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-variant-ligatures: none;
+  line-height: 1.7;
+  & code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    padding: 0 1.1rem;
+    font: inherit;
+    color: inherit;
+    &[data-active] {
+      background: var(--code-active);
+      box-shadow: inset 3px 0 var(--here);
+    }
+  }
+}
+
+.dry-run {
+  margin-top: 0.75rem;
+  & summary {
+    padding: 0.5rem 0;
+    cursor: pointer;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  & .table-scroll {
+    margin-top: 0.75rem;
+  }
+  @media print {
+    &::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+}
+
+@media print {
+  .viz {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz .viz-wall,
+  .viz .viz-door,
+  .viz .viz-visitor {
+    transition: none;
+  }
+}

@@ -1,0 +1,90 @@
+---
+title: Where state lives
+summary: One server works. With two, users are suddenly signed out. Here's why.
+minutes: 10
+status: draft
+---
+
+Your app runs on one server. Someone signs in, and you remember it in a variable: `sessions[token] = user`. Works perfectly.
+
+Then you add a second server, because one isn't enough, or because one can die. Now users are signed out at random. What happened?
+
+<Diagram id="session-in-memory" caption="The session is in the memory of server A. Server B has never heard of it." />
+
+The first request went to A, which remembers the session. The next went to B, which doesn't. Nothing is broken. The **state** is just in the wrong place.
+
+## State is what you can't lose
+
+State is everything that has to be remembered between two requests: sessions, carts, orders, uploaded photos. Code isn't state, because you can install it again.
+
+The rule that nearly every web system follows: **app servers keep nothing that matters**. All of it goes into something built for remembering, such as a database, a cache, or a file store. Then the app servers are all alike, and you get a lot for that:
+
+- Any of them can answer any request.
+- If one dies, nobody loses anything.
+- If it gets busy, you add three more. Later you remove them.
+
+That's what people mean by **stateless**. The system has plenty of state, only not there.
+
+<Callout kind="invariant">
+You can switch off any app server at any moment, and no user loses anything they were told is saved.
+</Callout>
+
+Keeping something in the server's memory is fine if you can rebuild it. A copy of the list of countries? Sure. The only copy of somebody's cart? No.
+
+## Who is this? Two ways to remember
+
+**A session in a shared store.** The browser holds a random token. Each request looks it up in a place that all servers can reach, often a fast store like Redis. You can end a session at once by deleting it. The cost is one lookup for each request.
+
+**A signed token.** The server writes "user 5, until 3 pm" and signs it with a secret key. The browser sends it along each time. Any server can check the signature without asking anyone. The best known format is **JWT**.
+
+The catch is in the second one: nobody asks, so **nobody can say no**. If you sign someone out everywhere because their laptop was stolen, the token still works until 3 pm. You can keep a list of cancelled tokens, but then you're looking things up again, which you wanted to avoid.
+
+A common way between the two is a signed token that lives for a few minutes, and a longer one in the store that's used to get the next. Then a stolen token is dangerous only for a short time.
+
+| | Session in a store | Signed token |
+| --- | --- | --- |
+| Each request | one lookup | no lookup |
+| Sign out at once | yes | no, only when it runs out |
+| Good for | your own website | several services that must know who it is |
+
+For most websites, the session is simpler and safer. Say that, and why.
+
+<Callout kind="trap">
+Sending every user to the same server each time, called **sticky sessions**, to keep the state in memory. It does work. But when that server dies, all its users are signed out, and one server may get all the busy ones. Use it when you have to, not to avoid moving the state.
+</Callout>
+
+## Big files take another way
+
+A photo of 5 MB that goes through your app keeps a connection busy for seconds, and for what? The app does nothing with it.
+
+<Diagram id="direct-upload" caption="The app gives out permission. The photo itself never passes through it." />
+
+The app answers with a **signed address**: "you may put one file here, within the next five minutes". The browser sends the file straight to object storage. Your database only keeps the file's name.
+
+But now there are two steps, and the second may never come. Someone closes the laptop in the middle. So the row says "waiting" until you know that the file is there, and something clears away the ones that never arrived. Whenever one action is split over two places, ask what happens if it stops in between. You'll meet that question again in [Saved but never sent](/learn/queues).
+
+<Takeaways>
+
+- App servers keep nothing that matters, so any of them can go.
+- A stored session can be ended at once. A signed token can't, but needs no lookup.
+- Big files go straight to object storage, with permission from the app.
+
+</Takeaways>
+
+<SelfTest question="After you add a second app server, some users lose their cart now and then. What's the likely reason?">
+
+The cart is in one server's memory. When the next request goes to the other server, it isn't there. Move it to a place both can reach, such as the database or a shared store.
+
+</SelfTest>
+
+<SelfTest question="You use signed tokens that last a day. A user reports a stolen phone. What's the problem?">
+
+You can't take the token back. Every server accepts it until it runs out, because none of them asks anyone. Short-lived tokens with a stored session behind them limit the damage, or a list of cancelled tokens that gets checked.
+
+</SelfTest>
+
+<SelfTest question="What does it mean that an app server is stateless?">
+
+It keeps nothing between two requests that would be missed. State still exists, but in a database or a store, so any server can handle any request and can be replaced at any time.
+
+</SelfTest>

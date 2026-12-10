@@ -1,0 +1,28 @@
+---
+status: draft
+patterns:
+  - clue: Users far away wait long, though the server answers quickly
+    approach: Use connections again, and put a CDN or a server near them
+    invariant: Each trip costs the distance, whatever the code does
+    mistake: Making the code faster
+  - clue: A list page gets slower with each row it shows
+    approach: Look for one query per row, and ask for all of them in one
+    invariant: The number of queries doesn't depend on the number of rows
+    mistake: Adding a cache around fifty small queries
+  - clue: A list is too long for one answer
+    approach: Page with a cursor, the sort value and id of the last thing seen
+    invariant: New entries at the top don't move what comes next
+    mistake: Skipping rows by page number
+  - clue: Users lose their session when there are two servers
+    approach: Move the session out of memory into a shared store
+    invariant: Any server can answer any request
+    mistake: Pinning each user to one server
+  - clue: People upload big files
+    approach: Give out a signed address and let the browser send the file to object storage
+    invariant: The file never passes through the app
+    mistake: Forgetting uploads that start and never finish
+  - clue: An old app version still uses your API
+    approach: Only add fields. Make a second version to change a meaning
+    invariant: What worked yesterday still works
+    mistake: Renaming a field because the new name is nicer
+---

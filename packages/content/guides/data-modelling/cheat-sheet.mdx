@@ -1,0 +1,32 @@
+---
+status: draft
+patterns:
+  - clue: You don't know which tables you need
+    approach: Write down the questions, then one table for each thing with a life of its own
+    invariant: Each fact is written once
+    mistake: Storing everything you know about the topic
+  - clue: Only one of these may be active at a time
+    approach: A unique index that only covers the active rows
+    invariant: No program can create a second one
+    mistake: Checking in code and then inserting
+  - clue: A query on a big table is slow
+    approach: An index with the compared columns first, then the sorted one
+    invariant: The rows you want stand together in the index
+    mistake: Wrapping the column in a function, so the index can't be used
+  - clue: Two people change the same number
+    approach: Let the update do the sum, and look at how many rows changed
+    invariant: There's no gap between reading and writing
+    mistake: Reading it, calculating in code, and writing it back
+  - clue: Code must look first and then decide
+    approach: Lock the row with “for update”, in the same order everywhere
+    invariant: Nobody else can change it between your look and your write
+    mistake: Holding the lock while waiting for another service
+  - clue: A person edits something for minutes
+    approach: A version number, and save only if it's still the same
+    invariant: No one's change is overwritten without notice
+    mistake: The last one who saves wins
+  - clue: Someone suggests one more kind of database
+    approach: Ask which question the first one can't answer, and which of the two holds the truth
+    invariant: Every copy can be rebuilt from the truth
+    mistake: Writing to both and hoping that both work
+---

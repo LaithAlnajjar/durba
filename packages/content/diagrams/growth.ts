@@ -65,4 +65,26 @@ export const growth: Record<string, Diagram> = {
       { by: 'Cache', text: '8 pm, until the TTL ends' },
     ],
   },
+  'feed-fan-out': {
+    kind: 'parts',
+    label:
+      'Anna posts a photo. The app saves it. Later a worker puts its id into the list of each follower.',
+    parts: [
+      { id: 'anna', title: 'Anna', at: [0, 0], look: 'person' },
+      { id: 'app', title: 'App', at: [1.05, 0] },
+      { id: 'posts', title: 'Posts', at: [2.1, 0], look: 'store' },
+      { id: 'worker', title: 'Worker', at: [1.05, 1.2], here: true },
+      { id: 'ben', title: 'Ben’s list', at: [0, 2.4], look: 'store' },
+      { id: 'cem', title: 'Cem’s list', at: [1.05, 2.4], look: 'store' },
+      { id: 'dina', title: 'Dina’s list', at: [2.1, 2.4], look: 'store' },
+    ],
+    links: [
+      { from: 'anna', to: 'app' },
+      { from: 'app', to: 'posts' },
+      { from: 'app', to: 'worker', later: true },
+      { from: 'worker', to: 'ben', later: true },
+      { from: 'worker', to: 'cem', later: true },
+      { from: 'worker', to: 'dina', later: true },
+    ],
+  },
 };

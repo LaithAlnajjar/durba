@@ -65,4 +65,24 @@ export const requests: Record<string, Diagram> = {
       { by: 'App', text: 'row: ready' },
     ],
   },
+  'push-path': {
+    kind: 'parts',
+    label:
+      'Anna sends a message to app A, which saves it and publishes it. App B hears about it and passes it to Ben.',
+    parts: [
+      { id: 'anna', title: 'Anna', at: [0, 0], look: 'person' },
+      { id: 'a', title: 'App A', at: [1.05, 0] },
+      { id: 'db', title: 'Messages', at: [2.1, 0], look: 'store' },
+      { id: 'channel', title: 'Channel', at: [1.05, 1.1], look: 'queue', here: true },
+      { id: 'b', title: 'App B', at: [1.05, 2.2] },
+      { id: 'ben', title: 'Ben', at: [0, 2.2], look: 'person' },
+    ],
+    links: [
+      { from: 'anna', to: 'a' },
+      { from: 'a', to: 'db', text: '1' },
+      { from: 'a', to: 'channel', text: '2' },
+      { from: 'channel', to: 'b' },
+      { from: 'b', to: 'ben' },
+    ],
+  },
 };

@@ -62,7 +62,7 @@ GET /exports/{id}/file
   410 if it's older than seven days
 ```
 
-**202** says: "accepted, but not finished yet". The client then asks every few seconds how it's going. That's called **polling**, and it's enough here: 150 running exports and one question every 3 seconds is 50 small requests a second. A permanent connection would be nicer to look at, and more to run.
+**202** says: "accepted, but not finished yet". The client then asks every few seconds how it's going. That's called **polling**, and it's enough here: 150 running exports and one question every 3 seconds is 50 small requests a second. [A permanent connection](/learn/requests-state/when-the-server-has-news) would be nicer to look at, and more to run.
 
 ```sql
 create table exports (

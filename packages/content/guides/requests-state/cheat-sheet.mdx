@@ -21,6 +21,10 @@ patterns:
     approach: Give out a signed address and let the browser send the file to object storage
     invariant: The file never passes through the app
     mistake: Forgetting uploads that start and never finish
+  - clue: Something has to show up without anyone reloading the page
+    approach: Poll if some seconds are fine. Otherwise server-sent events, or a WebSocket if both sides talk
+    invariant: It's saved before anyone is told, so whoever was away can ask for what they missed
+    mistake: Forgetting that the other person is connected to another server
   - clue: An old app version still uses your API
     approach: Only add fields. Make a second version to change a meaning
     invariant: What worked yesterday still works

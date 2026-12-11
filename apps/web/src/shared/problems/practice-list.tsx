@@ -30,7 +30,7 @@ export function PracticeList({ problems }: { problems: PracticeRow[] }) {
   return (
     <ul className="divide-y divide-line">
       {problems.map((p) => (
-        <li key={p.slug} className="problem-row">
+        <li key={p.slug} className="problem-row practice-row">
           <StatusWindow status={progress.get(p.slug)?.status ?? null} />
           <Link href={`/problems/${p.slug}`}>
             {p.title}

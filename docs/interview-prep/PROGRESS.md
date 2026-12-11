@@ -69,7 +69,12 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Next
 
-The smaller requirements that are left, then a review pass over every guide, cheat sheet and design page.
+1. A review pass over every guide, cheat sheet and design page, in the order of the curriculum. Read in full so far:
+   everything from Solving problems to Binary search trees. They were right, and needed three small additions.
+   Go on with Heaps.
+2. More company research. Airbnb, JPMorgan, TikTok, Nvidia and Databricks have the fewest reports.
+
+Only one requirement in scope isn't built: importing NeetCode progress (R5). It needs a real export to build against.
 
 ## Decisions
 

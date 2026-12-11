@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { leetcodeUrl } from '@/shared/problems/links';
 import { ReportList, timesAsked } from '@/shared/problems/report-list';
+import { SolvedCount } from '@/shared/problems/solved-count';
 import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
 
@@ -71,9 +72,13 @@ export function AskedProblems({
         </Choice>
       </div>
       <p className="mt-4 text-muted" aria-live="polite">
-        {asked.length > 0
-          ? `${solved} of ${asked.length} solved.`
-          : 'No report matches all of this.'}
+        {asked.length > 0 ? (
+          <>
+            <SolvedCount solved={solved} total={asked.length} />.
+          </>
+        ) : (
+          'No report matches all of this.'
+        )}
         {(level !== 'any' || round !== 'any') && ' Reports that don’t say are left out.'}
       </p>
       <ul className="mt-4 divide-y divide-line">

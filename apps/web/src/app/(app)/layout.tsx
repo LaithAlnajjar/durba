@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { LogoutButton } from '@/features/auth/logout-button';
 import { SearchDialog } from '@/features/search/search-dialog';
 import { MainNav } from '@/shared/main-nav';
+import { SignInLink } from '@/shared/sign-in-link';
 import { ThemeToggle } from '@/shared/theme-toggle';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -20,7 +21,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1">
             <SearchDialog />
             <ThemeToggle />
-            <LogoutButton />
+            <SignInLink className="hidden px-2 py-2 font-display text-xl font-semibold text-heading hover:text-accent visitor:block">
+              Sign in
+            </SignInLink>
+            <span className="visitor:hidden">
+              <LogoutButton />
+            </span>
           </div>
         </div>
       </header>

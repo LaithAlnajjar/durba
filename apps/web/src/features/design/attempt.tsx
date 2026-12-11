@@ -15,6 +15,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { shortDate } from '@/shared/dates';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { addDesignAttempt, removeDesignAttempt, useProgress } from '@/shared/progress/progress';
+import { SignInTo } from '@/shared/sign-in-link';
+import { isVisitor } from '@/shared/visitor';
 import { type Clock, clockText, elapsed, parseClock, pause, resume } from './clock-rules';
 
 /** The clock, then the worked design, then your own scores for the same try. */
@@ -44,14 +46,14 @@ export function Attempt({
   );
 }
 
-/** Kept in the browser until the try is saved. */
+/** Kept in the browser until the try is saved. A visitor's clock ends with the page. */
 function useClock(slug: string) {
   const key = `lt:design-clock:${slug}`;
   const [clock, setClock] = useState<Clock>();
   useEffect(() => setClock(parseClock(localStorage.getItem(key))), [key]);
   const change = (next: Clock | undefined) => {
     setClock(next);
-    if (next) localStorage.setItem(key, JSON.stringify(next));
+    if (next && !isVisitor()) localStorage.setItem(key, JSON.stringify(next));
     else localStorage.removeItem(key);
   };
   return [clock, change] as const;
@@ -220,31 +222,37 @@ function Scores({
           onChange={(value) => setScores({ ...scores, [c.id]: value })}
         />
       ))}
-      <label className="notes">
-        Next time
-        <textarea
-          value={notes}
-          rows={3}
-          maxLength={20_000}
-          placeholder="The one thing you would do differently."
-          onChange={(event) => setNotes(event.target.value)}
-        />
-      </label>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button
-          type="button"
-          className="main-button"
-          disabled={saving || state !== 'ready' || given < criteria.length}
-          onClick={() => void save()}
-        >
-          Save this try
-        </button>
-        <span className="text-muted">
-          {given < criteria.length
-            ? `${given} of ${criteria.length} judged`
-            : `${totalOf(scores)} of ${criteria.length * 2} points`}
-        </span>
-      </div>
+      {state === 'visitor' ? (
+        <SignInTo>save this try</SignInTo>
+      ) : (
+        <>
+          <label className="notes">
+            Next time
+            <textarea
+              value={notes}
+              rows={3}
+              maxLength={20_000}
+              placeholder="The one thing you would do differently."
+              onChange={(event) => setNotes(event.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <button
+              type="button"
+              className="main-button"
+              disabled={saving || state !== 'ready' || given < criteria.length}
+              onClick={() => void save()}
+            >
+              Save this try
+            </button>
+            <span className="text-muted">
+              {given < criteria.length
+                ? `${given} of ${criteria.length} judged`
+                : `${totalOf(scores)} of ${criteria.length * 2} points`}
+            </span>
+          </div>
+        </>
+      )}
       {problem && (
         <p role="alert" className="text-danger">
           {problem}

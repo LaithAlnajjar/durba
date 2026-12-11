@@ -48,21 +48,17 @@ Where the build stands. Updated with each finished piece; details are in the git
   walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
   stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
   algorithms or system design. The town is gone.
+- **Reading without an account** (§4.10). Every page is open. Where something would be saved, one line says
+  "Sign in to save your progress", and signing in brings you back to the same page. Nothing is kept for
+  visitors except their choice of colours, code language and list.
 - **Sign in and register.** `/register` and `/login` are the front of a house, with the form in its open door.
   The house has 12 windows, and each character of a new password lights one, because it needs 12.
 
 ## Next
 
-The planned list is finished. What comes next is your choice: a review pass over the drafts, or one of the
-pieces under "On their own".
+The smaller requirements that are left, then a review pass over every guide, cheat sheet and design page.
 
 Small gap: custom lists. Stars already mark problems of your own choice.
-
-## On their own
-
-In scope, but not part of the list above. Start each one only when you ask for it.
-
-- **Reading without an account** ([§4.10](REQUIREMENTS.md#410-reading-without-an-account-p1-its-own-piece-of-work)).
 
 ## Decisions
 
@@ -70,8 +66,13 @@ In scope, but not part of the list above. Start each one only when you ask for i
   forgotten password can't be reset by email, because the app sends no email yet. `pnpm user:create` resets one.
 
 - Visitors get the landing page at `/` through a rewrite in `proxy.ts` (the page is `/welcome`), so both
-  versions of home stay static. "Start learning" leads to registering and its other links to the
-  sign-in page, until §4.10 is built.
+  versions of home stay static. "Start learning" opens the first guide.
+- Pages are static and the same for everyone, so `proxy.ts` keeps a cookie that only says someone is signed
+  in. A script in `<head>` turns a missing one into `data-visitor` before anything is drawn. Use the `visitor:`
+  variant to show or hide something for visitors, and `state === 'visitor'` from `useProgress` in code. The
+  API never trusts the cookie.
+- Visitors can play "Which pattern?" with every topic, and score a design without saving it. Random order needs
+  an account, because it is about keeping your place.
 
 - Walkthroughs live in `packages/viz/src/algorithms`: one file holds the code shown, the steps and an
   example. Steps are worked out at build time, so a guide loads no algorithm code until you edit the

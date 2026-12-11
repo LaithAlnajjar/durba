@@ -1,9 +1,11 @@
 import type {
   ChapterProgress,
   DesignAttempt,
+  MarginNote,
   NewAnswer,
   NewAttempt,
   NewDesignAttempt,
+  NewMarginNote,
   PracticeRun,
   PrepProgress,
   ProblemNotes,
@@ -11,8 +13,8 @@ import type {
   QuestionProgress,
   Run,
 } from '@lt/shared';
-import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
 import {
@@ -20,6 +22,7 @@ import {
   attempts,
   chapterReading,
   designAttempts,
+  marginNotes,
   practiceRuns,
   problemNotes,
 } from './prep.schema';
@@ -30,7 +33,7 @@ export class PrepService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async progress(userId: string): Promise<PrepProgress> {
-    const [problems, chapters, questions, designs, runs] = await Promise.all([
+    const [problems, chapters, questions, designs, runs, notes] = await Promise.all([
       this.problems(userId),
       this.db.select().from(chapterReading).where(eq(chapterReading.userId, userId)),
       this.questions(userId),
@@ -44,6 +47,11 @@ export class PrepService {
         .from(practiceRuns)
         .where(eq(practiceRuns.userId, userId))
         .orderBy(desc(practiceRuns.updatedAt)),
+      this.db
+        .select()
+        .from(marginNotes)
+        .where(eq(marginNotes.userId, userId))
+        .orderBy(asc(marginNotes.at)),
     ]);
     return {
       problems,
@@ -51,6 +59,7 @@ export class PrepService {
       questions,
       designs: designs.map(toDesignAttempt),
       runs: runs.map(toRun),
+      marginNotes: notes.map(toMarginNote),
     };
   }
 
@@ -111,6 +120,31 @@ export class PrepService {
     const [question] = await this.questions(userId, answer.question);
     if (!question) throw new Error('Saving the answer returned nothing');
     return question;
+  }
+
+  async addMarginNote(userId: string, note: NewMarginNote): Promise<MarginNote> {
+    const [row] = await this.db
+      .insert(marginNotes)
+      .values({ userId, ...note })
+      .returning();
+    if (!row) throw new Error('Saving the note returned nothing');
+    return toMarginNote(row);
+  }
+
+  async changeMarginNote(userId: string, id: string, note: string): Promise<MarginNote> {
+    const [row] = await this.db
+      .update(marginNotes)
+      .set({ note })
+      .where(and(eq(marginNotes.userId, userId), eq(marginNotes.id, id)))
+      .returning();
+    if (!row) throw new NotFoundException();
+    return toMarginNote(row);
+  }
+
+  async removeMarginNote(userId: string, id: string): Promise<void> {
+    await this.db
+      .delete(marginNotes)
+      .where(and(eq(marginNotes.userId, userId), eq(marginNotes.id, id)));
   }
 
   /** Adds sections to the ones already read, and remembers the visit. */
@@ -218,6 +252,10 @@ function toChapterProgress(row: typeof chapterReading.$inferSelect): ChapterProg
     lastReadAt: lastReadAt.toISOString(),
     completedAt: completedAt?.toISOString() ?? null,
   };
+}
+
+function toMarginNote({ userId: _, at, ...row }: typeof marginNotes.$inferSelect): MarginNote {
+  return { ...row, at: at.toISOString() };
 }
 
 function toRun(row: typeof practiceRuns.$inferSelect): PracticeRun {

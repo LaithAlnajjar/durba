@@ -55,6 +55,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   algorithms or system design. The town is gone.
 - **Glossary.** `packages/content/src/glossary.ts` has the words that come back in many guides. The first use of one
   in a chapter is underlined and explains itself. All of them are at `/learn/glossary` and in the search.
+- **Notes in the guides.** Select words in a guide to highlight them or write a note, and find them again below the
+  guide and at `/learn/notes`. A highlight is saved as its words plus the few before them (`quotes.ts`), so it
+  survives edits elsewhere in the guide. If its own words change, it stays in the list but isn't coloured.
 - **Offline.** A page you have opened can be read again without a connection, and Durba can be added to a phone's
   home screen. `public/sw.js` answers from what `keep-offline.tsx` kept. Nothing personal is kept. What you read
   is saved later, but tries, notes and answers need a connection and say so.

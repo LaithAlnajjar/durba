@@ -3,9 +3,11 @@
 import type {
   ChapterProgress,
   DesignAttempt,
+  MarginNote,
   NewAnswer,
   NewAttempt,
   NewDesignAttempt,
+  NewMarginNote,
   PracticeRun,
   PrepProgress,
   ProblemNotes,
@@ -32,6 +34,8 @@ interface Progress {
   designs: readonly DesignAttempt[];
   /** Lists you solve in random order, the one you worked on last first. */
   runs: readonly PracticeRun[];
+  /** Highlights and notes in the guides, oldest first. */
+  marginNotes: readonly MarginNote[];
 }
 
 const EMPTY: Progress = {
@@ -41,6 +45,7 @@ const EMPTY: Progress = {
   questions: new Map(),
   designs: [],
   runs: [],
+  marginNotes: [],
 };
 
 let progress = EMPTY;
@@ -77,6 +82,7 @@ async function load(): Promise<void> {
       questions: new Map(saved.questions.map((q) => [q.question, q])),
       designs: saved.designs,
       runs: saved.runs,
+      marginNotes: saved.marginNotes,
     });
     await Promise.all(waiting.map(saveReading));
   } catch (error) {
@@ -169,6 +175,21 @@ export async function removeDesignAttempt(id: string): Promise<void> {
 export async function saveRun(list: string, run: Run): Promise<void> {
   const saved = await request<PracticeRun>('PUT', `/prep/runs/${encodeURIComponent(list)}`, run);
   update({ runs: [saved, ...progress.runs.filter((r) => r.list !== list)] });
+}
+
+export async function addMarginNote(note: NewMarginNote): Promise<void> {
+  const saved = await request<MarginNote>('POST', '/prep/margin-notes', note);
+  update({ marginNotes: [...progress.marginNotes, saved] });
+}
+
+export async function changeMarginNote(id: string, note: string): Promise<void> {
+  const saved = await request<MarginNote>('PATCH', `/prep/margin-notes/${id}`, { note });
+  update({ marginNotes: progress.marginNotes.map((n) => (n.id === id ? saved : n)) });
+}
+
+export async function removeMarginNote(id: string): Promise<void> {
+  await request('DELETE', `/prep/margin-notes/${id}`);
+  update({ marginNotes: progress.marginNotes.filter((n) => n.id !== id) });
 }
 
 function setProblem(problem: ProblemProgress): void {

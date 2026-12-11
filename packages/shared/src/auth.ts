@@ -17,9 +17,8 @@ export const registerRequestSchema = loginRequestSchema.extend({
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
-export const meResponseSchema = z.object({
-  id: z.uuid(),
-  email: z.email(),
-  displayName: z.string().nullable(),
-});
-export type MeResponse = z.infer<typeof meResponseSchema>;
+export interface MeResponse {
+  id: string;
+  email: string;
+  displayName: string | null;
+}

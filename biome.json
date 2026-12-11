@@ -52,5 +52,106 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/features/**", "@/app/**", "../**"],
+                    "message": "A feature only imports its own files and shared/. Move shared code to shared/, or pass it in from the page."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/features/**", "@/app/**", "**/features/**", "**/app/**"],
+                    "message": "shared/ can't depend on a feature or a page."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/modules/**", "!**/*.schema.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../*/*.schema"],
+                    "message": "Use the other module's exported service, not its tables."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*-rules.ts",
+        "apps/web/src/features/problems/filter.ts",
+        "apps/web/src/shared/progress/{chapters,due,schedule}.ts",
+        "apps/api/src/modules/prep/problem-progress.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "react",
+                      "react-dom",
+                      "next",
+                      "next/**",
+                      "@nestjs/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "**/progress/progress",
+                      "./progress"
+                    ],
+                    "message": "Rules are plain functions: load the data outside and pass it in."
+                  },
+                  {
+                    "group": ["@/features/**", "@/app/**", "../**"],
+                    "message": "Rules only import other rules from their own folder or shared/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

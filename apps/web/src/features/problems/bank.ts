@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 import {
+  type AskedProblem,
+  askedProblems,
   durbaList,
   durbaUpdated,
-  evidenceFor,
   findTopic,
   type Hints,
   loadArticle,
@@ -14,6 +15,7 @@ import {
   parseArticle,
   patternTopics,
   practice,
+  recentReports,
   reports,
   topicOfPattern,
 } from '@lt/content';
@@ -25,6 +27,7 @@ const dir = join(process.cwd(), '../../packages/content/problems');
 let problems: Problem[] | undefined;
 let ownProblems: Map<string, OwnProblem> | undefined;
 let placedProblems: PlacedProblem[] | undefined;
+let asked: Map<string, AskedProblem> | undefined;
 let hints: Record<string, Hints> | undefined;
 
 /** Read once per process: the imported data only changes when the import script runs. */
@@ -49,12 +52,20 @@ export function getArticle(slug: string) {
   return own ? parseArticle(own.body) : loadArticle(dir, slug);
 }
 
-/** Why a problem is in our own list: what it teaches, and who was asked it. */
+/** What a problem on our own list teaches, and who was asked it. */
 export function getReason(slug: string) {
   return {
-    teaches: lessonOf(slug),
-    evidence: evidenceFor(slug, reports, durbaUpdated),
+    teaches: durbaList.some((e) => e.slug === slug) ? lessonOf(slug) : undefined,
+    asked: getAsked().get(slug),
   };
+}
+
+/** Every problem that companies asked, by slug. */
+export function getAsked(): Map<string, AskedProblem> {
+  asked ??= new Map(
+    askedProblems(recentReports(reports, durbaUpdated), durbaUpdated).map((p) => [p.slug, p]),
+  );
+  return asked;
 }
 
 const lessonOf = (slug: string) =>

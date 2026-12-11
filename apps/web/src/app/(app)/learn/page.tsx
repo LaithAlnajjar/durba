@@ -2,7 +2,7 @@ import { curriculum } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TopicList } from '@/features/reader/topic-list';
-import { TrackSwitch } from '@/features/reader/track-switch';
+import { PageSwitch } from '@/shared/page-switch';
 
 export const metadata: Metadata = { title: 'Guides' };
 
@@ -10,7 +10,7 @@ export default function GuidesPage() {
   return (
     <main id="main" className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
       <h1 className="text-6xl font-bold">Guides</h1>
-      <TrackSwitch here="/learn" />
+      <PageSwitch of="guides" here="/learn" />
       <p className="mt-6 text-lg text-muted">
         In study order. Each topic only relies on the ones above it. To find the right approach for
         a problem, see{' '}

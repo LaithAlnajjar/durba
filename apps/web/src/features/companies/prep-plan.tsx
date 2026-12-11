@@ -1,0 +1,73 @@
+'use client';
+
+import type { AskedProblem } from '@lt/content';
+import Link from 'next/link';
+import { type PlacedProblem, PracticeList } from '@/shared/problems/practice-list';
+import { timesAsked } from '@/shared/problems/report-list';
+import { useProgress } from '@/shared/progress/progress';
+import { dayOf } from '@/shared/progress/schedule';
+import { askedTopics, type PlanStep, planFor } from './plan-rules';
+
+/** What to practise for an interview here, given what you've already done. */
+export function PrepPlan({
+  asked,
+  problems,
+  topicNames,
+}: {
+  asked: (Pick<AskedProblem, 'slug' | 'score' | 'last'> & { times: number })[];
+  problems: PlacedProblem[];
+  /** By slug. */
+  topicNames: Record<string, string>;
+}) {
+  const { state, problems: tried } = useProgress();
+  const topics = askedTopics(asked, problems, tried).slice(0, 8);
+  const plan = planFor(asked, problems, tried, dayOf(new Date()));
+  const askedText = (slug: string) => {
+    const found = asked.find((a) => a.slug === slug);
+    return found && timesAsked(found.times, found.last);
+  };
+  const reasons: Record<PlanStep['why'], (p: PlacedProblem) => string> = {
+    again: (p) => `${askedText(p.slug)}. Time to solve it again`,
+    asked: (p) => `${askedText(p.slug)}`,
+    gap: (p) => `A basic you haven’t solved in a topic they ask: ${topicNames[p.topic]}`,
+  };
+
+  return (
+    // Your progress decides the order, so nothing is shown until it's known.
+    <div className={state === 'loading' ? 'invisible' : undefined}>
+      {plan.length > 0 ? (
+        <PracticeList
+          problems={plan.map(({ problem: { must, ...p }, why }) => ({
+            ...p,
+            lesson: reasons[why]({ must, ...p }),
+          }))}
+        />
+      ) : (
+        <p className="text-lg">
+          You have solved everything we know they asked.{' '}
+          <Link href="/review" className="text-accent underline underline-offset-4">
+            Review
+          </Link>{' '}
+          will bring problems back before you forget them.
+        </p>
+      )}
+
+      <h3 className="mt-10 mb-2 text-2xl">What they ask about most</h3>
+      <ul className="divide-y divide-line">
+        {topics.map(({ topic, problems: theirs, solved }) => (
+          <li key={topic} className="flex items-baseline justify-between gap-4 py-2.5">
+            <Link
+              href={`/learn/${topic}`}
+              className="font-display text-xl/tight font-semibold text-heading hover:text-accent"
+            >
+              {topicNames[topic]}
+            </Link>
+            <span className="text-muted">
+              {solved} of {theirs.length} solved
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

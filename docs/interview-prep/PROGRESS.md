@@ -22,6 +22,10 @@ Where the build stands. Updated with each finished piece; details are in the git
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
   the list. 55 interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber, Bloomberg, LinkedIn,
   Nvidia, Airbnb, TikTok, Databricks, Salesforce and Oracle.
+- **Companies.** `/companies` lists every company with reports, beside the problem lists. A company page says
+  what its interviews are like, what to practise next given what you've solved, and which problems it asked,
+  with filters for level, round and time and the reports behind each one. The problems page filters by
+  company and shows who asked a problem. Companies are in the search too.
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
@@ -87,6 +91,12 @@ In scope, but not part of the list above. Start each one only when you ask for i
   says so. Netflix is missing because the public reports name no problems, and Reddit can't be read by
   our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
   opened one at a time.
+
+- A problem's place on a company page comes from how often and how recently it was asked: a report loses two
+  thirds of its weight in 18 months, and stops counting after two years. The plan mixes two asked problems
+  with one Core problem from a topic the company asks and you haven't half finished
+  (`features/companies/plan-rules.ts`). Level and round are only filled in when the report says them.
+  Reported problems that aren't in our bank link to LeetCode.
 
 - Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
   map is placed by hand (`places.ts`), and tests check that it matches the curriculum.

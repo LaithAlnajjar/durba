@@ -1,5 +1,6 @@
 'use client';
 
+import { companySlug } from '@lt/content/evidence';
 import { listNames } from '@lt/content/lists';
 import type { ProblemProgress } from '@lt/shared';
 import { Play, Search, SquareArrowOutUpRight, Star } from 'lucide-react';
@@ -26,6 +27,7 @@ const STATUSES: [Filters['status'], string][] = [
 ];
 
 export function ProblemList({ problems }: { problems: ListedProblem[] }) {
+  const companies = [...new Set(problems.flatMap((p) => p.askedAt))].sort();
   const [filters, setFilters] = useFilters();
   const { problems: progress } = useProgress();
   const shown = filterProblems(problems, filters, progress);
@@ -84,11 +86,50 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
             ))}
           </select>
         </label>
+        <label>
+          <span className="sr-only">Company</span>
+          <select
+            value={filters.company}
+            // Asked problems are spread over every list, so start with all of them.
+            onChange={({ target: { value: company } }) =>
+              change(company === 'any' ? { company } : { company, list: 'all' })
+            }
+          >
+            <option value="any">Any company</option>
+            {companies.map((name) => (
+              <option key={name} value={name}>
+                Asked at {name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <p className="mt-4 text-muted" aria-live="polite">
         {solved(shown)} of {shown.length} solved.
         <span className="hidden sm:inline"> Press j and k to move, Enter to open.</span>
       </p>
+      {shown.length === 0 && (
+        <p className="mt-8 text-lg">
+          No problem matches all of this.{' '}
+          <button
+            type="button"
+            className="text-accent underline underline-offset-4"
+            onClick={() => setFilters(noFilters)}
+          >
+            Clear the filters
+          </button>
+        </p>
+      )}
+      {filters.company !== 'any' && (
+        <p className="mt-2">
+          <Link
+            href={`/companies/${companySlug(filters.company)}`}
+            className="text-accent underline underline-offset-4"
+          >
+            Prepare for {filters.company}
+          </Link>
+        </p>
+      )}
 
       {groups.map(([topic, group]) => (
         <section key={topic} className="mt-12">
@@ -122,6 +163,9 @@ function Row({
       <Link href={`/problems/${p.slug}`} data-problem-link onKeyDown={moveWithKeys}>
         {p.title}
         {p.number && <span className="text-base font-normal text-muted"> {p.number}</span>}
+        {p.askedAt.length > 0 && (
+          <span className="practice-lesson">Asked at {shortList(p.askedAt)}</span>
+        )}
       </Link>
       {progress?.starred && (
         <Star size={16} role="img" aria-label="Starred" fill="var(--read)" stroke="none" />
@@ -164,6 +208,9 @@ function Row({
   );
 }
 
+const shortList = ([first, second, ...rest]: string[]) =>
+  [first, second, rest.length > 0 && `${rest.length} more`].filter(Boolean).join(', ');
+
 /** Keeps the filters in the address, so Back from a problem returns to the same view. */
 function useFilters(): [Filters, (next: Filters) => void] {
   const [filters, setFilters] = useState(noFilters);
@@ -174,6 +221,7 @@ function useFilters(): [Filters, (next: Filters) => void] {
       list: LISTS.find((id) => id === query.get('list')) ?? noFilters.list,
       status: STATUSES.find(([id]) => id === query.get('status'))?.[0] ?? noFilters.status,
       difficulty: DIFFICULTIES.find((d) => d === query.get('difficulty')) ?? noFilters.difficulty,
+      company: query.get('company') ?? noFilters.company,
       search: query.get('search') ?? '',
     });
   }, []);

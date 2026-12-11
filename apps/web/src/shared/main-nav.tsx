@@ -8,7 +8,7 @@ const PLACES = [
   { href: '/review', name: 'Review' },
   { href: '/roadmap', name: 'Roadmap' },
   { href: '/learn', name: 'Guides', also: '/design' },
-  { href: '/problems', name: 'Problems' },
+  { href: '/problems', name: 'Problems', also: '/companies' },
 ];
 
 /** In the header on wide screens, and within reach of a thumb at the bottom on phones. */

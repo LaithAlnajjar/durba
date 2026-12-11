@@ -20,9 +20,10 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Our own problem list.** Durba Core (112), Main (288) and Full (391), sorted by our topics. It is the
   default on the problems page and the roadmap. 77 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
-  the list. 55 interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber, Bloomberg, LinkedIn,
-  Nvidia, Airbnb, TikTok, Databricks, Salesforce and Oracle.
-- **Companies.** `/companies` lists every company with reports, beside the problem lists. A company page says
+  the list. 107 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
+  and Airbnb, JPMorgan, TikTok, Nvidia and Databricks still only one or two.
+- **Companies.** `/companies` lists 23 companies, beside the problem lists. Five of them (Stripe, Netflix,
+  Jane Street, Citadel and Two Sigma) only have notes on how they interview, each with its source. A company page says
   what its interviews are like, what to practise next given what you've solved, and which problems it asked,
   with filters for level, round and time and the reports behind each one. The problems page filters by
   company and shows who asked a problem. Companies are in the search too.
@@ -87,9 +88,9 @@ In scope, but not part of the list above. Start each one only when you ask for i
 
 - Our list lives in `packages/content/problems/durba.ts`, the reports in `packages/content/evidence`, and
   our own write-ups in `packages/content/problems/own`. Reports older than two years stop counting.
-- Three batches of reports are read. Most problems are still on the list for what they teach, and the page
-  says so. Netflix is missing because the public reports name no problems, and Reddit can't be read by
-  our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
+- All three batches of the plan (§4.8) are read. Most problems are still on the list for what they teach,
+  and the page says so. Public reports about Netflix, Stripe, Airbnb and Databricks rarely name a known
+  problem, so more searching won't help much there. Reddit can't be read by our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
   opened one at a time.
 
 - A problem's place on a company page comes from how often and how recently it was asked: a report loses two
@@ -117,5 +118,6 @@ In scope, but not part of the list above. Start each one only when you ask for i
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
-- Interview reports to approve: 55 in `packages/content/evidence/reports.ts`, each with its link. Set
-  `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet".
+- Interview reports to approve: 107 in `packages/content/evidence/reports.ts`, each with its link. Set
+  `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet". The notes
+  on how each company interviews are in `companies.ts` beside it, also with links.

@@ -9,19 +9,18 @@ export const metadata: Metadata = { title: 'Companies' };
 export default function CompaniesPage() {
   const recent = recentReports(reports, durbaUpdated);
   const listed = companies
-    .flatMap(({ name }) => {
+    .map(({ name }) => {
       const mine = recent.filter((r) => r.company === name);
       const last = mine
         .map((r) => r.date)
         .toSorted()
         .at(-1);
-      if (!last) return [];
       return {
         name,
         href: `/companies/${companySlug(name)}`,
         reports: mine.length,
         problems: [...new Set(mine.flatMap((r) => r.asked.map((a) => a.slug)))],
-        last: monthYear(last),
+        last: last && monthYear(last),
       };
     })
     .toSorted((a, b) => b.reports - a.reports || a.name.localeCompare(b.name));

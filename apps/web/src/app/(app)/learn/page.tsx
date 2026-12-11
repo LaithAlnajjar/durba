@@ -17,6 +17,10 @@ export default function GuidesPage() {
         <Link href="/learn/patterns" className="text-accent underline underline-offset-4">
           all patterns
         </Link>
+        . To look up a word, see the{' '}
+        <Link href="/learn/glossary" className="text-accent underline underline-offset-4">
+          glossary
+        </Link>
         .
       </p>
       <TopicList parts={curriculum} />

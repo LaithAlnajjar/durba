@@ -47,10 +47,22 @@ export default async function CompanyPage({ params }: Props) {
       </Link>
       <h1 className="mt-4 text-5xl font-bold sm:text-6xl">{name}</h1>
       <p className="mt-3 text-muted">
-        {asked.length === 1 ? '1 problem' : `${asked.length} problems`} in{' '}
-        {mine.length === 1 ? '1 report' : `${mine.length} reports`} from the last two years, read up
-        to {monthYear(durbaUpdated.slice(0, 7))}.
-        {mine.length < 5 && ' That is too few to call a pattern, so treat them as examples.'}
+        {mine.length === 0 ? (
+          <>
+            We have no reports of problems it asked yet, so practise{' '}
+            <Link href="/problems" className="text-accent underline underline-offset-4">
+              the Core list
+            </Link>{' '}
+            for it.
+          </>
+        ) : (
+          <>
+            {asked.length === 1 ? '1 problem' : `${asked.length} problems`} in{' '}
+            {mine.length === 1 ? '1 report' : `${mine.length} reports`} from the last two years,
+            read up to {monthYear(durbaUpdated.slice(0, 7))}.
+            {mine.length < 5 && ' That is too few to call a pattern, so treat them as examples.'}
+          </>
+        )}
       </p>
 
       <section className="mt-12">

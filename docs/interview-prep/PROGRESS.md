@@ -27,6 +27,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   what its interviews are like, what to practise next given what you've solved, and which problems it asked,
   with filters for level, round and time and the reports behind each one. The problems page filters by
   company and shows who asked a problem. Companies are in the search too.
+- **Lists of your own.** On a problem page you can put it on a list, such as "Google in March". Your lists are
+  offered next to the others when you filter or solve in random order. A list is only a name saved with each
+  problem, so it exists as long as a problem is on it.
 - **Completed guides.** The end of a guide has "Mark as completed", with an undo. Every part then counts as
   read wherever progress is shown (`litSections` in `shared/progress/chapters.ts`), and its self-test
   questions join the review. What you really read is kept, so undoing brings it back.
@@ -59,8 +62,6 @@ Where the build stands. Updated with each finished piece; details are in the git
 ## Next
 
 The smaller requirements that are left, then a review pass over every guide, cheat sheet and design page.
-
-Small gap: custom lists. Stars already mark problems of your own choice.
 
 ## Decisions
 

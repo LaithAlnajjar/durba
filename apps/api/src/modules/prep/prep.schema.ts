@@ -28,6 +28,7 @@ export const problemNotes = prep.table(
     slug: text('slug').notNull(),
     starred: boolean('starred').notNull().default(false),
     notes: text('notes').notNull().default(''),
+    lists: text('lists').array().notNull().default(sql`'{}'`),
   },
   (t) => [primaryKey({ columns: [t.userId, t.slug] })],
 );

@@ -1,13 +1,13 @@
 'use client';
 
 import { companySlug } from '@lt/content/evidence';
-import { listNames } from '@lt/content/lists';
 import type { ProblemProgress } from '@lt/shared';
 import { Play, Search, SquareArrowOutUpRight, Star } from 'lucide-react';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
 import { ListSelect } from '@/shared/problems/list-select';
+import { ownLists, withOwnLists } from '@/shared/problems/own-lists';
 import { resultNames } from '@/shared/problems/results';
 import { SolvedCount } from '@/shared/problems/solved-count';
 import { StatusWindow } from '@/shared/problems/status-window';
@@ -16,7 +16,6 @@ import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
 
-const LISTS = [...Object.keys(listNames), 'all'] as Filters['list'][];
 const DIFFICULTIES: Filters['difficulty'][] = ['any', 'Easy', 'Medium', 'Hard'];
 
 const STATUSES: [Filters['status'], string][] = [
@@ -29,10 +28,11 @@ const STATUSES: [Filters['status'], string][] = [
   ['starred', 'Starred'],
 ];
 
-export function ProblemList({ problems }: { problems: ListedProblem[] }) {
-  const companies = [...new Set(problems.flatMap((p) => p.askedAt))].sort();
+export function ProblemList({ problems: all }: { problems: ListedProblem[] }) {
+  const companies = [...new Set(all.flatMap((p) => p.askedAt))].sort();
   const [filters, setFilters] = useFilters();
   const { problems: progress } = useProgress();
+  const problems = withOwnLists(all, progress);
   const shown = filterProblems(problems, filters, progress, dayOf(new Date()));
   const solved = (list: ListedProblem[]) =>
     list.filter((p) => progress.get(p.slug)?.status === 'solved').length;
@@ -46,6 +46,7 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
           value={filters.list}
           onChange={(list) => change({ list, search: '' })}
           sizes={(list) => problems.filter((p) => list === 'all' || p.lists.includes(list)).length}
+          own={ownLists(progress)}
           extra={[
             ['coreSkills', 'Core Skills'],
             ['all', 'Everything'],
@@ -221,7 +222,7 @@ function useFilters(): [Filters, (next: Filters) => void] {
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     setFilters({
-      list: LISTS.find((id) => id === query.get('list')) ?? noFilters.list,
+      list: query.get('list') ?? noFilters.list,
       status: STATUSES.find(([id]) => id === query.get('status'))?.[0] ?? noFilters.status,
       difficulty: DIFFICULTIES.find((d) => d === query.get('difficulty')) ?? noFilters.difficulty,
       company: query.get('company') ?? noFilters.company,

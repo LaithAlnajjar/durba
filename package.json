@@ -17,6 +17,7 @@
     "db:down": "docker compose -f infra/compose.dev.yml down",
     "db:generate": "pnpm --filter @lt/api db:generate",
     "db:migrate": "pnpm --filter @lt/api db:migrate",
+    "db:backup": "mkdir -p backups && docker compose -f infra/compose.dev.yml exec -T postgres pg_dump -U lt -Fc life_tracker > backups/$(date +%F).dump",
     "user:create": "pnpm --filter @lt/api user:create"
   },
   "devDependencies": {

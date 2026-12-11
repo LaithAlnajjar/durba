@@ -23,6 +23,9 @@ sets a new one.
 | 4100 | API (NestJS), reached through the web app at `/api` |
 | 5442 | Postgres                                            |
 
+`pnpm db:backup` saves the database to `backups/`, one file a day. To bring one back into an empty database:
+`docker compose -f infra/compose.dev.yml exec -T postgres pg_restore -U lt -d life_tracker --clean --if-exists < backups/<date>.dump`.
+
 ## Check it
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The API tests need Postgres (`pnpm db:up`) and use

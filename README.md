@@ -25,7 +25,8 @@ sets a new one.
 
 ## Check it
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. After changing a `*.schema.ts` file, run
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The API tests need Postgres (`pnpm db:up`) and use
+a database of their own, `life_tracker_test`. After changing a `*.schema.ts` file, run
 `pnpm db:generate` and commit the migration.
 
 ## Write a guide

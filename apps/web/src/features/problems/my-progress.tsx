@@ -1,14 +1,14 @@
 'use client';
 
-import type { Attempt, AttemptResult, NewAttempt, ProblemProgress } from '@lt/shared';
+import type { Attempt, AttemptResult, NewAttempt } from '@lt/shared';
 import { Star, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { resultNames } from '@/shared/problems/results';
+import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
 import { dayOf, problemDue } from '@/shared/progress/schedule';
 
 const CONFIDENCE = ['Lost', 'Shaky', 'Okay', 'Good', 'Could teach it'];
-const CANT_SAVE = 'That was not saved. Check that the API is running, then try again.';
 
 export function StarButton({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
@@ -28,14 +28,14 @@ export function StarButton({ slug }: { slug: string }) {
   );
 }
 
-/** Where you record how a try went. Everything here is saved to the account. */
-export function MyProgress({ slug }: { slug: string }) {
+/** Where you record how a try went, above the ones before it. */
+export function MyTries({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
   const [problem, setProblem] = useState<string>();
   if (state === 'offline') {
-    return <p className="text-muted">Your progress can’t be loaded right now.</p>;
+    return <p className="text-muted">{CANT_LOAD}</p>;
   }
-  const progress = problems.get(slug);
+  const attempts = problems.get(slug)?.attempts ?? [];
 
   async function save(action: Promise<void>) {
     try {
@@ -49,16 +49,16 @@ export function MyProgress({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="my-progress" aria-busy={state === 'loading'}>
+    <div className="grid gap-6" aria-busy={state === 'loading'}>
       <AttemptForm onSave={(attempt) => save(addAttempt(slug, attempt))} />
       {problem && (
         <p role="alert" className="text-danger">
           {problem}
         </p>
       )}
-      {progress && progress.attempts.length > 0 && (
+      {attempts.length > 0 && (
         <ul className="attempts">
-          {progress.attempts.map((a) => (
+          {attempts.map((a) => (
             <AttemptRow
               key={a.id}
               attempt={a}
@@ -67,10 +67,7 @@ export function MyProgress({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
-      <NextReview attempts={progress?.attempts ?? []} />
-      {state === 'ready' && (
-        <Notes slug={slug} progress={progress} onError={() => setProblem(CANT_SAVE)} />
-      )}
+      <NextReview attempts={attempts} />
     </div>
   );
 }
@@ -194,18 +191,16 @@ function NextReview({ attempts }: { attempts: Attempt[] }) {
   );
 }
 
+export function MyNotes({ slug }: { slug: string }) {
+  const { state, problems } = useProgress();
+  return state === 'ready' && <Notes slug={slug} start={problems.get(slug)?.notes ?? ''} />;
+}
+
 /** Saves a moment after you stop typing, and when you leave the box. */
-function Notes({
-  slug,
-  progress,
-  onError,
-}: {
-  slug: string;
-  progress: ProblemProgress | undefined;
-  onError: () => void;
-}) {
-  const [text, setText] = useState(progress?.notes ?? '');
+function Notes({ slug, start }: { slug: string; start: string }) {
+  const [text, setText] = useState(start);
   const [saved, setSaved] = useState(true);
+  const [failed, setFailed] = useState(false);
   const latest = useRef({ text, saved });
   latest.current = { text, saved };
 
@@ -213,8 +208,11 @@ function Notes({
     const sent = latest.current.text;
     if (latest.current.saved) return;
     saveNotes(slug, { notes: sent }).then(
-      () => latest.current.text === sent && setSaved(true),
-      onError,
+      () => {
+        setFailed(false);
+        if (latest.current.text === sent) setSaved(true);
+      },
+      () => setFailed(true),
     );
   }
 
@@ -240,6 +238,11 @@ function Notes({
         }}
         onBlur={save}
       />
+      {failed && (
+        <span role="alert" className="text-danger">
+          {CANT_SAVE}
+        </span>
+      )}
     </label>
   );
 }

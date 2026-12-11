@@ -1,3 +1,5 @@
+import { shuffle } from '@/shared/shuffle';
+
 /** A problem described without its name, to practise seeing which pattern fits. */
 export interface PatternProblem {
   slug: string;
@@ -33,11 +35,4 @@ export function newRound<T extends PatternProblem>(
       ).slice(0, OPTIONS - 1);
       return { problem, options: shuffle([problem.topic, ...others], random) };
     });
-}
-
-function shuffle<T>(items: T[], random: () => number): T[] {
-  return items
-    .map((item) => ({ item, at: random() }))
-    .sort((a, b) => a.at - b.at)
-    .map(({ item }) => item);
 }

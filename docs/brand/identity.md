@@ -58,6 +58,9 @@ and sizes live in `apps/web/src/app/globals.css`.
   your topic has the strongest contrast. What to do now stands beside it.
 - The map of all topics is the roadmap's job.
 
+**Signing in and registering** (chosen on 2026-12-11, canvas page "Sign in and register"): the form stands in
+the open door of a house. While you choose a password, each character lights a window.
+
 ## Platform and modules
 
 The platform is **Durba**. Modules are named "Durba" plus one plain word. **Durba Prep** (interview

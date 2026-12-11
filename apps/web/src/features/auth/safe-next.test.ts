@@ -6,7 +6,8 @@ it('keeps paths on this site', () => {
 });
 
 it.each([
-  null,
+  undefined,
+  ['/learn', 'https://evil.test'],
   '',
   'https://evil.test',
   '//evil.test',

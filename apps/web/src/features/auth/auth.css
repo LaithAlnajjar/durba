@@ -1,0 +1,202 @@
+/* The wall fills the page. The form stands in the door. */
+.facade {
+  --wall: var(--wall-1);
+  --inside: var(--window-dark);
+  --field: var(--raised);
+  --field-edge: #7d9ca0;
+  --door: #b0573d;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--wall);
+  border-bottom: 1.5rem solid var(--pavement);
+  [data-theme="light"] & {
+    --wall: var(--wall-2);
+    --inside: var(--page);
+    --field-edge: var(--post);
+  }
+  & > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1.25rem;
+    border-bottom: 0.625rem solid var(--wall);
+    background: var(--sky);
+    box-shadow: 0 0.625rem 0 var(--wall-shade);
+    color: var(--heading);
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      font-family: var(--font-display);
+      font-size: 1.875rem;
+      font-weight: 700;
+    }
+  }
+  & > main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.4rem 1rem 0;
+  }
+  & ol {
+    display: grid;
+    grid-template-columns: repeat(6, 2.375rem);
+    justify-content: space-between;
+    gap: 1rem 0;
+    width: 100%;
+    max-width: 21rem;
+  }
+  /* A window: the panes light up, the bars and the sill are wall. */
+  & li {
+    --bar: 3px;
+    aspect-ratio: 3 / 4;
+    border-radius: 99rem 99rem 0 0;
+    background:
+      linear-gradient(var(--wall) 0 0) center / var(--bar) 100% no-repeat,
+      linear-gradient(var(--wall) 0 0) 0 38% / 100% var(--bar) no-repeat,
+      var(--window-dark);
+    box-shadow: 0 0.3rem 0 var(--wall-shade);
+    transition: background-color 0.35s ease-out;
+    &[data-lit] {
+      background-color: var(--read);
+    }
+  }
+  @media (width >= 40rem) {
+    border-bottom-width: 2.75rem;
+    & > header {
+      padding: 0.75rem 3rem;
+    }
+  }
+  @media (width >= 68rem) {
+    & > main {
+      display: grid;
+      grid-template-columns: 7rem 7rem minmax(0, 35rem) 7rem 7rem;
+      grid-template-rows: 1fr auto auto auto 1fr;
+      justify-content: center;
+      gap: 2.75rem clamp(1.25rem, 3.4vw, 3.5rem);
+    }
+    & ol {
+      display: contents;
+    }
+    & li {
+      --bar: 5px;
+      grid-row: 2;
+      box-shadow: 0 0.5rem 0 var(--wall-shade);
+      &:nth-child(n + 5) {
+        grid-row: 3;
+      }
+      &:nth-child(n + 9) {
+        grid-row: 4;
+      }
+    }
+  }
+}
+
+.doorway {
+  --leaf: 0.625rem;
+  width: 100%;
+  max-width: 35rem;
+  margin-top: auto;
+  padding: 0 var(--leaf);
+  overflow: hidden;
+  border: 0.625rem solid transparent;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 10rem 10rem 0 0;
+  /* The frame, then the two open leaves of the door, then the inside. */
+  background:
+    linear-gradient(var(--door) 0 0) left / var(--leaf) 100% no-repeat padding-box,
+    linear-gradient(var(--door) 0 0) right / var(--leaf) 100% no-repeat padding-box,
+    linear-gradient(var(--inside) 0 0) padding-box,
+    linear-gradient(var(--wall-shade) 0 0) border-box;
+  & form {
+    display: grid;
+    gap: 1.1rem;
+    padding: 3.5rem 1.1rem 1.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    text-align: center;
+    & > div {
+      display: grid;
+      gap: 0.4rem;
+      text-align: start;
+      &:first-child {
+        justify-items: center;
+        padding-bottom: 0.5rem;
+        text-align: center;
+      }
+    }
+  }
+  & h1 {
+    max-width: 8em;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  & label {
+    color: var(--heading);
+    font-weight: 500;
+  }
+  & input {
+    width: 100%;
+    height: 3.375rem;
+    padding: 0 0.875rem;
+    border: 2px solid var(--field-edge);
+    border-radius: 0.3rem;
+    background: var(--field);
+    color: var(--heading);
+    font-size: 1.125rem;
+    &::-ms-reveal {
+      display: none;
+    }
+  }
+  & .password {
+    position: relative;
+    & input {
+      padding-right: 4.75rem;
+    }
+    & button {
+      position: absolute;
+      top: 0.3rem;
+      right: 0.25rem;
+      height: 2.75rem;
+      padding: 0 0.875rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+  }
+  & .main-button {
+    justify-content: center;
+    min-height: 3.5rem;
+    font-size: 1.5625rem;
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+  & p a {
+    display: inline-block;
+    padding: 0.5rem 0;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (width >= 40rem) {
+    --leaf: 1.875rem;
+    border-width: 1rem;
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0 / 15.5rem 15.5rem 0 0;
+    & form {
+      padding: clamp(4rem, 10svh, 5.75rem) 2.75rem 2rem;
+    }
+    & h1 {
+      font-size: 3.25rem;
+    }
+  }
+  @media (width >= 68rem) {
+    grid-row: 1 / -1;
+    grid-column: 3;
+    align-self: end;
+  }
+}

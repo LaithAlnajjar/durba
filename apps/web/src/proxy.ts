@@ -2,8 +2,9 @@ import { SESSION_COOKIE, verifySessionToken } from '@lt/shared';
 import { type NextRequest, NextResponse } from 'next/server';
 
 /**
- * Every page but home needs a signed session. Visitors see the landing page there. Only the signature and expiry are checked here, so guides
- * still open when the API is down; the API checks revocation before returning any personal data.
+ * Every page needs a signed session, except signing in, registering, and home, where visitors see the
+ * landing page. Only the signature and expiry are checked here, so guides still open when the API is
+ * down; the API checks revocation before returning any personal data.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const secret = process.env.AUTH_SECRET;
@@ -20,5 +21,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/((?!api/|login$|welcome$|_next/static|_next/image|icon.svg$).*)'],
+  matcher: ['/((?!api/|login$|register$|welcome$|_next/static|_next/image|icon.svg$).*)'],
 };

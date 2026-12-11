@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { litSections } from '@/shared/progress/chapters';
 import { readSections, useProgress } from '@/shared/progress/progress';
 import { START } from '@/shared/sections';
 import { currentHeading, SECONDS_TO_READ, sectionState } from './reading-rules';
@@ -36,7 +37,8 @@ export function ReadingProvider({
 }) {
   const [heading, setHeading] = useState(START);
   const { chapters } = useProgress();
-  const read = new Set(chapters.get(`${topic}/${chapter}`)?.sections);
+  const sections = [START, ...entries.filter((e) => e.level === 2).map((e) => e.id)];
+  const read = new Set(litSections({ topic, slug: chapter, sections }, chapters));
   const section = sectionOf(heading, entries);
 
   // Opening a guide counts as a visit, so home can bring you back to it.

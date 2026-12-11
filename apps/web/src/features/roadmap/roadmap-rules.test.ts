@@ -31,7 +31,7 @@ function look(reads: Read = {}, tries: Tries = {}) {
   const read = new Map(
     Object.entries(reads).map(([key, [sections, day]]) => [
       key,
-      { sections, lastReadAt: `2026-12-0${day}` },
+      { sections, lastReadAt: `2026-12-0${day}`, completedAt: null },
     ]),
   );
   const tried = new Map(

@@ -26,6 +26,7 @@ async function practise(visitor: Visitor, notes: string) {
   });
   await visitor.json('POST', '/prep/answers', { question: 'hashing/counting/why', knew: true });
   await visitor.json('POST', '/prep/chapters/hashing/counting/read', { sections: [notes] });
+  await visitor.json('PUT', '/prep/chapters/hashing/counting/completed', { completed: true });
   await visitor.json('PUT', '/prep/runs/blind75', { remaining: [notes, '3sum'], total: 3 });
   return { attempt: problem.attempts[0]?.id, design: design.id };
 }
@@ -50,6 +51,7 @@ it('never shows or changes what belongs to someone else', async () => {
   expect(await progressOf(other)).toEqual(NOTHING);
 
   await practise(other, 'theirs');
+  await other.json('PUT', '/prep/chapters/hashing/counting/completed', { completed: false });
   await other.send('DELETE', `/prep/problems/two-sum/attempts/${ids.attempt}`);
   await other.send('DELETE', `/prep/design-attempts/${ids.design}`);
   expect(await progressOf(owner)).toEqual(before);
@@ -57,7 +59,7 @@ it('never shows or changes what belongs to someone else', async () => {
   const theirs = await progressOf(other);
   expect(theirs.problems).toMatchObject([{ notes: 'theirs', attempts: [{ result: 'solved' }] }]);
   expect(theirs.problems[0]?.attempts).toHaveLength(1);
-  expect(theirs.chapters[0]?.sections).toEqual(['theirs']);
+  expect(theirs.chapters).toMatchObject([{ sections: ['theirs'], completedAt: null }]);
   expect(theirs.questions[0]?.answers).toHaveLength(1);
   expect(theirs.runs).toMatchObject([{ remaining: ['theirs', '3sum'] }]);
 });
@@ -94,5 +96,22 @@ it('keeps one run for each list, and the latest one first', async () => {
   expect((await progressOf(visitor)).runs).toMatchObject([
     { list: 'blind75', remaining: ['two-sum'] },
     { list: 'durbaCore', remaining: ['coin-change'] },
+  ]);
+});
+
+it('marks a chapter as completed and takes it back, without losing what was read', async () => {
+  const visitor = await signedIn();
+  const complete = (completed: boolean) =>
+    visitor.json('PUT', '/prep/chapters/hashing/counting/completed', { completed });
+  await visitor.json('POST', '/prep/chapters/hashing/counting/read', { sections: ['one'] });
+  expect(await complete(true)).toMatchObject({
+    sections: ['one'],
+    completedAt: expect.any(String),
+  });
+  await visitor.json('POST', '/prep/chapters/hashing/counting/read', { sections: ['two'] });
+  expect((await progressOf(visitor)).chapters[0]?.completedAt).not.toBeNull();
+  await complete(false);
+  expect((await progressOf(visitor)).chapters).toMatchObject([
+    { sections: expect.arrayContaining(['one', 'two']), completedAt: null },
   ]);
 });

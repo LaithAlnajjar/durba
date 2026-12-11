@@ -1,6 +1,8 @@
 import {
   type ChapterProgress,
+  type Completion,
   chapterParamsSchema,
+  completionSchema,
   type DesignAttempt,
   designParamsSchema,
   type NewAnswer,
@@ -119,5 +121,14 @@ export class PrepController {
     @Body(new ZodPipe(readSectionsSchema)) body: ReadSections,
   ): Promise<ChapterProgress> {
     return this.prep.readSections(user.id, topic, chapter, body.sections);
+  }
+
+  @Put('chapters/:topic/:chapter/completed')
+  completeChapter(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodPipe(chapterParamsSchema)) { topic, chapter }: { topic: string; chapter: string },
+    @Body(new ZodPipe(completionSchema)) body: Completion,
+  ): Promise<ChapterProgress> {
+    return this.prep.completeChapter(user.id, topic, chapter, body.completed);
   }
 }

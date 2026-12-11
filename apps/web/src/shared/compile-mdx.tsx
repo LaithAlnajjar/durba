@@ -1,4 +1,4 @@
-import { evaluate } from '@mdx-js/mdx';
+import { type EvaluateOptions, evaluate } from '@mdx-js/mdx';
 import rehypeShiki from '@shikijs/rehype';
 import type { MDXComponents } from 'mdx/types';
 import * as runtime from 'react/jsx-runtime';
@@ -9,6 +9,8 @@ import remarkMath from 'remark-math';
 import { codeThemes } from './code-theme';
 import { hideChecks } from './hide-checks';
 
+type PluggableList = NonNullable<EvaluateOptions['remarkPlugins']>;
+
 /**
  * Compiles text to React on the server at build time. Guides are `mdx`. Imported write-ups are `md`,
  * where `<` and `{` are only text.
@@ -17,15 +19,18 @@ export async function CompiledText({
   source,
   format,
   components,
+  remarkPlugins = [],
 }: {
   source: string;
   format: 'mdx' | 'md';
   components: MDXComponents;
+  /** Extra steps for one kind of page. */
+  remarkPlugins?: PluggableList;
 }) {
   const { default: Content } = await evaluate(source, {
     ...runtime,
     format,
-    remarkPlugins: [remarkGfm, remarkMath, hideChecks],
+    remarkPlugins: [remarkGfm, remarkMath, hideChecks, ...remarkPlugins],
     rehypePlugins: [
       ...(format === 'mdx' ? [rehypeSlug] : []),
       rehypeKatex,

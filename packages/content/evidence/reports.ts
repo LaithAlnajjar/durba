@@ -493,6 +493,18 @@ export const reports: Report[] = [
     reviewed: false,
   },
   {
+    company: 'Apple',
+    url: discuss(6840839),
+    date: '2025-06',
+    role: 'Backend engineer, Hyderabad, five rounds',
+    asked: [
+      { slug: 'trapping-rain-water' },
+      { slug: 'top-k-frequent-elements', round: 'onsite' },
+      { slug: 'lru-cache', round: 'onsite', variant: 'Then make it safe for several threads' },
+    ],
+    reviewed: false,
+  },
+  {
     company: 'Uber',
     url: discuss(7300207),
     date: '2025-10',
@@ -1287,6 +1299,30 @@ export const reports: Report[] = [
     role: 'MTS, C++, India, two rounds',
     level: 'mid',
     asked: [{ slug: 'basic-calculator', round: 'onsite' }],
+    reviewed: false,
+  },
+  {
+    company: 'Adobe',
+    url: discuss(8317368),
+    date: '2026-06',
+    role: 'MTS 2, Noida, four rounds, offer',
+    level: 'mid',
+    asked: [{ slug: 'design-search-autocomplete-system' }],
+    reviewed: false,
+  },
+  {
+    company: 'Adobe',
+    url: discuss(6474852),
+    date: '2025-02',
+    role: 'MTS 2, four rounds',
+    level: 'mid',
+    asked: [
+      {
+        slug: 'lowest-common-ancestor-of-a-binary-tree',
+        round: 'onsite',
+        variant: 'In a tree with any number of children',
+      },
+    ],
     reviewed: false,
   },
   {

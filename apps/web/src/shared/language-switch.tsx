@@ -1,6 +1,7 @@
 'use client';
 
-import { type CodeLanguage, usePreference } from './preferences';
+import type { CodeLanguage } from './preference-options';
+import { usePreference } from './preferences';
 
 const OPTIONS: { value: CodeLanguage; label: string }[] = [
   { value: 'python', label: 'Python' },

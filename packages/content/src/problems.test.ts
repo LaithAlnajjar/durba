@@ -8,8 +8,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { practice } from '../practice';
 import { durbaList } from '../problems/durba';
-import { topics } from './curriculum';
+import { curriculum, findTopic, topics } from './curriculum';
 import { codeUnits } from './guide-code';
+import { patternTopics, topicOfPattern } from './problem-topics';
 import { loadArticle, loadHints, loadOwnProblems, loadProblems, parseArticle } from './problems';
 
 const dir = join(import.meta.dirname, '../problems');
@@ -63,6 +64,16 @@ describe('problem bank', () => {
     expect(new Set(problems.map((p) => p.slug)).size).toBe(problems.length);
   });
 
+  it('has a topic for every problem, from our lists or from its pattern', () => {
+    expect(Object.values(topicOfPattern).filter((slug) => !findTopic(slug))).toEqual([]);
+    const listed = new Set([
+      ...practice.flatMap((t) => t.stages.flatMap((s) => s.problems)).map((p) => p.slug),
+      ...durbaList.map((e) => e.slug),
+    ]);
+    const lost = problems.filter((p) => !listed.has(p.slug) && !topicOfPattern[p.pattern]);
+    expect(lost.map((p) => p.slug)).toEqual([]);
+  });
+
   it('has hints for every NeetCode 150 problem', () => {
     const hints = loadHints(dir);
     const missing = problems.filter((p) => p.lists.includes('neetcode150') && !hints[p.slug]);
@@ -108,6 +119,27 @@ describe('problems we wrote ourselves', () => {
   it('type check and run in TypeScript', () => {
     expect(runTypeScript(units.filter((u) => u.language === 'typescript'))).toEqual([]);
   }, 240_000);
+});
+
+it('asks "which pattern?" about every topic except these', () => {
+  const all = curriculum.flatMap((part) => part.topics.map((t) => t.slug));
+  expect(patternTopics.filter((slug) => !all.includes(slug))).toEqual([]);
+  expect(all.filter((slug) => !patternTopics.includes(slug))).toEqual([
+    'solving-problems',
+    'complexity',
+    'language-toolkit',
+    'arrays-strings',
+    'linked-lists',
+    'recursion',
+    'binary-trees',
+    'binary-search-trees',
+    'tries',
+    'spanning-trees',
+    'maths-geometry',
+    'range-trees',
+    'string-algorithms',
+    'advanced-graphs',
+  ]);
 });
 
 describe('our own list', () => {

@@ -9,6 +9,13 @@ export const listNames = {
 } as const;
 export type ListId = keyof typeof listNames;
 
+/** The lists you can work through, as they are offered. Core Skills are not a path of their own. */
+export type RoadList = Exclude<ListId, 'coreSkills'>;
+export const listGroups: { name: string; lists: RoadList[] }[] = [
+  { name: 'Our own list', lists: ['durbaCore', 'durbaMain', 'durbaFull'] },
+  { name: 'Known lists', lists: ['neetcode150', 'neetcode250', 'blind75'] },
+];
+
 /** What a new visitor sees. */
 export const DEFAULT_LIST = 'durbaMain' satisfies ListId;
 

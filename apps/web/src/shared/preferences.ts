@@ -1,20 +1,8 @@
 'use client';
 
-import { DEFAULT_LIST, type ListId } from '@lt/content/lists';
 import { useSyncExternalStore } from 'react';
+import { type Preferences, preferenceDefaults } from './preference-options';
 
-export type CodeLanguage = 'python' | 'typescript' | 'both' | 'java';
-export type Theme = 'dark' | 'light';
-/** The problem list the roadmap counts. */
-export type RoadList = Exclude<ListId, 'coreSkills'>;
-
-interface Preferences {
-  code: CodeLanguage;
-  theme: Theme;
-  list: RoadList;
-}
-
-const DEFAULTS: Preferences = { code: 'python', theme: 'dark', list: DEFAULT_LIST };
 const listeners = new Set<() => void>();
 
 /**
@@ -29,8 +17,10 @@ export function usePreference<K extends keyof Preferences>(
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => (document.documentElement.dataset[key] as Preferences[K] | undefined) ?? DEFAULTS[key],
-    () => DEFAULTS[key],
+    () =>
+      (document.documentElement.dataset[key] as Preferences[K] | undefined) ??
+      preferenceDefaults[key],
+    () => preferenceDefaults[key],
   );
   const set = (next: Preferences[K]) => {
     document.documentElement.dataset[key] = next;

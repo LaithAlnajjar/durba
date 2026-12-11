@@ -259,6 +259,9 @@
   }
   & .practice-must {
     display: none;
+    & + .problem-difficulty {
+      grid-area: 2 / 2;
+    }
   }
 }
 .road-links {

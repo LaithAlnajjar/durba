@@ -118,7 +118,7 @@ Looking first whether the code is free, and then inserting it. Between the two, 
 
 **The cache** works very well here, since a link never changes after it's made. New and popular links get most of the visits, so a small memory covers most of them. Keep entries for a day, and never longer than the link lives. Remember unknown codes for a minute as well, or somebody who tries random codes sends every request to the database.
 
-**When the cache is down**, we ask the database. 400 a second by primary key is no problem for it. The busy hour still is fine. So the cache is for speed here and not something we depend on. Say that out loud, because it isn't always true.
+**When the cache is down**, we ask the database. 400 a second by primary key is no problem for it. Even the busy hour is fine. So the cache is for speed here and not something we depend on. Say that out loud, because it isn't always true.
 
 **When the database is down**, popular links still open from the cache. For the rest we need a copy of the database that can answer reads. It lags behind a little, so a link that's one second old may not be there yet. To hide that, put a new link in the cache as soon as it's made.
 

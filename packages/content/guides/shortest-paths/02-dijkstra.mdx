@@ -76,6 +76,8 @@ Stop when the goal **comes out of the heap**. Not when you first find it. When i
 
 And if you need the way itself, remember for each place **from where** you reached it, whenever you write down a better distance. At the end, go back from the goal and turn the list round.
 
+To count **how many** shortest ways there are, keep a number for each place too, with 1 at the start. A shorter way replaces it with the number of the place you came from. An equally long way adds that number to it.
+
 ## The cost of a way doesn't have to be a sum
 
 Look at the proof again. It doesn't need addition. It only needs that **going on never makes a way better**. So the same algorithm solves:

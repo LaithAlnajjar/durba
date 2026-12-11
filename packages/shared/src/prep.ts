@@ -19,7 +19,12 @@ export const newAttemptSchema = z.object({
 export type NewAttempt = z.infer<typeof newAttemptSchema>;
 
 export const problemNotesSchema = z
-  .object({ starred: z.boolean(), notes: z.string().max(20_000) })
+  .object({
+    starred: z.boolean(),
+    notes: z.string().max(20_000),
+    /** Names of your own lists that it is on. A list exists as long as a problem is on it. */
+    lists: z.array(z.string().trim().min(1).max(60)).max(20),
+  })
   .partial();
 export type ProblemNotes = z.infer<typeof problemNotesSchema>;
 
@@ -42,7 +47,7 @@ export const newDesignAttemptSchema = z.object({
 });
 export type NewDesignAttempt = z.infer<typeof newDesignAttemptSchema>;
 
-export const runParamsSchema = z.object({ list: z.string().regex(/^[a-zA-Z0-9]{1,40}$/) });
+export const runParamsSchema = z.object({ list: z.string().min(1).max(100) });
 
 /** A problem list solved in random order. Saved whole after every step. */
 export const runSchema = z
@@ -77,6 +82,8 @@ export interface ProblemProgress {
   confidence: number | null;
   starred: boolean;
   notes: string;
+  /** Names of your own lists that it is on. */
+  lists: string[];
   /** Newest first. */
   attempts: Attempt[];
 }

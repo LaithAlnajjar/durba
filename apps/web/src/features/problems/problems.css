@@ -48,6 +48,29 @@
   }
 }
 
+.new-list {
+  display: flex;
+  gap: 0.5rem;
+  & > input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--page);
+    color: var(--ink);
+  }
+  & > .quiet-button {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 1.25rem;
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}
+
 .result-details {
   display: grid;
   justify-items: start;

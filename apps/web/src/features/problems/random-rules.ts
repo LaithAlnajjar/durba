@@ -1,5 +1,6 @@
 import { type ListId, listNames } from '@lt/content/lists';
 import type { Run } from '@lt/shared';
+import { ownListName } from '@/shared/problems/own-lists';
 import { shuffle } from '@/shared/shuffle';
 
 export function startRun(slugs: readonly string[], random?: () => number): Run {
@@ -16,4 +17,5 @@ export function postponeNext({ remaining, total }: Run): Run {
   return { remaining: [...remaining.slice(1), ...remaining.slice(0, 1)], total };
 }
 
-export const listName = (list: string) => listNames[list as ListId] ?? 'Everything';
+export const listName = (list: string) =>
+  ownListName(list) ?? listNames[list as ListId] ?? 'Everything';

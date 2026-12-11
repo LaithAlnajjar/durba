@@ -50,9 +50,13 @@ and sizes live in `apps/web/src/app/globals.css`.
 - **Type:** Barlow Condensed for headings and labels, Atkinson Hyperlegible Next for reading, Overpass
   Mono for code, Cairo for Arabic. All are open source and served by the app.
 
-The town is built as the home screen, but it's too cluttered and doesn't say what Durba is. It will be
-redesigned ([home page](../interview-prep/REQUIREMENTS.md#411-home-page-p1-its-own-piece-of-work)). The
-map of all topics moves to the roadmap.
+**Home** (chosen on 2026-12-11, canvas page "Home page"):
+
+- **Visitors** see one interview question, how much rain stays on the roofs. The houses are the input,
+  the water is the answer, and the rest of the page follows that one problem.
+- **Signed in**, home is one house with a window for each topic. It fills with light as you read, and
+  your topic has the strongest contrast. What to do now stands beside it.
+- The map of all topics is the roadmap's job.
 
 ## Platform and modules
 

@@ -10,7 +10,7 @@ export function LogoutButton() {
     setFailed(false);
     const response = await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
     // 401 means the session had already ended.
-    if (response && (response.ok || response.status === 401)) window.location.assign('/login');
+    if (response && (response.ok || response.status === 401)) window.location.assign('/');
     else setFailed(true);
   }
 

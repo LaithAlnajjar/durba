@@ -11,8 +11,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 - **Problem bank.** 436 problems from neetcode-gh/leetcode (Python, TypeScript, Java) plus the 20 Core
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
-- **Progress and town.** Attempts, confidence, stars, notes and sections read are saved to the account.
-  Home shows the town, with the next chapter and problem to open.
+- **Progress.** Attempts, confidence, stars, notes and sections read are saved to the account.
 - **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
   Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written.
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
@@ -34,6 +33,10 @@ Where the build stands. Updated with each finished piece; details are in the git
   from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points for
   each thing) saved to the account. The code in it runs in the tests, and the SQL was run on Postgres by
   hand.
+- **Home page.** Visitors see a landing page that follows one problem, the rain between the roofs, with a
+  walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
+  stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
+  algorithms or system design. The town is gone.
 
 ## Next
 
@@ -47,9 +50,11 @@ Small gap: custom lists. Stars already mark problems of your own choice.
 In scope, but not part of the list above. Start each one only when you ask for it.
 
 - **Reading without an account** ([§4.10](REQUIREMENTS.md#410-reading-without-an-account-p1-its-own-piece-of-work)).
-- **New home page** ([§4.11](REQUIREMENTS.md#411-home-page-p1-its-own-piece-of-work)). Design directions on the canvas first.
 
 ## Decisions
+
+- Visitors get the landing page at `/` through a rewrite in `proxy.ts` (the page is `/welcome`), so both
+  versions of home stay static. Its other links still lead to the sign-in page until §4.10 is built.
 
 - Walkthroughs live in `packages/viz/src/algorithms`: one file holds the code shown, the steps and an
   example. Steps are worked out at build time, so a guide loads no algorithm code until you edit the
@@ -85,7 +90,7 @@ In scope, but not part of the list above. Start each one only when you ask for i
   Due dates are worked out from the history and never stored.
 - A question is named by its own words. Rewording one makes it new again.
 
-- System design has its own page and is not on the roadmap or in the town. Its drawings are data in
+- System design has its own page and is not on the roadmap. Its drawings are data in
   `packages/content/diagrams`, so they all look alike, work in both themes and fit a phone. The plan for
   each interview and the scorecard live in one place (`design-interview.ts`) and are used by the guides
   and the practice pages. The clock waits in the browser until a try is saved.

@@ -11,8 +11,8 @@ export interface ListedCompany {
   reports: number;
   /** Slugs of the problems it asked. */
   problems: string[];
-  /** The month of its latest report, written out. */
-  last: string;
+  /** The month of its latest report, written out. Missing if it has none. */
+  last?: string;
 }
 
 export function CompanyList({ companies }: { companies: ListedCompany[] }) {
@@ -47,17 +47,19 @@ export function CompanyList({ companies }: { companies: ListedCompany[] }) {
                   {name}
                 </span>
                 <span className="text-muted">
-                  {count(problems.length, 'problem')} in {count(reports, 'report')}
+                  {last
+                    ? `${count(problems.length, 'problem')} in ${count(reports, 'report')}`
+                    : 'Only how the interviews work'}
                   {solved > 0 && `, ${solved} solved`}
                 </span>
-                <span className="text-sm text-muted">Last in {last}</span>
+                {last && <span className="text-sm text-muted">Last in {last}</span>}
               </Link>
             </li>
           );
         })}
       </ul>
       <p aria-live="polite" className="mt-6 text-lg">
-        {shown.length === 0 && `We have no reports about “${search.trim()}” yet.`}
+        {shown.length === 0 && `We have nothing about “${search.trim()}” yet.`}
       </p>
     </>
   );

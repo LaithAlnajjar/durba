@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pythonSyntaxErrors, runPython, runTypeScript } from './index';
 
-describe('running code', () => {
+// Each test starts Python or the TypeScript compiler, which is slow on a busy machine.
+describe('running code', { timeout: 60_000 }, () => {
   it('passes good code and provides the node helpers', () => {
     expect(
       runPython([{ name: 'ok', code: 'assert list_to_array(list_from([1, 2])) == [1, 2]' }]),

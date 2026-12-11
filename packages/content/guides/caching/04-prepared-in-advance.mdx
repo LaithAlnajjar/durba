@@ -1,0 +1,141 @@
+---
+title: Prepared in advance
+summary: A feed can be put together when somebody looks, or when somebody posts. One of the two has to do the work.
+minutes: 11
+status: draft
+---
+
+You open the photo app and see the newest photos from the 300 people you follow. It's the question behind every feed, and it's a hard one for a cache: your feed is different from everyone else's, and it changes with every photo.
+
+But the work has to be done at some point. You can do it when somebody **looks**, or already when somebody **posts**.
+
+## When somebody looks
+
+Nothing is prepared. You open the app, and the database finds the newest photos of 300 people and puts them in order:
+
+```sql
+select p.id, p.user_id, p.created_at
+from posts p
+join follows f on f.followed_id = p.user_id
+where f.follower_id = 5
+order by p.created_at desc
+limit 20;
+```
+
+Posting is cheap: one row. And the feed is always right. But each look has to ask about 300 people, and if posts are [split by user](/learn/scaling/splitting-the-data), they're on many machines.
+
+## When somebody posts
+
+Give everyone a list with their feed, ready to read. When Anna posts a photo, a [worker](/learn/queues/work-that-can-wait) puts its id into the list of each of her followers. This is called **fan-out**: one post becomes many small writes.
+
+<Diagram id="feed-fan-out" caption="Anna gets her answer at once. The dashed arrows happen a moment later." />
+
+Now looking is very cheap: read one list. The price is paid when posting, and the feed is a few seconds behind.
+
+## Which one? Count
+
+Ten million people open their feed ten times a day. One in ten posts a photo. On average, a person follows 300 others, and so has 300 followers.
+
+```text
+looks:   100 million a day   ≈ 1,000 a second
+posts:   1 million a day     ≈ 10 a second
+
+work when looking:   1,000 × 300  =  300,000 look-ups a second
+work when posting:      10 × 300  =    3,000 writes a second
+```
+
+A hundred times less, because people look a hundred times as often as they post. That's the number that decides. If most people posted all the time and hardly anyone looked, it would be the other way round.
+
+```python check
+looks, posts = 100_000_000 / 100_000, 1_000_000 / 100_000
+assert (looks, posts) == (1000, 10)
+assert looks * 300 == 300_000 and posts * 300 == 3000
+assert 50_000_000 / 10_000 / 60 > 80
+```
+
+## Then a star joins
+
+She has 50 million followers. One photo means 50 million writes. At 10,000 a second, that takes over 80 minutes, and everyone else's photos wait behind hers.
+
+So treat the two differently:
+
+- **Most people**: prepare the lists when they post.
+- **The few with very many followers**: do nothing when they post. Whoever looks gets their own list, plus the newest from the stars they follow.
+
+That's cheap, because you only follow a few stars, and their newest photos are the same for everyone. So they're [easy to cache](/learn/caching/what-a-cache-buys). What's left is to [merge some sorted lists](/learn/heaps/merging-k-lists):
+
+```python
+from heapq import merge
+from itertools import islice
+
+def feed(prepared: list[tuple[int, str]], stars: list[list[tuple[int, str]]], size: int) -> list[str]:
+    """Each list holds (time, post), newest first."""
+    newest = merge(prepared, *stars, reverse=True)
+    return [post for _, post in islice(newest, size)]
+```
+
+```python check
+mine = [(90, "ben"), (40, "anna")]
+stars = [[(95, "star 1"), (10, "old")], [(50, "star 2")]]
+assert feed(mine, stars, 4) == ["star 1", "ben", "star 2", "anna"]
+assert feed([], [], 4) == []
+```
+
+<Callout kind="interview">
+Feeds are one of the most common questions in this round, and this is the point they're waiting for. "I prepare the lists when someone posts, because people look a hundred times as often. For the few with millions of followers, I add their posts when somebody looks." Then say where you'd draw the line, such as 100,000 followers.
+</Callout>
+
+## Keep the lists small
+
+- **Only ids**, not the photo or its text. If the text is changed, it's changed in one place.
+- **Only the newest few hundred.** Hardly anyone scrolls further. If they do, work out the rest from the posts.
+- **Only for people who come.** If someone hasn't opened the app for a month, don't write for them. When they're back, build the list once.
+
+The last two work because the lists aren't the truth. The posts and the follows are. **A list can be thrown away and built again**, as with any cache.
+
+That also helps when something is taken back. A photo is deleted, and its id is in a million lists. Don't go looking for it. When somebody looks, you load the 20 photos for these ids anyway, and the deleted one isn't there. Leave it out. Whether the viewer may still see a photo is checked at that moment as well, and never by what's in the list.
+
+<Callout kind="invariant">
+A list only says what might be shown. Whether it still exists, and who may see it, is decided when it's read.
+</Callout>
+
+## It isn't only feeds
+
+The same choice is there whenever an answer is made from many rows: the number of likes, the best ten players, the sales of each day, "people also bought". Work it out when asked, or keep it ready?
+
+Ask three things:
+
+1. **How often is it read for each time it changes?** Often: prepare it.
+2. **How old may it be?** If it has to be exact, work it out, or change it in the [same transaction](/learn/data-modelling/tables-from-questions).
+3. **Can it be built again?** If it can't, you have a second truth, and one day the two will differ.
+
+<Callout kind="trap">
+Preparing everything because it's faster to read. Each prepared answer is one more thing that each change has to reach, and one more that can be wrong. Start with the query and an index. Prepare what's really slow.
+</Callout>
+
+<Takeaways>
+
+- The work is done when somebody looks or when somebody posts. Count both.
+- Much more reading than writing: prepare the lists.
+- For those with very many followers, add their posts when somebody looks.
+- Lists hold ids, stay short, and can be built again from the truth.
+
+</Takeaways>
+
+<SelfTest question="Why do most feeds prepare the lists when somebody posts?">
+
+Because people look far more often than they post. The work of putting a feed together is then done once for each post, and not again every time somebody opens the app.
+
+</SelfTest>
+
+<SelfTest question="Someone with 50 million followers posts. What goes wrong with prepared lists, and what do you do?">
+
+One post becomes 50 million writes, which takes very long and holds up everyone else. Don't prepare lists for such accounts. Merge their newest posts in when a follower opens the feed.
+
+</SelfTest>
+
+<SelfTest question="A post is deleted, and its id is in a million prepared lists. Do you have to remove it from all of them?">
+
+No. The lists only hold ids. When a feed is read, the posts for those ids are loaded, and one that no longer exists or may not be seen is left out.
+
+</SelfTest>

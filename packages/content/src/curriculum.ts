@@ -348,7 +348,12 @@ export const systemDesign: Part[] = [
         'requests-state',
         'Requests, APIs and state',
         'What happens between a tap and an answer, and who remembers what.',
-        ['The path of a request', 'Design the API', 'Where state lives'],
+        [
+          'The path of a request',
+          'Design the API',
+          'Where state lives',
+          'When the server has news',
+        ],
       ),
       topic(
         'data-modelling',
@@ -371,6 +376,7 @@ export const systemDesign: Part[] = [
         'What a cache buys',
         'Keeping it fresh enough',
         'When everyone misses at once',
+        'Prepared in advance',
       ]),
       topic('queues', 'Queues, retries and idempotency', 'Do it later, and do it once.', [
         'Work that can wait',

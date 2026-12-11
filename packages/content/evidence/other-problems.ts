@@ -14,8 +14,10 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
     difficulty: 'Easy',
   },
   'count-number-of-bad-pairs': { title: 'Count Number of Bad Pairs', difficulty: 'Medium' },
+  'delete-node-in-a-linked-list': { title: 'Delete Node in a Linked List', difficulty: 'Medium' },
   'design-a-text-editor': { title: 'Design a Text Editor', difficulty: 'Hard' },
   'design-tic-tac-toe': { title: 'Design Tic-Tac-Toe', difficulty: 'Medium' },
+  'diagonal-traverse-ii': { title: 'Diagonal Traverse II', difficulty: 'Medium' },
   'even-odd-tree': { title: 'Even Odd Tree', difficulty: 'Medium' },
   'factorial-trailing-zeroes': { title: 'Factorial Trailing Zeroes', difficulty: 'Medium' },
   'find-servers-that-handled-most-number-of-requests': {

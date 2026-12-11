@@ -12,6 +12,7 @@ import { resultNames } from '@/shared/problems/results';
 import { SolvedCount } from '@/shared/problems/solved-count';
 import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
+import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
 
@@ -24,6 +25,7 @@ const STATUSES: [Filters['status'], string][] = [
   ['attempted', resultNames.attempted],
   ['helped', resultNames.helped],
   ['solved', resultNames.solved],
+  ['due', 'Due for review'],
   ['starred', 'Starred'],
 ];
 
@@ -31,7 +33,7 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
   const companies = [...new Set(problems.flatMap((p) => p.askedAt))].sort();
   const [filters, setFilters] = useFilters();
   const { problems: progress } = useProgress();
-  const shown = filterProblems(problems, filters, progress);
+  const shown = filterProblems(problems, filters, progress, dayOf(new Date()));
   const solved = (list: ListedProblem[]) =>
     list.filter((p) => progress.get(p.slug)?.status === 'solved').length;
   const groups = [...Map.groupBy(shown, (p) => p.topic)];

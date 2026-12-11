@@ -12,6 +12,7 @@ import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf, problemDue, questionDue } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
+import { Activity } from './activity';
 import type { ReviewCard } from './questions';
 import { type DescribedProblem, WhichPattern } from './which-pattern';
 
@@ -132,6 +133,8 @@ export function Review({
         </p>
         <WhichPattern problems={described} topicNames={topicNames} known={known} />
       </section>
+
+      <Activity problems={problems} />
     </>
   );
 }

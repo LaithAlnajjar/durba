@@ -33,6 +33,8 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Random order.** `/problems/random` goes through a list in random order. Only the name, the task and the
   difficulty are shown; the topic, the solutions and your own notes open when you ask. Each list keeps its
   own place, saved to the account. Core Skills are left out, because their names say what to build.
+- **What you have done.** At the end of `/review`: problems solved by difficulty, and a window for each day of
+  the last half year. No streaks. From there you can download everything saved in your account as JSON.
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.

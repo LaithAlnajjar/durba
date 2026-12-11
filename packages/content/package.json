@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./design-interview": "./src/design-interview.ts",
+    "./evidence": "./src/evidence.ts",
     "./lists": "./src/lists.ts",
     "./questions": "./src/questions.ts"
   },

@@ -128,11 +128,7 @@ export default async function ProblemPage({ params }: Props) {
         </p>
       )}
 
-      {problem.lists.includes('durbaFull') && (
-        <section className="mt-8" aria-label="Why this problem">
-          <Reason slug={slug} {...getReason(slug)} />
-        </section>
-      )}
+      <Reason slug={slug} {...getReason(slug)} />
 
       <section className="mt-12" aria-label="My progress">
         <MyProgress slug={slug} />

@@ -1,6 +1,8 @@
 import {
   type Chapter,
   type CheatSheet,
+  type Company,
+  companySlug,
   type Design,
   findTopic,
   type Problem,
@@ -21,6 +23,7 @@ export function buildSearchDocs(
   cheatSheets: CheatSheet[],
   problems: Problem[],
   designs: Design[],
+  companies: Company[],
 ): SearchDoc[] {
   const topicDocs = topics.map((t) => ({
     id: `/learn/${t.slug}`,
@@ -62,5 +65,19 @@ export function buildSearchDocs(
     context: 'System design problem',
     text: `${d.summary} ${d.prompt}`,
   }));
-  return [...topicDocs, ...sectionDocs, ...cheatSheetDocs, ...problemDocs, ...designDocs];
+  const companyDocs = companies.map(({ name }) => ({
+    id: `/companies/${companySlug(name)}`,
+    href: `/companies/${companySlug(name)}`,
+    title: name,
+    context: 'Company',
+    text: 'interview questions asked',
+  }));
+  return [
+    ...topicDocs,
+    ...sectionDocs,
+    ...cheatSheetDocs,
+    ...problemDocs,
+    ...designDocs,
+    ...companyDocs,
+  ];
 }

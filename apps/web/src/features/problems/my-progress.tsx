@@ -3,6 +3,7 @@
 import type { Attempt, AttemptResult, NewAttempt } from '@lt/shared';
 import { Star, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { inDays, shortDate } from '@/shared/dates';
 import { resultNames } from '@/shared/problems/results';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
@@ -148,11 +149,7 @@ function AttemptForm({ onSave }: { onSave: (attempt: NewAttempt) => Promise<bool
 }
 
 function AttemptRow({ attempt, onRemove }: { attempt: Attempt; onRemove: () => void }) {
-  const date = new Date(attempt.at).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const date = shortDate(attempt.at);
   return (
     <li>
       <span>{date}</span>
@@ -184,9 +181,7 @@ function NextReview({ attempts }: { attempts: Attempt[] }) {
   const days = due - dayOf(new Date());
   return (
     <p className="text-muted">
-      {days <= 0
-        ? 'Time to solve it again.'
-        : `Comes back in your review ${days === 1 ? 'tomorrow' : `in ${days} days`}.`}
+      {days <= 0 ? 'Time to solve it again.' : `Comes back in your review ${inDays(days)}.`}
     </p>
   );
 }

@@ -1,0 +1,224 @@
+/* Guides: the street at the top, the parts of a guide, and cheat sheets. */
+.reading-progress {
+  position: fixed;
+  inset: 3.5rem 0 auto;
+  z-index: 20;
+  height: 3px;
+  background: var(--lamp);
+  transform: scaleX(0);
+  transform-origin: left;
+  @supports (animation-timeline: scroll()) {
+    animation: grow linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+.window-mark {
+  flex: none;
+  width: 1.625rem;
+  height: 2.25rem;
+  color: var(--unread);
+  transition: color 0.4s ease;
+  &[data-state="read"] {
+    color: var(--read);
+  }
+  &[data-state="here"] {
+    color: var(--here);
+  }
+  & path:last-child {
+    stroke: var(--page);
+  }
+}
+
+.guide-hero {
+  background: var(--sky);
+  & > header {
+    position: relative;
+    z-index: 1;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 2.25rem 1.25rem 2.125rem;
+    pointer-events: none;
+    @media (width >= 40rem) {
+      padding-inline: 3rem;
+    }
+    & a {
+      pointer-events: auto;
+    }
+  }
+  & h1 {
+    max-width: 47.5rem;
+    margin-top: 1.125rem;
+    font-size: clamp(3.25rem, 7.4vw, 6.25rem);
+    font-weight: 700;
+    line-height: 0.96;
+  }
+}
+
+/* Low houses come first, so from tablets up the street can tuck in under the title. */
+.street {
+  /* Keeps the hidden "(read)" labels inside this scroller instead of widening the page. */
+  position: relative;
+  margin-top: -1.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+  @media (width >= 48rem) {
+    margin-top: clamp(-11.875rem, calc((56.25rem - 100vw) * 0.45), -9rem);
+  }
+  & ol {
+    display: flex;
+    align-items: flex-end;
+    min-width: 100%;
+  }
+  & li {
+    flex: 1 0 7.75rem;
+    align-self: stretch;
+    @media (width >= 48rem) {
+      flex-basis: 9.375rem;
+    }
+  }
+  & a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.15;
+    @media (width >= 48rem) {
+      font-size: 1.3125rem;
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+    &:hover {
+      color: var(--heading);
+    }
+  }
+  & .label {
+    flex: 1;
+    min-height: 5rem;
+    padding: 0.875rem 0.625rem 0.875rem 1rem;
+    background: var(--pavement);
+  }
+  & [data-state="read"] {
+    color: var(--ink);
+  }
+  & [data-state="here"],
+  & [data-state="here"]:hover {
+    color: var(--on-pavement-here);
+    & .label {
+      background: var(--pavement-here);
+    }
+  }
+}
+
+/* Meant to fit on one or two screens, so everything sits closer together. */
+.cheat-sheet {
+  & > * + * {
+    margin-top: 1rem;
+  }
+  & h2 {
+    margin: 2.5rem 0 0;
+    font-size: 1.75rem;
+  }
+  & li + li:not(.viz *) {
+    margin-top: 0.3rem;
+  }
+}
+
+/* Four columns of sentences don't fit on a phone, so each pattern becomes a short list. */
+.pattern-table[data-full] {
+  @media (width < 40rem) {
+    & :is(table, tbody) {
+      display: block;
+      min-width: 0;
+    }
+    & thead {
+      display: none;
+    }
+    & tr {
+      display: block;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    & td {
+      position: relative;
+      display: block;
+      padding: 0.2rem 0 0.2rem 6.5rem;
+      border: 0;
+      &::before {
+        position: absolute;
+        left: 0;
+        color: var(--muted);
+      }
+      &:nth-child(1) {
+        padding-left: 0;
+        margin-bottom: 0.3rem;
+        color: var(--heading);
+        font-weight: 700;
+      }
+      &:nth-child(2)::before {
+        content: "Try";
+      }
+      &:nth-child(3)::before {
+        content: "Stays true";
+      }
+      &:nth-child(4)::before {
+        content: "Mistake";
+      }
+    }
+  }
+}
+
+.takeaways {
+  color: var(--heading);
+}
+
+.self-test {
+  .prose & + & {
+    margin-top: 2.25rem;
+  }
+  & summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    cursor: pointer;
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.22;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  & .answer-toggle {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--accent);
+    font-size: 1.3125rem;
+    &::before {
+      content: "Show the answer";
+    }
+  }
+  &[open] .answer-toggle::before {
+    content: "Hide the answer";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-mark {
+    transition: none;
+  }
+}
+
+@keyframes grow {
+  to {
+    transform: scaleX(1);
+  }
+}

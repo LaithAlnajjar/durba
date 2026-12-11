@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { getPlacedProblems } from '@/features/problems/bank';
 import { Roadmap } from '@/features/roadmap/roadmap';
 import { getWrittenChapters } from '@/shared/guides';
-import '@/features/roadmap/roadmap.css';
 
 export const metadata: Metadata = { title: 'Roadmap' };
 

@@ -1,6 +1,9 @@
 import type { ListId, Problem } from '@lt/content';
 import { DEFAULT_LIST } from '@lt/content/lists';
 import type { AttemptResult, ProblemProgress } from '@lt/shared';
+import { type Day, problemDue } from '@/shared/progress/schedule';
+
+type Saved = Pick<ProblemProgress, 'status' | 'starred' | 'attempts'>;
 
 export interface ListedProblem extends Pick<Problem, 'slug' | 'number' | 'title' | 'difficulty'> {
   /** The name of the topic it is sorted under. */
@@ -16,7 +19,7 @@ export interface ListedProblem extends Pick<Problem, 'slug' | 'number' | 'title'
 export interface Filters {
   list: ListId | 'all';
   difficulty: Problem['difficulty'] | 'any';
-  status: AttemptResult | 'untried' | 'starred' | 'any';
+  status: AttemptResult | 'untried' | 'due' | 'starred' | 'any';
   /** The name of a company, or 'any'. */
   company: string;
   search: string;
@@ -34,23 +37,22 @@ export const noFilters: Filters = {
 export function filterProblems<T extends ListedProblem>(
   problems: T[],
   filters: Filters,
-  progress: ReadonlyMap<string, Pick<ProblemProgress, 'status' | 'starred'>>,
+  progress: ReadonlyMap<string, Saved>,
+  today: Day,
 ): T[] {
   const search = filters.search.trim().toLowerCase();
   return problems.filter((p) => {
     if (filters.difficulty !== 'any' && p.difficulty !== filters.difficulty) return false;
-    if (!hasStatus(progress.get(p.slug), filters.status)) return false;
+    if (!hasStatus(progress.get(p.slug), filters.status, today)) return false;
     if (filters.company !== 'any' && !p.askedAt.includes(filters.company)) return false;
     if (search) return String(p.number) === search || p.title.toLowerCase().includes(search);
     return filters.list === 'all' || p.lists.includes(filters.list);
   });
 }
 
-function hasStatus(
-  progress: Pick<ProblemProgress, 'status' | 'starred'> | undefined,
-  wanted: Filters['status'],
-): boolean {
+function hasStatus(progress: Saved | undefined, wanted: Filters['status'], today: Day): boolean {
   if (wanted === 'any') return true;
   if (wanted === 'starred') return progress?.starred ?? false;
+  if (wanted === 'due') return (problemDue(progress?.attempts ?? []) ?? Infinity) <= today;
   return (progress?.status ?? 'untried') === wanted;
 }

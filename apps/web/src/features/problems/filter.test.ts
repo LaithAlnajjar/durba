@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { dayOf } from '@/shared/progress/schedule';
 import { filterProblems, type ListedProblem, noFilters } from './filter';
 
 const problem = (p: Partial<ListedProblem>): ListedProblem => ({
@@ -23,9 +24,20 @@ const bank = [
   }),
   problem({ title: 'Sort Colors', number: 75, difficulty: 'Medium' }),
 ];
-const progress = new Map([['two-sum', { status: 'helped' as const, starred: true }]]);
-const titles = (filters: object) =>
-  filterProblems(bank, { ...noFilters, ...filters }, progress).map((p) => p.title);
+const progress = new Map([
+  [
+    'two-sum',
+    {
+      status: 'helped' as const,
+      starred: true,
+      attempts: [{ id: '1', result: 'helped' as const, at: new Date(2026, 11, 1).toISOString() }],
+    },
+  ],
+]);
+const titles = (filters: object, date = 1) =>
+  filterProblems(bank, { ...noFilters, ...filters }, progress, dayOf(new Date(2026, 11, date))).map(
+    (p) => p.title,
+  );
 
 it('shows the chosen list and difficulty', () => {
   expect(titles({})).toEqual(['Two Sum', '3Sum']);
@@ -43,6 +55,11 @@ it('filters by how it went', () => {
   expect(titles({ status: 'helped' })).toEqual(['Two Sum']);
   expect(titles({ status: 'starred' })).toEqual(['Two Sum']);
   expect(titles({ status: 'untried' })).toEqual(['3Sum']);
+});
+
+it('finds what is due for review', () => {
+  expect(titles({ status: 'due' }, 3)).toEqual([]);
+  expect(titles({ status: 'due' }, 4)).toEqual(['Two Sum']);
 });
 
 it('filters by who asked it', () => {

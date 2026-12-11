@@ -1,0 +1,230 @@
+---
+title: Handling duplicates
+summary: Two equal items give equal answers. One line keeps the second from starting the same search again.
+minutes: 13
+status: draft
+---
+
+You have three coins: 1, 2 and another 2. Which different amounts of coins can you take out?
+
+List the subsets as before, and [1, 2] comes up twice: once with the first 2, and once with the second. To the computer those are different items. To you, they look the same.
+
+## Throwing doubles away is too late
+
+You could put every result into a set. Lists can't be put into a set directly, and [1, 2] and [2, 1] should count as one, so you'd have to sort and convert each of them.
+
+It works. But with twenty equal coins, you'd walk through a million paths to find 21 results. It's better not to take the same path twice in the first place.
+
+## Where do the doubles come from?
+
+Look at one place in the tree, and at the options there. If two of them have the **same value**, then everything below the second is a copy of what's below the first. So at each place, start with each value only once.
+
+To see equal values next to each other, **sort first**. Then one line is enough:
+
+<CodePair>
+
+```python fragment
+for i in range(start, len(nums)):
+    if i > start and nums[i] == nums[i - 1]:
+        continue
+```
+
+```typescript fragment
+for (let i = start; i < nums.length; i++) {
+  if (i > start && nums[i] === nums[i - 1]) continue;
+}
+```
+
+</CodePair>
+
+<Visualizer algo="subsets-with-repeats" />
+
+### Why `i > start`, and not `i > 0`?
+
+This is the part to understand, not to memorise.
+
+- `i == start` is the **first option at this place**. If it equals the number before it, that one was chosen one level **above**, so it's already in `chosen`. Taking another one is how you get [2, 2]. That has to be allowed.
+- `i > start` means that an equal value was tried **at this same place** just before. Skip it.
+
+So: equal **below** each other is fine, equal **next to** each other isn't.
+
+<Callout kind="invariant">
+Of several equal items, you always use the first ones. [1, 2] is only ever made with the first 2.
+</Callout>
+
+That's also why nothing is lost. Every result that uses some of the 2s can be made with the first few of them.
+
+## Each once, and the sum has to fit
+
+"Choose numbers that add up to the target. Each may be used once, and the list has repeats." You have all the parts now:
+
+- sort,
+- `break` when a number is too large ([combinations](/learn/backtracking/combinations)),
+- skip equal ones at the same place,
+- go on with `i + 1`, because each is used once.
+
+<CodePair>
+
+```python
+def combinations(numbers: list[int], target: int) -> list[list[int]]:
+    numbers = sorted(numbers)
+    result = []
+    chosen = []
+
+    def extend(start: int, left: int) -> None:
+        if left == 0:
+            result.append(chosen.copy())
+            return
+        for i in range(start, len(numbers)):
+            if numbers[i] > left:
+                break
+            if i > start and numbers[i] == numbers[i - 1]:
+                continue
+            chosen.append(numbers[i])
+            extend(i + 1, left - numbers[i])
+            chosen.pop()
+
+    extend(0, target)
+    return result
+```
+
+```typescript
+function combinations(numbers: number[], target: number): number[][] {
+  numbers = numbers.toSorted((a, b) => a - b);
+  const result: number[][] = [];
+  const chosen: number[] = [];
+
+  function extend(start: number, left: number): void {
+    if (left === 0) {
+      result.push([...chosen]);
+      return;
+    }
+    for (let i = start; i < numbers.length; i++) {
+      if (numbers[i] > left) break;
+      if (i > start && numbers[i] === numbers[i - 1]) continue;
+      chosen.push(numbers[i]);
+      extend(i + 1, left - numbers[i]);
+      chosen.pop();
+    }
+  }
+
+  extend(0, target);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert combinations([4, 2, 2, 1, 5, 1], 6) == [[1, 1, 2, 2], [1, 1, 4], [1, 5], [2, 4]]
+assert combinations([2, 2, 2], 4) == [[2, 2]]
+```
+
+```typescript check
+assert.deepEqual(combinations([4, 2, 2, 1, 5, 1], 6), [[1, 1, 2, 2], [1, 1, 4], [1, 5], [2, 4]]);
+assert.deepEqual(combinations([2, 2, 2], 4), [[2, 2]]);
+```
+
+## Orders with repeats
+
+Which different words can you make from the letters A, A, B? There's no `start` in permutations, so the rule needs another form.
+
+A simple way is to think in **counts**, not positions. There are 2 As and 1 B. For each place, try each **different letter** of which some are left. Equal letters can't be confused, because they're never listed separately:
+
+<CodePair>
+
+```python
+from collections import Counter
+
+def arrangements(items: list) -> list[list]:
+    left = Counter(items)
+    result = []
+    chosen = []
+
+    def fill_next() -> None:
+        if len(chosen) == len(items):
+            result.append(chosen.copy())
+            return
+        for item in left:
+            if left[item] == 0:
+                continue
+            left[item] -= 1
+            chosen.append(item)
+            fill_next()
+            chosen.pop()
+            left[item] += 1
+
+    fill_next()
+    return result
+```
+
+```typescript
+function arrangements<T>(items: T[]): T[][] {
+  const left = new Map<T, number>();
+  for (const item of items) left.set(item, (left.get(item) ?? 0) + 1);
+  const result: T[][] = [];
+  const chosen: T[] = [];
+
+  function fillNext(): void {
+    if (chosen.length === items.length) {
+      result.push([...chosen]);
+      return;
+    }
+    for (const [item, count] of left) {
+      if (count === 0) continue;
+      left.set(item, count - 1);
+      chosen.push(item);
+      fillNext();
+      chosen.pop();
+      left.set(item, count);
+    }
+  }
+
+  fillNext();
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert arrangements(list("AAB")) == [["A", "A", "B"], ["A", "B", "A"], ["B", "A", "A"]]
+assert len(arrangements([1, 1, 2, 2])) == 6
+```
+
+```typescript check
+assert.deepEqual(arrangements([...'AAB']), [['A', 'A', 'B'], ['A', 'B', 'A'], ['B', 'A', 'A']]);
+assert.equal(arrangements([1, 1, 2, 2]).length, 6);
+```
+
+You'll often see another version, with sorting and `used`. There the line is `if i > 0 and nums[i] == nums[i - 1] and not used[i - 1]: continue`. It says: use the second one only if the first is already in. It's the same rule as before, "always use the first ones", but harder to explain under pressure. Counting needs no explanation.
+
+## Mistakes people make
+
+- **Forgetting to sort.** Then equal numbers aren't neighbours, and the line does nothing for [2, 1, 2].
+- **`i > 0` in place of `i > start`.** You lose every answer that uses a value twice, such as [2, 2].
+- **Skipping before thinking about reuse.** If items can be reused and are all different, you don't need this line at all.
+- **Changing a count and not restoring it.**
+
+## Wrap-up
+
+<Takeaways>
+
+- Equal options at the same place lead to equal answers. Start with each value once.
+- Sort, then skip if `i > start` and the value equals the one before.
+- Equal values below each other are fine.
+- For orders, count the items and choose among different values.
+
+</Takeaways>
+
+<SelfTest question="With i > 0 in place of i > start, which subsets of [1, 2, 2] are missing?">
+[2, 2] and [1, 2, 2]. The second 2 would always be skipped, even when the first one has just been chosen.
+</SelfTest>
+
+<SelfTest question="Why does the list have to be sorted?">
+The line only compares neighbours. Sorting puts all equal values next to each other, so every repeat is caught.
+</SelfTest>
+
+<SelfTest question="How many different words can be made from AABB, and why not 24?">
+Six. Of the 24 orders, swapping the two As and swapping the two Bs changes nothing, so each word is counted four times.
+</SelfTest>

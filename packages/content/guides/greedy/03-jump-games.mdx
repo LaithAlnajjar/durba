@@ -1,0 +1,173 @@
+---
+title: Jump games
+summary: Don't follow single paths. Keep track of everything that's in reach.
+minutes: 13
+status: draft
+---
+
+You stand on the first of a row of stones. Each one has a number on it: the widest jump you can make from there. You may also jump shorter. Can you get to the last stone?
+
+Try it by hand with `3 2 1 0 4`, and you'll start following paths. First jump 3, then stuck. First jump 1, then 2, stuck again. There are many paths, and many of them lead to the same stones.
+
+## Ask how far you can get, not how
+
+It doesn't matter which path you take. Say you can reach stone 5 somehow. Then you can also reach all the stones before it, because a shorter jump is always allowed. So everything you know fits into **one number**: the furthest stone in reach.
+
+Walk from left to right. At each stone that's in reach, ask whether it takes you further.
+
+<CodePair>
+
+```python
+def can_reach_end(nums: list[int]) -> bool:
+    furthest = 0
+    for i, jump in enumerate(nums):
+        if i > furthest:
+            return False
+        furthest = max(furthest, i + jump)
+    return True
+```
+
+```typescript
+function canReachEnd(nums: number[]): boolean {
+  let furthest = 0;
+  for (const [i, jump] of nums.entries()) {
+    if (i > furthest) return false;
+    furthest = Math.max(furthest, i + jump);
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert can_reach_end([2, 3, 1, 1, 4])
+assert not can_reach_end([3, 2, 1, 0, 4])
+assert can_reach_end([0])
+```
+
+```typescript check
+assert.ok(canReachEnd([2, 3, 1, 1, 4]));
+assert.ok(!canReachEnd([3, 2, 1, 0, 4]));
+assert.ok(canReachEnd([0]));
+```
+
+<Callout kind="invariant">
+Exactly the stones from 0 to `furthest` can be reached from the stones looked at so far.
+</Callout>
+
+A 0 isn't dangerous by itself. It only stops you if nothing before it reaches past it.
+
+## With as few jumps as possible
+
+Now you know that it works, and you want the smallest number of jumps.
+
+A tempting rule: always jump as far as you can. It's wrong. From `2 3 1 2 …`, jumping 2 lands you on a 1. Jumping only 1 lands you on a 3, which takes you much further.
+
+Better: think in **waves**, as in [BFS](/learn/graph-traversal/bfs-and-dfs). With 0 jumps, you reach stone 0. With 1 jump, you reach a whole range of stones. With 2 jumps, a range after that. How far does each range go?
+
+As far as the best jump from **anywhere in the range before**. So walk through the current range and note the furthest point. At its end, count one jump, and the next range begins.
+
+<Visualizer algo="fewest-jumps" />
+
+You never decide which stone to jump from. You don't have to, because only the number was asked.
+
+<Callout kind="invariant">
+`end` is the furthest stone you can reach with `jumps` jumps. `furthest` is the furthest with one more.
+</Callout>
+
+It's BFS without a queue, in $O(n)$ time and $O(1)$ space. That works because each wave is one connected range, so two numbers describe it.
+
+<Callout kind="trap">
+The loop stops **before** the last stone. If it went on to the last one, and that stone happened to be the end of a wave, you'd count one jump too many.
+</Callout>
+
+## A whole range of possibilities
+
+The same idea helps where you'd never expect it.
+
+A text has brackets and stars, such as `(*))`. Each star can be an opening bracket, a closing one, or nothing. Can the brackets match?
+
+With `n` stars, there are $3^n$ ways. But what do you need to know on the way through? Only **how many brackets are open**. Each star makes that number one higher, one lower, or leaves it. So after each character, the possible numbers form a **range**, from `low` to `high`:
+
+- `(` moves both ends up by 1.
+- `)` moves both ends down by 1.
+- `*` moves `low` down and `high` up.
+
+If `high` falls below 0, there are too many closing brackets, whatever the stars are. If `low` falls below 0, set it to 0: those choices are invalid, but others are still there. At the end, 0 has to be possible, so `low` must be 0.
+
+<CodePair>
+
+```python
+def can_match(text: str) -> bool:
+    low = high = 0
+    for c in text:
+        low += 1 if c == "(" else -1
+        high += -1 if c == ")" else 1
+        if high < 0:
+            return False
+        low = max(low, 0)
+    return low == 0
+```
+
+```typescript
+function canMatch(text: string): boolean {
+  let low = 0, high = 0;
+  for (const c of text) {
+    low += c === '(' ? 1 : -1;
+    high += c === ')' ? -1 : 1;
+    if (high < 0) return false;
+    low = Math.max(low, 0);
+  }
+  return low === 0;
+}
+```
+
+</CodePair>
+
+```python check
+assert can_match("(*))") and can_match("(*)") and can_match("")
+assert not can_match("(") and not can_match(")*") and not can_match("*(")
+```
+
+```typescript check
+assert.ok(canMatch('(*))') && canMatch('(*)') && canMatch(''));
+assert.ok(!canMatch('(') && !canMatch(')*') && !canMatch('*('));
+```
+
+For `(*))`, the range goes 1–1, 0–2, 0–1, 0–0. At the end 0 is possible, so yes.
+
+**Why are all the numbers in between possible too?** Each star can also be nothing. So there are no gaps, and two numbers are enough to describe all the possibilities.
+
+<Callout kind="insight">
+This isn't really greedy. You don't choose anything. You keep **all** the choices alive, and you get away with two numbers because they always form a range without gaps. When you meet a problem with far too many paths, ask: what's the set of places I could be in, and how can I describe it briefly?
+</Callout>
+
+## Mistakes people make
+
+- **Always taking the widest jump.**
+- **Looking at stones that aren't in reach.** Check `i > furthest` first.
+- **One jump too many** at the last stone.
+- **Letting `low` go below 0.** Then later opening brackets would repay a debt that was never allowed.
+
+## Wrap-up
+
+<Takeaways>
+
+- Don't follow paths. Keep the furthest point in reach.
+- For the fewest jumps, count waves: a new one begins at the end of the last.
+- When the possibilities form a range without gaps, two numbers are enough.
+
+</Takeaways>
+
+<SelfTest question="Why is one number enough to describe which stones you can reach?">
+Shorter jumps are always allowed. So if you can reach a stone, you can reach all the ones before it as well. There are no gaps.
+</SelfTest>
+
+<SelfTest question="Why is it wrong to always jump as far as possible?">
+The stone you land on may have a small number. A shorter jump can land on a stone that takes you much further.
+</SelfTest>
+
+<SelfTest question="In the bracket problem, what does it mean when high falls below 0?">
+Even if every star were an opening bracket, there are more closing ones. Nothing that comes later can repair that.
+</SelfTest>

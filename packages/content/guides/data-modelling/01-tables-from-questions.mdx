@@ -1,0 +1,106 @@
+---
+title: Tables from questions
+summary: Start with what you'll ask the data, not with what you could store.
+minutes: 13
+status: draft
+---
+
+You're building a site that sells seats for concerts. What goes in the database? It's tempting to write down everything you know about concerts. Then you have thirty columns, and still can't say which seats are free.
+
+Start at the other end. What will people **ask**?
+
+- Which concerts are there in Berlin next month?
+- Which seats are free for this one?
+- What have I booked?
+
+Everything you store should help to answer one of these, or keep a [rule](/learn/data-modelling/rules-the-database-keeps). The rest can wait.
+
+## One table for each kind of thing
+
+Underline the nouns that have a life of their own: **event**, **seat**, **user**, **booking**. Each becomes a table. A column belongs in a table if it says something about exactly **that** thing.
+
+<Diagram id="booking-tables" caption="Each arrow says “belongs to”. The small lines are the columns that connect." />
+
+The price belongs to the seat, because seats differ. The city belongs to the event. And the customer's name belongs to the user, not to the booking. If it stood in each booking, then a new name would mean changing forty rows, and one day you'd miss one. Then the database says two different things, and nobody knows which is true.
+
+That's the main idea behind the rules called **normal forms**: **write each fact once**.
+
+```sql
+create table events (
+  id        bigint generated always as identity primary key,
+  title     text not null,
+  city      text not null,
+  starts_at timestamptz not null
+);
+
+create table seats (
+  id          bigint generated always as identity primary key,
+  event_id    bigint not null references events,
+  label       text not null,
+  price_cents integer not null
+);
+```
+
+## How things belong together
+
+**One to many.** An event has many seats, and a seat has one event. The seat holds the event's id. The id goes on the **many** side, as a row has room for one id but not for a thousand.
+
+**Many to many.** A user follows many artists, and an artist has many followers. Neither side has room. So the connection itself becomes a table, with one row for each pair:
+
+```sql
+create table follows (
+  user_id   bigint not null,
+  artist_id bigint not null,
+  since     timestamptz not null default now(),
+  primary key (user_id, artist_id)
+);
+```
+
+Such a table often turns out to be a thing of its own. Here it has a `since`. A booking is really just that: the connection between a user and a seat, with a time and a price.
+
+## The same number, but another fact
+
+The booking has a `price_cents`, and the seat has one as well. Isn't that a fact written twice?
+
+No. One says what the seat **costs now**. The other says what this person **paid then**. Tomorrow the seat may cost more, and the old booking has to stay as it was. They're two facts that happened to be equal for a while.
+
+Ask yourself: if one changes, should the other change too? If yes, store it once. If no, they're two facts.
+
+## Store it, or work it out?
+
+How many seats are free? You can count them each time, or keep a number in the event. Counting is always right. The kept number is quick, but now there are two places that can disagree.
+
+**Work it out until it hurts.** If it does hurt, keep the number, and change it in the **same transaction** as the thing it counts, or say how old it may be. Storing something twice on purpose is called **denormalising**. It's fine when you can name the question that it makes faster.
+
+<Callout kind="interview">
+Say the question next to each table: "seats, to show which are free for an event". If you can't name one, leave the table out.
+</Callout>
+
+## Small choices that bite later
+
+- **Money** is a whole number of cents. `0.1 + 0.2` isn't 0.3 in floating point, and somebody has to explain the missing cent.
+- **Times** are stored with their zone, `timestamptz` in Postgres. "8 pm" means nothing without a place.
+- **Ids** have no meaning. An e-mail address looks like a good key, until somebody changes it.
+- **Numbered ids or random ones?** Numbers are small and stay in order. But they show the world how many customers you have, and the next one is easy to guess. Random ids (UUIDs) can be made anywhere, without asking the database. Newer kinds, such as UUID v7, begin with the time, so that new rows stay together on disk.
+- **Deleting** often means "don't show it any more". A `cancelled_at` column keeps the history. But then every query has to remember it, so don't do it everywhere.
+
+<Takeaways>
+
+- Write down the questions first. Each table answers one.
+- Write each fact once. Equal numbers can still be two facts.
+- The id goes on the many side. Many to many needs a table of its own.
+- Work things out until that's too slow, and then store them on purpose.
+
+</Takeaways>
+
+<SelfTest question="Why does a booking store the price, when the seat already has one?">
+
+They're two facts. The seat's price is what it costs now and may change. The booking's price is what this person paid, and it must never change.
+
+</SelfTest>
+
+<SelfTest question="Students take courses. Where do you store who takes what?">
+
+In a table of its own, with one row for each student and course. A student has many courses and a course has many students, so neither row has room for a list. The grade can go there too, since it belongs to the pair.
+
+</SelfTest>

@@ -1,0 +1,211 @@
+---
+title: Counting
+summary: Turn a list into "how many of each", and many questions answer themselves.
+minutes: 17
+status: draft
+---
+
+Are "listen" and "silent" made of the same letters? You could try every way of rearranging one into the other. Or you could count: one e, one i, one l, one n, one s, one t. Both words give the same
+counts, so the answer is yes.
+
+Counting throws away the order and keeps only how often each thing appears. Whenever a question doesn't care about order, that's exactly what you want.
+
+## The pattern
+
+One pass, one map. The key is the item, and the value is how often you've seen it:
+
+<CodePair>
+
+```python
+def count_items(items: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item] = counts.get(item, 0) + 1
+    return counts
+```
+
+```typescript
+function countItems(items: string): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    counts.set(item, (counts.get(item) ?? 0) + 1);
+  }
+  return counts;
+}
+```
+
+</CodePair>
+
+```python check
+assert count_items("banana") == {"b": 1, "a": 3, "n": 2}
+```
+
+```typescript check
+assert.deepEqual([...countItems('banana')], [['b', 1], ['a', 3], ['n', 2]]);
+```
+
+The default of 0 handles the first appearance. In Python, `Counter(items)` does the whole job in one line.
+
+This takes $O(n)$ time. The memory is $O(d)$, where $d$ is the number of *different* items. For lowercase letters that's at most 26, so you can call it constant.
+
+## Comparing two counts
+
+Two words are **anagrams** if one can be rearranged into the other. You could build two maps and compare them. With one map you can be a little smarter: **count up for the first word and down for the second.** If they
+match, everything ends at 0.
+
+<CodePair>
+
+```python
+def is_anagram(a: str, b: str) -> bool:
+    if len(a) != len(b):
+        return False
+    counts: dict[str, int] = {}
+    for letter in a:
+        counts[letter] = counts.get(letter, 0) + 1
+    for letter in b:
+        if counts.get(letter, 0) == 0:
+            return False  # b needs more of this letter than a has
+        counts[letter] -= 1
+    return True
+```
+
+```typescript
+function isAnagram(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const counts = new Map<string, number>();
+  for (const letter of a) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+  for (const letter of b) {
+    const left = counts.get(letter) ?? 0;
+    if (left === 0) return false; // b needs more of this letter than a has
+    counts.set(letter, left - 1);
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert is_anagram("listen", "silent") is True
+assert is_anagram("aab", "abb") is False
+assert is_anagram("ab", "abc") is False
+```
+
+```typescript check
+assert.equal(isAnagram('listen', 'silent'), true);
+assert.equal(isAnagram('aab', 'abb'), false);
+assert.equal(isAnagram('ab', 'abc'), false);
+```
+
+**Why no final check is needed.** Both words have the same length. If `b` never runs out of a letter, it has used up every letter of `a` exactly. The length check at the top is what makes this work, so don't drop it.
+
+Sorting both words and comparing them also works, in $O(n \log n)$. It's a good first answer, and counting is the improvement.
+
+## The k most frequent items
+
+Given a list of numbers, return the `k` values that appear most often.
+
+Counting is the easy half. Now you have pairs of number and count, and you need the largest counts. Sorting them takes $O(d \log d)$. A [heap](/learn/heaps) of size `k` takes $O(d \log k)$. There's also a neat
+way to do it without comparing anything.
+
+**A count can never be larger than $n$**, the length of the list. So set up $n$ shelves, one for each possible count. Put every number on the shelf of its count. Then walk the shelves from the top down and take numbers
+until you have `k`:
+
+<Visualizer algo="top-k-frequent" />
+
+Each number is counted once, shelved once and taken at most once, and there are $n$ shelves. Total: $O(n)$.
+
+The trick is called **bucket sort**. It works whenever the thing you sort by is a whole number in a small, known range. You'll notice it's the same insight as using
+[positions as a notebook](/learn/arrays-strings/dynamic-arrays#3-use-the-positions-as-a-notebook).
+
+<Callout kind="interview">
+Offer sorting first, since it's two lines, and name its cost. Then say: "The counts are at most n, so I can use them as positions and avoid sorting." That sentence is what the question is testing.
+</Callout>
+
+## When one item beats all others
+
+One value appears in **more than half** of a list. Find it.
+
+A map of counts does it in $O(n)$ time and $O(n)$ memory. The follow-up question is always: with $O(1)$ memory?
+
+Think of it as a vote in which people of different opinions leave in pairs. Each time two *different* values meet, send both away. The majority has more people than all the others together, so it can't be wiped out. Whoever is
+left at the end is the majority. You only need to remember one candidate and how many of its supporters are still in the room:
+
+<CodePair>
+
+```python
+def majority(nums: list[int]) -> int:
+    candidate = nums[0]
+    votes = 0
+    for n in nums:
+        if votes == 0:
+            candidate = n
+        votes += 1 if n == candidate else -1
+    return candidate
+```
+
+```typescript
+function majority(nums: number[]): number {
+  let candidate = nums[0];
+  let votes = 0;
+  for (const n of nums) {
+    if (votes === 0) candidate = n;
+    votes += n === candidate ? 1 : -1;
+  }
+  return candidate;
+}
+```
+
+</CodePair>
+
+```python check
+assert majority([2, 5, 5, 2, 5]) == 5
+assert majority([7]) == 7
+```
+
+```typescript check
+assert.equal(majority([2, 5, 5, 2, 5]), 5);
+assert.equal(majority([7]), 7);
+```
+
+On `[2, 5, 5, 2, 5]`:
+
+| Number | Candidate | Votes after |
+|---|---|---|
+| 2 | 2 | 1 |
+| 5 | 2 | 0 |
+| 5 | 5 | 1 |
+| 2 | 5 | 0 |
+| 5 | 5 | 1 |
+
+This is the **Boyer–Moore vote**. It relies completely on the promise that a majority exists. For `[1, 2, 3]` it returns 3, which means nothing. If nobody promised you a majority, count the candidate once more at the end.
+
+## Mistakes people make
+
+- **Reading a missing key.** `counts[x]` fails in Python and gives `undefined` in JavaScript. Use a default.
+- **Testing `if counts.get(x)`** when you mean "is the key there". A stored 0 also counts as false. Decide whether 0 and missing mean the same thing in your problem.
+- **Comparing maps with leftover zeros.** `{"a": 0}` and `{}` aren't equal, although they mean the same. Remove a key when its count reaches 0.
+- **Assuming 26 letters.** Ask whether there can be capitals, spaces or other alphabets.
+
+## Wrap-up
+
+<Takeaways>
+
+- If order doesn't matter, count. Many "rearrange" and "same letters" questions end right there.
+- To compare two things, count up for one and down for the other.
+- A count is at most $n$, so counts can be positions in a list. That gives the top `k` without sorting.
+- A guaranteed majority can be found with one candidate and one counter.
+
+</Takeaways>
+
+<SelfTest question="Can a note be cut out of a newspaper, letter by letter? You get both texts. What do you count, and how does it differ from an anagram?">
+Count the letters of the newspaper, then count down for the note. It's possible if no count drops below zero. Unlike an anagram, leftover letters in the newspaper are fine, so the lengths don't have to match.
+</SelfTest>
+
+<SelfTest question="Find the first letter in a word that appears only once. Why do you need two passes?">
+In the first pass you can't know whether a letter will appear again later. So count everything first, then walk through the word again and return the first letter with a count of 1.
+</SelfTest>
+
+<SelfTest question="Can a word be rearranged into a palindrome, a word that reads the same in both directions? What do the counts tell you?">
+In a palindrome, letters come in matching pairs, and only the middle one can be alone. So the answer is yes if at most one letter has an odd count.
+</SelfTest>

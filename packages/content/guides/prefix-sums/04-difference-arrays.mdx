@@ -1,0 +1,131 @@
+---
+title: Difference arrays
+summary: Apply many range updates by noting only where each one starts and stops.
+minutes: 12
+status: draft
+---
+
+A car park offers 365 days, and bookings come in: 4 cars from day 10 to day 200, 2 cars from day 50 to day 60, and thousands more. How many cars are there on each day?
+
+You could walk over all days of each booking and add to them. With $b$ bookings and $n$ days that's $O(b \cdot n)$.
+
+But think about what a booking really does. On most of its days **nothing changes**. Something happens only twice: on the first day, cars arrive. On the day after the last one, they're gone.
+
+## Mark the changes, then walk once
+
+Keep a list `change`, where each entry says how much the value changes at that position compared with the one before. A booking touches two entries. At the end, one walk with a running total turns changes into values:
+
+<Visualizer algo="range-updates" />
+
+Each update costs $O(1)$ and the walk at the end costs $O(n)$. Together that's $O(b + n)$.
+
+**Why it is correct.** For a single booking, the running total is 0 before the start, then the amount, and 0 again after the end, because the amount is taken off at `end + 1`. Several bookings just add up, and so do their changes.
+
+## The mirror image of prefix sums
+
+Compare the two:
+
+| | Prefix sums | Difference array |
+|---|---|---|
+| Given | values | changes over ranges |
+| Wanted | many range **questions** | the final **values** |
+| Cheap | a question | an update |
+| Order | prepare, then ask | update, then walk once |
+
+One undoes the other. The prefix sums of the changes are the values, and the differences between neighbouring values are the changes.
+
+## The end, included or not
+
+This is where mistakes happen. Ask whether the last position still belongs to the range:
+
+- "Days 10 to 200, both included": the change back goes to **201**.
+- "Passengers get off at kilometre 7": at 7 they're already gone, so it goes to **7**.
+
+For a range that reaches the last position, `end + 1` is outside the list. Make `change` one longer, and you need no special case.
+
+### Passengers
+
+A car has a fixed number of seats. Each trip says how many passengers get in, where, and where they get out. Can it do all trips?
+
+<CodePair>
+
+```python
+def can_carry(trips: list[list[int]], seats: int) -> bool:
+    change = [0] * 1001  # the road is at most 1,000 kilometres long
+    for passengers, start, end in trips:
+        change[start] += passengers
+        change[end] -= passengers
+    inside = 0
+    for step in change:
+        inside += step
+        if inside > seats:
+            return False
+    return True
+```
+
+```typescript
+function canCarry(trips: number[][], seats: number): boolean {
+  const change = Array<number>(1001).fill(0); // the road is at most 1,000 kilometres long
+  for (const [passengers, start, end] of trips) {
+    change[start] += passengers;
+    change[end] -= passengers;
+  }
+  let inside = 0;
+  for (const step of change) {
+    inside += step;
+    if (inside > seats) return false;
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert can_carry([[2, 1, 5], [3, 3, 7]], 4) is False
+assert can_carry([[2, 1, 5], [3, 5, 7]], 3) is True
+```
+
+```typescript check
+assert.equal(canCarry([[2, 1, 5], [3, 3, 7]], 4), false);
+assert.equal(canCarry([[2, 1, 5], [3, 5, 7]], 3), true);
+```
+
+With trips from 1 to 5 and from 5 to 7, the first group leaves before the second gets in. Both changes land on position 5 and are added together, so the order within a position doesn't matter.
+
+## When the positions are huge
+
+The list needs an entry for every position. For days of a year that's fine. For times in milliseconds it isn't.
+
+Then keep only the positions where something happens, in a map, and walk through them **in order**. Sorting costs $O(b \log b)$, and the size of the range no longer matters. This is the [sweep line](/learn/intervals), the subject of a later topic.
+
+## How to recognise it
+
+- Many updates of the form "add this to everything from a to b".
+- The values are needed **only after** all updates.
+- Positions are whole numbers in a manageable range.
+
+If questions come in between the updates, you need a [Fenwick tree or a segment tree](/learn/range-trees).
+
+## Wrap-up
+
+<Takeaways>
+
+- Note where something begins and where it has stopped. The rest follows from a running total.
+- An update costs $O(1)$, and one walk at the end gives all values.
+- If the end belongs to the range, the change back goes to `end + 1`.
+- For huge positions, keep a sorted map of changes.
+
+</Takeaways>
+
+<SelfTest question="Rows of a text are shifted: for each (start, end, direction), all letters in the range move one step forward or back in the alphabet. How do you apply 50,000 of these?">
+Keep the shift for each position in a difference array: +1 or -1 at the start, the opposite after the end. One walk gives the total shift of every letter. Take it modulo 26.
+</SelfTest>
+
+<SelfTest question="How would you find the busiest day from the bookings, without building the result list?">
+Walk through the changes with a running total and remember the largest value and its position. You don't have to store the others.
+</SelfTest>
+
+<SelfTest question="Can you do the same for a rectangle in a grid?">
+Yes. Add at the top left corner, subtract just right of the block and just below it, and add again at the corner after both. Then take prefix sums in two dimensions. It's inclusion–exclusion again.
+</SelfTest>

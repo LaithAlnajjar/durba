@@ -1,0 +1,111 @@
+# Durba Prep: progress
+
+Where the build stands. Updated with each finished piece; details are in the git log.
+
+## Done
+
+- **Visualizer.** Step-through player with play, scrub, speed, full screen, keyboard, editable input
+  and a dry-run table made from the same steps.
+- **Content checks.** `pnpm test` runs every Python and TypeScript block in the guides, every
+  walkthrough against the code shown beside it, and checks internal links.
+
+- **Problem bank.** 436 problems from neetcode-gh/leetcode (Python, TypeScript, Java) plus the 20 Core
+  Skills, with lists, filters, search, staged hints and solutions you open one at a time.
+- **Progress.** Attempts, confidence, stars, notes and sections read are saved to the account.
+- **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
+  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written.
+- **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
+  chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
+
+- **Our own problem list.** Durba Core (112), Main (288) and Full (391), sorted by our topics. It is the
+  default on the problems page and the roadmap. 77 problems that the import lacks have hints, solutions
+  and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
+  the list. 55 interview reports cover Google, Meta, Amazon, Microsoft, Apple, Uber, Bloomberg, LinkedIn,
+  Nvidia, Airbnb, TikTok, Databricks, Salesforce and Oracle.
+- **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
+  each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
+  you would try. What is due also shows on home and on the roadmap, where it is the first next step.
+- **System design.** `/design` is a second track beside the algorithms. 11 topics with 36 chapters: the
+  design interview, seven topics for whole systems (goals, requests, data,
+  scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Seven
+  problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications, and
+  the rate limiter as a class and as a service. A problem has a clock with a plan, answers you would get
+  from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points for
+  each thing) saved to the account. The code in it runs in the tests, and the SQL was run on Postgres by
+  hand.
+- **Home page.** Visitors see a landing page that follows one problem, the rain between the roofs, with a
+  walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
+  stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
+  algorithms or system design. The town is gone.
+- **Sign in and register.** `/register` and `/login` are the front of a house, with the form in its open door.
+  The house has 12 windows, and each character of a new password lights one, because it needs 12.
+
+## Next
+
+The planned list is finished. What comes next is your choice: a review pass over the drafts, or one of the
+pieces under "On their own".
+
+Small gap: custom lists. Stars already mark problems of your own choice.
+
+## On their own
+
+In scope, but not part of the list above. Start each one only when you ask for it.
+
+- **Reading without an account** ([§4.10](REQUIREMENTS.md#410-reading-without-an-account-p1-its-own-piece-of-work)).
+
+## Decisions
+
+- Registering takes an email and a password, nothing else, and signs you in. Emails are not confirmed and a
+  forgotten password can't be reset by email, because the app sends no email yet. `pnpm user:create` resets one.
+
+- Visitors get the landing page at `/` through a rewrite in `proxy.ts` (the page is `/welcome`), so both
+  versions of home stay static. "Start learning" leads to registering and its other links to the
+  sign-in page, until §4.10 is built.
+
+- Walkthroughs live in `packages/viz/src/algorithms`: one file holds the code shown, the steps and an
+  example. Steps are worked out at build time, so a guide loads no algorithm code until you edit the
+  input.
+- Guide code is checked through hidden blocks marked `check`. Excerpts are marked `fragment` and only
+  parsed. Code with neither fails the tests.
+
+- List membership was read from the public neetcode.io/practice pages (names only), so no login was
+  needed. The 30 "JavaScript" entries in their data are language exercises without write-ups, so they
+  were left out: 436 instead of 450.
+- What we write about a problem (summary, example, lesson, walkthrough) lives in
+  `packages/content/practice/<topic>.ts`, next to the topic that teaches it. Problems outside those
+  lists link to LeetCode for the task.
+- A problem's status and confidence come from its attempts, so they can't disagree with the history.
+- Sections read while the API is down wait in the browser and are sent the next time it answers.
+
+- The way of working stays as it is: one topic at a time, with checked code and a look at it in the app.
+  A review pass over the existing content may come later.
+- Solving happens on LeetCode. There will be no editor or judge.
+
+- Our list lives in `packages/content/problems/durba.ts`, the reports in `packages/content/evidence`, and
+  our own write-ups in `packages/content/problems/own`. Reports older than two years stop counting.
+- Three batches of reports are read. Most problems are still on the list for what they teach, and the page
+  says so. Netflix is missing because the public reports name no problems, and Reddit can't be read by
+  our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
+  opened one at a time.
+
+- Roadmap: a topic is done when its chapters are read and its problems in the chosen list are solved. The
+  map is placed by hand (`places.ts`), and tests check that it matches the curriculum.
+
+- Review has its own small schedule instead of SM-2 or FSRS (`shared/progress/schedule.ts`). The wait
+  grows with how sure you were and with the days that really passed, and a failure starts it again.
+  Due dates are worked out from the history and never stored.
+- A question is named by its own words. Rewording one makes it new again.
+
+- System design has its own page and is not on the roadmap. Its drawings are data in
+  `packages/content/diagrams`, so they all look alike, work in both themes and fit a phone. The plan for
+  each interview and the scorecard live in one place (`design-interview.ts`) and are used by the guides
+  and the practice pages. The clock waits in the browser until a try is saved.
+
+## Needs you
+
+- Read the draft guides and tell me what is unclear. A guide is marked ready by changing `status` at
+  the top of its file.
+- Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
+- Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
+- Interview reports to approve: 55 in `packages/content/evidence/reports.ts`, each with its link. Set
+  `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet".

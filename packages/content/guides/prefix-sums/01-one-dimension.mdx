@@ -1,0 +1,144 @@
+---
+title: One dimension
+summary: Prepare the running totals once, then answer every question about a range with one subtraction.
+minutes: 16
+status: draft
+---
+
+A shop writes down its sales for each day. The owner keeps asking: how much did we sell from day 10 to day 50? And from day 3 to day 200? And so on, thousands of times.
+
+Adding up the days for each question works, but long ranges are slow, and the same days are added over and over.
+
+Think about how you'd read it off an electricity meter. The meter doesn't show what you used in May. It only shows a total that keeps growing. To get May, you take the reading at the end of May and **subtract** the reading at the start. Two readings, one subtraction, no matter how long the month is.
+
+## Build the meter
+
+`prefix[i]` is the sum of everything **before** position `i`:
+
+<Visualizer algo="range-sum" />
+
+The list of totals has one more entry than the numbers. It starts with 0, because there's nothing before the first number.
+
+The sum from `start` to `end`, both included, is then
+
+$$
+\text{prefix}[\text{end} + 1] - \text{prefix}[\text{start}]
+$$
+
+**Why it is correct.** `prefix[end + 1]` is everything up to and including `end`. `prefix[start]` is everything before `start`. Both begin at the same place, so subtracting removes exactly the part you don't want.
+
+Building takes $O(n)$ once. After that, each question costs $O(1)$. For $q$ questions that's $O(n + q)$, down from $O(n \cdot q)$.
+
+### Why the extra 0 matters
+
+You could leave the 0 out and let `prefix[i]` include position `i`. But then a range that starts at 0 needs a special case, because there's nothing to subtract. With the extra 0, the same formula works everywhere. It also helps you avoid being off by one: read `prefix[i]` as "the total of the first `i` numbers".
+
+## It also works from both sides
+
+### The balance point
+
+Find the position where everything on the left adds up to the same as everything on the right. In `[1, 7, 3, 6, 5, 6]` it's position 3: 1 + 7 + 3 = 11, and 5 + 6 = 11.
+
+If you know the total and the sum on the left, then the right side is what remains. You don't even need the list of prefixes, only the current one:
+
+<CodePair>
+
+```python
+def balance_point(nums: list[int]) -> int:
+    total = sum(nums)
+    left = 0
+    for i, n in enumerate(nums):
+        if left == total - left - n:
+            return i
+        left += n
+    return -1
+```
+
+```typescript
+function balancePoint(nums: number[]): number {
+  const total = nums.reduce((sum, n) => sum + n, 0);
+  let left = 0;
+  for (const [i, n] of nums.entries()) {
+    if (left === total - left - n) return i;
+    left += n;
+  }
+  return -1;
+}
+```
+
+</CodePair>
+
+```python check
+assert balance_point([1, 7, 3, 6, 5, 6]) == 3
+assert balance_point([1, 2, 3]) == -1
+assert balance_point([2, 1, -1]) == 0
+```
+
+```typescript check
+assert.equal(balancePoint([1, 7, 3, 6, 5, 6]), 3);
+assert.equal(balancePoint([1, 2, 3]), -1);
+assert.equal(balancePoint([2, 1, -1]), 0);
+```
+
+Keep only what you need. If each position is asked about once and in order, one running variable is enough. If the questions come in any order, keep the whole list.
+
+### Everything except me
+
+For each number, return the product of all the **others**, without dividing.
+
+Why not divide the total product by each number? Because a single 0 ruins it: the total product is 0, and you can't divide by 0. The question usually forbids it for this reason.
+
+"All the others" are the ones to the left and the ones to the right. So walk twice: once from the left with a running product, and once from the right:
+
+<Visualizer algo="product-except-self" />
+
+The first pass stores the left products straight into the result, and the second multiplies the right products in. So there's no extra memory besides the result.
+
+<Callout kind="insight">
+"Everything except this position" nearly always splits into left part and right part. You've seen it with [rain between the roofs](/learn/two-pointers/opposite-ends#rain-between-the-roofs) too, where it was the tallest building on each side.
+</Callout>
+
+## What else can you accumulate?
+
+A range comes from two prefixes by **undoing** the first one. That works whenever the operation has an opposite:
+
+| Operation | Opposite | Range from two prefixes? |
+|---|---|---|
+| sum | subtract | yes |
+| count of something | subtract | yes |
+| XOR | XOR again | yes |
+| product (no zeros) | divide | yes |
+| largest, smallest | none | **no** |
+
+If you know that the largest of the first ten is 9, and the largest of the first four is 9 as well, you still know nothing about the six in between. For that you need a [sparse table or a segment tree](/learn/range-trees).
+
+## How to recognise it
+
+- Many questions about **ranges** of a list that **doesn't change**.
+- The word "sum" or "count" together with "between", "from … to" or "subarray".
+- For each position, you need something about everything before it or after it.
+
+If values change between the questions, every change would update up to $n$ totals. Then you need a [Fenwick tree](/learn/range-trees).
+
+## Wrap-up
+
+<Takeaways>
+
+- `prefix[i]` is the total of the first `i` numbers, and `prefix[0]` is 0.
+- A range is the difference of two prefixes: $O(1)$ per question after $O(n)$ preparation.
+- "Everything except this one" = everything to the left combined with everything to the right.
+- It needs an operation that you can undo.
+
+</Takeaways>
+
+<SelfTest question="How many vowels are there between positions a and b of a text, asked thousands of times? What do you store?">
+Running counts: `prefix[i]` is the number of vowels among the first `i` letters. The answer is `prefix[b + 1] - prefix[a]`.
+</SelfTest>
+
+<SelfTest question="In a language with fixed-size integers such as Java, what should you watch out for?">
+The totals can be much larger than any single value. 100,000 values of up to 1 billion add up to $10^{14}$, which doesn't fit into 32 bits. Use `long`.
+</SelfTest>
+
+<SelfTest question="For 'product of all others', what is the result if the list contains exactly one zero? And two zeros?">
+With one zero, every place is 0, except the place of the zero itself, which holds the product of the others. With two zeros, everything is 0. The two passes give this without any special case.
+</SelfTest>

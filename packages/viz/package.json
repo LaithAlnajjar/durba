@@ -1,0 +1,20 @@
+{
+  "name": "@lt/viz",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./algorithms": "./src/algorithms/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@lt/code-check": "workspace:*",
+    "@types/node": "^24",
+    "typescript": "~6.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,44 @@
+import { evaluate } from '@mdx-js/mdx';
+import rehypeShiki from '@shikijs/rehype';
+import type { MDXComponents } from 'mdx/types';
+import * as runtime from 'react/jsx-runtime';
+import rehypeKatex from 'rehype-katex';
+import rehypeSlug from 'rehype-slug';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import { codeThemes } from './code-theme';
+import { hideChecks } from './hide-checks';
+
+/**
+ * Compiles text to React on the server at build time. Guides are `mdx`. Imported write-ups are `md`,
+ * where `<` and `{` are only text.
+ */
+export async function CompiledText({
+  source,
+  format,
+  components,
+}: {
+  source: string;
+  format: 'mdx' | 'md';
+  components: MDXComponents;
+}) {
+  const { default: Content } = await evaluate(source, {
+    ...runtime,
+    format,
+    remarkPlugins: [remarkGfm, remarkMath, hideChecks],
+    rehypePlugins: [
+      ...(format === 'mdx' ? [rehypeSlug] : []),
+      rehypeKatex,
+      [
+        rehypeShiki,
+        {
+          themes: codeThemes,
+          defaultColor: false,
+          addLanguageClass: true,
+          langs: ['python', 'typescript', 'java', 'text', 'bash', 'sql'],
+        },
+      ],
+    ],
+  });
+  return <Content components={components} />;
+}

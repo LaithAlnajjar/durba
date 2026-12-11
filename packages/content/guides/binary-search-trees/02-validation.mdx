@@ -1,0 +1,142 @@
+---
+title: Validation
+summary: Why comparing a node with its children isn't enough, and two ways to do it right.
+minutes: 12
+status: draft
+---
+
+Is this a binary search tree?
+
+```text
+         8
+       /   \
+      3     12
+     / \    / \
+    1   6  5   14
+```
+
+Check each node against its children. 3 < 8 < 12. 1 < 3 < 6. 5 < 12 < 14. Everything seems fine.
+
+It isn't. The 5 is in the **right** side of 8, where everything has to be larger than 8. If you searched for 5, you'd go left at the 8 and never find it.
+
+This is one of the most common mistakes in tree interviews. The rule is about **all** values of a side, and a node can't see that by looking at its children.
+
+## Limits from above
+
+What may stand at some place in the tree? Follow the way from the root. Each time you turn left at a node, everything from there on has to be **less** than it. Each time you turn right, everything has to be **more**.
+
+So two numbers are enough: a lower and an upper limit. Turning left lowers the upper one. Turning right raises the lower one.
+
+<Visualizer algo="validate-search-tree" />
+
+<Callout kind="invariant">
+`low` is the last node where you turned right, `high` the last one where you turned left. Everything in this part of the tree has to lie strictly between them.
+</Callout>
+
+**Why is the last turn enough?** Each limit is stricter than the one before. If you turned right at 3 and later right at 6, then 6 is inside the part where everything is more than 3 already. So "more than 6" includes "more than 3".
+
+The information flows from the top down, as an [argument](/learn/binary-trees/top-down-and-bottom-up). It's $O(n)$ time, since each node is checked once, and $O(h)$ space.
+
+<Callout kind="language">
+Start with minus and plus infinity, not with a very small and a very large number. LeetCode likes to test a tree that contains the smallest possible integer. In Java, use `null` or `long` limits for that reason.
+</Callout>
+
+## Or use the sorted order
+
+There's another way to see it. Visit the tree [in order](/learn/binary-trees/depth-first-orders): left, node, right. In a search tree everything smaller comes first. So **the values come out sorted**, and it works the other way round too: if they come out sorted, it's a search tree.
+
+You don't need to collect them. Compare each value with the one before:
+
+<CodePair>
+
+```python
+def is_search_tree(root: TreeNode | None) -> bool:
+    previous = float("-inf")
+    waiting, node = [], root
+    while node or waiting:
+        while node:
+            waiting.append(node)
+            node = node.left
+        node = waiting.pop()
+        if node.val <= previous:
+            return False
+        previous = node.val
+        node = node.right
+    return True
+```
+
+```typescript
+function isSearchTree(root: TreeNode | null): boolean {
+  let previous = -Infinity;
+  const waiting: TreeNode[] = [];
+  let node = root;
+  while (node || waiting.length > 0) {
+    for (; node; node = node.left) waiting.push(node);
+    const next = waiting.pop()!;
+    if (next.val <= previous) return false;
+    previous = next.val;
+    node = next.right;
+  }
+  return true;
+}
+```
+
+</CodePair>
+
+```python check
+assert is_search_tree(tree_from([8, 3, 12, 1, 6, 10, 14]))
+assert not is_search_tree(tree_from([8, 3, 12, 1, 6, 5, 14]))
+assert not is_search_tree(tree_from([2, 2]))
+assert is_search_tree(None)
+```
+
+```typescript check
+assert.ok(isSearchTree(treeFrom([8, 3, 12, 1, 6, 10, 14])));
+assert.ok(!isSearchTree(treeFrom([8, 3, 12, 1, 6, 5, 14])));
+assert.ok(!isSearchTree(treeFrom([2, 2])));
+assert.ok(isSearchTree(null));
+```
+
+For the tree at the top the order is 1, 3, 6, 8, **5**. The 5 is smaller than the 8 before it, so stop.
+
+Which one should you use? The limits are shorter and easier to explain. The sorted order is worth knowing because it solves many other problems, as you'll see in the [next chapter](/learn/binary-search-trees/k-th-smallest).
+
+## Two values were swapped
+
+Someone swapped two values in a search tree by mistake. Find them.
+
+In sorted order, a swap leaves a trace: at some point a value is followed by a smaller one. Take 1, 3, 5, 6, 8 and swap 3 and 8: 1, **8**, 5, 6, **3**. There are two drops: 8 → 5 and 6 → 3.
+
+- The first wrong value is the **larger one of the first drop**, 8. It's too large for its place.
+- The second is the **smaller one of the last drop**, 3. It's too small for its place.
+
+If the two are neighbours, as in 1, 3, **6**, **5**, 8, there's only one drop, and it contains both. The same rule still works: the larger one of the first drop, and the smaller one of the last.
+
+## Mistakes people make
+
+- **Comparing only with the children.**
+- **Comparing with the largest on the left and the smallest on the right**, worked out again at every node. It's right, but $O(n^2)$ on a chain.
+- **Allowing equal values.** By the usual rule, `[2, 2]` is not a search tree. Ask.
+- **Passing the wrong limit.** Going left changes `high`, going right changes `low`. Say it once with an example before you write it.
+
+## Wrap-up
+
+<Takeaways>
+
+- A node has limits from everything above it, not only from its parent.
+- Left: the node becomes the upper limit. Right: the lower one.
+- In order, a search tree is sorted. That's a second test, and a useful tool.
+
+</Takeaways>
+
+<SelfTest question="You went right at 10, then left at 20, then right at 13. Which values may stand here?">
+More than 13 and less than 20. The 10 doesn't matter any more, because 13 is stricter.
+</SelfTest>
+
+<SelfTest question="A tree passes the test 'left child < node < right child' everywhere. Why may it still not be a search tree?">
+A value deeper down can be on the wrong side of a node higher up. Every parent and child agree, but a grandchild breaks the rule.
+</SelfTest>
+
+<SelfTest question="How can you test a binary tree with one integer variable and no limits passed down?">
+Visit it in order and keep the previous value. Every value has to be larger than the one before.
+</SelfTest>

@@ -1,0 +1,36 @@
+---
+status: draft
+patterns:
+  - clue: The task is one vague sentence
+    approach: Write three things people do with it, and say what you leave out
+    invariant: Every later choice points back to something on this list
+    mistake: Drawing boxes before anyone agreed on what it does
+  - clue: Somebody says “it should be fast”
+    approach: Turn it into a time and a share, such as under 100 ms for 99 of 100
+    invariant: You can measure whether you got there
+    mistake: Using an average, which hides the slow ones
+  - clue: One goal is set for the whole system
+    approach: Give each action its own goal
+    invariant: Only what needs to be strict pays for being strict
+    mistake: Making everything as strict as the payment
+  - clue: A request needs many parts to work
+    approach: Multiply their availability, then remove parts or make some optional
+    invariant: More parts in a row always make it less available
+    mistake: Promising more nines than the weakest part has
+  - clue: You can't tell whether something is big
+    approach: Divide the number per day by 100,000 to get it per second
+    invariant: A million a day is about 10 a second
+    mistake: Splitting the database for a load that one machine can take
+---
+
+## Numbers to know
+
+| | |
+| --- | --- |
+| Seconds in a day | about 100,000 |
+| A million a day | about 10 a second, 30 to 50 when it's busy |
+| A million things of 1 kB | 1 GB |
+| 99.9% up | 43 minutes down in a month |
+| 99.99% up | 4 minutes down in a month |
+| Memory, SSD | 100 ns, 100 µs |
+| Same data centre, another continent | 0.5 ms, 150 ms |

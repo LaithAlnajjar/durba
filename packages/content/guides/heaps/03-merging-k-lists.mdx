@@ -1,0 +1,198 @@
+---
+title: Merging k lists
+summary: The next item is at the front of some list. A heap of fronts finds it.
+minutes: 14
+status: draft
+---
+
+Twenty cash desks are open, and in front of each stands a line, sorted by age. You want everyone in a single line, sorted by age. Who's the youngest?
+
+You don't have to look at everybody. In each line the youngest stands at the **front**. So the youngest of all is one of the twenty at the front. When they've gone, the next person in that line moves up, and everyone else stays where they are.
+
+## A heap of fronts
+
+With [two lists](/learn/linked-lists/merging), you compare the two fronts. With $k$ lists you could compare all $k$ fronts each time, which costs $O(k)$ per item. But what you're asking is "what's the smallest?", again and again, while one item changes. That's a heap.
+
+<Visualizer algo="merge-k-lists" />
+
+<Callout kind="invariant">
+The heap holds the first unused item of each list. Everything that isn't in the heap yet is at least as large as an item that is.
+</Callout>
+
+Each of the $n$ items goes into the heap once and out once, and the heap never holds more than $k$ items. So it's $O(n \log k)$ time and $O(k)$ extra space.
+
+What goes into the heap has to tell you **where it came from**, so that you can fetch the next one: the value, the number of the list, and the position. For linked lists the node itself is enough, because it knows its next.
+
+<Callout kind="trap">
+In Python, pushing `(node.val, node)` works in small tests and fails as soon as two values are equal. Python then tries to compare two nodes. Put the number of the list in between: `(node.val, which, node)`.
+</Callout>
+
+### Or merge in pairs
+
+Without a heap: merge list 1 with 2, 3 with 4, and so on. That leaves half as many lists. Do it again. Each round touches every item once, and there are $\log k$ rounds, so it's $O(n \log k)$ too.
+
+Merging them one after the other into one growing list is worse. The first items are walked over again in every round, which makes it $O(n \cdot k)$.
+
+## Only as far as you need
+
+The heap gives the items one at a time, so you can stop whenever you want. That's what makes the pattern so useful.
+
+A social network shows the 10 newest posts of everyone you follow. Each person's posts are sorted by time. Merge their lists, newest first, and **stop after 10**. If you follow 500 people, that's 500 fronts and 10 steps. Nobody reads the thousands of older posts.
+
+## Sorted lists that nobody wrote down
+
+Sometimes the lists aren't in the input, and you have to see them.
+
+You have two sorted lists, `a` and `b`. Make pairs with one number from each. Which `k` pairs have the smallest sums?
+
+There are $m \cdot n$ pairs. But look at all the pairs with the first number of `a`:
+
+$$
+a_0 + b_0, \quad a_0 + b_1, \quad a_0 + b_2, \quad \dots
+$$
+
+`b` is sorted, so these sums are too. The same goes for $a_1$, $a_2$, and so on. **Every number of `a` starts a sorted list of sums.** So merge them, and stop after `k`:
+
+<CodePair>
+
+```python
+import heapq
+
+def smallest_pairs(a: list[int], b: list[int], k: int) -> list[list[int]]:
+    if not a or not b:
+        return []
+    fronts = [(value + b[0], i, 0) for i, value in enumerate(a[:k])]  # sorted already
+    pairs = []
+    while fronts and len(pairs) < k:
+        _, i, j = heapq.heappop(fronts)
+        pairs.append([a[i], b[j]])
+        if j + 1 < len(b):
+            heapq.heappush(fronts, (a[i] + b[j + 1], i, j + 1))
+    return pairs
+```
+
+```typescript
+function smallestPairs(a: number[], b: number[], k: number): number[][] {
+  if (a.length === 0 || b.length === 0) return [];
+  const fronts = new Heap<[i: number, j: number]>(
+    ([i, j], [p, q]) => a[i] + b[j] < a[p] + b[q],
+  );
+  for (let i = 0; i < Math.min(k, a.length); i++) fronts.push([i, 0]);
+  const pairs: number[][] = [];
+  while (fronts.size > 0 && pairs.length < k) {
+    const [i, j] = fronts.pop()!;
+    pairs.push([a[i], b[j]]);
+    if (j + 1 < b.length) fronts.push([i, j + 1]);
+  }
+  return pairs;
+}
+```
+
+</CodePair>
+
+```python check
+assert smallest_pairs([1, 7, 11], [2, 4, 6], 4) == [[1, 2], [1, 4], [1, 6], [7, 2]]
+assert smallest_pairs([], [1], 3) == []
+assert len(smallest_pairs([1, 2], [3], 9)) == 2
+```
+
+```typescript check
+assert.deepEqual(smallestPairs([1, 7, 11], [2, 4, 6], 4), [[1, 2], [1, 4], [1, 6], [7, 2]]);
+assert.deepEqual(smallestPairs([], [1], 3), []);
+assert.equal(smallestPairs([1, 2], [3], 9).length, 2);
+```
+
+Only the first `k` numbers of `a` are used. The pair of the number after those has at least `k` pairs before it: each earlier number together with $b_0$.
+
+A matrix with sorted rows is the same picture: each row is a list. For the k-th smallest in there, you can merge rows, or [search on the answer](/learn/binary-search/searching-on-the-answer).
+
+## Smallest range that touches every list
+
+You have several sorted lists. Find the shortest range that contains at least one number from each.
+
+Take one number from every list, at first the fronts. The range that covers them goes from the smallest to the largest. How can it get shorter? Moving the largest up makes it longer. Moving a middle one changes nothing. The only hope is to **replace the smallest** with the next one from its list.
+
+The smallest comes from the heap. The largest you can keep in a variable, because values only ever increase. When the list of the smallest has run out, you're done: no range further right contains a number from that list.
+
+<CodePair>
+
+```python
+import heapq
+
+def smallest_range(lists: list[list[int]]) -> list[int]:
+    fronts = [(nums[0], which, 0) for which, nums in enumerate(lists)]
+    heapq.heapify(fronts)
+    high = max(nums[0] for nums in lists)
+    best = [fronts[0][0], high]
+    while True:
+        low, which, at = heapq.heappop(fronts)
+        if high - low < best[1] - best[0]:
+            best = [low, high]
+        if at + 1 == len(lists[which]):
+            return best
+        following = lists[which][at + 1]
+        high = max(high, following)
+        heapq.heappush(fronts, (following, which, at + 1))
+```
+
+```typescript
+function smallestRange(lists: number[][]): number[] {
+  const fronts = new Heap<{ value: number; which: number; at: number }>(
+    (a, b) => a.value < b.value,
+  );
+  lists.forEach((nums, which) => fronts.push({ value: nums[0], which, at: 0 }));
+  let high = Math.max(...lists.map((nums) => nums[0]));
+  let best = [fronts.peek()!.value, high];
+  while (true) {
+    const { value: low, which, at } = fronts.pop()!;
+    if (high - low < best[1] - best[0]) best = [low, high];
+    if (at + 1 === lists[which].length) return best;
+    const value = lists[which][at + 1];
+    high = Math.max(high, value);
+    fronts.push({ value, which, at: at + 1 });
+  }
+}
+```
+
+</CodePair>
+
+```python check
+assert smallest_range([[4, 10, 15], [1, 9, 12], [5, 18, 22]]) == [1, 5]
+assert smallest_range([[4, 10, 15, 24], [0, 9, 12, 20], [5, 18, 22, 30]]) == [20, 24]
+assert smallest_range([[1, 2], [1]]) == [1, 1]
+```
+
+```typescript check
+assert.deepEqual(smallestRange([[4, 10, 15, 24], [0, 9, 12, 20], [5, 18, 22, 30]]), [20, 24]);
+assert.deepEqual(smallestRange([[1, 2], [1]]), [1, 1]);
+```
+
+## Mistakes people make
+
+- **Putting everything into the heap at once.** It works, and costs $O(n \log n)$ and $O(n)$ memory. Then you could just sort.
+- **Forgetting empty lists.** They have no front.
+- **Losing track of where a value came from.**
+- **Not stopping early**, when only the first few are needed.
+
+## Wrap-up
+
+<Takeaways>
+
+- The next item is always at the front of some list.
+- A heap with one front per list gives $O(n \log k)$.
+- Keep the list and the position with each value.
+- Look for sorted lists that aren't written down, and stop as soon as you have enough.
+
+</Takeaways>
+
+<SelfTest question="Why is the heap never larger than the number of lists?">
+Each list has at most one item in it, its first unused one. The next one is added only after that one has been taken out.
+</SelfTest>
+
+<SelfTest question="Merging k lists of equal length one after the other costs O(n k). Where does the waste come from?">
+The result so far is walked through again in every merge. The items of the first list are copied k times.
+</SelfTest>
+
+<SelfTest question="In the smallest range, why can you stop as soon as one list has run out?">
+The range needs a number from every list. All remaining numbers of the others are larger, and this list has nothing more to offer, so the range could only grow.
+</SelfTest>

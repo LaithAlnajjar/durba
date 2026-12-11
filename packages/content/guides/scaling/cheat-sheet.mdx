@@ -1,0 +1,28 @@
+---
+status: draft
+patterns:
+  - clue: The system gets slow when it's busy
+    approach: Find the one part that runs out, and do less work there before adding machines
+    invariant: Making any other part bigger changes nothing
+    mistake: Adding app servers in front of a full database
+  - clue: A part behind you gets slow
+    approach: Multiply arrivals per second by the seconds each takes
+    invariant: That's how many are in progress, and what has to fit
+    mistake: Thinking that the same traffic needs the same resources
+  - clue: Far more reads than writes
+    approach: Copies that answer reads, while one place takes the writes
+    invariant: A copy is always a little behind
+    mistake: Reading your own change from a copy
+  - clue: More writes or more data than one machine can take
+    approach: Split the rows by a key that most questions contain
+    invariant: A question with the key goes to one machine
+    mistake: Splitting before trying an index, copies and a bigger machine
+  - clue: The number of machines will change
+    approach: Many fixed pieces, and a table that says which machine has which
+    invariant: Only the pieces that get a new home are moved
+    mistake: Hash modulo the number of machines
+  - clue: One customer or one star gets most of the traffic
+    approach: Cache that key, split it into several, or give it its own shard
+    invariant: One key can't be spread by a better hash
+    mistake: Looking only at the average per shard
+---

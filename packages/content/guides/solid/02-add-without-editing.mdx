@@ -1,0 +1,143 @@
+---
+title: Add without editing
+summary: The fourth discount arrives. Do you write something new, or open up something old?
+minutes: 10
+status: draft
+---
+
+The shop has discounts. First one, then a second, then a third:
+
+```typescript
+interface Cart {
+  totalCents: number;
+  items: number;
+  student: boolean;
+}
+
+function discount(cart: Cart, code: string): number {
+  if (code === 'STUDENT') {
+    return cart.student ? Math.round(cart.totalCents * 0.1) : 0;
+  } else if (code === 'FIVER') {
+    return Math.min(500, cart.totalCents);
+  } else if (code === 'BULK') {
+    return cart.items >= 10 ? Math.round(cart.totalCents * 0.2) : 0;
+  }
+  return 0;
+}
+```
+
+```typescript check
+const c = { totalCents: 10_000, items: 10, student: true };
+assert.deepEqual(['STUDENT', 'FIVER', 'BULK', 'X'].map((code) => discount(c, code)), [1000, 500, 2000, 0]);
+```
+
+Now marketing wants "free delivery on Fridays". And another one next week. Each time you open this function, which works and is tested, and each time you could break one of the others. And if there's a second place that also asks about the code, for the text on the invoice, say, then you must remember that one too.
+
+## The opening
+
+The **open/closed principle** says: you should be able to **add** something new **without changing** what's there. That sounds like magic, but it only means that the part which keeps changing becomes something you can plug in.
+
+What changes here? The **rule**. What stays? Someone asks a rule how much comes off. So:
+
+```typescript
+interface Cart {
+  totalCents: number;
+  items: number;
+  student: boolean;
+}
+
+interface Discount {
+  label: string;
+  off(cart: Cart): number;
+}
+
+const percent = (label: string, share: number, when: (cart: Cart) => boolean): Discount => ({
+  label,
+  off: (cart) => (when(cart) ? Math.round(cart.totalCents * share) : 0),
+});
+
+const discounts: Record<string, Discount> = {
+  STUDENT: percent('Student discount', 0.1, (cart) => cart.student),
+  FIVER: { label: '5 off', off: (cart) => Math.min(500, cart.totalCents) },
+  BULK: percent('Ten or more', 0.2, (cart) => cart.items >= 10),
+};
+
+function discount(cart: Cart, code: string): number {
+  return discounts[code]?.off(cart) ?? 0;
+}
+```
+
+```typescript check
+const c = { totalCents: 10_000, items: 10, student: true };
+assert.deepEqual(['STUDENT', 'FIVER', 'BULK', 'X'].map((code) => discount(c, code)), [1000, 500, 2000, 0]);
+```
+
+The next discount is one new line. `discount` isn't touched any more. And the label is there too, so there's no second place to forget.
+
+## Open for which change?
+
+Look closer, and you'll see that it isn't open for everything. What about "two codes can be combined"? Then `discount` has to change after all.
+
+You can't be open for every change. You choose **one direction**. And if you choose wrong, you have an extra layer that nobody needs, and the real change still goes right through the middle.
+
+So don't guess. Wait for it:
+
+1. The **first** time, write it plainly.
+2. The **second** time, you see what differs. An `if` is fine.
+3. The **third** time, you know the direction. Now make the opening there.
+
+Three examples show you what they have in common. One example shows you nothing.
+
+<Callout kind="trap">
+Making everything pluggable in advance. An interface, a factory and a registry, for one discount. The reader has to go through four files to find five lines. And in an interview, it's minutes that you don't have.
+</Callout>
+
+## When the `if` is better
+
+Sometimes a list of cases is exactly right. If the **cases** are fixed and the **questions** about them grow, then keep the cases together:
+
+```typescript
+type Shape = { kind: 'circle'; r: number } | { kind: 'square'; side: number };
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case 'circle':
+      return Math.PI * shape.r ** 2;
+    case 'square':
+      return shape.side ** 2;
+  }
+}
+```
+
+```typescript check
+assert.equal(area({ kind: 'square', side: 3 }), 9);
+assert.equal(Math.round(area({ kind: 'circle', r: 1 }) * 100), 314);
+```
+
+A new question, such as the outline, is a new function, and nothing else changes. If you add a third shape, the compiler shows you every `switch` that has to know about it. That's safe as well, only the other way round.
+
+So ask: **what will there be more of?** More kinds: give each kind its own object. More questions about the same few kinds: use a `switch`.
+
+<Callout kind="interview">
+The last question is usually "now add another kind". Have the sentence ready: "That's one new entry here. `checkout` doesn't change." And if it isn't so, say what you'd move first.
+</Callout>
+
+<Takeaways>
+
+- Find what keeps changing, and let it be plugged in.
+- You can only be open in one direction. Let the third case show you which.
+- More kinds: objects. More questions about fixed kinds: a `switch`.
+
+</Takeaways>
+
+<SelfTest question="You have one way to pay and expect more later. Do you write an interface for payment methods now?">
+
+Usually not yet. With one example, you don't know what the others will have in common. Write it plainly and keep it in one place. When the second or third arrives, the right shape is easy to see. A test that needs to replace the real payment is a good reason to do it earlier.
+
+</SelfTest>
+
+<SelfTest question="When is a switch over kinds better than a class for each kind?">
+
+If the kinds hardly change, but new questions about them keep coming. Then each question is one function that has all the cases next to each other, and the compiler tells you if one is missing.
+
+</SelfTest>

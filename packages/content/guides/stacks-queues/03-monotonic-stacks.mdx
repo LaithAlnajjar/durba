@@ -1,0 +1,198 @@
+---
+title: Monotonic stacks
+summary: Find the next larger or smaller value for every item in one pass, by letting items wait on a stack.
+minutes: 24
+status: draft
+---
+
+You have the temperature for each day. For each day, how long do you have to wait for a warmer one?
+
+The direct way looks ahead from every day until something warmer turns up. When it gets colder for weeks, each day walks through all the following ones: $O(n^2)$.
+
+Look at it from the other side. Don't let each day search. **Let the days wait, and let each new day answer those it can.**
+
+## The waiting room
+
+Suppose the days so far were 21, 18 and 16 degrees. All three are waiting. Now comes a day with 19. It's warmer than 16, so that one has its answer. It's warmer than 18 as well. It isn't warmer than 21, so that day goes on waiting.
+
+Notice two things:
+
+- The days waiting get **colder** from bottom to top. A warmer day would have answered the colder ones before it.
+- The new day only has to look at the top. Once it meets one it can't answer, everything below is even warmer, so it can stop.
+
+<Visualizer algo="daily-temperatures" />
+
+A stack whose values only fall (or only rise) is called **monotonic**. You don't sort it. It stays in order by itself, because everything that would break the order is taken off.
+
+<Callout kind="invariant">
+The stack holds exactly the days that haven't found their answer. From bottom to top, their temperatures never rise.
+</Callout>
+
+**Cost.** There's a `while` in a `for`, but each day is put on once and taken off at most once. So it's $O(n)$ in total.
+
+Store **positions**, not values. You need them to work out the distance, and the value is one lookup away.
+
+## Four questions, one loop
+
+"Next larger" is one of four related questions. The stack changes, but the loop stays:
+
+| For each item, find the… | Take off while the top is… | The stack from bottom to top |
+|---|---|---|
+| next **larger** | smaller than the new one | falls |
+| next **smaller** | larger than the new one | rises |
+| previous **larger** | smaller than or equal to the new one | falls |
+| previous **smaller** | larger than or equal to the new one | rises |
+
+Don't learn this table. Derive it with one question: **whose answer is the new item?** Those get taken off.
+
+For "next", the answer comes at the moment an item is **taken off**: the new one is it. For "previous", it comes when an item is **put on**: whatever is on top then is it. One loop can collect both.
+
+### The previous larger one
+
+How many days in a row, up to and including today, was the price of a stock at most today's price? That counts back to the last day that was **more expensive**: the previous larger one.
+
+<CodePair>
+
+```python
+def spans(prices: list[int]) -> list[int]:
+    stack: list[int] = []
+    result = []
+    for day, price in enumerate(prices):
+        while stack and prices[stack[-1]] <= price:
+            stack.pop()
+        result.append(day - stack[-1] if stack else day + 1)
+        stack.append(day)
+    return result
+```
+
+```typescript
+function spans(prices: number[]): number[] {
+  const stack: number[] = [];
+  const result: number[] = [];
+  for (const [day, price] of prices.entries()) {
+    while (stack.length > 0 && prices[stack.at(-1)!] <= price) stack.pop();
+    result.push(stack.length > 0 ? day - stack.at(-1)! : day + 1);
+    stack.push(day);
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert spans([100, 80, 60, 70, 60, 75, 85]) == [1, 1, 1, 2, 1, 4, 6]
+```
+
+```typescript check
+assert.deepEqual(spans([100, 80, 60, 70, 60, 75, 85]), [1, 1, 1, 2, 1, 4, 6]);
+```
+
+The days taken off are gone for good. Is that all right? Yes: today is at least as expensive as they were, and more recent. Any later day that could look past today could look past them too.
+
+## Cars that catch up
+
+Cars drive to the same goal on one lane. Each has a position and a speed. A faster car that catches up can't overtake. It slows down, and they arrive together as a group. How many groups arrive?
+
+The speeds make it look complicated. Simplify: for each car, work out **when it would arrive if the road were empty**. Then start with the car that's closest to the goal and go backwards. If a car behind would arrive **earlier or at the same time** as the group ahead, it runs into it and joins. If it would arrive later, it never catches up and forms a new group:
+
+<CodePair>
+
+```python
+def count_groups(target: int, positions: list[int], speeds: list[int]) -> int:
+    groups = 0
+    slowest = 0.0  # arrival time of the group just ahead
+    for position, speed in sorted(zip(positions, speeds), reverse=True):
+        arrival = (target - position) / speed
+        if arrival > slowest:
+            groups += 1
+            slowest = arrival
+    return groups
+```
+
+```typescript
+function countGroups(target: number, positions: number[], speeds: number[]): number {
+  const cars = positions.map((position, i) => ({ position, speed: speeds[i] }));
+  cars.sort((a, b) => b.position - a.position);
+  let groups = 0;
+  let slowest = 0; // arrival time of the group just ahead
+  for (const { position, speed } of cars) {
+    const arrival = (target - position) / speed;
+    if (arrival > slowest) {
+      groups++;
+      slowest = arrival;
+    }
+  }
+  return groups;
+}
+```
+
+</CodePair>
+
+```python check
+assert count_groups(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]) == 3
+assert count_groups(10, [3], [3]) == 1
+```
+
+```typescript check
+assert.equal(countGroups(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]), 3);
+assert.equal(countGroups(10, [3], [3]), 1);
+```
+
+It's usually listed as a stack problem, with the groups on the stack. But only the top is ever compared and nothing below is used again, so a single variable does it. It's good to notice that.
+
+## The largest rectangle
+
+Bars of different heights stand side by side. Find the largest rectangle that fits inside them.
+
+The largest rectangle must be **as high as some bar**. Otherwise you could raise it a little. So for each bar, ask: how far can a rectangle of this height reach to the left and to the right? Until it hits a **lower** bar on each side.
+
+That's the previous smaller and the next smaller one, for every bar. And a single stack gives both. While bars get higher, they're all still open. When a lower bar comes, the taller ones end:
+
+- The **right** edge is the new, lower bar. It's the reason this one is taken off.
+- The **left** edge is the bar that's now on top. It's the nearest one that's lower.
+
+<Visualizer algo="largest-rectangle" />
+
+At the end, some bars are still open. The trick is to pretend there's one more bar with height 0. It's lower than all others, so it closes them, and you don't need a second loop.
+
+<Callout kind="trap">
+The width isn't `right - position of the bar`. The bars between the new top and this one were taller and have been taken off, but the rectangle runs through them too. So it begins right **after** the new top.
+</Callout>
+
+This is among the hardest standard questions. If you get it in an interview, first say the sentence about the rectangle being as high as some bar. Everything else follows from it.
+
+## How to recognise it
+
+- For each item, the **next** or **previous** item that's larger or smaller.
+- "How long until…", "how far can you see…", "how far does it reach…".
+- The slow solution walks outwards from each position until something stops it.
+
+## Mistakes people make
+
+- **Storing values when you need positions.**
+- **`<` or `<=`.** Ask what should happen with equal values. For "warmer", equal isn't enough, so equal days keep waiting.
+- **Forgetting the ones left on the stack.** Either the starting value is already their answer, or you need an extra closing item.
+
+## Wrap-up
+
+<Takeaways>
+
+- Let items wait. Each new item answers those on top that it can.
+- Whatever breaks the order is taken off, so the stack sorts itself.
+- "Next" is answered when an item is taken off, "previous" when it's put on.
+- Every item goes on and off once: $O(n)$.
+
+</Takeaways>
+
+<SelfTest question="For [2, 1, 2, 4, 3], what is the next larger value for each number, and what's on the stack in the end?">
+4, 2, 4, none, none. In the end, 4 and 3 are on the stack, the two without an answer.
+</SelfTest>
+
+<SelfTest question="The list is a circle, so after the last item you continue at the first. How do you find the next larger one?">
+Go through the list twice, using `i % n` as the position. In the second round, only answer those still waiting and don't put anything new on the stack.
+</SelfTest>
+
+<SelfTest question="You may delete k digits of a number to make it as small as possible. Why does a monotonic stack help?">
+A digit that's followed by a smaller one makes the number larger than it has to be. So take off larger digits from the top as long as you have deletions left. Afterwards the kept digits never fall. If deletions remain, cut them from the end, then remove leading zeros.
+</SelfTest>

@@ -1,0 +1,279 @@
+---
+title: TypeScript
+summary: What JavaScript gives you, what it leaves out, and the surprises to avoid.
+minutes: 16
+status: draft
+---
+
+TypeScript is a fine interview language if you use it every day. Compared with Python, two things are missing:
+a queue that is fast at the front, and a heap. This chapter shows how to fill those gaps, and points out the
+handful of surprises that cost people time.
+
+Everything here is plain JavaScript with types on top. If you interview in JavaScript, leave the types out.
+
+## Arrays
+
+| Code | What it does | Cost |
+|---|---|---|
+| `nums[i]`, `nums.at(-1)` | Read an item, read the last item | $O(1)$ |
+| `nums.push(x)`, `nums.pop()` | Add or remove at the end | $O(1)$ amortised |
+| `nums.unshift(x)`, `nums.shift()` | Add or remove at the front | $O(n)$ |
+| `nums.includes(x)`, `nums.indexOf(x)` | Search | $O(n)$ |
+| `nums.slice(a, b)` | Copy a part, up to but not including `b` | $O(b - a)$ |
+| `nums.splice(i, 1)` | Remove from the middle | $O(n)$ |
+| `nums.reverse()` | Reverse in place | $O(n)$ |
+
+### Sorting needs a compare function
+
+This is the most famous trap in the language:
+
+```typescript
+const nums = [10, 9, 1];
+const wrong = nums.toSorted();
+const right = nums.toSorted((a, b) => a - b);
+```
+
+```typescript check
+assert.deepEqual(wrong, [1, 10, 9]);
+assert.deepEqual(right, [1, 9, 10]);
+```
+
+`wrong` is `[1, 10, 9]`. Without a compare function, JavaScript turns the items into text and sorts them like
+words, and "10" comes before "9".
+
+The compare function gets two items. Return a negative number if `a` goes first, a positive one if `b` does, and
+0 if it doesn't matter. `a - b` sorts up and `b - a` sorts down. `toSorted` makes a new array, and `sort` changes
+the one you have.
+
+```typescript
+const people = [
+  { name: 'Omar', age: 25 },
+  { name: 'Ana', age: 31 },
+  { name: 'Lin', age: 25 },
+];
+people.sort((a, b) => a.age - b.age || a.name.localeCompare(b.name));
+```
+
+```typescript check
+assert.deepEqual(people.map((p) => p.name), ['Lin', 'Omar', 'Ana']);
+```
+
+The `||` reads as "if the ages are equal, compare the names".
+
+### The grid trap
+
+```typescript
+const shared = Array(2).fill(Array(3).fill(0));
+shared[0][0] = 7;
+
+const grid = Array.from({ length: 2 }, () => Array<number>(3).fill(0));
+grid[0][0] = 7;
+```
+
+```typescript check
+assert.deepEqual(shared, [[7, 0, 0], [7, 0, 0]]);
+assert.deepEqual(grid, [[7, 0, 0], [0, 0, 0]]);
+```
+
+`fill` puts the *same* row in every place, so changing one changes both. `Array.from` with a function builds a new
+row each time.
+
+## Maps and sets
+
+Use `Map` and `Set`, not plain objects. They accept any kind of key, remember the order you added things in, and
+know their own size.
+
+```typescript
+const counts = new Map<string, number>();
+for (const letter of 'banana') {
+  counts.set(letter, (counts.get(letter) ?? 0) + 1);
+}
+
+const groups = new Map<string, string[]>();
+for (const word of ['tea', 'two', 'ant']) {
+  const group = groups.get(word[0]);
+  if (group) group.push(word);
+  else groups.set(word[0], [word]);
+}
+```
+
+```typescript check
+assert.equal(counts.get('a'), 3);
+assert.deepEqual([...groups], [['t', ['tea', 'two']], ['a', ['ant']]]);
+```
+
+`?? 0` means "or 0 if there is nothing yet". Don't write `|| 0` by habit. It also replaces values such as an empty
+string, and `if (map.get(key))` skips a stored 0. To ask whether a key exists, use `map.has(key)`.
+
+<Callout kind="trap">
+Arrays and objects are compared by identity, not by content. `[1, 2] === [1, 2]` is false, and a `Set` treats two
+equal-looking arrays as different. For a grid position, use a string key such as `` `${row},${column}` ``, or the
+number `row * columns + column`.
+</Callout>
+
+## Strings
+
+Strings can't be changed. Collect pieces in an array and `join` them, or turn a string into an array of letters,
+edit that, and join it again:
+
+```typescript
+const letters = [...'durba'];
+letters[0] = 'D';
+const name = letters.join('');
+const place = 'c'.charCodeAt(0) - 'a'.charCodeAt(0);
+```
+
+```typescript check
+assert.equal(name, 'Durba');
+assert.equal(place, 2);
+```
+
+`place` is 2, the position of "c" in the alphabet counted from 0. That is handy for an array of 26 counts.
+
+## A queue
+
+`shift()` removes from the front, and it may have to move every other item. For short queues nobody will mind. For
+long ones, leave the items where they are and move a position forward:
+
+```typescript
+const queue = [1, 2, 3];
+const order: number[] = [];
+for (let head = 0; head < queue.length; head++) {
+  const item = queue[head];
+  order.push(item);
+  if (item === 1) queue.push(4); // adding while you loop is fine
+}
+```
+
+```typescript check
+assert.deepEqual(order, [1, 2, 3, 4]);
+```
+
+Each item is added once and read once, so the whole run is linear. This shape is all you need for a
+[breadth-first search](/learn/graph-traversal).
+
+## A heap
+
+A heap hands you its smallest item quickly while you keep adding new ones. JavaScript doesn't have one. LeetCode
+provides a ready-made `PriorityQueue`. In an interview, ask: "May I assume a heap with push and pop?" Most people say
+yes. If they don't, this is the short version to know:
+
+```typescript
+class Heap<T> {
+  private items: T[] = [];
+  private before: (a: T, b: T) => boolean;
+
+  constructor(before: (a: T, b: T) => boolean) {
+    this.before = before;
+  }
+
+  get size() {
+    return this.items.length;
+  }
+
+  peek(): T | undefined {
+    return this.items[0];
+  }
+
+  push(item: T): void {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (!this.before(this.items[i], this.items[parent])) break;
+      this.swap(i, parent);
+      i = parent;
+    }
+  }
+
+  pop(): T | undefined {
+    const top = this.items[0];
+    const last = this.items.pop();
+    if (last !== undefined && this.items.length > 0) {
+      this.items[0] = last;
+      this.sink(0);
+    }
+    return top;
+  }
+
+  private sink(i: number): void {
+    for (;;) {
+      let first = i;
+      for (const child of [2 * i + 1, 2 * i + 2]) {
+        if (child < this.items.length && this.before(this.items[child], this.items[first])) {
+          first = child;
+        }
+      }
+      if (first === i) return;
+      this.swap(i, first);
+      i = first;
+    }
+  }
+
+  private swap(i: number, j: number): void {
+    [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+  }
+}
+
+const smallestFirst = new Heap<number>((a, b) => a < b);
+```
+
+```typescript check
+for (const n of [5, 1, 4, 1, 9, 2, 6]) smallestFirst.push(n);
+assert.equal(smallestFirst.peek(), 1);
+const out: number[] = [];
+while (smallestFirst.size > 0) out.push(smallestFirst.pop() as number);
+assert.deepEqual(out, [1, 1, 2, 4, 5, 6, 9]);
+assert.equal(smallestFirst.pop(), undefined);
+```
+
+You say which of two items goes first, so the same class works for the largest first or for objects. Don't try to
+understand it yet. [Heaps](/learn/heaps) builds it step by step.
+
+## Numbers
+
+- **There is only one kind of number.** `7 / 2` is `3.5`. Use `Math.floor(7 / 2)` for whole numbers.
+- **`Math.floor` rounds down and `Math.trunc` cuts off.** For `-7 / 2` they give `-4` and `-3`.
+- **`%` keeps the sign.** `-7 % 3` is `-1`, where Python gives `2`. To wrap around safely, write `((x % n) + n) % n`.
+- **Whole numbers are exact only up to $2^{53} - 1$**, about $9 \times 10^{15}$. Beyond that, use `BigInt`.
+- **Bit operators work on 32 bits.** `1 << 31` is negative. Write `>>> 0` to read a result as a positive number.
+
+```typescript check
+assert.equal(Math.floor(-7 / 2), -4);
+assert.equal(Math.trunc(-7 / 2), -3);
+assert.equal(-7 % 3, -1);
+assert.equal(((-7 % 3) + 3) % 3, 2);
+assert.equal(1 << 31, -2147483648);
+assert.equal((1 << 31) >>> 0, 2147483648);
+```
+
+## Types in an interview
+
+Types are there to help you, so keep them light. Give the function's inputs and output a type and let the rest be
+worked out. When the compiler thinks something might be `undefined` and you know it isn't, `stack.pop()!` is
+acceptable. Say why: "The stack can't be empty here, because I just checked its length."
+
+## Wrap-up
+
+<Takeaways>
+
+- Always pass a compare function when you sort numbers.
+- Use `Map` and `Set`, and turn pairs into strings or numbers before using them as keys.
+- Walk through a queue with a position and not with `shift()`. Ask whether you may assume a heap.
+- Build grids with `Array.from`. Watch `%` and division with negative numbers.
+
+</Takeaways>
+
+<SelfTest question="What does [5, 25, 100].sort() return?">
+`[100, 25, 5]`. The numbers are compared as text: "100" comes before "25", which comes before "5".
+</SelfTest>
+
+<SelfTest question="You add [0, 1] to a Set of visited positions. Later, visited.has([0, 1]) returns false. Why?">
+The two arrays have the same content, but they are different objects. A `Set` compares objects by identity. Store
+`"0,1"` instead.
+</SelfTest>
+
+<SelfTest question="Why is new Array(3).map(() => 0) not an array of three zeros?">
+`new Array(3)` has a length but no items, and `map` skips empty places. Use `Array(3).fill(0)` or
+`Array.from({ length: 3 }, () => 0)`.
+</SelfTest>

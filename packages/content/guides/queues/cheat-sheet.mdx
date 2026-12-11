@@ -1,0 +1,32 @@
+---
+status: draft
+patterns:
+  - clue: The user waits for something they don't need yet
+    approach: Save it as a job, answer at once, and let a worker do it
+    invariant: A job leaves the queue only after its work is finished
+    mistake: Queueing something the user needs in order to go on
+  - clue: The queue keeps getting longer
+    approach: Compare jobs per second with what the workers can do, and watch the oldest job
+    invariant: A queue shifts work in time and never makes it less
+    mistake: Judging by the number of jobs
+  - clue: One job fails again and again
+    approach: After a few tries, put it in a dead letter queue with an alarm
+    invariant: A broken job can't hold up the others
+    mistake: Trying for ever, or dropping it without a word
+  - clue: A call got no answer
+    approach: Try again after a growing, random wait, a few times, at one level
+    invariant: A timeout means that you don't know
+    mistake: Taking a timeout as “it didn't happen”
+  - clue: The same request may arrive twice
+    approach: A key from the client, stored as unique in the same transaction as the work
+    invariant: The second time changes nothing and gives the same answer
+    mistake: Guessing repeats from the content
+  - clue: One action changes a database and a queue
+    approach: Write the message into an outbox in the same transaction, and send it from there
+    invariant: If the change exists, its message exists
+    mistake: Two lines after each other, and hoping there's no crash between them
+  - clue: One action runs over several services
+    approach: A saga, where each step has a counter-step and the state is stored
+    invariant: After a crash you know how far it got
+    mistake: Doing something that can't be undone too early
+---

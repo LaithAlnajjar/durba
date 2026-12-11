@@ -1,0 +1,135 @@
+---
+title: URL shortener
+kind: high-level
+summary: Short codes that never clash, and reads that far outnumber writes.
+prompt: Design a service like TinyURL. People paste a long link and get a short one. Whoever opens the short one lands on the long one.
+answers:
+  - ask: How many links, and how often are they opened?
+    answer: Ten million new links a month. Each is opened about a hundred times, most of them in the first days.
+  - ask: How long does a link live?
+    answer: Forever, unless its owner gave it an end date.
+  - ask: Can people choose their own code?
+    answer: Yes, if it's free. Most won't.
+  - ask: Do we count how often a link is opened?
+    answer: Yes. The owner sees the count. It may be a few minutes old.
+  - ask: What's worse, a link that doesn't open or a new link that can't be made?
+    answer: A link that doesn't open. They're printed on posters.
+uses: [design-goals]
+status: draft
+---
+
+## Scope and goals
+
+**It does three things:** make a short link, open one, and show how often it was opened.
+
+**Left out:** accounts, teams, editing a link after it's made, and checking for harmful sites. I'd mention the last one, because a real service needs it.
+
+**Goals, each for its own action:**
+
+- **Open:** under 100 ms for 99 of 100, and it has to work even when other parts don't.
+- **Make:** may take a second, and may fail now and then. The user tries again.
+- **Count:** may be a few minutes old, and may be off by a little.
+
+That's the most useful thing to find out here. Opening is sacred, and the other two aren't.
+
+## Rough numbers
+
+```text
+make:   10 million a month   ≈ 4 a second
+open:   100 times as many    ≈ 400 a second
+busy:   a few times that     ≈ 2,000 a second
+space:  5 GB a month         = 60 GB a year
+```
+
+What follows: this is **small**. One database can do all of it. Reading is a hundred times as common as writing, so that's what to make fast. And we don't need many machines for size. We need a second one so that links open when the first is down.
+
+```python check
+month = 30 * 86_400
+assert round(10_000_000 / month, 1) == 3.9
+assert round(1_000_000_000 / month) == 386
+assert 10_000_000 * 500 * 12 == 60e9
+assert 62 ** 7 == 3_521_614_606_208 and 62 ** 6 == 56_800_235_584
+```
+
+## API and data
+
+```text
+POST /links
+  { "url": "https://…", "code"?, "expires"? }
+  201 { "code": "x7Kp2Qa" }
+  409 if that code is taken
+
+GET /x7Kp2Qa
+  302, Location: https://…
+  404 if unknown, 410 if it has expired
+
+GET /links/x7Kp2Qa/count
+  200 { "opened": 1234 }
+```
+
+**301 or 302?** With 301 the browser remembers the answer for good and won't ask again. That's quicker, but then we don't see those visits, and can't switch a link off. We have to count, so it's **302**, and we pay with more requests.
+
+One table does nearly everything:
+
+```sql
+create table links (
+  code       text primary key,
+  url        text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz
+);
+```
+
+The only question on the main path is "which URL belongs to this code?" The primary key answers it. No other index is needed.
+
+## Making the code
+
+This is the part they want to talk about. Letters and digits give 62 characters, so 7 of them give 62⁷, about 3.5 trillion codes. That's plenty. How do you pick one that's free?
+
+**Count up.** Take the next number and write it in base 62. It never clashes. But anyone can guess the next link and walk through all of them, and every server has to ask the same counter.
+
+**Hash the URL** and take the first 7 characters. The same URL gives the same code, which sounds neat. But two people then share one link and one count, and short hashes do clash, so you need a check anyway.
+
+**Pick at random.** Choose 7 random characters and insert them. If the code is taken, the **primary key** refuses, and you pick again.
+
+I'd go with random. With a billion links stored, a new code is taken about 3 times in 10,000, so a second try is rare. Servers don't need to agree on anything, and codes can't be guessed in a row. The cost is that rare second insert.
+
+```python check
+assert round(1_000_000_000 / 62 ** 7 * 10_000, 1) == 2.8
+```
+
+A code people choose themselves takes the same way in. If it's taken, the answer is 409 instead of another try. Words that are also paths, such as `links`, have to be refused.
+
+<Callout kind="trap">
+Looking first whether the code is free, and then inserting it. Between the two, someone else can take it. Let the insert decide. The database checks and stores in one step.
+</Callout>
+
+## The whole path
+
+<Diagram id="url-shortener" caption="Opening a link doesn't wait for the dashed arrows. They happen later." />
+
+**Make:** the app picks a code, inserts the row and returns it.
+
+**Open:** the app looks in the cache. If the code isn't there, it asks the database and puts the answer in the cache. Then it redirects.
+
+**Count:** the app doesn't write to the database for each visit. That would turn 400 reads a second into 400 writes, all for a number that may be old. It notes the visit in a queue, and a worker adds them up once a minute: "+320 for x7Kp2Qa".
+
+## Going deeper: links must open
+
+**The cache** works very well here, since a link never changes after it's made. New and popular links get most of the visits, so a small memory covers most of them. Keep entries for a day, and never longer than the link lives. Remember unknown codes for a minute as well, or somebody who tries random codes sends every request to the database.
+
+**When the cache is down**, we ask the database. 400 a second by primary key is no problem for it. The busy hour still is fine. So the cache is for speed here and not something we depend on. Say that out loud, because it isn't always true.
+
+**When the database is down**, popular links still open from the cache. For the rest we need a copy of the database that can answer reads. It lags behind a little, so a link that's one second old may not be there yet. To hide that, put a new link in the cache as soon as it's made.
+
+**When the queue is down**, we drop the count and still redirect. The goal said so: opening is sacred, counting isn't.
+
+## Wrap up
+
+**What fails first?** With ten times the traffic, nothing here gets close to its limit. At a hundred times, I'd add copies for reading. The rows can also be split by code, since every question has the code in it.
+
+**How would we notice?** Watch the share of visits that end in a redirect within 100 ms. Also watch the number of 404s: if it jumps, either somebody is guessing or we've lost something.
+
+**With another week:** checking URLs against a list of harmful sites, a limit on how many links one person makes, and servers closer to the users, because distance is now the slowest part.
+
+**What I'd do differently for other goals:** if nobody needed counts, I'd use 301 and have browsers remember the answer. If links could be edited, the cache would have to be told about it.

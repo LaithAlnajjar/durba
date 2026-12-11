@@ -1,0 +1,160 @@
+---
+title: Digits
+summary: Take numbers apart from the right, put them together from the left, and look after the carry.
+minutes: 14
+status: draft
+---
+
+Many easy-looking questions are about the **digits** of a number. They hardly need any ideas. They're asked to see if you work carefully at the edges: the zero, the sign, the carry, and numbers that get too large.
+
+## Take apart, put together
+
+Two small moves are nearly everything:
+
+- `n % 10` is the **last** digit, and `n // 10` is the number without it.
+- `n * 10 + d` adds a digit at the **end**.
+
+Use both, and you've turned a number round: take the last digit from one, and add it to the other.
+
+<CodePair>
+
+```python
+def is_palindrome(n: int) -> bool:
+    if n < 0 or (n % 10 == 0 and n != 0):
+        return False
+    back = 0
+    while n > back:
+        back = back * 10 + n % 10
+        n //= 10
+    return n == back or n == back // 10
+```
+
+```typescript
+function isPalindrome(n: number): boolean {
+  if (n < 0 || (n % 10 === 0 && n !== 0)) return false;
+  let back = 0;
+  while (n > back) {
+    back = back * 10 + (n % 10);
+    n = Math.floor(n / 10);
+  }
+  return n === back || n === Math.floor(back / 10);
+}
+```
+
+</CodePair>
+
+```python check
+assert all(is_palindrome(n) == (str(n) == str(n)[::-1]) for n in range(-20, 20000))
+```
+
+```typescript check
+for (let n = -20; n < 20000; n++) assert.equal(isPalindrome(n), String(n) === [...String(n)].reverse().join(''));
+```
+
+This one only turns round **half** of the number, until the two halves meet. If the count of digits is odd, the middle one is in `back`, and is dropped in the last comparison. Turning the text round is simpler, so say that first. But the question often adds "without a text".
+
+## Too large
+
+In many tasks, numbers are limited to 32 bits: from $-2^{31}$ to $2^{31} - 1$. If you turn round 1,999,999,999, the result doesn't fit.
+
+Check **before** you add the digit, not after. If `back` is already above `limit // 10`, another digit is too much. If it's equal, the last digit decides.
+
+Neither Python nor TypeScript would notice by itself: both go on with larger numbers. So you have to check, if the task says so.
+
+## Carries
+
+Add 1 to a number that's given as a list of digits. Go from the right. A 9 becomes 0, and you go on to the next. Any other digit grows by one, and **you're done**. If all of them were nines, put a 1 in front.
+
+For two numbers, it's the loop from [adding texts](/learn/bits/addition-without-plus): digits from the end, with a carry, until both texts and the carry are used up.
+
+**Multiplying** two long numbers looks harder. On paper, you write many rows and add them up at the end. It's easier if you ask where each product belongs. Digit `i` of the first and digit `j` of the second, counted from the left, give a product of at most two digits. And it always goes to the places `i + j` and `i + j + 1`.
+
+<Visualizer algo="multiply-digits" />
+
+A number with `m` digits times one with `n` digits has at most `m + n` digits. So the list is never too short. It costs $O(m \cdot n)$.
+
+## Other ways to write numbers
+
+**Roman numbers.** `VI` is 6, but `IV` is 4. So a sign counts as **minus** if a larger one follows, and otherwise as plus. You only have to look at the next one.
+
+The other direction is [greedy](/learn/greedy): keep taking the largest value that fits. Put the special ones, such as 900, 400, 90 and 40, in the same list, and you don't need any extra cases.
+
+**Columns in a spreadsheet.** A, B, …, Z, AA, AB. It looks like a number system with 26 digits. But there's **no zero**: the digits go from 1 to 26. So subtract 1 before each step:
+
+<CodePair>
+
+```python
+def column(n: int) -> str:
+    name = ""
+    while n:
+        n -= 1
+        name = chr(ord("A") + n % 26) + name
+        n //= 26
+    return name
+```
+
+```typescript
+function column(n: number): string {
+  let name = '';
+  while (n > 0) {
+    n--;
+    name = String.fromCharCode(65 + (n % 26)) + name;
+    n = Math.floor(n / 26);
+  }
+  return name;
+}
+```
+
+</CodePair>
+
+```python check
+assert [column(n) for n in (1, 26, 27, 52, 701, 702, 703)] == ["A", "Z", "AA", "AZ", "ZY", "ZZ", "AAA"]
+```
+
+```typescript check
+assert.deepEqual([1, 26, 27, 52, 701, 702, 703].map(column), ['A', 'Z', 'AA', 'AZ', 'ZY', 'ZZ', 'AAA']);
+```
+
+Always test such a thing at the point where it wraps round: 26, 27, 52, 702 and 703.
+
+**Words.** 1,234,567 as a text: split it into groups of three digits. Each group is read in the same way, and gets its own word at the end: thousand, million, billion. So write one small function for a number below 1,000.
+
+## Numbers in a loop
+
+Replace a number by the sum of the squares of its digits, and repeat. If you get to 1, the number is "happy". 19 gives 82, 68, 100, 1. And 4 gives 16, 37, 58, 89, 145, 42, 20, and then 4 again. It goes round in a circle.
+
+Can it grow without end? No. A number with 10 digits gives at most $10 \cdot 81 = 810$. So all the numbers soon fall below a limit. With only finitely many values, something **must** come back. So remember what you've seen in a set, or use [two pointers at different speeds](/learn/linked-lists), like for a loop in a list.
+
+<Callout kind="insight">
+Whenever a number is turned into the next one by a fixed rule, and can't get endlessly large, there's a loop. So you can always ask: what happens when a value comes back?
+</Callout>
+
+## Mistakes people make
+
+- **The number 0.** A loop `while n > 0` never runs. Then the result is empty, instead of "0".
+- **Negative numbers with `%` and `//`.** Take off the sign first, and put it back at the end.
+- **`/` instead of `//` in Python**, or a missing `Math.floor` in TypeScript.
+- **Building long texts digit by digit at the front.** Collect them in a list, and turn it round at the end.
+
+## Wrap-up
+
+<Takeaways>
+
+- The last digit is `n % 10`. Adding one at the end is `n * 10 + d`.
+- Carries run from right to left, and one may be left at the end.
+- The product of digits `i` and `j` belongs to the places `i + j` and `i + j + 1`.
+- Test with 0, a negative number, only nines, and the largest number allowed.
+
+</Takeaways>
+
+<SelfTest question="Why must 1 be subtracted before each step for the names of spreadsheet columns?">
+The letters stand for 1 to 26, and there's no letter for 0. After subtracting, the remainder is between 0 and 25, and fits A to Z.
+</SelfTest>
+
+<SelfTest question="Two numbers have 3 and 4 digits. How long can their product be, at most?">
+7 digits. Both are smaller than 10 to the power of 3 and 4, so the product is smaller than 10 to the power of 7.
+</SelfTest>
+
+<SelfTest question="Why does the chain of digit squares always end in a loop or at 1?">
+The sums stay below a fixed limit. So there are only finitely many values, and one has to come back at some point.
+</SelfTest>

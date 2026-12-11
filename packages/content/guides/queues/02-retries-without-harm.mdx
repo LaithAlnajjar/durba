@@ -1,0 +1,111 @@
+---
+title: Retries without harm
+summary: Trying again fixes most failures. Done badly, it's what keeps the system down.
+minutes: 12
+status: draft
+---
+
+You ask the payment service and get no answer. A moment later you ask again, and it works. Networks drop things, servers restart, and most failures are over within a second. So trying again is the simplest and most useful thing you can do.
+
+It's also one of the best ways to turn a small problem into a big one.
+
+## First: stop waiting
+
+You can only try again once you've given up. How long do you wait? If you don't say, the answer is often "for ever", and then one stuck service fills up [everything in front of it](/learn/scaling/what-runs-out-first).
+
+So every call over a network gets a **timeout**. Look at how long it takes when it's healthy. If 99 of 100 answers come within 200 ms, then give up after perhaps 500 ms. Not after 30 seconds, because by then the user is gone.
+
+## A timeout doesn't mean no
+
+This is the most important thing in this chapter. You asked, and you got no answer. There are three possible reasons:
+
+<Diagram id="three-timeouts" caption="To the app, all three look the same." />
+
+In the third one, **it worked**. The money is gone, and only the answer was lost. So after a timeout you don't know. If you just try again, you may be charging twice.
+
+That's why you can only retry what's **safe to repeat**. Reading is. "Set the address to X" is. "Charge 45 euros" isn't, unless you do something about it. That's the [next chapter](/learn/queues/doing-it-once).
+
+## Which failures are worth another try?
+
+- **Try again:** no connection, timeout, 503, 429 ("too many requests").
+- **Don't:** 400, 401, 404. They'll say the same thing the next time.
+
+## Wait longer each time
+
+The payment service was overloaded and is just getting up again. A thousand apps are trying once every second. It gets up, is hit by all of them at once, and falls over.
+
+So wait **longer after each failure**: 1 second, 2, 4, 8. This is **exponential backoff**. And then something that looks strange: choose the time **at random**, anywhere between zero and that limit.
+
+```python
+import random
+
+def wait_before(attempt: int, first: float = 1.0, most: float = 30.0) -> float:
+    """Seconds to wait before try number `attempt`, counted from 1."""
+    limit = min(most, first * 2 ** (attempt - 1))
+    return random.uniform(0, limit)
+```
+
+```python check
+limits = [min(30.0, 1.0 * 2 ** (n - 1)) for n in range(1, 8)]
+assert limits == [1, 2, 4, 8, 16, 30, 30]
+assert all(0 <= wait_before(n) <= limits[n - 1] for n in range(1, 8) for _ in range(200))
+```
+
+Why the chance? Say all thousand failed at the same moment. Without it, they all wait exactly one second and all come back together. Then exactly two seconds. They stay in step, and each wave is as large as the last. Chance (**jitter**) spreads them out.
+
+## Retries multiply
+
+Your app has four services in a row, A → B → C → D. Each tries three times when the next one fails. Now D is down.
+
+C asks D 3 times. B asks C 3 times, and each time C asks D 3 times again. From A's single request, **27** requests hit D. D was already in trouble.
+
+```python check
+assert 3 ** 3 == 27
+```
+
+So:
+
+- **Retry in one place**, usually the one nearest to the user or nearest to the problem. Not at every level.
+- **Give it a budget.** If more than, say, 10% of all requests are retries, stop retrying. One lost request is bad luck. If everything fails, trying again won't help.
+- **Give up at some point.** Three tries, then tell the user, or put the job back in the queue.
+
+## When to stop asking at all
+
+If the last twenty calls all failed, the twenty-first probably fails as well. A **circuit breaker** remembers that. It stops asking for half a minute and fails at once. Then it lets a single call through: if that works, it goes back to normal.
+
+That helps both sides. You don't wait for nothing, and the other service gets some peace to recover. More about it in [When a part is slow](/learn/operations/when-a-part-is-slow).
+
+<Callout kind="trap">
+Retrying inside a transaction. You've locked a row, then you call the payment service, and wait, and try again. During all of that, everyone who needs this row stands in line. Finish the transaction first, then call.
+</Callout>
+
+<Callout kind="interview">
+When you draw an arrow to another service, one sentence covers it: "Half a second timeout, three tries with growing random waits, and it's safe to repeat because of the key." It answers the next four questions in advance.
+</Callout>
+
+<Takeaways>
+
+- Every call gets a timeout. A timeout means "I don't know", not "no".
+- Retry only what's safe to repeat, and only failures that may pass.
+- Wait longer each time, with chance in it.
+- Retry at one level, with a limit. Otherwise it multiplies.
+
+</Takeaways>
+
+<SelfTest question="Your request to charge a card timed out. Can you just send it again?">
+
+Not without more. The charge may have worked, and only the answer was lost. Send it with a key, so that the other side recognises a repeated request and doesn't charge twice.
+
+</SelfTest>
+
+<SelfTest question="Why add chance to the waiting time, when it already grows?">
+
+If many callers failed at the same moment, they'd all wait the same time and come back together, again and again. Chance spreads them out, so that the service gets a steady trickle and not waves.
+
+</SelfTest>
+
+<SelfTest question="Three services in a row each try three times. The last one is down. How many requests can one user request cause there?">
+
+Each level multiplies by three. With two levels that call onwards, it's 9 at the last one, and with three it's 27. That's why you retry at only one level.
+
+</SelfTest>

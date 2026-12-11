@@ -1,0 +1,213 @@
+---
+title: Grids
+summary: Two numbers say where you are, and the neighbours you may come from say how to work it out.
+minutes: 14
+status: draft
+---
+
+A robot stands in the top left corner of a grid. It wants to get to the bottom right, and it can only move **right** or **down**. In how many ways can it do that?
+
+Until now, one number was enough to describe a question. Here you need two: the row and the column. So the table isn't a row any more. It's a grid, and it has the same shape as the one you're walking on.
+
+## The last step
+
+Ask the usual question: how did the robot get to this square? Either **from above** or **from the left**. Each way to one of those two becomes a way to here.
+
+```text
+ways[r][c] = ways[r − 1][c] + ways[r][c − 1]
+```
+
+In the first row, there's nothing above. You can only come from the left, so there's exactly one way. The same goes for the first column.
+
+<CodePair>
+
+```python
+def count_paths(rows: int, columns: int) -> int:
+    ways = [[1] * columns for _ in range(rows)]
+    for r in range(1, rows):
+        for c in range(1, columns):
+            ways[r][c] = ways[r - 1][c] + ways[r][c - 1]
+    return ways[-1][-1]
+```
+
+```typescript
+function countPaths(rows: number, columns: number): number {
+  const ways = Array.from({ length: rows }, () => new Array<number>(columns).fill(1));
+  for (let r = 1; r < rows; r++) {
+    for (let c = 1; c < columns; c++) {
+      ways[r][c] = ways[r - 1][c] + ways[r][c - 1];
+    }
+  }
+  return ways[rows - 1][columns - 1];
+}
+```
+
+</CodePair>
+
+```python check
+assert count_paths(3, 7) == 28
+assert count_paths(1, 5) == 1
+assert count_paths(3, 2) == 3
+```
+
+```typescript check
+assert.equal(countPaths(3, 7), 28);
+assert.equal(countPaths(1, 5), 1);
+assert.equal(countPaths(3, 2), 3);
+```
+
+Going row by row from the top, the square above and the one on the left are always done before you need them. The time is $O(m \cdot n)$.
+
+## The cheapest way
+
+Now each square costs something, and you want the cheapest way. The last step is the same. Only the combining changes: take the **smaller** of the two, and add the cost of this square.
+
+<Visualizer algo="cheapest-path" />
+
+To get the way itself, start in the bottom right corner and go back: each time to the neighbour that the value came from. That works with every table.
+
+<Callout kind="insight">
+Why isn't this [Dijkstra](/learn/shortest-paths/dijkstra)? It could be. But as you only ever move right and down, there's no loop, and a simple order is enough. If the robot could move in **all four** directions, there would be loops, and this table would be wrong. Check which moves are allowed before you choose.
+</Callout>
+
+## An extra row and column
+
+The first row and the first column are special, and special cases lead to mistakes. You can avoid them by adding **one empty row above and one empty column on the left**. They hold a value that never wins: infinity for the cheapest, 0 for the number of ways. Then every real square has a neighbour above and on the left.
+
+The code in the walkthrough does that. The only special value is a 0 next to the start, so that something can begin.
+
+Squares that are closed are easy too: there are 0 ways to them, and going there costs infinity.
+
+## One row is enough
+
+Each square only looks at the row above and at its own row. So you never need more than **one row**. Go over it from left to right:
+
+- what's still in this place is the value from **above**,
+- the place on the left has already been changed, so it's the value from the **left**.
+
+<CodePair>
+
+```python
+def count_paths(rows: int, columns: int) -> int:
+    ways = [1] * columns
+    for _ in range(1, rows):
+        for c in range(1, columns):
+            ways[c] += ways[c - 1]
+    return ways[-1]
+```
+
+```typescript
+function countPaths(rows: number, columns: number): number {
+  const ways = new Array<number>(columns).fill(1);
+  for (let r = 1; r < rows; r++) {
+    for (let c = 1; c < columns; c++) ways[c] += ways[c - 1];
+  }
+  return ways[columns - 1];
+}
+```
+
+</CodePair>
+
+```python check
+assert count_paths(3, 7) == 28 and count_paths(1, 5) == 1 and count_paths(3, 2) == 3
+```
+
+```typescript check
+assert.deepEqual([countPaths(3, 7), countPaths(1, 5), countPaths(3, 2)], [28, 1, 3]);
+```
+
+That saves memory, but you can't go back to find the way any more. Mention it, and only write it if you're asked.
+
+## Squares of ones
+
+Not every grid problem is about walking. A grid holds zeros and ones. What's the largest **square** made only of ones?
+
+Try the "ends here" idea: let `side[r][c]` be the side of the largest square whose **bottom right corner** is here. If the square here is a 1, look at three neighbours: above, on the left, and diagonally above on the left.
+
+Say all three hold a 2. Then there's a 2 × 2 square at each of them, and together with this corner, they cover a 3 × 3 square. But if one of them is only 1, there's a hole somewhere, and it can't be more than 2. So the **smallest** of the three decides:
+
+```text
+side[r][c] = 1 + the smallest of the three neighbours
+```
+
+<CodePair>
+
+```python
+def largest_square(grid: list[list[int]]) -> int:
+    side = [[0] * (len(grid[0]) + 1) for _ in range(len(grid) + 1)]
+    for r, row in enumerate(grid, start=1):
+        for c, cell in enumerate(row, start=1):
+            if cell == 1:
+                side[r][c] = 1 + min(side[r - 1][c], side[r][c - 1], side[r - 1][c - 1])
+    return max(map(max, side))
+```
+
+```typescript
+function largestSquare(grid: number[][]): number {
+  const side = Array.from({ length: grid.length + 1 }, () =>
+    new Array<number>(grid[0].length + 1).fill(0));
+  let largest = 0;
+  for (let r = 1; r <= grid.length; r++) {
+    for (let c = 1; c <= grid[0].length; c++) {
+      if (grid[r - 1][c - 1] === 0) continue;
+      side[r][c] = 1 + Math.min(side[r - 1][c], side[r][c - 1], side[r - 1][c - 1]);
+      largest = Math.max(largest, side[r][c]);
+    }
+  }
+  return largest;
+}
+```
+
+</CodePair>
+
+```python check
+assert largest_square([[1, 0, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1], [0, 1, 1, 1]]) == 3
+assert largest_square([[0]]) == 0 and largest_square([[1]]) == 1
+```
+
+```typescript check
+assert.equal(largestSquare([[1, 0, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1], [0, 1, 1, 1]]), 3);
+assert.deepEqual([largestSquare([[0]]), largestSquare([[1]])], [0, 1]);
+```
+
+If you add up all the sides instead, you get the **number** of squares of every size, since a corner with side 3 ends a square of size 1, one of size 2 and one of size 3.
+
+## When you have to start at the goal
+
+A knight walks through rooms. Some cost him strength, some give him some, and he dies if it falls to 0. With how much strength must he start, at least?
+
+Going forwards, you'd need to know two things about each way: how much is left, and how low it fell. Two numbers that pull in different directions, and no way to say which way is better.
+
+Go **backwards**. `need[r][c]` is the strength he must have when he enters this room, so that he makes it from here to the end. That depends only on the two rooms that come **next**. One number is enough.
+
+You've seen this with the [exam questions](/learn/dp-foundations/one-dimensional-problems): when the condition is about what still lies ahead, begin at the end.
+
+## Mistakes people make
+
+- **Using the table when all four directions are allowed.** Then the order doesn't exist.
+- **Mixing up rows and columns.** Use the names `r` and `c` everywhere, always in this order.
+- **`[[0] * n] * m` in Python.** That's the same row `m` times. Change one, and you change them all.
+- **Forgetting that the start itself may be closed.**
+
+## Wrap-up
+
+<Takeaways>
+
+- The state is a row and a column.
+- Look at which neighbours you can come from, and combine their values.
+- An extra row and column keep the edges from being special.
+- If the condition is about what comes after, fill the table from the goal.
+
+</Takeaways>
+
+<SelfTest question="The robot may now also move left and up. Why doesn't the table work any more?">
+Each square could then depend on all its neighbours, and they on it. There are loops, so no order exists in which everything needed is ready. Use a search such as BFS or Dijkstra.
+</SelfTest>
+
+<SelfTest question="For the largest square of ones, why does the smallest of the three neighbours decide?">
+Each of the three squares has to be full. Where one is smaller, there's a zero just outside it, and a larger square here would contain that zero.
+</SelfTest>
+
+<SelfTest question="Why does the knight's problem have to be solved from the goal?">
+How much he needs depends on what lies ahead. Going backwards, one number per room is enough. Going forwards, you'd have to carry both the strength and its lowest point.
+</SelfTest>

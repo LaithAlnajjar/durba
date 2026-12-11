@@ -1,0 +1,138 @@
+---
+title: Representing graphs
+summary: Things, and which of them are connected. How to see a graph in a problem, and how to store it.
+minutes: 14
+status: draft
+---
+
+Airports with flights between them. People and who knows whom. Courses that have to be taken before other courses. The pages of a website and their links.
+
+These have the same shape: some **things**, and **connections** between them. That's a graph. The things are called **nodes**, and the connections are called **edges**.
+
+You know two kinds already. A [linked list](/learn/linked-lists) is a graph in which each node leads to one other. A [tree](/learn/binary-trees/depth-first-orders) is one without loops, in which everything hangs together. In a general graph nothing is promised. There may be loops, several ways to the same place, and nodes that aren't connected to anything.
+
+## Four questions to ask
+
+Before you write any code, find out what kind of graph you have:
+
+1. **Do the edges have a direction?** Friendship goes both ways. "Must be taken before" goes one way. With a direction, it's called a **directed** graph.
+2. **Do the edges have a cost?** A flight has a price. If so, the graph is **weighted**.
+3. **Can there be loops?** If yes, you need to remember where you've been, or you'll walk in circles for ever.
+4. **Is everything connected?** If not, one walk from one node doesn't see everything.
+
+In an interview, ask these out loud. The answers decide which algorithm is right.
+
+## Storing it
+
+The input is usually a list of edges: `[[0, 1], [0, 2], [1, 2], [2, 3]]`. It says everything, but it answers the most important question badly: **who are the neighbours of 2?** You'd have to go through the whole list each time.
+
+So turn it around once, at the beginning. For each node, write down its neighbours. That's an **adjacency list**:
+
+<Visualizer algo="edges-to-lists" />
+
+Each edge is written down twice here, because it can be used from both ends. In a directed graph, write it down only for the node where it starts.
+
+<CodePair>
+
+```python
+from collections import defaultdict
+
+flights = [["Amman", "Cairo", 90], ["Cairo", "Rome", 140], ["Amman", "Rome", 210]]
+
+graph = defaultdict(list)
+for start, end, price in flights:
+    graph[start].append((end, price))   # one way only, with the price
+```
+
+```typescript
+const flights: [string, string, number][] = [
+  ['Amman', 'Cairo', 90],
+  ['Cairo', 'Rome', 140],
+  ['Amman', 'Rome', 210],
+];
+
+const graph = new Map<string, [end: string, price: number][]>();
+for (const [start, end, price] of flights) {
+  if (!graph.has(start)) graph.set(start, []);
+  graph.get(start)!.push([end, price]); // one way only, with the price
+}
+```
+
+</CodePair>
+
+```python check
+assert graph["Amman"] == [("Cairo", 90), ("Rome", 210)]
+assert graph["Rome"] == []
+```
+
+```typescript check
+assert.deepEqual(graph.get('Amman'), [['Cairo', 90], ['Rome', 210]]);
+assert.equal(graph.get('Rome'), undefined);
+```
+
+If the nodes are numbers from 0 to `n - 1`, use a list of lists. If they're names or pairs, use a map.
+
+<Callout kind="trap">
+Nodes without any edge don't appear in the edge list. If you build a map from the edges alone, they're missing, and you count one group too few. With `n` given, create an empty list for each of them first.
+</Callout>
+
+### The table
+
+The other way is a table with a row and a column for each node, and a 1 where two are connected. Asking "is there an edge from a to b?" takes one look. But it always needs $n^2$ places, and finding the neighbours of a node takes $n$ steps, even if it has only one.
+
+| | Adjacency list | Table |
+|---|---|---|
+| space | $O(V + E)$ | $O(V^2)$ |
+| all neighbours of a node | as many steps as there are | $O(V)$ |
+| is there an edge from a to b? | look through a's neighbours | $O(1)$ |
+
+$V$ stands for the number of nodes ("vertices") and $E$ for the number of edges. Nearly every problem calls for the list. Real graphs have few edges compared with the $V^2$ that would be possible.
+
+## Graphs nobody calls graphs
+
+Most graph problems never use the word. It's up to you to see the nodes and the edges:
+
+- **A map of squares.** Each square is a node, and neighbouring squares are connected. You don't have to build anything, since the neighbours can be worked out from row and column. See [Grids as graphs](/learn/graph-traversal/grids-as-graphs).
+- **Words that differ in one letter.** "cat" and "cot" are connected. Getting from "cat" to "dog" step by step is finding a path.
+- **A lock with four wheels.** Each combination is a node, and one turn leads to the next. See [State as a node](/learn/graph-traversal/state-as-a-node).
+- **Exchange rates.** Currencies are nodes, and each rate is an edge with a number.
+
+Ask yourself: **what can be in different positions, and what takes me from one to the next?** The first are the nodes, the second the edges.
+
+<Callout kind="interview">
+Say it in one sentence before you code: "Each course is a node, and there's an arrow from a course to every course that needs it." It shows that you understood the problem, and the interviewer can correct you before it costs time.
+</Callout>
+
+## Counting arrows
+
+Sometimes the number of edges at each node is all you need. In a town, everyone trusts the judge, and the judge trusts nobody. Who is it?
+
+Draw an arrow from everyone to each person they trust. The judge has `n - 1` arrows coming **in** and none going **out**. So count them in one pass over the edges, with no search at all.
+
+The number of edges at a node is its **degree**. In a directed graph there's an **in-degree** and an **out-degree**. They come back in [topological sort](/learn/topological-sort).
+
+## Mistakes people make
+
+- **Adding only one direction** in an undirected graph, or both in a directed one.
+- **Forgetting nodes without edges.**
+- **Turning the arrow around.** "To take course 1 you need course 0" is given as `[1, 0]`, but the arrow goes from 0 to 1. Read the example twice.
+- **Building a graph for a grid.** It costs memory and gives you nothing.
+
+## Wrap-up
+
+<Takeaways>
+
+- A graph is nodes and edges. Ask about direction, cost, loops and connection.
+- Turn the list of edges into neighbours for each node: $O(V + E)$.
+- Many problems hide a graph. Find out what the positions are, and what a step is.
+- Sometimes counting arrows is enough.
+
+</Takeaways>
+
+<SelfTest question="A graph has 10,000 nodes and 20,000 edges without direction. How many entries does the adjacency list have, and how many places does the table need?">
+The lists hold 40,000 entries, two per edge. The table needs 100 million places, nearly all of them 0.
+</SelfTest>
+
+<SelfTest question="You're given pairs of people who have met, and have to find out who could have infected whom. What are the nodes and the edges, and do the edges have a direction?">
+People are the nodes and meetings the edges. Without times, a meeting works both ways. If the time is given, it matters too, since an infection can only be passed on later.
+</SelfTest>

@@ -1,0 +1,112 @@
+---
+title: Kahn's algorithm
+summary: Take whatever waits for nothing, and see what that sets free.
+minutes: 13
+status: draft
+---
+
+You want to cook a meal. The sauce needs chopped onions. The pasta needs boiling water. Serving needs both. In which order do you do things?
+
+You probably wouldn't plan much. You'd look for something you can **start right now**, do it, and look again. That's the whole algorithm.
+
+## What we're looking for
+
+Draw an arrow from each task to the tasks that need it. `before → after`. We want all tasks in a row so that **every arrow points forward**. This is called a **topological order**.
+
+Two things to know before you start:
+
+- There can be **many** right answers. Onions first or water first, both are fine.
+- There can be **none**. If A waits for B and B waits for A, nobody can begin. An order exists exactly when the graph has no [cycle](/learn/graph-traversal/cycles).
+
+A directed graph without cycles is called a **DAG**, short for directed acyclic graph. You'll meet that name everywhere.
+
+## Count what each one waits for
+
+For each task, count the arrows that point at it. That's its **in-degree**: the number of things it still waits for.
+
+- A task with 0 can be done now.
+- When a task is done, everyone who waited for it waits for one thing less.
+- Whoever comes down to 0 is free.
+
+Keep the free ones in a queue. That's all the bookkeeping there is.
+
+<Visualizer algo="kahn" />
+
+<Callout kind="invariant">
+The count of each task is the number of its arrows that come from tasks not done yet. The queue holds exactly the tasks with count 0 that aren't done.
+</Callout>
+
+## Why it's right
+
+**Every arrow points forward.** A task only goes into the list when its count is 0. So everything it waits for is already in the list.
+
+**If an order exists, it's found.** Suppose some tasks are left, but none is free. Then each of them waits for another one that's also left. Start at one and keep going to something it waits for. You never get stuck, and there are only so many tasks, so at some point you come to one for the second time. That's a cycle.
+
+So the check at the end costs nothing: **if fewer than `n` came out, there's a loop.**
+
+## The cost
+
+Each task enters the queue once, and each arrow is used once. That's $O(V + E)$ time and space. Asking "who is free now?" by looking through all tasks each round would be $O(V^2)$. The counts save you from that.
+
+<Callout kind="interview">
+Say which way your arrows point before you write code. In Course Schedule, the pair `[a, b]` means "a needs b", so the arrow goes from `b` to `a`. Getting that wrong gives you an order that's exactly backwards. Write a small example next to your code and check the first pair.
+</Callout>
+
+## Small changes, different problems
+
+**The smallest order.** If several are free and the problem wants the smallest number first, use a [heap](/learn/heaps) instead of the queue. The cost becomes $O(V \log V + E)$.
+
+**Is the order unique?** It is if there's never more than one in the queue. Two free tasks could be swapped.
+
+**How many rounds?** If you can do any number of tasks at the same time, go level by level: everything that's free now is round 1, everything they set free is round 2. It's the same loop you know from [many starting points](/learn/graph-traversal/many-starting-points).
+
+**Who's caught in a loop?** Those whose count never reaches 0 are in a cycle, or wait for someone who is.
+
+## Finding the arrows
+
+Often the graph isn't given, and finding it is the real work.
+
+Take a dictionary in a language you don't know. The words are sorted, but in an alphabet that's a secret. What can you learn from two words that stand next to each other?
+
+```text
+wrt
+wrf
+```
+
+They agree on `w` and `r`. At the **first letter that differs**, `t` comes before `f`. That's one arrow, `t → f`. The letters after it tell you nothing, because the order was already decided.
+
+Compare each word only with the next one. Then sort the letters with Kahn's algorithm.
+
+<Callout kind="trap">
+`abc` followed by `ab` can't happen in a sorted dictionary: the shorter word comes first. There's no differing letter, so it's easy to miss. And a letter that never gives you an arrow still belongs in the answer, so put **all** letters into the graph first.
+</Callout>
+
+## Mistakes people make
+
+- **Arrows the wrong way round.** See above.
+- **Forgetting the check at the end.** With a loop, you'd return half an order.
+- **Counting a pair twice.** If the same arrow appears twice in the input and you keep neighbours in a set, the count goes up by 2 and down by 1. Either use a list for the neighbours, or only count arrows that are new.
+- **Adding a task when its count goes down.** It has to be **0**, not just smaller.
+
+## Wrap-up
+
+<Takeaways>
+
+- A topological order puts everything after what it depends on.
+- Count the incoming arrows, take whatever has 0, and lower the counts behind it.
+- Fewer than `n` results means there's a loop.
+- Time and space are $O(V + E)$.
+
+</Takeaways>
+
+<SelfTest question="Why does the algorithm also find out whether there's a loop?">
+Tasks in a loop wait for each other, so their counts never get to 0 and they never enter the queue. If fewer than n tasks come out, there's a loop.
+</SelfTest>
+
+<SelfTest question="At some moment there are three tasks in the queue. What does that say about the order?">
+It isn't the only one. Those three don't wait for each other, directly or through others, so any of them can come next.
+</SelfTest>
+
+<SelfTest question="The pair [a, b] means that a needs b. Which way does the arrow go, and whose count goes up?">
+From b to a, because b comes first. The count of a goes up.
+</SelfTest>

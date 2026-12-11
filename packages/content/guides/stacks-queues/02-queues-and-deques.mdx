@@ -1,0 +1,243 @@
+---
+title: Queues and deques
+summary: First come, first served, how to do it without moving everything, and the list that's open at both ends.
+minutes: 13
+status: draft
+---
+
+Print jobs come in faster than the printer works. Which one is next? The one that's been waiting the longest. That's a **queue**: you join at the back and leave from the front.
+
+You'll use queues all the time for [breadth-first search](/learn/graph-traversal), where they make sure that near things are visited before far ones. This chapter is about how they work and how to use them without making them slow.
+
+## The slow way
+
+A list seems fine: add at the end, remove from the start. But removing the first item [moves all others](/learn/arrays-strings/dynamic-arrays) one place forward. That's $O(n)$ each time, so emptying a queue of $n$ items costs $O(n^2)$.
+
+There are two ways out.
+
+### Don't move, just remember the front
+
+Leave the items where they are and keep the position of the first one that's still waiting:
+
+```typescript
+const queue = ['a', 'b', 'c'];
+let front = 0;
+const order: string[] = [];
+while (front < queue.length) {
+  const next = queue[front++];
+  order.push(next);
+  if (next === 'a') queue.push('d'); // more can join at any time
+}
+```
+
+```typescript check
+assert.deepEqual(order, ['a', 'b', 'c', 'd']);
+```
+
+Items that have been served stay in memory. In an interview that's no problem, and for TypeScript it's the simplest choice.
+
+### Go round in a circle
+
+If you know that at most `k` items wait at a time, use a list of fixed size and treat it as a ring. After the last place comes the first, and places that became free are used again:
+
+<CodePair>
+
+```python
+class RingQueue:
+    def __init__(self, size: int) -> None:
+        self.items = [0] * size
+        self.front = 0
+        self.count = 0
+
+    def enqueue(self, value: int) -> bool:
+        if self.count == len(self.items):
+            return False
+        back = (self.front + self.count) % len(self.items)
+        self.items[back] = value
+        self.count += 1
+        return True
+
+    def dequeue(self) -> int | None:
+        if self.count == 0:
+            return None
+        value = self.items[self.front]
+        self.front = (self.front + 1) % len(self.items)
+        self.count -= 1
+        return value
+```
+
+```typescript
+class RingQueue {
+  private items: number[];
+  private front = 0;
+  private count = 0;
+
+  constructor(size: number) {
+    this.items = Array<number>(size).fill(0);
+  }
+
+  enqueue(value: number): boolean {
+    if (this.count === this.items.length) return false;
+    const back = (this.front + this.count) % this.items.length;
+    this.items[back] = value;
+    this.count++;
+    return true;
+  }
+
+  dequeue(): number | null {
+    if (this.count === 0) return null;
+    const value = this.items[this.front];
+    this.front = (this.front + 1) % this.items.length;
+    this.count--;
+    return value;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+q = RingQueue(3)
+assert [q.enqueue(v) for v in (1, 2, 3, 4)] == [True, True, True, False]
+assert q.dequeue() == 1 and q.enqueue(5)
+assert [q.dequeue() for _ in range(4)] == [2, 3, 5, None]
+```
+
+```typescript check
+const q = new RingQueue(3);
+assert.deepEqual([1, 2, 3, 4].map((v) => q.enqueue(v)), [true, true, true, false]);
+assert.equal(q.dequeue(), 1);
+assert.equal(q.enqueue(5), true);
+assert.deepEqual([q.dequeue(), q.dequeue(), q.dequeue(), q.dequeue()], [2, 3, 5, null]);
+```
+
+The remainder (`%`) does the going round: in a ring of 3, the place after 2 is $(2 + 1) \bmod 3 = 0$.
+
+Keep the number of items, and not the position of the back. With two positions, "front equals back" could mean empty **or** full.
+
+## Open at both ends
+
+A **deque** (say "deck") lets you add and remove at **both** ends in $O(1)$. It can be a stack, a queue, or both at once.
+
+| | Python `collections.deque` |
+|---|---|
+| add at the back / front | `append(x)` / `appendleft(x)` |
+| remove at the back / front | `pop()` / `popleft()` |
+| look at the back / front | `d[-1]` / `d[0]` |
+
+Reading from the middle, `d[i]`, is slow: $O(n)$ in the worst case.
+
+<Callout kind="language">
+JavaScript has no deque. If you only remove from the front and add at the back, use a list with a `front` position as above. The [language toolkit](/learn/language-toolkit) shows more options.
+</Callout>
+
+## A queue made of two stacks
+
+An interview classic: build a queue, using only stacks.
+
+Turning over a pile reverses its order. So use two. New items go on the first pile, `inbox`. To serve someone, take from the second, `outbox`. Only when `outbox` is empty, pour everything from `inbox` into it. Now the oldest one is on top:
+
+<CodePair>
+
+```python
+class QueueFromStacks:
+    def __init__(self) -> None:
+        self.inbox: list[int] = []
+        self.outbox: list[int] = []
+
+    def push(self, value: int) -> None:
+        self.inbox.append(value)
+
+    def peek(self) -> int:
+        if not self.outbox:
+            while self.inbox:
+                self.outbox.append(self.inbox.pop())
+        return self.outbox[-1]
+
+    def pop(self) -> int:
+        value = self.peek()
+        self.outbox.pop()
+        return value
+```
+
+```typescript
+class QueueFromStacks {
+  private inbox: number[] = [];
+  private outbox: number[] = [];
+
+  push(value: number): void {
+    this.inbox.push(value);
+  }
+
+  peek(): number {
+    if (this.outbox.length === 0) {
+      while (this.inbox.length > 0) this.outbox.push(this.inbox.pop()!);
+    }
+    return this.outbox.at(-1)!;
+  }
+
+  pop(): number {
+    const value = this.peek();
+    this.outbox.pop();
+    return value;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+t = QueueFromStacks()
+t.push(1); t.push(2)
+assert t.pop() == 1
+t.push(3)
+assert [t.pop(), t.pop()] == [2, 3]
+```
+
+```typescript check
+const t = new QueueFromStacks();
+t.push(1);
+t.push(2);
+assert.equal(t.pop(), 1);
+t.push(3);
+assert.deepEqual([t.pop(), t.pop()], [2, 3]);
+```
+
+**Why only when it's empty?** If you poured earlier, newer items would land on top of older ones, and the order would be broken.
+
+**What does it cost?** A single `pop` can take $O(n)$, when everything is poured over. But each item is poured **once** in its life: on, over, off. Spread over all operations, that's $O(1)$ each. It's the same argument as for the [growing array](/learn/complexity/amortised-cost), and explaining it is what the question is for.
+
+## How to recognise it
+
+- Things are handled **in the order they arrive**.
+- You explore something **level by level**, nearest first.
+- You need the last `k` items: add at the back and remove at the front when they get too old.
+
+## Mistakes people make
+
+- **`pop(0)` or `shift()` on a long list.** Everything works in the small example and gets slow in the large test.
+- **Taking from an empty queue.**
+- **Changing the queue while looping over it.** To handle one level at a time, note its length first and take exactly that many.
+
+## Wrap-up
+
+<Takeaways>
+
+- A queue serves the oldest, and a stack the newest.
+- Never remove from the front of a plain list. Use a deque, or a front position.
+- A ring uses its places again, with the help of the remainder.
+- Two stacks make a queue at $O(1)$ on average.
+
+</Takeaways>
+
+<SelfTest question="How do you count the calls in the last 3,000 milliseconds, if you're told the time of each call as it comes in?">
+Keep a queue of times. Add the new one at the back, and remove from the front while the oldest is more than 3,000 older. The length of the queue is the answer. Each time is added and removed once, so it's $O(1)$ on average.
+</SelfTest>
+
+<SelfTest question="Can you build a stack out of a single queue?">
+Yes. After adding an item at the back, take everything that was in front of it and add it again behind. Now the new item is at the front. Adding costs $O(n)$, and taking costs $O(1)$.
+</SelfTest>
+
+<SelfTest question="In the ring, why is the back calculated as (front + count) % size?">
+The waiting items fill `count` places beginning at `front`. So the next free one is `count` places further. If that's past the end, the remainder brings it back to the start.
+</SelfTest>

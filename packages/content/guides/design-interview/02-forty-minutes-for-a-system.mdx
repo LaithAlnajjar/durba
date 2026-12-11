@@ -1,0 +1,89 @@
+---
+title: Forty minutes for a system
+summary: A plan for the clock, so that the interesting part doesn't get the last two minutes.
+minutes: 10
+status: draft
+---
+
+Most people who do badly in this round know enough. They run out of time. They talk about users for fifteen minutes, or they polish the database, and then it's over before anything works.
+
+A plan fixes that. Here's one for 40 minutes, which is what's left of a 45-minute or one-hour round after hello and questions.
+
+<Outline kind="high-level" />
+
+You don't need to say the plan out loud like a speech. But one sentence helps: "I'd like to agree on the scope first, then get a simple version working, then go deeper where it's hard." Now both of you know where you are.
+
+## Scope: six minutes
+
+Write three things the system must do. For the link shortener: make a short link, open one, and see how often it was opened. Then say what you leave out: accounts, custom names, paid plans.
+
+Then ask for the goals that change the design. How many people use it? Is it bad if opening a link is slow? Is it bad if a count is a minute old? [Requirements and goals](/learn/design-goals) shows how to find the questions that matter.
+
+Stop after six minutes, even if you have more questions. You can ask again later.
+
+## Rough numbers: three minutes
+
+Only work out numbers that decide something. "About 400 reads a second and 4 writes" tells you two things: one database can take this, and reading is what to make fast. That's worth three minutes. A table with the bytes of every column isn't.
+
+## API and data: eight minutes
+
+Write down the calls the outside world makes, and then the tables that answer them. Do this before you draw boxes, because it forces you to be exact. It's hard to be vague about `POST /links`.
+
+For every call, ask: which table, and which index? If you can't say, the design doesn't work yet.
+
+## The whole path: eight minutes
+
+Now draw. Start with the least that could work, usually one service and one database. Then follow **each** thing on your list through the drawing with a finger: the request arrives here, reads this, answers that.
+
+This is the step people skip, and it's where mistakes show up. If you can't follow a request from the tap to the answer, something is missing.
+
+<Callout kind="interview">
+After about 25 minutes you should have something that works, even if it's plain. From here on, everything you add is a bonus. Without it, everything you add is a risk.
+</Callout>
+
+## Go deep: eleven minutes
+
+Pick the hardest part, or ask: "I think the interesting part is making short codes that never clash. Or would you like to see how it grows?" They often have something in mind, and they'll be glad you asked.
+
+Here you compare two ways, choose one, and say what it costs. One part done well beats three parts touched. This is where the rest of this track comes in: [scaling](/learn/scaling), [caching](/learn/caching), [queues](/learn/queues).
+
+## Wrap up: four minutes
+
+Say what fails first and what the user sees then. Say how you'd notice. Then one sentence on what you'd do with another week. Don't add new boxes now.
+
+## When it goes off the plan
+
+It will. The interviewer asks about failure in minute ten, or wants to spend the whole time on one table. **Follow them.** The plan is there to bring you back afterwards, not to win against them.
+
+<Callout kind="trap">
+Going deep too early. You start on how to make short codes, it's fun, and 20 minutes are gone before anyone can open a link. When you notice a deep question early, write it at the side: "codes: come back to this". That shows you've seen it, and costs five seconds.
+</Callout>
+
+## Judge yourself
+
+Practice only helps if you find out what was weak. Nobody's there to tell you, so use a list. Each line gets 0, 1 or 2 points:
+
+<Rubric kind="high-level" />
+
+Every [design problem](/design) here has a clock with this plan and asks for these points at the end. Don't chase a full score. Look for the line that stays at 0, and work on that one next time.
+
+<Takeaways>
+
+- A working design by minute 25, then depth.
+- Work out only the numbers that decide something.
+- Follow each request through the drawing with a finger.
+- When they lead, follow, and then come back to the plan.
+
+</Takeaways>
+
+<SelfTest question="It's minute ten and you've thought of a hard problem in the middle of your design. What do you do?">
+
+Write it down at the side and go on. First get a plain design that works from end to end. Then come back to it in the deep part, where it's worth points.
+
+</SelfTest>
+
+<SelfTest question="Which rough numbers are worth working out in an interview?">
+
+Those that decide something. For example, requests per second, which tell you whether one database is enough, or the share of reads and writes, which tells you what to make fast. A number that changes nothing only costs time.
+
+</SelfTest>

@@ -1,0 +1,241 @@
+---
+title: LRU cache
+summary: Combine a hash map with a list that goes both ways, so finding, reordering and removing are all instant.
+minutes: 18
+status: draft
+---
+
+A **cache** keeps things close that were slow to get, so that the next time is fast. It has limited space. When it's full and something new comes in, what do you throw out?
+
+A good guess is whatever hasn't been used for the longest time. That rule is called **least recently used**, LRU. Build it with two operations, both in $O(1)$:
+
+- `get(key)`: return the value, or -1 if it isn't there. This counts as using it.
+- `put(key, value)`: store or replace it. If there are too many entries now, throw out the least recently used one.
+
+This is one of the most asked design questions, and real systems do the same thing.
+
+## What do we need?
+
+Go through the structures you know and see where they fail:
+
+| | Find by key | Know the oldest | Move to "newest" |
+|---|---|---|---|
+| hash map | $O(1)$ | no order at all | – |
+| array in order of use | $O(n)$ | $O(1)$ | $O(n)$: everyone moves |
+| linked list in order of use | $O(n)$ | $O(1)$ | $O(1)$, once you're there |
+
+None does it alone, but the weak spots don't overlap. The list is only slow at **finding**, and the map does nothing better than that. So use both: **the map leads straight to the node, and the list keeps the order.**
+
+## Both ways
+
+There's one more problem. To take a node out of a list, you need the one before it, and a simple list can't go back.
+
+So give each node a second arrow, to its neighbour on the other side. That's a **doubly linked list**. Now any node can remove itself: connect its two neighbours with each other.
+
+Put a dummy at both ends as well. Then every real node always has two neighbours, and there's no special case for the first, the last or the only one.
+
+<Visualizer algo="lru-cache" />
+
+In the picture, the dummies aren't drawn. The oldest entry is on the left, and the newest on the right.
+
+The whole class consists of two small moves, `unlink` and `add_newest`. Everything else is put together from them:
+
+- **get** = find in the map, unlink, add as newest.
+- **put** = unlink the old one if there is one, add as newest, and if there are too many, unlink the oldest and delete it from the map.
+
+<Callout kind="insight">
+Why does a node store its **key**, when the map already knows it? Because of the last step. You reach the oldest node through the list, and you have to delete it from the map too. For that you need its key. Forgetting this is the classic mistake here.
+</Callout>
+
+**Cost:** each operation is one map lookup and a fixed number of arrows, so $O(1)$. The memory is $O(\text{capacity})$.
+
+## The short version
+
+Both languages have a map that remembers the order in which keys were added. Removing a key and adding it again moves it to the end. The map alone is then enough:
+
+<CodePair>
+
+```python
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity: int) -> None:
+        self.capacity = capacity
+        self.entries: OrderedDict[int, int] = OrderedDict()
+
+    def get(self, key: int) -> int:
+        if key not in self.entries:
+            return -1
+        self.entries.move_to_end(key)
+        return self.entries[key]
+
+    def put(self, key: int, value: int) -> None:
+        self.entries[key] = value
+        self.entries.move_to_end(key)
+        if len(self.entries) > self.capacity:
+            self.entries.popitem(last=False)  # the oldest
+```
+
+```typescript
+class LRUCache {
+  private entries = new Map<number, number>();
+  private capacity: number;
+
+  constructor(capacity: number) {
+    this.capacity = capacity;
+  }
+
+  get(key: number): number {
+    const value = this.entries.get(key);
+    if (value === undefined) return -1;
+    this.entries.delete(key);
+    this.entries.set(key, value); // now the newest
+    return value;
+  }
+
+  put(key: number, value: number): void {
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    if (this.entries.size > this.capacity) {
+      const oldest = this.entries.keys().next().value!;
+      this.entries.delete(oldest);
+    }
+  }
+}
+```
+
+</CodePair>
+
+```python check
+cache = LRUCache(2)
+cache.put(1, 10); cache.put(2, 20)
+assert cache.get(1) == 10
+cache.put(3, 30)
+assert [cache.get(k) for k in (1, 2, 3)] == [10, -1, 30]
+cache.put(1, 11)
+assert cache.get(1) == 11
+```
+
+```typescript check
+const cache = new LRUCache(2);
+cache.put(1, 10);
+cache.put(2, 20);
+assert.equal(cache.get(1), 10);
+cache.put(3, 30);
+assert.deepEqual([1, 2, 3].map((k) => cache.get(k)), [10, -1, 30]);
+```
+
+<Callout kind="interview">
+Mention this version first and ask whether you may use it. It shows that you know your language. Most interviewers then ask for the version with your own list, because that's the point of the question.
+</Callout>
+
+## Copying a list with extra arrows
+
+Another list problem becomes easy with a map. Each node has a `next` arrow and a second one, `random`, that points to any node or to nothing. Make a complete copy.
+
+The difficulty: when you copy a node, the one its `random` points to may not have been copied yet. So go through twice. First create a copy of every node and note in a map **which copy belongs to which original**. Then set the arrows, by translating every original target into its copy:
+
+<CodePair>
+
+```python
+class Node:
+    def __init__(self, val: int) -> None:
+        self.val = val
+        self.next: "Node | None" = None
+        self.random: "Node | None" = None
+
+def copy_list(head: Node | None) -> Node | None:
+    copies: dict[Node | None, Node | None] = {None: None}
+    node = head
+    while node:
+        copies[node] = Node(node.val)
+        node = node.next
+    node = head
+    while node:
+        copies[node].next = copies[node.next]
+        copies[node].random = copies[node.random]
+        node = node.next
+    return copies[head]
+```
+
+```typescript
+class RandomNode {
+  val: number;
+  next: RandomNode | null = null;
+  random: RandomNode | null = null;
+  constructor(val: number) {
+    this.val = val;
+  }
+}
+
+function copyList(head: RandomNode | null): RandomNode | null {
+  const copies = new Map<RandomNode, RandomNode>();
+  for (let node = head; node; node = node.next) copies.set(node, new RandomNode(node.val));
+  for (const [original, copy] of copies) {
+    copy.next = original.next && copies.get(original.next)!;
+    copy.random = original.random && copies.get(original.random)!;
+  }
+  return head && copies.get(head)!;
+}
+```
+
+</CodePair>
+
+```python check
+x, y = Node(7), Node(3)
+x.next, x.random, y.random = y, y, x
+c = copy_list(x)
+assert (c.val, c.next.val, c.random is c.next, c.next.random is c) == (7, 3, True, True)
+assert c is not x and c.next is not y and copy_list(None) is None
+```
+
+```typescript check
+const [x, y] = [new RandomNode(7), new RandomNode(3)];
+x.next = y;
+x.random = y;
+y.random = x;
+const c = copyList(x)!;
+assert.equal(c.next?.val, 3);
+assert.equal(c.random, c.next);
+assert.equal(c.next?.random, c);
+assert.notEqual(c, x);
+assert.equal(copyList(null), null);
+```
+
+The map uses the **nodes themselves** as keys, not their values, since values may repeat. You'll see "a map from original to copy" again when [copying a graph](/learn/graph-traversal).
+
+## How to recognise it
+
+- A design question that asks for **$O(1)$** on several operations that don't fit one structure. Make a table as above, and combine two.
+- You have to **reorder or remove an item you already hold**: a doubly linked list.
+- You have to reach that item directly: a map from key to node.
+
+## Mistakes people make
+
+- **Not moving an entry on `get`.** Reading counts as using.
+- **Throwing out before replacing.** When `put` is called for a key that exists, the number of entries doesn't grow, and nobody has to go.
+- **Deleting from the list and forgetting the map**, or the other way round. They always change together.
+- **Setting the four arrows in the wrong order.** First give the new node its two arrows, then change those of its neighbours.
+
+## Wrap-up
+
+<Takeaways>
+
+- The map finds, the list orders. Together every operation is $O(1)$.
+- In a doubly linked list with two dummies, any node can be taken out without special cases.
+- Write `unlink` and `add_newest` first. The rest follows.
+- Nodes need their key, so that the oldest can be deleted from the map.
+
+</Takeaways>
+
+<SelfTest question="Why doesn't a singly linked list with a map from key to the previous node work well?">
+It can work, but each time a node moves or goes, the entry of the node behind it has to be corrected too, since its previous node changed. That's easy to get wrong. A second arrow is simpler.
+</SelfTest>
+
+<SelfTest question="The rule changes: throw out the entry used least often (LFU), and among equals the least recently used. What would you add?">
+Keep one LRU list for each count. Using an entry moves it from the list of its count to the next one. Also remember the smallest count that has entries, so you know where to throw out. Then everything is still $O(1)$.
+</SelfTest>
+
+<SelfTest question="Several parts of a program use the cache at the same time. What can go wrong, even if they only call get?">
+`get` changes the list too. Two at once can damage the arrows. So reading needs a lock as well, not just writing.
+</SelfTest>

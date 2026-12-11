@@ -1,0 +1,168 @@
+---
+title: Grouping by a key
+summary: Give things that belong together the same key, and the map does the sorting into groups.
+minutes: 15
+status: draft
+---
+
+You get a pile of words and have to put anagrams together: "tea", "eat" and "ate" in one group, "pot" and "top" in another.
+
+You could compare each word with every other word. But there's a better question than "do these two belong together?". Ask each word on its own: **"What's the name of your group?"** If all members of a group give the same answer, a hash
+map puts them together without any comparing.
+
+## The canonical key
+
+The name of the group has to be something you can work out from a single member. It must be **the same for all members** and **different for everyone else**. Such a value is called a **canonical key**: one agreed form that stands for the whole group.
+
+For anagrams, sort the letters. "tea", "eat" and "ate" all become "aet":
+
+<Visualizer algo="group-anagrams" />
+
+**Why it is correct.** If two words are anagrams, they have the same letters, so sorting gives the same string. If sorting gives the same string, they have the same letters, so they're anagrams. You need *both* directions. The first puts
+everyone who belongs into the group, and the second keeps strangers out.
+
+### What it costs
+
+For $n$ words with up to $k$ letters, sorting each word takes $O(k \log k)$, so the total is $O(n \cdot k \log k)$.
+
+You can save the logarithm by using the letter counts as the key, for example one a, one e, one t. Counting takes $O(k)$, so the total is $O(n \cdot k)$:
+
+<CodePair>
+
+```python
+from collections import defaultdict
+
+def group_by_counts(words: list[str]) -> list[list[str]]:
+    groups: defaultdict[tuple[int, ...], list[str]] = defaultdict(list)
+    for word in words:
+        counts = [0] * 26
+        for letter in word:
+            counts[ord(letter) - ord("a")] += 1
+        groups[tuple(counts)].append(word)
+    return list(groups.values())
+```
+
+```typescript
+function groupByCounts(words: string[]): string[][] {
+  const groups = new Map<string, string[]>();
+  for (const word of words) {
+    const counts = Array<number>(26).fill(0);
+    for (const letter of word) counts[letter.charCodeAt(0) - 97]++;
+    const key = counts.join(',');
+    const group = groups.get(key);
+    if (group) group.push(word);
+    else groups.set(key, [word]);
+  }
+  return [...groups.values()];
+}
+```
+
+</CodePair>
+
+```python check
+assert group_by_counts(["tea", "pot", "eat", "top", "ant"]) == [["tea", "eat"], ["pot", "top"], ["ant"]]
+assert len(group_by_counts(["abbbbbbbbbbb", "aaaaaaaaaaab"])) == 2
+```
+
+```typescript check
+assert.deepEqual(groupByCounts(['tea', 'pot', 'eat', 'top', 'ant']), [['tea', 'eat'], ['pot', 'top'], ['ant']]);
+assert.equal(groupByCounts(['abbbbbbbbbbb', 'aaaaaaaaaaab']).length, 2);
+```
+
+For short words, sorting is simpler and just as fast in practice. Mention the counting version when words can be long.
+
+<Callout kind="trap">
+In the TypeScript version, join the counts with a comma. Without it, one a and eleven b's give "111000…", and so do eleven a's and one b. Two different groups would share a key.
+</Callout>
+
+## Designing a key
+
+This is the real skill, and it takes some practice. Ask: **what can change without leaving the group?** Then build a key that ignores exactly that.
+
+| Things belong together when… | What may change | Key |
+|---|---|---|
+| they have the same letters | the order | sorted letters, or counts |
+| they are the same word | upper and lower case | the word in lower case |
+| the letters shift by the same amount ("abc", "bcd") | the starting letter | the steps between neighbours: (1, 1) |
+| they have the same shape ("egg", "add") | which letters are used | the place where each letter first appeared: 0, 1, 1 |
+| two fractions are equal (2/4 and 3/6) | the common factor | both numbers divided by their greatest common divisor |
+
+The shape key deserves a closer look, because it answers a common question: can you turn one word into another by swapping each letter for another, always the same way? "egg" becomes "add" with e → a and g → d. For "foo" and "bar" it can't work, because o would
+have to become both a and r.
+
+Replace each letter by the position where it first appeared:
+
+<CodePair>
+
+```python
+def shape(word: str) -> tuple[int, ...]:
+    first: dict[str, int] = {}
+    return tuple(first.setdefault(letter, i) for i, letter in enumerate(word))
+
+def same_shape(a: str, b: str) -> bool:
+    return shape(a) == shape(b)
+```
+
+```typescript
+function shape(word: string): string {
+  return [...word].map((letter) => word.indexOf(letter)).join(',');
+}
+
+const sameShape = (a: string, b: string): boolean => shape(a) === shape(b);
+```
+
+</CodePair>
+
+```python check
+assert shape("egg") == (0, 1, 1)
+assert same_shape("egg", "add") and not same_shape("foo", "bar") and not same_shape("badc", "baba")
+```
+
+```typescript check
+assert.equal(shape('egg'), '0,1,1');
+assert.equal(sameShape('egg', 'add'), true);
+assert.equal(sameShape('badc', 'baba'), false);
+```
+
+People often solve this with one map from letters of `a` to letters of `b`, and forget the other direction. For "badc" and "baba", that map has no conflict: b → b, a → a, d → b, c → a. But b and d both became b, which isn't allowed. The shape
+key treats both words the same way, so it can't make that mistake.
+
+## How to recognise it
+
+- The prompt says **group**, **classify**, **equivalent** or **same … as**.
+- Two things can be equal although they look different.
+- You have an "are these two the same?" test and a lot of items to run it on.
+
+If you only have a test for *two* items and can't find a key for *one*, hashing doesn't apply. "Words that differ in at most one letter" is such a case: a may be close to b, and b close to c, without a being close to c. There are no clear groups, so there's no
+key.
+
+## Mistakes people make
+
+- **A key that's too loose.** The sum of the letter codes is the same for all anagrams, but also for "ad" and "bc". Strangers get in.
+- **A key that's too strict.** Any detail that differs between members splits the group.
+- **An unsuitable type.** Python won't accept a list as a key. JavaScript accepts an array, but never finds it again.
+- **Forgetting the cost of building the key.** It's done once per item and often dominates everything else.
+
+## Wrap-up
+
+<Takeaways>
+
+- Ask each item for the name of its group, and don't compare items with each other.
+- A good key is equal for all members and different for everyone else. Check both directions.
+- Find the key by asking what may change inside a group.
+- Include the cost of building keys when you state the complexity.
+
+</Takeaways>
+
+<SelfTest question="Someone suggests multiplying one prime number per letter as the anagram key: a = 2, b = 3, c = 5 and so on. Does it work?">
+In theory, yes. Every number has only one way to be split into primes, so equal products mean equal letters. In practice the product becomes huge for long words. In JavaScript it soon passes the limit for exact whole numbers, and different words can end up with the same
+key.
+</SelfTest>
+
+<SelfTest question="Group numbers that contain the same digits, such as 120, 201 and 12. What's the key, and what do you have to ask?">
+Sort the digits: "012" for 120 and 201. Ask whether leading zeros count, because 12 has no 0 and would get the key "12", a different group. If it should match, drop zeros from the key.
+</SelfTest>
+
+<SelfTest question="Why can't you solve 'group points that are closer than 5 to each other' with a hash key?">
+Being close doesn't form clear groups. A and B can be close, and B and C, while A and C are far apart. No key could be equal for A and B, equal for B and C, and different for A and C.
+</SelfTest>

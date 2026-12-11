@@ -1,0 +1,256 @@
+---
+title: Paths
+summary: From root to leaf, anywhere downwards, or bending at a node. Three kinds, three techniques.
+minutes: 20
+status: draft
+---
+
+"Path" means three different things in tree problems. Find out which one before anything else:
+
+1. from the **root to a leaf**,
+2. **downwards**, but starting and ending anywhere,
+3. between **any two nodes**, so it may go up and then down again.
+
+Each has its own technique.
+
+## From the root to a leaf
+
+Is there a way from the root to a leaf with a sum of 12? Instead of adding up, subtract on the way down. Then the question stays the same at each node: "is there a path below me that adds up to what's left?"
+
+<CodePair>
+
+```python
+def has_path_sum(node: TreeNode | None, left_over: int) -> bool:
+    if node is None:
+        return False
+    left_over -= node.val
+    if node.left is None and node.right is None:
+        return left_over == 0
+    return has_path_sum(node.left, left_over) or has_path_sum(node.right, left_over)
+```
+
+```typescript
+function hasPathSum(node: TreeNode | null, leftOver: number): boolean {
+  if (node === null) return false;
+  leftOver -= node.val;
+  if (!node.left && !node.right) return leftOver === 0;
+  return hasPathSum(node.left, leftOver) || hasPathSum(node.right, leftOver);
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([5, 3, 8, 4, None, 1])
+assert has_path_sum(tree, 12)
+assert not has_path_sum(tree, 8)
+assert not has_path_sum(None, 0)
+```
+
+```typescript check
+const tree = treeFrom([5, 3, 8, 4, null, 1]);
+assert.ok(hasPathSum(tree, 12));
+assert.ok(!hasPathSum(tree, 8));
+assert.ok(!hasPathSum(null, 0));
+```
+
+This is the one place where you do have to look for a **leaf**. If you returned `left_over == 0` at an empty place, 5 → 3 would count for a sum of 8, because 3 has an empty right side. But 3 isn't a leaf: there's still a 4 below it.
+
+The same shape handles paths that build up a value. If every path spells a number, 4 → 9 → 5 being 495, pass down `value * 10 + node.val` and add it up at the leaves.
+
+### If you need the paths themselves
+
+Keep one list. Add the node on arrival, and take it off on leaving. Copy the list when you find a match.
+
+<CodePair>
+
+```python
+def all_paths(root: TreeNode | None, target: int) -> list[list[int]]:
+    found, path = [], []
+
+    def walk(node: TreeNode | None, left_over: int) -> None:
+        if node is None:
+            return
+        path.append(node.val)
+        if not node.left and not node.right and node.val == left_over:
+            found.append(path[:])  # a copy, since path goes on changing
+        walk(node.left, left_over - node.val)
+        walk(node.right, left_over - node.val)
+        path.pop()
+
+    walk(root, target)
+    return found
+```
+
+```typescript
+function allPaths(root: TreeNode | null, target: number): number[][] {
+  const found: number[][] = [];
+  const path: number[] = [];
+
+  function walk(node: TreeNode | null, leftOver: number): void {
+    if (node === null) return;
+    path.push(node.val);
+    if (!node.left && !node.right && node.val === leftOver) {
+      found.push([...path]); // a copy, since path goes on changing
+    }
+    walk(node.left, leftOver - node.val);
+    walk(node.right, leftOver - node.val);
+    path.pop();
+  }
+
+  walk(root, target);
+  return found;
+}
+```
+
+</CodePair>
+
+```python check
+assert all_paths(tree_from([5, 4, 8, 3, 2, -1, 7]), 12) == [[5, 4, 3], [5, 8, -1]]
+assert all_paths(None, 0) == []
+```
+
+```typescript check
+assert.deepEqual(allPaths(treeFrom([5, 4, 8, 3, 2, -1, 7]), 12), [[5, 4, 3], [5, 8, -1]]);
+assert.deepEqual(allPaths(null, 0), []);
+```
+
+Adding on the way in and removing on the way out is the core of [backtracking](/learn/backtracking).
+
+## Anywhere downwards
+
+Now a path may start at any node and end at any node below it. How many have the sum `target`?
+
+Starting a new search at each node works, and costs $O(n^2)$ on a thin tree. But look at one branch by itself, from the root down to where you stand. It's a list of numbers, and you're counting stretches in it that add up to `target`.
+
+You know how to do that: [prefix sums with a hash map](/learn/prefix-sums/prefix-sums-with-a-hash-map). Keep the running total from the root. If an earlier total on this branch was `total - target`, then what lies between adds up to `target`.
+
+There's one new thing. When you leave a node, its total has to go out of the map, because the next branch doesn't pass through it:
+
+<Visualizer algo="paths-with-sum" />
+
+<Callout kind="invariant">
+The map holds the running totals of the nodes between the root and here, and of nobody else.
+</Callout>
+
+Each node costs two map operations, so it's $O(n)$.
+
+<Callout kind="trap">
+Looking up **after** storing the current total. With `target = 0`, every node would then find itself, as a path without any nodes.
+</Callout>
+
+## Between any two nodes
+
+The **diameter** of a tree is the longest path between any two nodes, counted in steps. It doesn't have to pass through the root.
+
+Every path has one highest node, where it **bends**: it comes up from the left and goes down to the right. (Or it only uses one side.) So give each node this job: what's the longest path that bends **at me**? It's the height of my left side plus the height of my right side. The best of all nodes is the answer.
+
+<Visualizer algo="tree-diameter" />
+
+Here the two numbers from [the last chapter](/learn/binary-trees/top-down-and-bottom-up#what-you-return-isnt-always-the-answer) are clearly different:
+
+- **What I record:** left + right. The path may use both sides of me.
+- **What I return:** 1 + the **larger** of the two. A path that goes on to my parent can only come up from one side. If it used both, it would pass through me twice.
+
+<Callout kind="invariant">
+A call returns the best path that **ends** here and can still go up. The answer is the best path that **bends** here, over all nodes.
+</Callout>
+
+### With values in place of steps
+
+The **largest sum** along any path, where values can be negative. The structure is the same. One thing is added: a side that makes the sum smaller is better left out.
+
+<CodePair>
+
+```python
+def best_path_sum(root: TreeNode) -> int:
+    best = root.val
+
+    def best_down(node: TreeNode | None) -> int:
+        nonlocal best
+        if node is None:
+            return 0
+        left = max(0, best_down(node.left))    # 0 means: don't go there
+        right = max(0, best_down(node.right))
+        best = max(best, left + node.val + right)
+        return node.val + max(left, right)
+
+    best_down(root)
+    return best
+```
+
+```typescript
+function bestPathSum(root: TreeNode): number {
+  let best = root.val;
+
+  function bestDown(node: TreeNode | null): number {
+    if (node === null) return 0;
+    const left = Math.max(0, bestDown(node.left)); // 0 means: don't go there
+    const right = Math.max(0, bestDown(node.right));
+    best = Math.max(best, left + node.val + right);
+    return node.val + Math.max(left, right);
+  }
+
+  bestDown(root);
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert best_path_sum(tree_from([-10, 9, 20, None, None, 15, 7])) == 42
+assert best_path_sum(tree_from([-3])) == -3
+assert best_path_sum(tree_from([2, -1, -2])) == 2
+assert best_path_sum(tree_from([-2, -5, -1])) == -1
+```
+
+```typescript check
+assert.equal(bestPathSum(treeFrom([-10, 9, 20, null, null, 15, 7])!), 42);
+assert.equal(bestPathSum(treeFrom([-3])!), -3);
+assert.equal(bestPathSum(treeFrom([2, -1, -2])!), 2);
+assert.equal(bestPathSum(treeFrom([-2, -5, -1])!), -1);
+```
+
+In `[-10, 9, 20, null, null, 15, 7]` the best path is 15 → 20 → 7, with 42. It never touches the root.
+
+`best` starts with a real value, not with 0. A path needs at least one node. If all values are negative, the answer is the least bad one.
+
+## Which kind is it?
+
+| The words in the problem | Kind | Technique |
+|---|---|---|
+| "root-to-leaf" | 1 | pass down what's left, decide at a leaf |
+| "downwards", "parent to child" | 2 | running totals, with undo |
+| "any two nodes", "any path", "longest" | 3 | record the bend, return one side |
+
+## Mistakes people make
+
+- **Deciding at an empty place and not at a leaf**, for root-to-leaf paths.
+- **Returning `left + right`** from the bending kind. The parent would then use a path that can't exist.
+- **Not undoing** on the way out, when a map or a list is shared.
+- **Storing `path` and not a copy.** In the end, all results point to the same, empty list.
+- **Nodes or steps?** A path through 4 nodes has 3 steps. Read which one is asked for.
+
+## Wrap-up
+
+<Takeaways>
+
+- First ask: root to leaf, downwards, or any two nodes?
+- Root to leaf: subtract on the way down, and check at real leaves.
+- Downwards: a branch is a list, so prefix sums work. Undo on leaving.
+- Any two: every path bends at one node. Record both sides, return the better one.
+
+</Takeaways>
+
+<SelfTest question="Why does the diameter function return only the larger side, when the answer uses both?">
+The caller wants to continue the path upwards. A path coming up can arrive from one side only, because it may not visit a node twice.
+</SelfTest>
+
+<SelfTest question="What goes wrong if the running total isn't removed from the map on leaving a node?">
+A node in the right branch would find totals from the left branch. It would count a path that jumps from one side to the other without going through the parent.
+</SelfTest>
+
+<SelfTest question="Find the longest path on which all nodes have the same value. What changes compared with the diameter?">
+A side counts only if the child has the same value as the node, otherwise it's 0. Everything else stays: record left plus right, return the larger one.
+</SelfTest>

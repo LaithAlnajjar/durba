@@ -1,0 +1,83 @@
+---
+title: What they want to see
+summary: There's no test that turns green. So what are you judged on?
+minutes: 9
+status: draft
+---
+
+"Design a service that shortens links." That's the whole question. Nobody tells you how many links, how fast, or what happens if a server dies. And nobody will tell you at the end whether you were right.
+
+That feels unfair after algorithm problems, where the answer is right or wrong. But the vague question **is** the test. At work, nobody hands you a finished description either. The interviewer wants to see what you do with a vague wish.
+
+## Two kinds of interview
+
+"System design" can mean two different rounds. Find out which one you have, because you prepare for them differently.
+
+| | High-level design | Low-level design |
+| --- | --- | --- |
+| The question | "Design a link shortener" | "Design a parking lot" |
+| You draw | Services, databases, queues | Classes and their methods |
+| You write | Hardly any code | Code that runs |
+| The hard part | Growth, failure, data in several places | Rules that must always hold, and change |
+| Often called | HLD, system design, architecture | LLD, object-oriented design, machine coding |
+
+Some questions fit both. A rate limiter can be one class, or a service shared by a hundred servers. If it isn't clear, ask: "Should I design the classes, or the whole system?"
+
+## What you're judged on
+
+Every company has its own form, but the same few things come up in most published guides:
+
+- **You find out what matters.** You ask before you draw, and you decide what to leave out.
+- **You get to something that works.** A simple design that does everything beats a clever one that does half.
+- **You give reasons.** Not "I'd use Kafka", but "this can wait a minute, so I'd put it in a queue".
+- **You know what it costs.** Every choice makes something worse. Saying what, before they ask, is the strongest thing you can do.
+- **You think about failure.** What does the user see when this box is gone?
+- **You can be followed.** They have to write down what you thought, so you have to say it.
+
+Knowing the names of products is not on that list. It helps to know what a queue is. It hardly matters which one you'd buy.
+
+<Callout kind="insight">
+An algorithm has a best answer. A design has an answer that fits. Two people can draw opposite things and both do well, if each choice follows from what was asked.
+</Callout>
+
+## The sentence that does the work
+
+Most of the points hide in one kind of sentence. It has three parts: **what you chose, why it fits here, and what it costs**.
+
+Compare these two:
+
+> "I'd add a cache."
+
+> "Almost every request reads a link, and links never change. So I'd keep the popular ones in memory. The cost is one more thing to run, and after a crash the database gets all the traffic for a few minutes."
+
+The second isn't longer because it's wordy. It's longer because it has reasons in it. Practise until that shape comes by itself.
+
+<Callout kind="trap">
+A memorised design. You've seen a drawing of a video site with twelve boxes, so you draw twelve boxes. Then comes "why is there a queue here?" and you have no answer. Draw only what you can defend.
+</Callout>
+
+## Disagreement is part of it
+
+They'll push on your choices: "What if there are a hundred times as many users?" "Isn't that slow?" It usually doesn't mean you're wrong. They want to see what you do with new information.
+
+Take a moment. Say what changes, and what doesn't. "Then one database can't take the writes any more, so I'd split it. The API stays the same." And if your choice was bad, say so and change it. That's a good moment in an interview, not a bad one.
+
+<Takeaways>
+
+- The vague question is the test. Ask, decide, and leave things out on purpose.
+- Say what you chose, why it fits, and what it costs.
+- A simple design that works from end to end comes first.
+
+</Takeaways>
+
+<SelfTest question="Somebody says: “I'd use a queue here.” What's missing?">
+
+The reason and the cost. For example: "Sending the email can wait, so it goes in a queue and the user gets an answer at once. The cost is that the email may come late, and I need to handle a message that arrives twice."
+
+</SelfTest>
+
+<SelfTest question="The interviewer asks “isn't that slow?” about your design. What do you do?">
+
+Treat it as a real question. Say how slow you expect it to be and whether that matters for the goal you agreed on. If it does, change the design and say what changes. It isn't a sign that you've failed.
+
+</SelfTest>

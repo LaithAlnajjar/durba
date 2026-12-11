@@ -1,0 +1,189 @@
+---
+title: Promises a subtype keeps
+summary: It compiles, so it fits. Or does it? What a type can't say, and who finds out.
+minutes: 10
+status: draft
+---
+
+Files can be saved in different places. Here's the shape that your program uses:
+
+```typescript
+interface FileStore {
+  save(name: string, text: string): void;
+  /** The text, or undefined if there's no such file. */
+  load(name: string): string | undefined;
+}
+```
+
+Somebody adds a store for archives. It can only read:
+
+```typescript
+class Archive implements FileStore {
+  readonly #files: Map<string, string>;
+  constructor(files: Map<string, string>) {
+    this.#files = files;
+  }
+  save(): void {
+    throw new Error('The archive is read-only');
+  }
+  load(name: string): string | undefined {
+    return this.#files.get(name);
+  }
+}
+```
+
+```typescript check
+const archive: FileStore = new Archive(new Map([['a', 'text']]));
+assert.equal(archive.load('a'), 'text');
+assert.throws(() => archive.save('b', 'x'), /read-only/);
+```
+
+It compiles. But every piece of code that gets a `FileStore` and saves something can now crash. It did nothing wrong. It trusted the promise.
+
+## Can it stand in?
+
+The **Liskov substitution principle** is the L, and it's named after Barbara Liskov. In plain words: **wherever the general type is expected, any special one must do, and nobody should notice**.
+
+The compiler checks the names and the types. It can't check the promises: what it does, what it returns if there's nothing, how long it takes. Those are in your head, or in the comment. And they can be broken in four ways:
+
+- **It asks for more.** The general one takes any name, and this one only names with fewer than eight letters.
+- **It gives less.** The general one returns `undefined` if there's no file, and this one throws an error.
+- **It does something else.** `save` only puts it on a list, and an immediate `load` finds nothing.
+- **It can't do it at all**, like the archive.
+
+You notice it when code starts to ask: `if (store instanceof Archive)`. Then the promise is already broken, and everyone has to know about it.
+
+## The square that isn't a rectangle
+
+The best-known example. In maths, every square is a rectangle. In code:
+
+```typescript
+class Rectangle {
+  width: number;
+  height: number;
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+  setWidth(width: number): void {
+    this.width = width;
+  }
+  area(): number {
+    return this.width * this.height;
+  }
+}
+
+class Square extends Rectangle {
+  constructor(side: number) {
+    super(side, side);
+  }
+  override setWidth(side: number): void {
+    this.width = side;
+    this.height = side; // or it wouldn't be a square
+  }
+}
+
+/** Twice as wide, so twice the area. Right? */
+function widen(shape: Rectangle): number {
+  shape.setWidth(shape.width * 2);
+  return shape.area();
+}
+```
+
+```typescript check
+assert.equal(widen(new Rectangle(3, 4)), 24);
+assert.equal(widen(new Square(3)), 36);
+```
+
+For a 3 by 4 rectangle, the area goes from 12 to 24. For a square of 3, it goes from 9 to **36**. `widen` relied on something that everyone assumes about rectangles: if I change the width, the height stays.
+
+The interesting question is *why*. The trouble is `setWidth`. If nothing could be changed, a square would be a perfectly good rectangle. **Many of these problems vanish with values that never change.**
+
+## Interface segregation: smaller promises
+
+How do you fix the archive? It had to promise something that it can't do. So make the promise smaller. Cut it in two:
+
+```typescript
+interface Readable {
+  load(name: string): string | undefined;
+}
+interface Writable {
+  save(name: string, text: string): void;
+}
+
+class Archive implements Readable {
+  readonly #files = new Map([['2019.txt', 'old news']]);
+  load(name: string): string | undefined {
+    return this.#files.get(name);
+  }
+}
+
+class Folder implements Readable, Writable {
+  readonly #files = new Map<string, string>();
+  load(name: string): string | undefined {
+    return this.#files.get(name);
+  }
+  save(name: string, text: string): void {
+    this.#files.set(name, text);
+  }
+}
+
+/** Only asks for what it needs. */
+function wordsIn(store: Readable, name: string): number {
+  return (store.load(name) ?? '').split(' ').filter(Boolean).length;
+}
+```
+
+```typescript check
+assert.equal(wordsIn(new Archive(), '2019.txt'), 2);
+const folder = new Folder();
+folder.save('a', 'one two three');
+assert.equal(wordsIn(folder, 'a'), 3);
+assert.equal(wordsIn(folder, 'missing'), 0);
+```
+
+That's the I, the **interface segregation principle**: nobody should have to depend on methods they don't use. `wordsIn` says openly that it only reads. So it works with the archive, and if you pass the archive to something that saves, it **doesn't compile**. The mistake has moved from Friday evening to your editor.
+
+Don't cut up everything. Cut where somebody really can do only one half, or really needs only one half.
+
+## One test for all
+
+If a promise can't be put into the type, put it into a test, and run **the same test for each kind**:
+
+```typescript fragment
+for (const make of [() => new Folder(), () => new CloudStore(testBucket)]) {
+  it('gives back what was saved', () => {
+    const store = make();
+    store.save('a.txt', 'hello');
+    expect(store.load('a.txt')).toBe('hello');
+    expect(store.load('b.txt')).toBeUndefined();
+  });
+}
+```
+
+Whoever adds a new kind gets a list of what they promise. It's the same trick as in algorithm problems, where you compare the fast solution with the slow one.
+
+<Callout kind="interview">
+If someone asks about Liskov, don't recite it. Say: "If I need `instanceof` to handle one kind differently, then that kind isn't keeping the promise." And then give the read-only store as your example.
+</Callout>
+
+<Takeaways>
+
+- The compiler checks names and types, not promises.
+- A subtype may not ask for more or give less.
+- If one can't keep the promise, make the promise smaller.
+- Run the same tests against every kind.
+
+</Takeaways>
+
+<SelfTest question="A class implements an interface but throws “not supported” in one method. What does that tell you?">
+
+The interface promises too much for this class. Anyone who uses the interface can now be surprised. Split it, so that the class only promises what it can do.
+
+</SelfTest>
+
+<SelfTest question="The general store returns undefined for a missing file. A new one throws an error. Both have the same types. Is that a problem?">
+
+Yes. Code that checks for `undefined` will crash with the new store. The return type doesn't show that it throws, so only a shared test would have found it.
+
+</SelfTest>

@@ -1,0 +1,262 @@
+---
+title: Depth-first orders
+summary: What a tree is, how to walk it, and why it matters when you write a node down.
+minutes: 18
+status: draft
+---
+
+A company has a boss. The boss has people reporting to them, those have people of their own, and so on. Nobody has two bosses, and you never end up back where you started by going down. That's a **tree**.
+
+In a **binary** tree, each one has at most two below it, a left and a right one.
+
+```text
+        4
+      /   \
+     2     6
+    / \     \
+   1   3     7
+```
+
+A few words that come up all the time:
+
+- Each item is a **node**. The one at the top, 4, is the **root**.
+- 2 and 6 are the **children** of 4, and 4 is their **parent**.
+- A node without children is a **leaf**: 1, 3 and 7.
+- The **height** is the number of levels, here 3.
+- 2 with everything below it is a **subtree**. It's a complete tree itself, with 2 as its root.
+
+The last one is the most important. **A tree consists of a node and two smaller trees.** That's data made of smaller copies of itself, so [recursion](/learn/recursion/the-call-stack) fits.
+
+## A tree in code
+
+There's no list anywhere. Each node knows its value and its two children, and nothing else. You're given only the root.
+
+<CodePair>
+
+```python
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+def height(node: TreeNode | None) -> int:
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))
+```
+
+```typescript
+class TreeNode {
+  val: number;
+  left: TreeNode | null;
+  right: TreeNode | null;
+  constructor(val = 0, left: TreeNode | null = null, right: TreeNode | null = null) {
+    this.val = val;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function height(node: TreeNode | null): number {
+  if (node === null) return 0;
+  return 1 + Math.max(height(node.left), height(node.right));
+}
+```
+
+</CodePair>
+
+```python check
+tree = TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6, None, TreeNode(7)))
+assert height(tree) == 3
+assert height(None) == 0
+```
+
+```typescript check
+const tree = new TreeNode(4, new TreeNode(2, new TreeNode(1), new TreeNode(3)), new TreeNode(6, null, new TreeNode(7)));
+assert.equal(height(tree), 3);
+assert.equal(height(null), 0);
+```
+
+`height` shows the shape of most tree code. **Promise:** it returns the number of levels. **Obvious:** an empty tree has 0. **Trust:** each side knows its height, so the higher one plus this node is the answer.
+
+<Callout kind="insight">
+Stop at the **empty** place, not at the leaf. With "if it's a leaf, return 1", you'd also need to handle a node with only one child, and an empty tree. The empty place covers all three.
+</Callout>
+
+## One walk, three moments
+
+Let's visit every node. At each one you go left, then right. You pass by the node itself three times: when you arrive, between the two sides, and when you leave. At which of them do you write it down?
+
+<Visualizer algo="tree-orders" />
+
+The walk is the same. Only the moment differs, and each has a name:
+
+| Moment | Name | When a node is written down |
+|---|---|---|
+| on arrival | **preorder** | before everything below it |
+| between the sides | **inorder** | after its left side, before its right |
+| on leaving | **postorder** | after everything below it |
+
+This way of walking goes down as deep as it can before it tries another way. It's called **depth-first search**, or DFS.
+
+### Which one do you need?
+
+Ask what a node needs to know before you can handle it.
+
+- **Something from above?** Then handle it on arrival. Copying a tree is preorder: you need the new parent before you can attach a child.
+- **Something from below?** Then handle it on leaving. Height is postorder: you need both sides first. Deleting a tree is too: children go before their parent.
+- **Sorted order?** Look at the middle row of the walkthrough: 1, 2, 3, 4, 6, 7. In a [binary search tree](/learn/binary-search-trees), inorder is sorted.
+
+<Callout kind="invariant">
+When you leave a node, everything below it is finished. When you arrive, everything above it is known, and nothing below.
+</Callout>
+
+## Small steps, and trust
+
+Many easy problems need one small action per node. To mirror a tree, swap the two children everywhere:
+
+<CodePair>
+
+```python
+def mirror(node: TreeNode | None) -> TreeNode | None:
+    if node is None:
+        return None
+    node.left, node.right = mirror(node.right), mirror(node.left)
+    return node
+
+def same(a: TreeNode | None, b: TreeNode | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    return a.val == b.val and same(a.left, b.left) and same(a.right, b.right)
+```
+
+```typescript
+function mirror(node: TreeNode | null): TreeNode | null {
+  if (node === null) return null;
+  [node.left, node.right] = [mirror(node.right), mirror(node.left)];
+  return node;
+}
+
+function same(a: TreeNode | null, b: TreeNode | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.val === b.val && same(a.left, b.left) && same(a.right, b.right);
+}
+```
+
+</CodePair>
+
+```python check
+assert tree_to_array(mirror(tree_from([4, 2, 6, 1, 3, None, 7]))) == [4, 6, 2, 7, None, 3, 1]
+assert same(tree_from([1, 2]), tree_from([1, 2]))
+assert not same(tree_from([1, 2]), tree_from([1, None, 2]))
+assert same(None, None)
+```
+
+```typescript check
+assert.deepEqual(treeToArray(mirror(treeFrom([4, 2, 6, 1, 3, null, 7]))), [4, 6, 2, 7, null, 3, 1]);
+assert.ok(same(treeFrom([1, 2]), treeFrom([1, 2])));
+assert.ok(!same(treeFrom([1, 2]), treeFrom([1, null, 2])));
+assert.ok(same(null, null));
+```
+
+`same` walks through **two** trees at once. If one ends and the other doesn't, they differ. The line `a is b` covers both: if both are empty it's true, otherwise false.
+
+## Without recursion
+
+Interviewers like to ask for inorder with a loop. The call stack is then replaced by your own [stack](/learn/stacks-queues/stacks).
+
+Think about what the recursion does: it goes left as far as it can, and remembers everyone it passed. Then it comes back to the last one, writes it down, and does the same in its right side.
+
+<CodePair>
+
+```python
+def inorder(root: TreeNode | None) -> list[int]:
+    result, waiting = [], []
+    node = root
+    while node or waiting:
+        while node:                # left as far as possible
+            waiting.append(node)
+            node = node.left
+        node = waiting.pop()       # its left side is done
+        result.append(node.val)
+        node = node.right
+    return result
+```
+
+```typescript
+function inorder(root: TreeNode | null): number[] {
+  const result: number[] = [];
+  const waiting: TreeNode[] = [];
+  let node = root;
+  while (node || waiting.length > 0) {
+    while (node) { // left as far as possible
+      waiting.push(node);
+      node = node.left;
+    }
+    const next = waiting.pop()!; // its left side is done
+    result.push(next.val);
+    node = next.right;
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert inorder(tree_from([4, 2, 6, 1, 3, None, 7])) == [1, 2, 3, 4, 6, 7]
+assert inorder(None) == []
+assert inorder(tree_from([1, None, 2, 3])) == [1, 3, 2]
+```
+
+```typescript check
+assert.deepEqual(inorder(treeFrom([4, 2, 6, 1, 3, null, 7])), [1, 2, 3, 4, 6, 7]);
+assert.deepEqual(inorder(null), []);
+assert.deepEqual(inorder(treeFrom([1, null, 2, 3])), [1, 3, 2]);
+```
+
+The stack always holds the nodes whose left side is being visited. The one on top is the next to write down.
+
+## What it costs
+
+Every node is visited once, so it's $O(n)$ time.
+
+For space, count the waiting calls. They form one path from the root to where you are, so it's $O(h)$, where $h$ is the height. That can mean two very different things:
+
+- A **balanced** tree has about the same number of nodes on both sides everywhere. Its height is about $\log n$. A million nodes have about 20 levels.
+- A tree where each node has only one child is really a linked list, and its height is $n$.
+
+<Callout kind="interview">
+Say "O(h) space, which is log n if the tree is balanced and n in the worst case". Interviewers often wait for the second half.
+</Callout>
+
+## Mistakes people make
+
+- **Using `node.left.val` without a check.** The left child may be missing. Let the recursion go to the empty place, and stop there.
+- **Giving the answer of a side away.** `height(node.left)` on its own line does nothing. Use what it returns.
+- **Taking the number of nodes for the height.** For a long thin tree, recursion depth is a problem in Python.
+- **Drawing only nice trees.** Test an empty tree, a single node, and a tree that leans to one side.
+
+## Wrap-up
+
+<Takeaways>
+
+- A tree is a node plus two smaller trees. Stop at the empty place.
+- Preorder handles a node on arrival, inorder between the sides, postorder on leaving.
+- Choose by what a node needs: from above, or from below.
+- $O(n)$ time, $O(h)$ space.
+
+</Takeaways>
+
+<SelfTest question="You want to add up the sizes of all files in a folder and its subfolders. Which order is that, and why?">
+Postorder. A folder's size is only known once everything inside it has been added up.
+</SelfTest>
+
+<SelfTest question="Preorder of a tree starts with 8 and postorder ends with 8. Is that a coincidence?">
+No. The root is the first to be written down on arrival, and the last one you leave.
+</SelfTest>
+
+<SelfTest question="Two trees have the same inorder. Are they the same tree?">
+Not necessarily. 1 with a right child 2, and 2 with a left child 1, both give 1, 2. Inorder alone doesn't say which one is on top.
+</SelfTest>

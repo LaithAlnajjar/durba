@@ -1,0 +1,171 @@
+---
+title: Monotonic deques
+summary: Keep the largest value of a moving window, by dropping everything that can't win any more.
+minutes: 14
+status: draft
+---
+
+For every window of `k` numbers, return the largest one.
+
+A [sliding window](/learn/sliding-window/fixed-windows#more-than-sums) handles sums easily: add the new value and subtract the old one. The maximum doesn't work like that. When the largest value leaves, who's next? You threw that information away.
+
+You could keep all `k` values. But you don't need all of them, and finding out which ones you can forget is the whole idea.
+
+## Who can still win?
+
+Say the window holds 4, 2, 1, and a 3 comes in. Look at 2 and 1. They're smaller than 3, and they came **earlier**, so they'll also leave earlier. As long as they're in the window, the 3 is too. They can never be the largest again. Forget them.
+
+The 4 is larger. It'll leave sooner, but until then it wins. And once it's gone, the 3 is ready.
+
+So keep a queue of those that can still win. From front to back, each one is smaller than the one before, and leaves later. The largest is always **at the front**.
+
+<Visualizer algo="window-maximum" />
+
+Each new value does three things:
+
+1. **At the back:** it removes everything that's smaller or equal. Those have no chance any more.
+2. It joins at the back itself. It might be needed when the larger ones are gone.
+3. **At the front:** if the one there has left the window, it's removed.
+
+Items are removed at both ends, so we need a deque.
+
+<Callout kind="invariant">
+The queue holds exactly those positions in the window that have no larger or equal value after them. Their values fall from front to back.
+</Callout>
+
+**Cost.** Each position joins once and leaves once, at one end or the other: $O(n)$, whatever `k` is. The memory is $O(k)$.
+
+### Only one can expire at a time
+
+Why is the check at the front an `if` and not a `while`? The window moves one step at a time, so at most one position falls out. And store positions, not values. Otherwise you can't tell whether the front has expired.
+
+## The alternatives
+
+It's worth naming them before you bring out the deque:
+
+| | Time | Note |
+|---|---|---|
+| search each window | $O(n \cdot k)$ | fine if `k` is small |
+| a [heap](/learn/heaps) | $O(n \log n)$ | remove old ones only when they reach the top |
+| a monotonic deque | $O(n)$ | |
+
+## Largest and smallest together
+
+Find the longest stretch in which the largest and the smallest value differ by at most `limit`.
+
+That's a [variable window](/learn/sliding-window/variable-windows): grow, and shrink while the difference is too large. To know the difference, keep **two** deques, one for the largest and one for the smallest:
+
+<CodePair>
+
+```python
+from collections import deque
+
+def longest_calm(nums: list[int], limit: int) -> int:
+    high: deque[int] = deque()  # values fall, the largest is in front
+    low: deque[int] = deque()  # values rise, the smallest is in front
+    left = best = 0
+    for right, n in enumerate(nums):
+        while high and nums[high[-1]] <= n:
+            high.pop()
+        high.append(right)
+        while low and nums[low[-1]] >= n:
+            low.pop()
+        low.append(right)
+        while nums[high[0]] - nums[low[0]] > limit:
+            left += 1
+            if high[0] < left:
+                high.popleft()
+            if low[0] < left:
+                low.popleft()
+        best = max(best, right - left + 1)
+    return best
+```
+
+```typescript
+function longestCalm(nums: number[], limit: number): number {
+  const high: number[] = []; // values fall, the largest is in front
+  const low: number[] = []; // values rise, the smallest is in front
+  let [highFront, lowFront, left, best] = [0, 0, 0, 0];
+  for (const [right, n] of nums.entries()) {
+    while (high.length > highFront && nums[high.at(-1)!] <= n) high.pop();
+    high.push(right);
+    while (low.length > lowFront && nums[low.at(-1)!] >= n) low.pop();
+    low.push(right);
+    while (nums[high[highFront]] - nums[low[lowFront]] > limit) {
+      left++;
+      if (high[highFront] < left) highFront++;
+      if (low[lowFront] < left) lowFront++;
+    }
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+import random
+def slow(nums, limit):
+    n = len(nums)
+    return max((j - i for i in range(n) for j in range(i + 1, n + 1) if max(nums[i:j]) - min(nums[i:j]) <= limit), default=0)
+random.seed(2)
+for _ in range(200):
+    a = [random.randint(0, 9) for _ in range(random.randint(0, 9))]
+    k = random.randint(0, 5)
+    assert longest_calm(a, k) == slow(a, k)
+assert longest_calm([8, 2, 4, 7], 4) == 2
+```
+
+```typescript check
+assert.equal(longestCalm([8, 2, 4, 7], 4), 2);
+assert.equal(longestCalm([10, 1, 2, 4, 7, 2], 5), 4);
+assert.equal(longestCalm([4, 2, 2, 2, 4, 4, 2, 2], 0), 3);
+```
+
+It looks long, but it's two ideas you know, side by side.
+
+## Stack or deque?
+
+The two are close relatives. Both keep their values in order by removing from the back.
+
+- With a **monotonic stack**, items wait until someone answers them. They never get too old.
+- With a **monotonic deque**, items also **expire**. So you remove from the front as well.
+
+If the prompt has a window, a distance limit, or "within the last k", you need the deque.
+
+## How to recognise it
+
+- The largest or smallest value of a **moving** range.
+- The window only moves forward.
+- The best earlier value **within a limited distance**. This turns up inside some [dynamic programming](/learn/dp-foundations) problems: "the best result among the last k positions".
+
+## Mistakes people make
+
+- **Storing values and not positions**, so expired items stay.
+- **Reading the front before removing the expired one.**
+- **Writing down an answer before the window is full.**
+- **`shift()` on a JavaScript array.** Keep a front position.
+
+## Wrap-up
+
+<Takeaways>
+
+- If a newer value is at least as large, the older one can never win again. Drop it.
+- The front is the maximum. New values work at the back, and expired ones leave at the front.
+- $O(n)$ for any window size.
+- No expiry, use a stack. With expiry, use a deque.
+
+</Takeaways>
+
+<SelfTest question="For [9, 7, 5, 3, 1] and k = 3, how many positions does the queue hold once the window is full?">
+Three. Values only fall, so a new one never removes another, and all of them could still win. This is the worst case for memory, $O(k)$.
+</SelfTest>
+
+<SelfTest question="And for [1, 3, 5, 7, 9]?">
+One. Every new value is larger than everything before it and removes it all.
+</SelfTest>
+
+<SelfTest question="Why are equal values removed as well? Would it be wrong to keep them?">
+It wouldn't be wrong. Both are equally large, and the newer one stays longer, so the older isn't needed. Keeping it gives the same maximums and a longer queue.
+</SelfTest>

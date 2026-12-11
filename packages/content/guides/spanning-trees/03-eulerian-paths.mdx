@@ -1,0 +1,166 @@
+---
+title: Eulerian paths
+summary: Use every edge exactly once, by writing down the route when you get stuck.
+minutes: 13
+status: draft
+---
+
+You find a pile of old plane tickets. Each one says from where to where. All of them belong to a single journey, and every ticket was used once. In which order?
+
+So you need a walk that uses **every edge exactly once**. Nodes may be visited as often as you like. Such a walk is named after Leonhard Euler, who asked in 1736 whether one could cross the seven bridges of Königsberg like that.
+
+It sounds like a job for [backtracking](/learn/backtracking): try a ticket, and if you get stuck, try another one. But it can be done without trying anything twice.
+
+## Is there one at all?
+
+Look at any node in the middle of the journey. Each time you arrive, you also leave. So with arrows, **as many have to lead in as out**. Only two nodes may be different:
+
+- the **start**, where you leave once without arriving: one more out than in
+- the **end**, where you arrive once without leaving: one more in than out
+
+Or there's no exception at all, and you end where you began.
+
+And all the edges have to hang together, of course. If both conditions hold, the walk exists.
+
+Without arrows, count the edges at each node. They're used in pairs, in and out again. So the number has to be **even**, except at two nodes or at none. In Königsberg, all four parts of the city had an odd number of bridges. So it was impossible.
+
+## Where the simple way fails
+
+Say you always take any ticket that's left:
+
+```text
+0 → 1,  1 → 2,  2 → 0,  0 → 3
+```
+
+From 0 you might choose 3 first. Then you're stuck, with three tickets unused.
+
+But look **where** you got stuck. If the conditions above hold, you can only get stuck in one place: at the **end**. At any other node, each arrival leaves at least one way out.
+
+So getting stuck isn't an accident. It tells you something: **this node is the last one of the journey.**
+
+## Write it down when you're stuck
+
+That gives the method:
+
+1. Walk along unused edges as long as you can, and put each node on a stack.
+2. When you're stuck, take the node off the stack and **write it down**.
+3. Go on from the node that's now on top. Perhaps it still has an unused edge. Then walk on from there.
+4. At the end, turn the list round.
+
+<Visualizer algo="every-edge-once" />
+
+In the example, the first walk misses the loop 1 → 4 → 1. On the way back you pass 1 again, see an unused edge, and walk the loop then. It lands in the list at exactly the right place.
+
+<Callout kind="invariant">
+What's written down is the end of the journey, in reverse. The stack is a walk from the start to the place where that end begins.
+</Callout>
+
+**Why does the missed loop fit in?** On the way back, you're at a node whose later journey is already written down. All the edges that are left there lead round in a loop and back to this same node, because as many lead in as out. So you can walk the loop first, and then continue with what's written down.
+
+This is called **Hierholzer's algorithm**. Each edge is used once, so it's $O(V + E)$.
+
+You may recognise it. It's "write it down when you leave", as in the [DFS order](/learn/topological-sort/dfs-order), but with used edges instead of seen nodes.
+
+## With recursion
+
+The same thing is shorter with recursion. Here's the journey from a pile of tickets, taking the first airport in the alphabet whenever there's a choice:
+
+<CodePair>
+
+```python
+from collections import defaultdict
+
+def journey(tickets: list[list[str]], start: str) -> list[str]:
+    goes_to = defaultdict(list)
+    for a, b in sorted(tickets, reverse=True):
+        goes_to[a].append(b)  # the first in the alphabet is at the end
+
+    route = []
+
+    def visit(place: str) -> None:
+        while goes_to[place]:
+            visit(goes_to[place].pop())
+        route.append(place)
+
+    visit(start)
+    return route[::-1]
+```
+
+```typescript
+function journey(tickets: string[][], start: string): string[] {
+  const goesTo = new Map<string, string[]>();
+  const backwards = tickets.toSorted((x, y) => (x[1] < y[1] ? 1 : -1));
+  for (const [a, b] of backwards) {
+    goesTo.set(a, [...(goesTo.get(a) ?? []), b]); // the first in the alphabet is at the end
+  }
+
+  const route: string[] = [];
+
+  function visit(place: string): void {
+    const next = goesTo.get(place) ?? [];
+    while (next.length > 0) visit(next.pop()!);
+    route.push(place);
+  }
+
+  visit(start);
+  return route.reverse();
+}
+```
+
+</CodePair>
+
+```python check
+assert journey([["A", "C"], ["A", "B"], ["B", "A"]], "A") == ["A", "B", "A", "C"]
+assert journey([["A", "B"], ["A", "C"], ["C", "A"]], "A") == ["A", "C", "A", "B"]
+```
+
+```typescript check
+assert.deepEqual(journey([['A', 'C'], ['A', 'B'], ['B', 'A']], 'A'), ['A', 'B', 'A', 'C']);
+assert.deepEqual(journey([['A', 'B'], ['A', 'C'], ['C', 'A']], 'A'), ['A', 'C', 'A', 'B']);
+```
+
+In the second example, B comes before C in the alphabet. But if you fly to B first, you're stuck. The method finds that out by itself: B is written down first, so it ends up last.
+
+Why sort backwards? Because `pop()` takes from the end, which costs nothing. Taking from the front moves the whole list.
+
+<Callout kind="trap">
+It's a `while`, not a `for`. During the visit, deeper calls use up edges of the **same** node. A `for` over the list would go on as if they were still there.
+</Callout>
+
+## How to recognise it
+
+Look for **"use all of them exactly once"**, where the things are connections between two ends: tickets, dominoes, pairs `[a, b]` in which each must begin where the last one ended.
+
+Be careful to ask what has to be used once. If it's the **edges**, it's this chapter, and it's fast. If it's the **nodes**, it's a different problem, for which nobody knows a fast method. Then it's [backtracking](/learn/backtracking).
+
+Sometimes the edges are hidden. "Arrange these pairs so that each begins where the one before ended" looks like ordering the pairs. If you make each **pair a node**, you'd have to visit all the nodes once, and that's the hard problem. Make each pair an **edge**, and it's easy.
+
+## Mistakes people make
+
+- **Marking nodes as seen.** A node can be visited many times. Only edges are used up.
+- **Writing down on arrival.** Then a wrong turn ruins the route.
+- **Starting at the wrong node.** If one node has one more out than in, you have to start there.
+- **Forgetting to turn the list round.**
+
+## Wrap-up
+
+<Takeaways>
+
+- An Eulerian path uses every edge exactly once.
+- With arrows, in and out are equal everywhere, except for the start and the end.
+- You can only get stuck at the end. So write nodes down when you're stuck, and turn the list round.
+- Each edge once is easy. Each node once is hard.
+
+</Takeaways>
+
+<SelfTest question="Why can you only get stuck at the last node of the journey?">
+At every other node, each arrival is matched by a way out. If you could arrive, there's still an unused edge to leave by.
+</SelfTest>
+
+<SelfTest question="An undirected graph has four nodes with an odd number of edges. Is there a walk that uses every edge once?">
+No. Every node in the middle of the walk uses its edges in pairs, so only the two ends can have an odd number.
+</SelfTest>
+
+<SelfTest question="You have to arrange pairs so that each begins where the last one ended. What should be the nodes, and what the edges?">
+The numbers are the nodes, and each pair is an edge. Then you need a walk that uses each edge once, which is easy.
+</SelfTest>

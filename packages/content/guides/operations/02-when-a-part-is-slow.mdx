@@ -1,0 +1,126 @@
+---
+title: When a part is slow
+summary: A dead service is easy. A slow one takes everyone else down with it.
+minutes: 12
+status: draft
+---
+
+The event page shows "people also liked" at the bottom. A separate service works that out. One evening it gets slow: 20 seconds for an answer.
+
+Ten minutes later nobody can buy tickets. A little box at the bottom of the page has stopped the whole shop.
+
+<Diagram id="cascade" />
+
+How? Each request waits for the suggestions, and while it waits, it holds a connection and memory. 200 requests a second, 20 seconds each, makes [4,000 at once](/learn/scaling/what-runs-out-first). The app is full. Now it can't even answer the requests that don't need suggestions.
+
+If the service had been **dead**, the calls would have failed at once, and the page would just have had no suggestions. Slow is worse than dead. Such a chain is a **cascading failure**.
+
+## Don't wait for long
+
+The first protection is a [timeout](/learn/queues/retries-without-harm). With 300 ms, those 4,000 become 60.
+
+```python check
+assert 200 * 20 == 4000 and 200 * 0.3 == 60
+```
+
+If a request passes through several services, pass on how much time is left. If the user's two seconds are over, then nobody needs to start anything for them.
+
+## Don't ask what won't answer
+
+With the timeout, every page now takes 300 ms longer, for nothing. If the last calls all failed, stop asking for a while. That's a **circuit breaker**, named after the one in your house:
+
+```python
+class Breaker:
+    """Stops calling after some failures, and tries again after a rest."""
+
+    def __init__(self, limit: int, rest: float, now) -> None:
+        self.limit, self.rest, self.now = limit, rest, now
+        self.failures = 0
+        self.opened_at: float | None = None
+
+    def allows(self) -> bool:
+        return self.opened_at is None or self.now() - self.opened_at >= self.rest
+
+    def record(self, worked: bool) -> None:
+        if worked:
+            self.failures, self.opened_at = 0, None
+            return
+        self.failures += 1
+        if self.failures >= self.limit:
+            self.opened_at = self.now()
+```
+
+```python check
+t = [0.0]
+b = Breaker(limit=3, rest=30, now=lambda: t[0])
+for _ in range(2): b.record(False)
+assert b.allows()
+b.record(False)
+assert not b.allows()
+t[0] = 29.9; assert not b.allows()
+t[0] = 30; assert b.allows()
+b.record(False); assert not b.allows()
+t[0] = 60; assert b.allows()
+b.record(True); assert b.allows() and b.failures == 0
+```
+
+After three failures it fails at once. After 30 seconds it lets someone try again. If that fails, it rests again, and if it works, everything goes back to normal. (A real one lets only one call through for that test, and this one lets all of them.)
+
+## Don't let one use up everything
+
+Give each service its **own** small pool: at most 20 calls at a time for suggestions. If they're all stuck, the 21st fails at once, and the other connections are untouched.
+
+The name is **bulkhead**, after the walls inside a ship. A hole fills one room, and the ship stays up.
+
+## Have an answer ready
+
+Now the call fails quickly. What does the user see? Decide it for each part **in advance**:
+
+| Part is down | The user sees |
+| --- | --- |
+| Suggestions | the page without the box |
+| Reviews | yesterday's, from the cache |
+| Number of free seats | "check at booking" |
+| Payment | "we've reserved your seat for 15 minutes, please try again" |
+| Database | the events from the cache, and no booking |
+
+This is **graceful degradation**. A worse answer is better than none. And it follows from the goals: you've already decided what's sacred and what isn't.
+
+## Say no early
+
+Now the trouble comes from the front: ten times more visitors than you can handle. If you let everyone in, everyone waits 30 seconds, gives up and presses reload. You're working at full speed, and **nobody** is served.
+
+So let in only as many as you can serve, and tell the others at once: "429, try again in 30 seconds". This is **load shedding**. It feels rude, but then most people get what they came for.
+
+Throw out what matters least first: the statistics before the page, the page before the payment.
+
+## Two of everything, in different places
+
+The rest is old-fashioned: for each box in your drawing, ask **what happens if it's gone?** If the answer is "everything stops", that's a **single point of failure**. Put a second one beside it, and not in the same building.
+
+Remember that the most common reason for failure isn't a broken machine. It's a **change** somebody made. Two servers with the same bad version fail together. So send a new version to 1% first, look at the numbers, and then go on. And make going back a matter of one click.
+
+<Callout kind="interview">
+Take your own drawing, and cross out one box after the other. "Without the cache we're slower. Without the queue we lose counts for a while. Without the database, popular links still open." It's a strong way to end, and it takes two minutes.
+</Callout>
+
+<Takeaways>
+
+- Slow is worse than dead, because waiting holds on to things.
+- A timeout, a breaker, a small pool for each service, and an answer for when it's missing.
+- When it's too much, turn some away early, so that the others are served.
+- Most outages come from changes. Go in small steps, and be able to go back.
+
+</Takeaways>
+
+<SelfTest question="Why can a slow service do more harm than one that's down?">
+
+A dead one fails at once. With a slow one, every request waits and holds a connection and memory. They pile up until the caller is full and can't do anything else either.
+
+</SelfTest>
+
+<SelfTest question="You have more visitors than you can serve. Why turn some away, when you could let everyone wait?">
+
+If everyone waits, everyone waits too long, gives up and comes back, and the work is wasted. If you turn some away at once, the rest get quick answers, and the others know that they should try later.
+
+</SelfTest>

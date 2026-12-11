@@ -1,0 +1,227 @@
+---
+title: Subsets
+summary: Walk through every possible choice with one shared list, and leave it as you found it.
+minutes: 16
+status: draft
+---
+
+You're packing a bag, and there are three things on the table: a book, a camera and a jacket. How many different ways are there to pack?
+
+Go through them one at a time. The book: take it or leave it. The camera: take it or leave it. The jacket: the same. Three decisions with two options each, so $2 \cdot 2 \cdot 2 = 8$ ways, including the empty bag.
+
+Counting was easy. Now **list** all 8, without forgetting one and without listing one twice. And then for any number of things.
+
+## A tree of decisions
+
+You can't write a loop inside a loop inside a loop, because you don't know how many loops you'll need. [Recursion](/learn/recursion/the-call-stack) solves that. One call makes **one** decision, and leaves the rest to the next call.
+
+Each decision splits the way in two. Drawn out, that's a tree. Each path from the top to the bottom is one way to pack:
+
+<Visualizer algo="subsets" />
+
+Watch `chosen`. There's only **one** such list for the whole search. On the way down something is added, and on the way back it's taken out again.
+
+This is **backtracking**: go forward as long as you can, step back to the last decision, and try the next option there.
+
+## Choose, explore, undo
+
+Almost every problem in this topic has the same three lines in the middle:
+
+<CodePair>
+
+```python fragment
+chosen.append(option)   # choose
+explore(...)            # everything that begins this way
+chosen.pop()            # undo
+```
+
+```typescript fragment
+chosen.push(option); // choose
+explore(); // everything that begins this way
+chosen.pop(); // undo
+```
+
+</CodePair>
+
+<Callout kind="invariant">
+When a call returns, `chosen` looks exactly as it did when the call began.
+</Callout>
+
+That's what makes it possible to trust a call. You don't need to know what happens inside it. You only need to know that it found everything that starts with your choice, and cleaned up after itself.
+
+<Callout kind="trap">
+Writing `result.append(chosen)`. That stores the **same list** every time, and since every choice is undone in the end, you get a result full of empty lists. Store a copy: `chosen.copy()` or `[...chosen]`.
+</Callout>
+
+## What it costs
+
+There are $2^n$ subsets, and copying one takes up to $n$ steps. So it's $O(n \cdot 2^n)$. You can't do better, because the answer itself is that long.
+
+The space, apart from the answer, is only $O(n)$: the one list, and as many open calls as there are decisions.
+
+Numbers like these also tell you when backtracking is meant. If the input has **at most about 20** items, the problem setter is allowing an exponential solution.
+
+| | Ways | n = 10 | n = 20 |
+|---|---|---|---|
+| subsets | $2^n$ | 1,024 | about a million |
+| orders | $n!$ | 3,628,800 | hopeless |
+
+## A second way to see it
+
+You could ask a different question at each call. Not "take this one or not?" but **"which one comes next?"**
+
+Start with nothing. The next one can be any of the three. After the camera, only the jacket can follow, because you always move to the right. In this picture **every** place in the tree is a subset, not only the bottom ones:
+
+<CodePair>
+
+```python
+def subsets(nums: list[int]) -> list[list[int]]:
+    result = []
+    chosen = []
+
+    def extend(start: int) -> None:
+        result.append(chosen.copy())
+        for i in range(start, len(nums)):
+            chosen.append(nums[i])
+            extend(i + 1)
+            chosen.pop()
+
+    extend(0)
+    return result
+```
+
+```typescript
+function subsets(nums: number[]): number[][] {
+  const result: number[][] = [];
+  const chosen: number[] = [];
+
+  function extend(start: number): void {
+    result.push([...chosen]);
+    for (let i = start; i < nums.length; i++) {
+      chosen.push(nums[i]);
+      extend(i + 1);
+      chosen.pop();
+    }
+  }
+
+  extend(0);
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert subsets([1, 2, 3]) == [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+assert subsets([]) == [[]]
+```
+
+```typescript check
+assert.deepEqual(subsets([1, 2, 3]), [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]);
+assert.deepEqual(subsets([]), [[]]);
+```
+
+Both are right. Learn both, because later problems fit one better than the other:
+
+- **Take or leave** fits when each item has its own decision.
+- **Which one next** fits when you build something up, and it's the form in which [repeats](/learn/backtracking/handling-duplicates) are easy to avoid.
+
+## More than two options
+
+On an old phone, 2 stands for "abc" and 3 for "def". Which letter combinations can "23" mean?
+
+It's the same tree, only with three branches per decision. One call handles one digit, and tries each of its letters:
+
+<CodePair>
+
+```python
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+        "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+
+def meanings(digits: str) -> list[str]:
+    result = []
+
+    def spell(i: int, so_far: str) -> None:
+        if i == len(digits):
+            result.append(so_far)
+            return
+        for letter in KEYS[digits[i]]:
+            spell(i + 1, so_far + letter)
+
+    if digits:
+        spell(0, "")
+    return result
+```
+
+```typescript
+const KEYS: Record<string, string> = {
+  2: 'abc', 3: 'def', 4: 'ghi', 5: 'jkl', 6: 'mno', 7: 'pqrs', 8: 'tuv', 9: 'wxyz',
+};
+
+function meanings(digits: string): string[] {
+  const result: string[] = [];
+
+  function spell(i: number, soFar: string): void {
+    if (i === digits.length) {
+      result.push(soFar);
+      return;
+    }
+    for (const letter of KEYS[digits[i]]) spell(i + 1, soFar + letter);
+  }
+
+  if (digits) spell(0, '');
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert meanings("23") == ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+assert meanings("") == []
+```
+
+```typescript check
+assert.deepEqual(meanings('23'), ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce', 'cf']);
+assert.deepEqual(meanings(''), []);
+```
+
+Where's the undo? There's none, and none is needed. `so_far + letter` makes a **new** text for the next call, so nothing of your own has changed. That's the trade: either share one list and undo, or copy at every step. Copying is shorter to write and costs a bit more.
+
+## When is it backtracking?
+
+- You have to **list all** possibilities, or find any one that fits.
+- The input is very small.
+- A solution is put together **step by step**, with a few options each time.
+
+If you only have to **count** the ways or find the best value, look twice. Often the same smaller question returns, and [memoisation](/learn/recursion/from-recursion-to-memoisation) or dynamic programming is far faster.
+
+## Mistakes people make
+
+- **Storing the list itself** and not a copy.
+- **Forgetting the undo**, or undoing in only one of two branches.
+- **Returning early before the undo.** Every way out of the function has to leave the list clean.
+- **Missing the empty case.** The empty subset counts, but no digits means no combinations. Read the problem.
+
+## Wrap-up
+
+<Takeaways>
+
+- One call makes one decision. Recursion does the rest.
+- Choose, explore, undo. After a call, everything is as before.
+- Store copies.
+- $2^n$ subsets, so it only works for small inputs, and that's a hint in itself.
+
+</Takeaways>
+
+<SelfTest question="Why is there only one 'chosen' list for the whole search, and why does that work?">
+At any moment the search is on a single path in the tree, and the list holds the choices on it. Each step back takes out exactly what the step forward put in.
+</SelfTest>
+
+<SelfTest question="The result is eight empty lists. What went wrong?">
+The same list was added eight times, with no copies. After the last undo it's empty, and all eight entries show that one list.
+</SelfTest>
+
+<SelfTest question="A problem says the list has at most 100,000 numbers and asks for the best subset. Is it backtracking?">
+No. There would be 2 to the power 100,000 subsets. A limit like that calls for about n or n log n steps, so look for a greedy idea, sorting or dynamic programming.
+</SelfTest>

@@ -1,0 +1,266 @@
+---
+title: Knapsack
+summary: Each thing goes in or stays out. The direction of one loop decides whether it can go in twice.
+minutes: 17
+status: draft
+---
+
+You're packing a bag that holds 6 kg. Each thing has a weight and a value. Which ones do you take, so that the bag is worth as much as possible?
+
+Taking the most valuable first fails, and so does taking the best value per kilo: a thing that fits badly leaves empty space. So every combination has to be considered. With 30 things, there are $2^{30}$ of them.
+
+## In or out
+
+Look at the **last thing**. Only two things can happen: it stays out, or it goes in.
+
+- **Out**: the best bag without it, with the same room.
+- **In**: its value, plus the best bag without it, with **less room**.
+
+So the state needs to know which things are still available, and how much room there is:
+
+> `best[i][r]` is the highest value with the **first `i` things** in a bag that holds `r`.
+
+<Visualizer algo="pack-the-bag" />
+
+Each row only looks at the row above it. There are `n` things and `R + 1` sizes, so it's $O(n \cdot R)$.
+
+<Callout kind="trap">
+$O(n \cdot R)$ sounds harmless, but `R` is a **number from the input**, not a count of things. If the bag holds $10^9$, the table has a billion columns. So look at the limits: small numbers point to this method, huge ones rule it out.
+</Callout>
+
+## One row, filled backwards
+
+Since each row only needs the one above, one row is enough. But be careful with the direction.
+
+`best[r - w]` has to be the value from **before** this thing was considered. If you go from left to right, the smaller sizes have been changed already, and they may contain this thing. Then it would go in **twice**.
+
+So go from **right to left**:
+
+<CodePair>
+
+```python
+def best_bag(weight: list[int], value: list[int], room: int) -> int:
+    best = [0] * (room + 1)
+    for w, v in zip(weight, value):
+        for r in range(room, w - 1, -1):  # backwards: each thing once
+            best[r] = max(best[r], best[r - w] + v)
+    return best[room]
+```
+
+```typescript
+function bestBag(weight: number[], value: number[], room: number): number {
+  const best = new Array<number>(room + 1).fill(0);
+  for (const [i, w] of weight.entries()) {
+    for (let r = room; r >= w; r--) { // backwards: each thing once
+      best[r] = Math.max(best[r], best[r - w] + value[i]);
+    }
+  }
+  return best[room];
+}
+```
+
+</CodePair>
+
+```python check
+assert best_bag([3, 2, 4], [5, 3, 7], 6) == 10
+assert best_bag([5], [9], 3) == 0
+assert best_bag([1, 1, 2], [1, 4, 4], 3) == 8
+```
+
+```typescript check
+assert.equal(bestBag([3, 2, 4], [5, 3, 7], 6), 10);
+assert.equal(bestBag([5], [9], 3), 0);
+assert.equal(bestBag([1, 1, 2], [1, 4, 4], 3), 8);
+```
+
+And now the nice part. If each thing may be used **as often as you like**, that "mistake" is exactly what you want. Turn the loop round, and you're done:
+
+<CodePair>
+
+```python
+def best_bag_unlimited(weight: list[int], value: list[int], room: int) -> int:
+    best = [0] * (room + 1)
+    for w, v in zip(weight, value):
+        for r in range(w, room + 1):  # forwards: as often as you like
+            best[r] = max(best[r], best[r - w] + v)
+    return best[room]
+```
+
+```typescript
+function bestBagUnlimited(weight: number[], value: number[], room: number): number {
+  const best = new Array<number>(room + 1).fill(0);
+  for (const [i, w] of weight.entries()) {
+    for (let r = w; r <= room; r++) { // forwards: as often as you like
+      best[r] = Math.max(best[r], best[r - w] + value[i]);
+    }
+  }
+  return best[room];
+}
+```
+
+</CodePair>
+
+```python check
+assert best_bag_unlimited([3, 2, 4], [5, 3, 7], 6) == 10
+assert best_bag_unlimited([2], [3], 7) == 9
+```
+
+```typescript check
+assert.equal(bestBagUnlimited([3, 2, 4], [5, 3, 7], 6), 10);
+assert.equal(bestBagUnlimited([2], [3], 7), 9);
+```
+
+<Callout kind="invariant">
+Backwards: `best[r - w]` doesn't know this thing yet. Forwards: it may contain it already.
+</Callout>
+
+## Bags in disguise
+
+You'll hardly ever be asked about a bag. But "take some of these so that the sum is exactly that" comes up all the time.
+
+**Split into two equal halves.** Can the numbers be divided into two groups with the same sum? Then each group has **half of the total**. So: is there a choice that adds up to exactly that? Fill a table with true and false. If the total is odd, the answer is no, without any table.
+
+**Plus or minus.** Put a plus or a minus in front of each number. In how many ways do you get the target? Call the sum of those with a plus `P`, and of those with a minus `M`. Then $P - M = \text{target}$ and $P + M = \text{total}$, so
+
+$$P = \frac{\text{total} + \text{target}}{2}$$
+
+That number is fixed. So the question is only: in how many ways can you choose numbers with the sum `P`?
+
+**Two stones crash together**, and the difference is left. How little can be left in the end? Whatever you do, in the end each stone counts with a plus or a minus. So split them into two groups that are as **equal as possible**.
+
+<CodePair>
+
+```python
+def can_split(nums: list[int]) -> bool:
+    half, rest = divmod(sum(nums), 2)
+    if rest:
+        return False
+    possible = [True] + [False] * half
+    for n in nums:
+        for s in range(half, n - 1, -1):
+            possible[s] = possible[s] or possible[s - n]
+    return possible[half]
+```
+
+```typescript
+function canSplit(nums: number[]): boolean {
+  const total = nums.reduce((a, b) => a + b, 0);
+  if (total % 2 === 1) return false;
+  const half = total / 2;
+  const possible = [true, ...new Array<boolean>(half).fill(false)];
+  for (const n of nums) {
+    for (let s = half; s >= n; s--) possible[s] ||= possible[s - n];
+  }
+  return possible[half];
+}
+```
+
+</CodePair>
+
+```python check
+assert can_split([1, 5, 11, 5]) and not can_split([1, 2, 3, 5]) and can_split([2, 2])
+assert not can_split([1, 2, 5])
+```
+
+```typescript check
+assert.ok(canSplit([1, 5, 11, 5]) && !canSplit([1, 2, 3, 5]) && canSplit([2, 2]));
+assert.ok(!canSplit([1, 2, 5]));
+```
+
+A thing can also have **two limits**, for example a number of zeros and a number of ones. Then `r` becomes two numbers, and both loops run backwards.
+
+## What does the outer loop count?
+
+You have coins of 1 and 2, and want to pay 3. In how many ways? Is `1 + 2` the same as `2 + 1`?
+
+- **Yes, only the coins count.** Then the **coins** are the outer loop. First all the ways with 1s only, then those with 2s as well. The 2s always come after the 1s, so each combination is found once. The answer is 2.
+- **No, the order counts.** Then the **amount** is the outer loop. For each amount, every coin could be the last. `1 + 2` and `2 + 1` end differently, so both count. The answer is 3.
+
+<CodePair>
+
+```python
+def combinations(coins: list[int], amount: int) -> int:
+    ways = [1] + [0] * amount
+    for coin in coins:
+        for a in range(coin, amount + 1):
+            ways[a] += ways[a - coin]
+    return ways[amount]
+
+def orders(coins: list[int], amount: int) -> int:
+    ways = [1] + [0] * amount
+    for a in range(1, amount + 1):
+        for coin in coins:
+            if coin <= a:
+                ways[a] += ways[a - coin]
+    return ways[amount]
+```
+
+```typescript
+function combinations(coins: number[], amount: number): number {
+  const ways = [1, ...new Array<number>(amount).fill(0)];
+  for (const coin of coins) {
+    for (let a = coin; a <= amount; a++) ways[a] += ways[a - coin];
+  }
+  return ways[amount];
+}
+
+function orders(coins: number[], amount: number): number {
+  const ways = [1, ...new Array<number>(amount).fill(0)];
+  for (let a = 1; a <= amount; a++) {
+    for (const coin of coins) if (coin <= a) ways[a] += ways[a - coin];
+  }
+  return ways[amount];
+}
+```
+
+</CodePair>
+
+```python check
+assert combinations([1, 2], 3) == 2 and orders([1, 2], 3) == 3
+assert combinations([1, 2, 5], 5) == 4 and orders([1, 2, 3], 4) == 7
+```
+
+```typescript check
+assert.deepEqual([combinations([1, 2], 3), orders([1, 2], 3)], [2, 3]);
+assert.deepEqual([combinations([1, 2, 5], 5), orders([1, 2, 3], 4)], [4, 7]);
+```
+
+The same two lines, swapped, answer two different questions. Say out loud which one you need.
+
+## All the choices at a glance
+
+| Question | Outer loop | Inner loop |
+|---|---|---|
+| each thing once | things | room, **backwards** |
+| as often as you like, only the combination counts | things | room, forwards |
+| as often as you like, the order counts | room | things |
+
+## Mistakes people make
+
+- **Forwards when each thing may be used only once.**
+- **`ways[0] = 0`.** There's one way to choose nothing. Without it, all the numbers stay 0.
+- **Not checking `total + target`.** If it's odd or negative, there's no solution.
+- **Using this table for huge sums.** With few things and large numbers, go through the subsets instead.
+
+## Wrap-up
+
+<Takeaways>
+
+- The state is how many things you've looked at, and how much room is left.
+- With one row: backwards for "once", forwards for "as often as you like".
+- "Choose some with this sum" is a knapsack, even if it sounds different.
+- The order of the loops decides whether you count combinations or orders.
+
+</Takeaways>
+
+<SelfTest question="What goes wrong if you fill the single row from left to right, when each thing exists once?">
+The value for a smaller bag may already contain this thing. Building on it puts the thing in a second time.
+</SelfTest>
+
+<SelfTest question="How do you turn the question about plus and minus signs into a knapsack?">
+The numbers with a plus must add up to half of total plus target. So count the ways to choose numbers with that sum.
+</SelfTest>
+
+<SelfTest question="You want to count the ways to pay an amount, and 1 + 2 is the same as 2 + 1. Which loop is outside?">
+The one over the coins. Then each kind of coin is dealt with completely before the next, so every combination is found only once.
+</SelfTest>

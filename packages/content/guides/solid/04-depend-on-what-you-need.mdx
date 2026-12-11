@@ -1,0 +1,144 @@
+---
+title: Depend on what you need
+summary: Your rules shouldn't know which e-mail company you use. Turn the arrow round.
+minutes: 10
+status: draft
+---
+
+A member gets a reminder if a book is three days late. Here's the first version:
+
+```typescript fragment
+import { MailCompany } from 'mail-company';
+
+class Reminders {
+  async run(): Promise<void> {
+    const mail = new MailCompany(process.env.MAIL_KEY);
+    for (const loan of await database.lateLoans(3)) {
+      await mail.sendEmail({ to: loan.email, body: `Please return ${loan.title}` });
+    }
+  }
+}
+```
+
+Then you want to test it, and the test sends a real e-mail. Then you change to another mail company, and have to open the file with the reminder rules, though not one rule has changed.
+
+The rule ("three days late: remind them") is what makes your program **yours**. The mail company is a detail. And here the important thing depends on the unimportant one.
+
+## Turn the arrow round
+
+Say what you need, in **your own** words, and let somebody give it to you:
+
+```typescript
+interface LateLoan {
+  memberId: string;
+  title: string;
+}
+
+/** What reminders need from the outside world. */
+interface Loans {
+  lateBy(days: number): Promise<LateLoan[]>;
+}
+type Notify = (memberId: string, text: string) => Promise<void>;
+
+class Reminders {
+  readonly #loans: Loans;
+  readonly #notify: Notify;
+
+  constructor(loans: Loans, notify: Notify) {
+    this.#loans = loans;
+    this.#notify = notify;
+  }
+
+  async run(): Promise<number> {
+    const late = await this.#loans.lateBy(3);
+    for (const loan of late) {
+      await this.#notify(loan.memberId, `Please return "${loan.title}"`);
+    }
+    return late.length;
+  }
+}
+```
+
+```typescript
+const sent: string[] = [];
+const reminders = new Reminders(
+  { lateBy: async () => [{ memberId: 'anna', title: 'Emma' }] },
+  async (member, text) => {
+    sent.push(`${member}: ${text}`);
+  },
+);
+await reminders.run(); // sent: ['anna: Please return "Emma"']
+```
+
+```typescript check
+assert.deepEqual(sent, ['anna: Please return "Emma"']);
+```
+
+The second block is the whole test. No mail server, no database, no library for fakes. Two small objects that you can read.
+
+<Diagram id="turn-the-arrow" caption="Before, the rules pointed at the mail company. Now both point at what the rules need." />
+
+That's the D, the **dependency inversion principle**: the important part says what it needs, and the detail fits itself to that. "Inversion" because the arrow now points the other way. The mail company's adapter knows your rules, and your rules don't know the mail company.
+
+Three words that are often mixed up:
+
+- **Dependency inversion** is the idea: who decides on the shape?
+- **Dependency injection** is the way to do it: pass it in, usually through the constructor.
+- A **container** is a tool that does the passing for you, as in NestJS or Spring. It's nice to have, and you don't need one in an interview.
+
+## Say it in your words
+
+`Notify` takes a member and a text. It doesn't take `{ to, body, templateId, trackingPixel }`. If your interface looks exactly like the mail company's, then it's still their shape with your name on it. With the next company, you'd have to change it.
+
+Ask what the **rule** needs. Often that's much less than the library can do.
+
+## Where does it all come together?
+
+Somebody has to write `new MailCompany(...)`. One place does it, at the very edge, where the program starts:
+
+```typescript fragment
+// main.ts: the only file that knows everyone
+const mail = new MailCompany(env.MAIL_KEY);
+const reminders = new Reminders(
+  new PostgresLoans(database),
+  (memberId, text) => mail.sendEmail({ to: addressOf(memberId), body: text }),
+);
+```
+
+Here you can read in five lines what the program is made of. Inside, nobody creates the things they depend on.
+
+## Not for everything
+
+If you pass in everything, you end up with constructors with nine parameters and interfaces with one class each. Pass in what's **slow, random, costs money, or belongs to someone else**:
+
+- database, network, mail, payment: yes
+- the clock and chance: yes, see [Designs you can test](/learn/testing-designs)
+- `Math.max`, a date helper, your own `Loan` class: no, just use them
+
+<Callout kind="trap">
+An interface for every class, "because of SOLID". `UserService` and `IUserService`, always two files, always changed together. An interface is worth it if there are two real kinds, or if one is something you have to replace in tests.
+</Callout>
+
+<Callout kind="interview">
+In the code round, this usually means one thing: pass the clock, the chance or the outside service into the constructor. Say: "I pass it in, so I can test it without waiting." It's one line, and it earns a lot.
+</Callout>
+
+<Takeaways>
+
+- The rules say what they need, in their own words. Details fit themselves to that.
+- Pass it in. Only the start of the program knows everyone.
+- Do it for what's slow, random, costly or not yours. Not for everything.
+
+</Takeaways>
+
+<SelfTest question="What's the difference between dependency inversion and dependency injection?">
+
+Inversion is about who decides on the shape: the important part says what it needs, and the detail fits itself to it. Injection is how it gets there: somebody passes it in. You can inject a concrete mail client, and then nothing has been inverted.
+
+</SelfTest>
+
+<SelfTest question="Which of these would you pass in: the payment service, the current time, a function that rounds cents?">
+
+The payment service and the time. One is slow, costs money and isn't yours, and the other changes all the time, so a test couldn't rely on it. The rounding always gives the same result, so just call it.
+
+</SelfTest>

@@ -1,0 +1,193 @@
+---
+title: Partitioning
+summary: Split a list into zones by swapping, in one pass and without extra memory.
+minutes: 14
+status: draft
+---
+
+A list holds only the values 0, 1 and 2, in a mess. Sort it in one pass, in place.
+
+Sorting is overkill, because there are only three values. Counting them and writing them back works, but takes two passes. And it fails as soon as the items are more than plain numbers, such as files with a priority of 0, 1 or 2. What you want is to **move every item into its zone as you meet it**.
+
+## Two zones first
+
+Start with the easier version: put all values that pass some test in front of those that don't. The order inside a zone doesn't matter.
+
+<CodePair>
+
+```python
+def evens_first(nums: list[int]) -> int:
+    border = 0  # everything before border is even
+    for i in range(len(nums)):
+        if nums[i] % 2 == 0:
+            nums[border], nums[i] = nums[i], nums[border]
+            border += 1
+    return border
+```
+
+```typescript
+function evensFirst(nums: number[]): number {
+  let border = 0; // everything before border is even
+  for (let i = 0; i < nums.length; i++) {
+    if (nums[i] % 2 === 0) {
+      [nums[border], nums[i]] = [nums[i], nums[border]];
+      border++;
+    }
+  }
+  return border;
+}
+```
+
+</CodePair>
+
+```python check
+e = [3, 8, 5, 2, 6]
+assert evens_first(e) == 3 and e == [8, 2, 6, 3, 5]
+```
+
+```typescript check
+const e = [3, 8, 5, 2, 6];
+assert.equal(evensFirst(e), 3);
+assert.deepEqual(e, [8, 2, 6, 3, 5]);
+```
+
+At any moment the list has three parts: evens, then odds, then what you haven't looked at yet. When you meet an even number, the first odd one makes room for it. This is the heart of [quick sort](/learn/arrays-strings/sorting-and-comparators#quick-sort), with "is smaller than the pivot" as the
+test.
+
+## Three zones
+
+With three values, use two borders. `low` is the end of the zeros and `high` is the start of the twos. The ones collect in the middle by themselves, and `i` walks through the part that's still unknown:
+
+| Zone | Holds |
+|---|---|
+| before `low` | 0 |
+| from `low` up to `i` | 1 |
+| from `i` to `high` | unknown |
+| after `high` | 2 |
+
+The job is done when the unknown zone is empty, so when `i` passes `high`.
+
+<Visualizer algo="sort-colors" />
+
+This is known as the **Dutch national flag** algorithm, because the flag has three stripes. Each step shrinks the unknown zone by one, so it takes $O(n)$ time and $O(1)$ memory.
+
+### Why `i` stays after a 2
+
+It's the question everyone gets asked, and the table above answers it.
+
+- **After a 0**, we swap with the item at `low`. That item comes from the middle zone, so it's a 1. (Or `low` equals `i`, and the 0 swapped with itself.) We know what it is, so `i` can move on.
+- **After a 2**, we swap with the item at `high`. That item comes from the *unknown* zone. It could be anything, so it has to be looked at first. `i` must stay.
+
+<Callout kind="trap">
+If you move `i` after a 2, then `[2, 0]` still works, but `[1, 2, 0]` gives `[1, 0, 2]`. Test with an input where a 0 comes back from the end.
+</Callout>
+
+## Where else this helps
+
+**Quick sort with many equal values.** With two zones, a list of equal values puts everything on one side and quick sort becomes $O(n^2)$. Split into "smaller", "equal" and "larger" instead. The equal zone is finished, and only the other two need sorting.
+
+**Finding the k-th smallest.** After a partition, the pivot is in its final place. If that place is `k`, you're done. If not, the answer is on one known side, so continue there and **forget the other side**. This is **quickselect**:
+
+<CodePair>
+
+```python
+import random
+
+def kth_smallest(nums: list[int], k: int) -> int:
+    """k counts from 0, so k = 0 is the smallest."""
+    low, high = 0, len(nums) - 1
+    while True:
+        pivot = nums[random.randint(low, high)]
+        start, i, end = low, low, high
+        while i <= end:
+            if nums[i] < pivot:
+                nums[start], nums[i] = nums[i], nums[start]
+                start += 1
+                i += 1
+            elif nums[i] > pivot:
+                nums[end], nums[i] = nums[i], nums[end]
+                end -= 1
+            else:
+                i += 1
+        if k < start:
+            high = start - 1
+        elif k > end:
+            low = end + 1
+        else:
+            return pivot
+```
+
+```typescript
+/** k counts from 0, so k = 0 is the smallest. */
+function kthSmallest(nums: number[], k: number): number {
+  const swap = (a: number, b: number) => {
+    [nums[a], nums[b]] = [nums[b], nums[a]];
+  };
+  let [low, high] = [0, nums.length - 1];
+  for (;;) {
+    const pivot = nums[low + Math.floor(Math.random() * (high - low + 1))];
+    let [start, i, end] = [low, low, high];
+    while (i <= end) {
+      if (nums[i] < pivot) swap(start++, i++);
+      else if (nums[i] > pivot) swap(end--, i);
+      else i++;
+    }
+    if (k < start) high = start - 1;
+    else if (k > end) low = end + 1;
+    else return pivot;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+data = [7, 2, 9, 4, 4, 1, 8]
+for k, want in enumerate(sorted(data)):
+    assert kth_smallest(list(data), k) == want
+assert kth_smallest([5, 5, 5], 1) == 5
+```
+
+```typescript check
+const data = [7, 2, 9, 4, 4, 1, 8];
+[...data].sort((a, b) => a - b).forEach((want, k) => {
+  assert.equal(kthSmallest([...data], k), want);
+});
+```
+
+It's the same three-zone loop, with the pivot where the 1 was. On average each round throws away a good part of the list, so the work is roughly $n + \frac{n}{2} + \frac{n}{4} + \dots < 2n$, which is **$O(n)$ expected**. With very bad luck it's $O(n^2)$. Compare that with sorting, $O(n \log n)$, and a
+[heap](/learn/heaps), $O(n \log k)$.
+
+## How to recognise it
+
+- Items fall into **two or three groups**, and the groups have to stand together.
+- The order **inside** a group doesn't matter. If it does, use a [write pointer](/learn/two-pointers/read-and-write-pointers) or a stable sort.
+- You need the k-th item, or the k smallest, but not in order.
+
+## Mistakes people make
+
+- **Stopping too early.** The loop condition is `i <= high`. When they're equal, one unknown item is left.
+- **Moving `i` after swapping with the end.**
+- **Expecting the original order.** Swapping mixes up the items inside a zone.
+
+## Wrap-up
+
+<Takeaways>
+
+- Name the zones and write down what each holds. The code follows from that.
+- After a swap, ask whether you know the item you got back. If not, look at it before you move on.
+- A partition puts the pivot in its final place. Sort both sides for quick sort, or follow one side for the k-th item.
+
+</Takeaways>
+
+<SelfTest question="In the three-zone loop, the item at low is swapped with a 0. Why is it never a 2?">
+The zone from `low` up to `i` holds only ones. A 2 would have been sent to the end when `i` passed it. So the item is a 1, or it's the 0 itself if the zone is empty.
+</SelfTest>
+
+<SelfTest question="How would you sort a list with four different values in a similar way?">
+Do it in two steps. First split into "the two smaller values" and "the two larger values". Then split each half again. It's still $O(n)$. Adding a third border to one loop is possible but easy to get wrong.
+</SelfTest>
+
+<SelfTest question="Why is quickselect O(n) on average and not O(n log n) like quick sort?">
+Quick sort continues on both sides, so every level of splitting costs about $n$. Quickselect continues on one side, so the levels get smaller: $n$, then about half, then a quarter. Their sum stays below a constant times $n$.
+</SelfTest>

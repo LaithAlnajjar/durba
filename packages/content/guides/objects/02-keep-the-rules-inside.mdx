@@ -1,0 +1,172 @@
+---
+title: Keep the rules inside
+summary: A rule that everyone has to remember will be forgotten. Make it impossible to break.
+minutes: 11
+status: draft
+---
+
+An account must not go below zero. Here's a class for it:
+
+```typescript fragment
+class Account {
+  balance = 0;
+}
+
+account.balance -= 50; // anyone, anywhere
+```
+
+The rule lives in people's heads. Twelve places change the balance, and eleven check it first. When the balance is -30 one day, you have to look at all twelve, and the one that's wrong ran three weeks ago.
+
+## One door
+
+Close it. The only way to change the balance is through a method, and the method checks:
+
+```typescript
+class Account {
+  #balance = 0;
+
+  get balance(): number {
+    return this.#balance;
+  }
+
+  deposit(cents: number): void {
+    if (!Number.isInteger(cents) || cents <= 0) throw new Error('Deposit a positive amount');
+    this.#balance += cents;
+  }
+
+  withdraw(cents: number): void {
+    if (!Number.isInteger(cents) || cents <= 0) throw new Error('Withdraw a positive amount');
+    if (cents > this.#balance) throw new Error('Not enough money');
+    this.#balance -= cents;
+  }
+}
+```
+
+```typescript check
+const a = new Account();
+a.deposit(100);
+assert.throws(() => a.withdraw(101), /Not enough/);
+assert.throws(() => a.withdraw(-5), /positive/);
+assert.throws(() => a.deposit(0.5), /positive/);
+a.withdraw(100);
+assert.equal(a.balance, 0);
+```
+
+Something that's true before and after every call is called an **invariant**. Here: *the balance is never below zero*. If it ever were, you'd only have to look at these few lines. That's the real gain. It isn't about hiding something. It's about **how much you have to read to be sure**.
+
+<Callout kind="invariant">
+After every public method, all rules of the object hold. In between, only its own code can see it.
+</Callout>
+
+Notice that withdrawing -5 is refused as well. Otherwise `withdraw(-5)` would be a secret way to get rich.
+
+## Correct from the start
+
+A rule must hold from the first moment. So check in the **constructor**, and never make an object that's only half ready:
+
+```typescript
+class Period {
+  readonly from: Date;
+  readonly to: Date;
+
+  constructor(from: Date, to: Date) {
+    if (from >= to) throw new Error('A period must end after it starts');
+    this.from = from;
+    this.to = to;
+  }
+
+  overlaps(other: Period): boolean {
+    return this.from < other.to && other.from < this.to;
+  }
+}
+```
+
+```typescript check
+const day = (n: number) => new Date(2026, 0, n);
+const p = new Period(day(1), day(5));
+assert.throws(() => new Period(day(5), day(5)), /end after/);
+assert.ok(p.overlaps(new Period(day(4), day(8))));
+assert.ok(!p.overlaps(new Period(day(5), day(8))));
+```
+
+Now `overlaps` doesn't need to check anything. If you have a `Period`, it's a good one. You've turned a check that everyone needs into a **type** that can't be wrong.
+
+The opposite looks like this: `new Period()`, then `setFrom`, then `setTo`. Between those lines there's a period without an end, and somebody will use it.
+
+## The back door
+
+`#balance` is closed. But look at this:
+
+```typescript
+class Playlist {
+  readonly #songs: string[] = [];
+
+  add(song: string): void {
+    if (this.#songs.includes(song)) throw new Error('Already in the list');
+    this.#songs.push(song);
+  }
+
+  get songs(): string[] {
+    return this.#songs; // the back door
+  }
+}
+
+const list = new Playlist();
+list.add('Intro');
+list.songs.push('Intro'); // nobody checked
+```
+
+```typescript check
+assert.deepEqual(list.songs, ['Intro', 'Intro']);
+```
+
+The getter gives out the **real** list, and anybody can change it without asking. Two ways to close it: return a copy, `[...this.#songs]`, or tell the compiler that nobody may change it, with the type `readonly string[]`. The copy is safe in every case. The type costs nothing at run time.
+
+The same goes for what comes **in**. If you keep a list that somebody gave you, they still have it too.
+
+## States that can't exist
+
+Some rules are best kept by making the wrong thing impossible to write down. An order is open, or paid, or sent. With three flags, there are eight combinations, and most are nonsense: sent but not paid?
+
+```typescript
+type Order =
+  | { state: 'open' }
+  | { state: 'paid'; paidAt: Date }
+  | { state: 'sent'; paidAt: Date; trackingCode: string };
+
+function trackingLink(order: Order): string | undefined {
+  return order.state === 'sent' ? `/track/${order.trackingCode}` : undefined;
+}
+```
+
+```typescript check
+assert.equal(trackingLink({ state: 'open' }), undefined);
+assert.equal(trackingLink({ state: 'sent', paidAt: new Date(), trackingCode: 'x1' }), '/track/x1');
+```
+
+A sent order without a tracking code doesn't compile. No check is needed, as there's nothing left to check.
+
+<Callout kind="interview">
+Say the rule, then show the door: "A space holds at most one car. Only `park` can change that, and it checks." It takes ten seconds, and it's what interviewers look for most in this round.
+</Callout>
+
+<Takeaways>
+
+- An invariant is true after every public method.
+- One door in, and it checks. Then you only have to read one class.
+- Check in the constructor, so that half-ready objects can't exist.
+- Don't hand out your real lists.
+
+</Takeaways>
+
+<SelfTest question="A class has a private list and a getter that returns it. Is the list safe?">
+
+No. The getter hands out the same list, so others can add and remove things without any check. Return a copy, or a read-only type.
+
+</SelfTest>
+
+<SelfTest question="What do you gain from keeping the balance private, besides “clean code”?">
+
+If it's wrong, you know where to look. Only the methods of this class can change it, so you only have to read those few lines and not the whole program.
+
+</SelfTest>

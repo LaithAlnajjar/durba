@@ -1,0 +1,105 @@
+---
+title: Indexes
+summary: The same query, a thousand times faster. And why you don't just index everything.
+minutes: 13
+status: draft
+---
+
+"What have I booked?" The table has ten million bookings. You have three. Without help, the database reads all ten million to find them.
+
+You'd do it differently with a phone book. It's sorted by name, so you open it in the middle and know which half to go on with. An **index** is that: a sorted list kept beside the table, where each entry points to its row.
+
+```sql
+create index bookings_by_user on bookings (user_id, booked_at desc);
+```
+
+Halving ten million takes about 24 steps. Real indexes do better. They're **B-trees**: each step reads one block from the disk and chooses among hundreds of ways, not two. So three or four steps are enough, for nearly any size of table.
+
+```python check
+import math
+assert math.ceil(math.log2(10_000_000)) == 24 and round(math.log2(10_000_000), 1) == 23.3
+assert math.ceil(math.log(10_000_000, 300)) == 3
+```
+
+## The order of columns
+
+Look at the index above: first `user_id`, then `booked_at`. It's sorted by user, and **within each user** by time. Like a phone book, which is sorted by last name and then by first name.
+
+```text
+user  booked_at
+ 4    Dec 01
+ 5    Dec 09    ┐
+ 5    Nov 20    │ user 5, newest first, all together
+ 5    Mar 02    ┘
+ 6    Dec 10
+```
+
+Here's what it's good for:
+
+| Question | Helps? |
+| --- | --- |
+| All of user 5's bookings | yes, they stand together |
+| User 5's bookings since November | yes, a part of that block |
+| User 5's ten latest | yes, the first ten, no sorting |
+| Everyone's bookings since November | **no**, they're spread all over |
+
+The last one is like looking for all the Annas in a phone book. It's sorted by last name first, so that's no help.
+
+So the rule is: **first the columns you compare with `=`, then the one you sort by or take a range of**. And an index on `(a, b)` also works for questions about `a` alone. You don't need a second one for that.
+
+<Callout kind="invariant">
+An index helps if the rows you want stand next to each other in it.
+</Callout>
+
+With that sentence you can judge nearly any index. Draw the sorted list, and mark the rows you want. One block? Good. Scattered? No help.
+
+## What it costs
+
+Each index is a second copy of some columns, and it has to stay sorted. So **every insert has to write into every index**. Five indexes mean six writes for one row. They take up space too, sometimes more than the table itself.
+
+That's why you don't index everything. You index the questions you ask often. Primary keys and unique constraints bring their own index. Foreign keys **don't** in Postgres, and it's often the one you forgot: without an index on `bookings (seat_id)`, deleting one seat reads all bookings to see whether any points to it.
+
+## Why isn't it used?
+
+You made an index, and the query is still slow. Usually it's one of these:
+
+- **The column is wrapped.** `where lower(email) = 'a@b.c'` can't use an index on `email`, since that one isn't sorted by `lower(email)`. Make an index on `lower(email)`.
+- **It starts with a wildcard.** `like '%son'` asks for the end of a word, and the list is sorted by the beginning.
+- **Too many rows match.** If half of the table fits, then jumping back and forth between index and table is slower than reading it all. The database knows that and leaves the index alone. It's right.
+
+Don't guess. Put `explain analyze` before the query and it tells you what it did. `Seq Scan` on a big table means that it read everything. `Index Scan` means that it jumped.
+
+<Callout kind="interview">
+Name the index together with the query: "my bookings, newest first, so an index on user and time". That one sentence shows more than any talk about B-trees.
+</Callout>
+
+## Everything in the index
+
+If the index has all the columns the query asks for, the database doesn't need the table at all. That's called a **covering** index. It's worth it for one or two very frequent questions, and not more, because it makes the index bigger.
+
+<Takeaways>
+
+- An index is a sorted copy of some columns that points to the rows.
+- First the columns with `=`, then the one for the order or the range.
+- It helps if the rows you want stand together in it.
+- Each one makes writing slower. Make them for questions you really ask.
+
+</Takeaways>
+
+<SelfTest question="You have an index on (city, starts_at). Which helps: events in Berlin next month, or all events next month?">
+
+Berlin next month. Those rows stand together: all of Berlin, sorted by time. All events next month are spread over every city, so the index doesn't help. That one needs an index that starts with the time.
+
+</SelfTest>
+
+<SelfTest question="Why not put an index on every column?">
+
+Each insert, and many updates, must write into all of them and keep them sorted. They take up space as well. And most would never be used, because a question usually needs a combination in the right order.
+
+</SelfTest>
+
+<SelfTest question="There's an index on email, but “where lower(email) = …” is slow. Why?">
+
+The index is sorted by the e-mail as it's written, not by its small-letter version. The rows for that condition could be anywhere in it. An index on `lower(email)` fixes it.
+
+</SelfTest>

@@ -1,0 +1,96 @@
+---
+title: Find out what matters
+summary: From one vague sentence to a short list you can design for.
+minutes: 10
+status: draft
+---
+
+"Design a photo app." You could start with upload, or likes, or the feed, or face recognition. In 40 minutes you can do perhaps three of them. So the first thing you design is the **list**.
+
+There are two kinds of things on it, and they do different work.
+
+- **What it does.** "A user can upload a photo." You can point at the moment it happens. These decide which calls and tables there are.
+- **How well it does it.** "A photo shows up within a second." "No photo ever gets lost." These decide almost everything else: caches, copies, queues.
+
+The books call them *functional* and *non-functional* requirements. The second kind is easy to forget, because nobody says it. It's also what makes the problem hard.
+
+## What it does: find the verbs
+
+Say what people **do**, one short sentence each, and begin with the person:
+
+- A user uploads a photo.
+- A user follows another user.
+- A user sees new photos from people they follow.
+
+Then cut. Ask yourself: if this were missing, would it still be a photo app? Without uploading, no. Without likes, yes. Three that belong together are enough. Say what you cut, so it's a decision and not a gap: "I'll leave out likes, comments and search. Is that fine?"
+
+## How well: ask about what hurts
+
+"How fast should it be?" gets you "fast". Everybody wants fast, and always available, and never wrong. You learn more by asking about **what hurts**:
+
+| Ask | Because it decides |
+| --- | --- |
+| Is it bad if a new photo shows up ten seconds late? | Whether you can do work later, and use copies that lag behind |
+| What's worse: an error, or an old answer? | What to do when a part is down |
+| What may never happen? | Where you need a transaction, and what you store twice |
+| How many people, and what do they do most? | Whether one machine is enough, and what to make fast |
+| Does it get busy all at once? | How much room you need, and whether work can wait |
+
+Notice that each question has a **because**. That's how you find good questions. Before you ask, think of two answers. Would your design change? If not, don't ask.
+
+<Callout kind="interview">
+If they say "you decide", then decide, and say it out loud: "I'll assume ten million users a day, mostly looking and rarely uploading." A clear assumption is just as good as an answer. They'll correct you if it matters.
+</Callout>
+
+## Different parts may need different things
+
+Here's the mistake behind many bad designs: one goal for the whole system. "It must never lose data and must always be up to date." Must it?
+
+In a shop, look at each thing by itself:
+
+- The **stock when you pay** has to be right. Selling the last item twice is a real problem.
+- The **stock on the product page** can be a minute old. Nobody minds.
+- The **reviews** can be missing for an hour, and people still buy.
+
+So paying gets the strict and slow treatment, and the rest doesn't. If you ask for strict everywhere, you pay for it everywhere. Write the goal next to the action, not at the top of the page.
+
+## Write it down
+
+At the end, there should be something like this on the board:
+
+```text
+Photo app
+  Does:  upload a photo · follow someone · see the feed
+  Not:   likes, comments, search, video
+
+  Upload:  never lost once we say "done"
+  Feed:    under half a second, may be a minute old
+  People:  10 million a day, each opens the feed 10 times, 1 in 10 uploads
+```
+
+Ten lines, and they decide most of what follows. "May be a minute old" means you can prepare feeds in advance. "Never lost" means that "done" comes only after it's safely stored. When you choose something later, point back here: "The feed may be a minute old, so…"
+
+<Callout kind="trap">
+Asking questions to look thorough. Twelve questions in a row, and none of the answers ever shows up in the design. Three questions whose answers you use are much better.
+</Callout>
+
+<Takeaways>
+
+- What it does decides the calls and tables. How well it does it decides the rest.
+- Ask a question only if two different answers would give two different designs.
+- Give each action its own goal. Strict everywhere is expensive.
+- Say what you leave out.
+
+</Takeaways>
+
+<SelfTest question="How do you tell whether a question to the interviewer is worth asking?">
+
+Imagine two different answers. If your design would be the same for both, don't ask. If it would change, ask, and later point to the answer when you make that choice.
+
+</SelfTest>
+
+<SelfTest question="A shop should show “3 left” on the product page. How exact does that number have to be?">
+
+Not very. It can be a minute old, because nobody is harmed by it. The check that has to be exact is the one at the moment of paying. Same number, two actions, two goals.
+
+</SelfTest>

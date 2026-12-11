@@ -1,0 +1,183 @@
+---
+title: Dynamic programming on DAGs
+summary: Go through the nodes in order, and every answer you need is already there.
+minutes: 14
+status: draft
+---
+
+Six people build a house. Each task takes some days, and some tasks have to wait for others. They can work on any number of tasks at the same time. After how many days is the house ready?
+
+Adding up all the days is too much, because some things happen side by side. What matters is the **longest chain** of tasks that wait for each other.
+
+## One node at a time
+
+Look at a single task. When can it start? When the **last** of the tasks it waits for has finished. So:
+
+```text
+start  = the largest finish among those it waits for, or 0
+finish = start + its own time
+```
+
+If you know the finish times of everything before it, this is one small calculation. And a topological order promises exactly that: **when you get to a task, everything before it has been worked out.**
+
+<Visualizer algo="finish-times" />
+
+Each task hands its finish time on to the tasks after it. They keep the largest one they've heard. By the time a task's count is 0, it has heard from everyone.
+
+<Callout kind="invariant">
+When a node is taken from the queue, its value is final. Everything that could still change it has already been done.
+</Callout>
+
+The cost is the same as before, $O(V + E)$.
+
+## It isn't only about time
+
+The plan is always the same. Go through the nodes in order, and combine what the ones before have found out. Only the combining changes:
+
+| Question | Start value | Combine |
+|---|---|---|
+| Longest way | 0 | the largest, plus this step |
+| Cheapest way | 0 at the start, infinity elsewhere | the smallest, plus this step |
+| How many ways | 1 at the start, 0 elsewhere | the sum |
+| Can it be reached? | true at the start | or |
+| Everyone who comes before me | empty set | union |
+
+Here's the number of ways from 0 to each node:
+
+<CodePair>
+
+```python
+def count_ways(graph: dict[int, list[int]], order: list[int], start: int) -> dict[int, int]:
+    ways = {node: 0 for node in order}
+    ways[start] = 1
+    for node in order:
+        for other in graph[node]:
+            ways[other] += ways[node]
+    return ways
+```
+
+```typescript
+function countWays(graph: Map<number, number[]>, order: number[], start: number): Map<number, number> {
+  const ways = new Map(order.map((node) => [node, 0]));
+  ways.set(start, 1);
+  for (const node of order) {
+    for (const other of graph.get(node)!) {
+      ways.set(other, ways.get(other)! + ways.get(node)!);
+    }
+  }
+  return ways;
+}
+```
+
+</CodePair>
+
+```python check
+assert count_ways({0: [1, 2], 1: [3], 2: [3], 3: [4], 4: []}, [0, 1, 2, 3, 4], 0) == {0: 1, 1: 1, 2: 1, 3: 2, 4: 2}
+```
+
+```typescript check
+const g = new Map([[0, [1, 2]], [1, [3]], [2, [3]], [3, [4]], [4, []]]);
+assert.deepEqual([...countWays(g, [0, 1, 2, 3, 4], 0).values()], [1, 1, 1, 2, 2]);
+```
+
+Two ways lead to 3, and so two lead to 4. Nothing was walked twice.
+
+## Why no loops matters so much
+
+In a graph with loops, "the longest way" makes no sense if you can go round for ever. And if you may visit each node only once, nobody knows a fast method for it. On a DAG, it's one pass.
+
+That's worth saying out loud in an interview: "There can't be a loop here, so I can go through the nodes in order."
+
+## Recursion finds the order for you
+
+You don't always need to sort first. Ask a node for its answer. It asks the nodes after it. Remember each answer, so that it's worked out only once.
+
+Take a grid of numbers. From a square, you may step to a neighbour with a **larger** number. What's the longest way?
+
+Where are the arrows? From each square to its larger neighbours. Can there be a loop? No. The numbers go up with each step, so you can never come back. It's a DAG that nobody has told you about.
+
+<CodePair>
+
+```python
+from functools import cache
+
+def longest_climb(grid: list[list[int]]) -> int:
+    rows, columns = len(grid), len(grid[0])
+
+    @cache
+    def climb(r: int, c: int) -> int:
+        best = 1
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < rows and 0 <= nc < columns and grid[nr][nc] > grid[r][c]:
+                best = max(best, 1 + climb(nr, nc))
+        return best
+
+    return max(climb(r, c) for r in range(rows) for c in range(columns))
+```
+
+```typescript
+function longestClimb(grid: number[][]): number {
+  const known: number[][] = grid.map((row) => row.map(() => 0)); // 0: not known yet
+
+  function climb(r: number, c: number): number {
+    if (known[r][c]) return known[r][c];
+    let best = 1;
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+      if ((grid[nr]?.[nc] ?? -Infinity) > grid[r][c]) best = Math.max(best, 1 + climb(nr, nc));
+    }
+    return (known[r][c] = best);
+  }
+
+  return Math.max(...grid.flatMap((row, r) => row.map((_, c) => climb(r, c))));
+}
+```
+
+</CodePair>
+
+```python check
+assert longest_climb([[9, 9, 4], [6, 6, 8], [2, 1, 1]]) == 4
+assert longest_climb([[7]]) == 1
+assert longest_climb([[1, 2, 3], [6, 5, 4]]) == 6
+```
+
+```typescript check
+assert.equal(longestClimb([[9, 9, 4], [6, 6, 8], [2, 1, 1]]), 4);
+assert.equal(longestClimb([[7]]), 1);
+assert.equal(longestClimb([[1, 2, 3], [6, 5, 4]]), 6);
+```
+
+There's no `seen` here. It isn't needed, because there's no way back.
+
+<Callout kind="insight">
+This is what dynamic programming is, seen from above. Each smaller question is a node, "needs the answer of" is an arrow, and there's no loop. Whether you fill a table or use recursion with memory, you're going through a DAG in order. When you get to [that topic](/learn/dp-foundations), remember this picture.
+</Callout>
+
+## Mistakes people make
+
+- **Using the time of one task before it, not the largest.** A task waits for all of them.
+- **Taking the answer from the last node in the order.** The last in the order doesn't have to finish last. Take the largest over all.
+- **Trying all the ways.** Their number can double with every layer. Combining at each node is the whole point.
+- **Remembering answers when there are loops.** Then an answer may depend on itself. With equal numbers allowed in the grid above, you'd go back and forth for ever.
+
+## Wrap-up
+
+<Takeaways>
+
+- In a topological order, all the answers a node needs are ready when you get there.
+- The same loop finds the longest, the cheapest and the number of ways. Only the combining changes.
+- Recursion that remembers its answers goes through the same order by itself.
+- Say why there's no loop. Everything depends on that.
+
+</Takeaways>
+
+<SelfTest question="Tasks A (3 days) and B (5 days) both have to be done before C (2 days). When is C finished?">
+After 7 days. C starts when the later of the two is done, at day 5. Adding 3 and 5 would be wrong, since A and B run side by side.
+</SelfTest>
+
+<SelfTest question="In the grid where you may only step to larger numbers, why is there no seen set?">
+Each step goes up, so no way can come back to a square it has been on. There's no loop to protect against.
+</SelfTest>
+
+<SelfTest question="How do you change the loop from the longest way to the number of ways?">
+Start with 1 at the start node and 0 elsewhere, and add up what arrives instead of keeping the largest.
+</SelfTest>

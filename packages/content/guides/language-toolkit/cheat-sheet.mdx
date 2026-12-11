@@ -1,0 +1,55 @@
+---
+status: draft
+patterns:
+  - clue: You need to know how often each thing appears
+    approach: "`Counter` · `Map` with `?? 0` · `merge`"
+    invariant: The counts match everything read so far
+    mistake: Reading a missing key without a default
+  - clue: Items leave in the order they arrived
+    approach: "`deque` · an array with a moving position · `ArrayDeque`"
+    invariant: The front is the oldest item still waiting
+    mistake: "`pop(0)` or `shift()` on a long list"
+  - clue: You keep asking for the smallest item
+    approach: "`heapq` · your own heap · `PriorityQueue`"
+    invariant: The top is the smallest item in the heap
+    mistake: Sorting again after every insert
+  - clue: You need a grid of zeros
+    approach: Build every row separately
+    invariant: Changing one row leaves the others alone
+    mistake: "`[[0] * m] * n` or `fill(Array(m))`"
+  - clue: You build a long string piece by piece
+    approach: "Collect the pieces, then `join` · `StringBuilder`"
+    invariant: Each character is copied a fixed number of times
+    mistake: "`+=` in a loop"
+---
+
+## Same job, three languages
+
+| Job | Python | TypeScript | Java |
+|---|---|---|---|
+| Last item | `a[-1]` | `a.at(-1)` | `a.get(a.size() - 1)` |
+| Add and remove at the end | `append`, `pop` | `push`, `pop` | `add`, `remove(size - 1)` |
+| Map with a default | `d.get(k, 0)` | `m.get(k) ?? 0` | `m.getOrDefault(k, 0)` |
+| Is the key there? | `k in d` | `m.has(k)` | `m.containsKey(k)` |
+| Pair as a key | `(r, c)` | `` `${r},${c}` `` | `record Cell(int r, int c)` |
+| Sort numbers | `a.sort()` | `a.sort((x, y) => x - y)` | `Arrays.sort(a)` |
+| Sort by a field | `key=lambda p: p[1]` | `(p, q) => p[1] - q[1]` | `Integer.compare(p[1], q[1])` |
+| Whole-number division | `a // b` | `Math.floor(a / b)` | `a / b` |
+| Infinity | `math.inf` | `Infinity` | `Integer.MAX_VALUE` |
+| Letter to 0–25 | `ord(c) - ord("a")` | `c.charCodeAt(0) - 97` | `c - 'a'` |
+
+## Negative numbers
+
+| | Python | TypeScript | Java |
+|---|---|---|---|
+| `-7` divided by `2` | `-7 // 2` is -4 | `Math.trunc(-7 / 2)` is -3 | `-7 / 2` is -3 |
+| `-7 % 3` | 2 | -1 | -1 |
+
+## Costs to remember
+
+| Operation | Cost |
+|---|---|
+| Read by position, add at the end, map or set lookup | $O(1)$ |
+| Heap push and pop | $O(\log n)$ |
+| Search a list, slice, insert at the front | $O(n)$ |
+| Sort | $O(n \log n)$ |

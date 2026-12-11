@@ -1,0 +1,185 @@
+---
+title: Dijkstra
+summary: Always go on from the nearest place that's still open. It can't get any nearer.
+minutes: 16
+status: draft
+---
+
+A map with towns and roads. Each road has a length. How far is every town from yours?
+
+BFS counts roads, but three short roads can be better than one long one. And with lengths like 7, 2 and 12, two ends of a queue aren't enough. The idea, though, stays the same: **take the places in the order of their distance**.
+
+## Let water run
+
+Imagine water flowing out of your town along all the roads, at the same speed. It reaches the nearest town first, then the second nearest. From every town it reaches, it flows on.
+
+When the water arrives somewhere for the first time, that's the shortest way there. And you can work out which town comes next: among all the towns the water is on its way to, it's the one with the **smallest arrival time**.
+
+"Always the smallest of a changing collection" is what a [heap](/learn/heaps) is for.
+
+## The algorithm
+
+1. The start has distance 0. All others are at infinity, which means "no way known yet".
+2. Take the nearest place from the heap. **Its distance is final.**
+3. For each road from there: is the way through here shorter than the best known? If yes, write it down, and put the place into the heap with the new distance.
+4. Repeat until the heap is empty.
+
+<Visualizer algo="dijkstra" />
+
+Look at town 1. The direct road has length 7. The way over 2 only costs 5. The 7 stays in the heap as an old entry, and it's skipped when it comes out.
+
+<Callout kind="invariant">
+A place that has been taken from the heap has its final distance. The places in the heap carry the best way that passes only through final places.
+</Callout>
+
+## Why is the nearest one final?
+
+Say the heap gives you town X, at distance 10. Could there be a shorter way to X that you haven't found?
+
+Such a way would have to leave the final places at some point, through some town Y that's still open. But Y is at least 10 away, because X was the nearest of all open ones. And from Y to X, the road can only add something. So that way is at least 10 as well.
+
+The proof hangs on one half-sentence: **the road can only add something**. If a road could have a negative cost, the detour over Y might pay off, and the argument breaks down. That's why Dijkstra needs costs of 0 or more.
+
+## Old entries in the heap
+
+A heap in Python or TypeScript can't change an entry that's inside. So you don't try. Add the new, better one, and leave the old one in. When the old one comes out, its distance is larger than the best known, and you skip it:
+
+<CodePair>
+
+```python fragment
+while heap:
+    distance, node = heappop(heap)
+    if distance > best[node]:
+        continue
+```
+
+```typescript fragment
+while (heap.size > 0) {
+  const [distance, node] = heap.pop()!;
+  if (distance > best[node]) continue;
+}
+```
+
+</CodePair>
+
+Without this line, the result is still right, but you look at the neighbours again for every old entry. On some graphs that's far too slow.
+
+## The cost
+
+Each road can add an entry to the heap, so there are up to $E$ entries, and each costs $\log E$. That's $O(E \log E)$, usually written as $O(E \log V)$. Both mean the same here, since $E$ is at most $V^2$.
+
+On a graph in which nearly everything is connected with everything, there's a version without a heap: look through all the places to find the nearest. It takes $O(V^2)$, which is better when $E$ is close to $V^2$.
+
+## If you only need one goal
+
+Stop when the goal **comes out of the heap**. Not when you first find it. When it's found, a better way may still be waiting. When it comes out, it's final.
+
+And if you need the way itself, remember for each place **from where** you reached it, whenever you write down a better distance. At the end, go back from the goal and turn the list round.
+
+## The cost of a way doesn't have to be a sum
+
+Look at the proof again. It doesn't need addition. It only needs that **going on never makes a way better**. So the same algorithm solves:
+
+| The cost of a way | When you go on | Take first |
+|---|---|---|
+| sum of its roads | add | the smallest |
+| its worst step | the larger of the two | the smallest |
+| chance that all goes well | multiply, with numbers up to 1 | the largest |
+
+"Climb over the hills so that the hardest single climb is as easy as possible" is Dijkstra with one line changed: instead of `distance + cost`, use `max(distance, cost)`.
+
+<CodePair>
+
+```python
+from heapq import heappush, heappop
+
+def easiest_climb(heights: list[list[int]]) -> int:
+    rows, columns = len(heights), len(heights[0])
+    best = {(0, 0): 0}
+    heap = [(0, 0, 0)]
+    while heap:
+        worst, r, c = heappop(heap)
+        if (r, c) == (rows - 1, columns - 1):
+            return worst
+        if worst > best[r, c]:
+            continue
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if not (0 <= nr < rows and 0 <= nc < columns):
+                continue
+            step = max(worst, abs(heights[nr][nc] - heights[r][c]))
+            if step < best.get((nr, nc), float("inf")):
+                best[nr, nc] = step
+                heappush(heap, (step, nr, nc))
+    return -1
+```
+
+```typescript
+function easiestClimb(heights: number[][]): number {
+  const best = heights.map((row) => row.map(() => Infinity));
+  best[0][0] = 0;
+  const heap = new Heap<[worst: number, r: number, c: number]>((a, b) => a[0] < b[0]);
+  heap.push([0, 0, 0]);
+  while (heap.size > 0) {
+    const [worst, r, c] = heap.pop()!;
+    if (r === heights.length - 1 && c === heights[0].length - 1) return worst;
+    if (worst > best[r][c]) continue;
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+      if (heights[nr]?.[nc] === undefined) continue;
+      const step = Math.max(worst, Math.abs(heights[nr][nc] - heights[r][c]));
+      if (step >= best[nr][nc]) continue;
+      best[nr][nc] = step;
+      heap.push([step, nr, nc]);
+    }
+  }
+  return -1;
+}
+```
+
+</CodePair>
+
+```python check
+assert easiest_climb([[1, 2, 2], [3, 8, 2], [5, 3, 5]]) == 2
+assert easiest_climb([[1, 2, 3], [3, 8, 4], [5, 3, 5]]) == 1
+assert easiest_climb([[4]]) == 0
+```
+
+```typescript check
+assert.equal(easiestClimb([[1, 2, 2], [3, 8, 2], [5, 3, 5]]), 2);
+assert.equal(easiestClimb([[1, 2, 3], [3, 8, 4], [5, 3, 5]]), 1);
+assert.equal(easiestClimb([[4]]), 0);
+```
+
+<Callout kind="interview">
+Say the condition before you write the code: "All costs are at least 0, so once a node comes out of the heap, its distance is final." It's the reason why the algorithm works, and it's the follow-up question you'd get anyway.
+</Callout>
+
+## Mistakes people make
+
+- **Marking a place when it goes into the heap.** That's right for BFS and wrong here. The first way found isn't always the best.
+- **Putting the node first and the distance second.** Then the heap sorts by the node.
+- **Using it with negative costs.** Or turning costs round to find the **longest** way, which is the same mistake.
+- **Stopping when the goal is found**, instead of when it comes out.
+- **Forgetting who can't be reached.** They stay at infinity. Ask what to return then.
+
+## Wrap-up
+
+<Takeaways>
+
+- Take the nearest open place. No way through other open places can be shorter.
+- The heap may hold old entries. Skip them when they come out.
+- The cost is $O(E \log V)$, and all costs must be at least 0.
+- It works for every kind of cost that never gets better when you go on.
+
+</Takeaways>
+
+<SelfTest question="Why is the distance final when a node comes out of the heap, and not when it goes in?">
+When it goes in, you know one way, but shorter ones through places that are still open may come. When it comes out, all other open places are at least as far, so a way through them can't be shorter.
+</SelfTest>
+
+<SelfTest question="Where does the proof need that costs aren't negative?">
+Where it says that going on from another open place can only make the way longer. With a negative road, a detour could end up shorter.
+</SelfTest>
+
+<SelfTest question="You want the way where the weakest bridge is as strong as possible. What do you change?">
+The strength of a way is the smallest of its bridges, so combine with min. And take the largest first, because strong is good.
+</SelfTest>

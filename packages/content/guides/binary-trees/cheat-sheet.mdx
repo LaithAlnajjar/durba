@@ -1,0 +1,137 @@
+---
+status: draft
+patterns:
+  - clue: Something built from both sides, such as a height or a size
+    approach: Depth-first, combine on the way back
+    invariant: When you leave a node, everything below it is finished
+    mistake: Working out heights again at every node
+  - clue: A node has to be compared with what's above it
+    approach: Pass it down as an argument
+    invariant: Each call has its own value, so branches don't disturb each other
+    mistake: A shared variable that nobody resets
+  - clue: Rows, the view from a side, the nearest leaf
+    approach: Level by level with a queue
+    invariant: At the start of a level, the queue holds exactly that level
+    mistake: Reading the queue's size again inside the loop
+  - clue: A path from the root to a leaf
+    approach: Subtract on the way down, decide at a leaf
+    invariant: The rest is what the part below still has to add up to
+    mistake: Deciding at an empty place
+  - clue: A path that goes down from anywhere, with a given sum
+    approach: Running totals in a map, removed on leaving
+    invariant: The map holds only the nodes above you
+    mistake: Not removing the total
+  - clue: The longest or best path between any two nodes
+    approach: Record both sides plus the node, return the better side
+    invariant: Every path bends at exactly one node
+    mistake: Returning both sides
+  - clue: Where two nodes meet
+    approach: Ask both sides, the first with two answers is it
+    invariant: Every lower node has at most one of them below
+    mistake: One of the two isn't in the tree
+  - clue: Rebuild a tree, or save it
+    approach: Preorder plus inorder, or one order with marks for gaps
+    invariant: The reader takes values in the order the writer wrote them
+    mistake: Building the right side first from preorder
+---
+
+## Templates
+
+<CodePair>
+
+```python
+from collections import deque
+
+def bottom_up(node):
+    """The height, with the answer recorded on the way."""
+    if node is None:
+        return 0
+    left, right = bottom_up(node.left), bottom_up(node.right)
+    record(left + right)
+    return 1 + max(left, right)
+
+def by_level(root):
+    queue = deque([root] if root else [])
+    while queue:
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            visit(node)
+            queue.extend(child for child in (node.left, node.right) if child)
+
+def inorder(root):
+    waiting, node = [], root
+    while node or waiting:
+        while node:
+            waiting.append(node)
+            node = node.left
+        node = waiting.pop()
+        visit(node)
+        node = node.right
+```
+
+```typescript
+function bottomUp(node: TreeNode | null): number {
+  // The height, with the answer recorded on the way.
+  if (node === null) return 0;
+  const [left, right] = [bottomUp(node.left), bottomUp(node.right)];
+  record(left + right);
+  return 1 + Math.max(left, right);
+}
+
+function byLevel(root: TreeNode | null): void {
+  let level = root ? [root] : [];
+  while (level.length > 0) {
+    level.forEach(visit);
+    level = level.flatMap((n) => [n.left, n.right].filter((c) => c !== null));
+  }
+}
+
+function inorder(root: TreeNode | null): void {
+  const waiting: TreeNode[] = [];
+  let node = root;
+  while (node || waiting.length > 0) {
+    for (; node; node = node.left) waiting.push(node);
+    const next = waiting.pop()!;
+    visit(next);
+    node = next.right;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+recorded, visited = [], []
+record = recorded.append
+visit = lambda node: visited.append(node.val)
+tree = tree_from([4, 2, 6, 1, 3, None, 7])
+assert bottom_up(tree) == 3 and max(recorded) == 4
+by_level(tree)
+assert visited == [4, 2, 6, 1, 3, 7]
+visited.clear()
+inorder(tree)
+assert visited == [1, 2, 3, 4, 6, 7]
+```
+
+```typescript check
+const recorded: number[] = [];
+let visited: number[] = [];
+const record = (n: number) => void recorded.push(n);
+const visit = (n: TreeNode) => void visited.push(n.val);
+const tree = treeFrom([4, 2, 6, 1, 3, null, 7]);
+assert.equal(bottomUp(tree), 3);
+assert.equal(Math.max(...recorded), 4);
+byLevel(tree);
+assert.deepEqual(visited, [4, 2, 6, 1, 3, 7]);
+visited = [];
+inorder(tree);
+assert.deepEqual(visited, [1, 2, 3, 4, 6, 7]);
+```
+
+## Costs
+
+Everything here visits each node once: $O(n)$ time. Depth-first needs $O(h)$ space for the height, level order $O(w)$ for the widest level. The height is $\log n$ when balanced and $n$ at worst.
+
+## Test these
+
+An empty tree, a single node, a tree that leans to one side, negative values, and repeated values.

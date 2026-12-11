@@ -1,0 +1,112 @@
+---
+title: When everyone misses at once
+summary: The cache works so well that the database can no longer live without it. Then the entry runs out.
+minutes: 10
+status: draft
+---
+
+The front page is opened 500 times a second and kept for a minute. It's 12:00:00, and the entry runs out. Building it takes 200 ms.
+
+In those 200 ms, 100 visitors arrive. Each one looks, finds nothing, and starts to build the page. The database gets the same five heavy queries 100 times at once. That makes it slower, so building takes longer, so even more visitors find nothing.
+
+It's called a **cache stampede**. It only happens to your most popular things, at the busiest time.
+
+## Let one do the work
+
+Only the first needs to build it. The others can wait for the same result:
+
+```python
+import asyncio
+
+class Once:
+    """Runs the work for a key once, however many ask for it at the same time."""
+
+    def __init__(self) -> None:
+        self.running: dict[str, asyncio.Task] = {}
+
+    async def get(self, key: str, work):
+        task = self.running.get(key)
+        if task is None:
+            task = asyncio.create_task(work())
+            self.running[key] = task
+            task.add_done_callback(lambda _: self.running.pop(key))
+        return await task
+```
+
+```python check
+async def main():
+    built = 0
+    async def build():
+        nonlocal built
+        built += 1
+        await asyncio.sleep(0.01)
+        return "page"
+    once = Once()
+    pages = await asyncio.gather(*[once.get("front", build) for _ in range(100)])
+    assert pages == ["page"] * 100 and built == 1 and not once.running
+    await once.get("front", build)
+    assert built == 2
+asyncio.run(main())
+```
+
+A hundred visitors, one build. It's known as **single flight** or *request coalescing*. This works within one server. With ten servers there are ten builds, and that's usually good enough. If it isn't, a lock in the shared cache makes it one for all.
+
+## Serve the old one for a moment
+
+Better still: nobody waits. Keep two times for each entry. After a minute it's **old**, and after ten it's **gone**. If it's old, hand it out anyway, and have one request build a new one in the background.
+
+```text
+0 ────────── 1 min ─────────────────── 10 min
+   fresh      old: use it, build anew     gone
+```
+
+Visitors never notice. As a bonus, if the database is down for five minutes, the page is still there, just a little old. Browsers and CDNs know this too, as `stale-while-revalidate`.
+
+## Don't let everything end together
+
+At midnight, a script puts 50,000 events into the cache, each for an hour. At one o'clock, all 50,000 run out in the same second.
+
+Give each one a slightly different time: an hour, plus or minus ten percent at random. It's one line, it's called **jitter**, and you'll see it again with [retries](/learn/queues/retries-without-harm).
+
+## Asking for what isn't there
+
+Someone asks for event 999999999, which doesn't exist. The cache has nothing, the database has nothing, and nothing gets stored. So the next request goes to the database again. A million made-up numbers go straight past your cache.
+
+Remember that too: "999999999: doesn't exist", for a minute. Don't make it much longer, as it may be created.
+
+## The cache is gone
+
+The cache server restarts and is empty. Now everything's a miss. At 99% hits, the database suddenly gets **a hundred times** the usual load.
+
+That's the dangerous side of a good cache. You added it to be quick, and at some point, without anyone deciding it, the system can no longer live without it. Ask yourself early: **is this cache for speed, or do we depend on it?**
+
+If you depend on it, treat it that way:
+
+- **More than one cache server**, so losing one loses only a part.
+- **Fill it slowly** after a restart: let a tenth of the visitors in, then a third.
+- **Protect the database.** Let only so many queries through at a time, and tell the others "try again in a moment". Some get an error, but the site is alive. Without it, nobody gets anything. See [When a part is slow](/learn/operations/when-a-part-is-slow).
+
+<Callout kind="interview">
+"What if the cache goes down?" is one of the most common questions here. Work it out with your numbers: "400 reads a second, all from the database by primary key. It can take that, so we'd only be slower." Or: "That would be 50,000 a second and it can't, so I'd limit what gets through and fill the cache first."
+</Callout>
+
+<Takeaways>
+
+- When a popular entry runs out, let one request build it.
+- Handing out the old one while you build is better than waiting.
+- Spread out the ends with a bit of chance.
+- Know what happens without the cache. Work it out, don't hope.
+
+</Takeaways>
+
+<SelfTest question="Every hour, on the hour, the database is overloaded for a minute. What might cause it?">
+
+Many cache entries were filled together and run out together. Give each a slightly random time, and let a single request rebuild each entry.
+
+</SelfTest>
+
+<SelfTest question="The cache has 99% hits and restarts empty. What does the database see?">
+
+Up to a hundred times its usual load, since only 1 in 100 requests reached it before. If it can't take that, limit how many get through at once and fill the cache bit by bit.
+
+</SelfTest>

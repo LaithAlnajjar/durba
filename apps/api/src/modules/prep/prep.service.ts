@@ -1,0 +1,164 @@
+import type {
+  ChapterProgress,
+  DesignAttempt,
+  NewAnswer,
+  NewAttempt,
+  NewDesignAttempt,
+  PrepProgress,
+  ProblemNotes,
+  ProblemProgress,
+  QuestionProgress,
+} from '@lt/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { Database } from '../../platform/db/client';
+import { DB } from '../../platform/db/db.module';
+import { answers, attempts, chapterReading, designAttempts, problemNotes } from './prep.schema';
+import { summariseProblems } from './problem-progress';
+
+@Injectable()
+export class PrepService {
+  constructor(@Inject(DB) private readonly db: Database) {}
+
+  async progress(userId: string): Promise<PrepProgress> {
+    const [problems, chapters, questions, designs] = await Promise.all([
+      this.problems(userId),
+      this.db.select().from(chapterReading).where(eq(chapterReading.userId, userId)),
+      this.questions(userId),
+      this.db
+        .select()
+        .from(designAttempts)
+        .where(eq(designAttempts.userId, userId))
+        .orderBy(desc(designAttempts.at)),
+    ]);
+    return {
+      problems,
+      chapters: chapters.map(toChapterProgress),
+      questions,
+      designs: designs.map(toDesignAttempt),
+    };
+  }
+
+  async addAttempt(userId: string, slug: string, attempt: NewAttempt): Promise<ProblemProgress> {
+    await this.db.insert(attempts).values({ userId, slug, ...attempt });
+    return this.problem(userId, slug);
+  }
+
+  async removeAttempt(userId: string, slug: string, id: string): Promise<ProblemProgress> {
+    await this.db
+      .delete(attempts)
+      .where(and(eq(attempts.userId, userId), eq(attempts.slug, slug), eq(attempts.id, id)));
+    return this.problem(userId, slug);
+  }
+
+  async addDesignAttempt(
+    userId: string,
+    slug: string,
+    attempt: NewDesignAttempt,
+  ): Promise<DesignAttempt> {
+    const [row] = await this.db
+      .insert(designAttempts)
+      .values({ userId, slug, ...attempt })
+      .returning();
+    if (!row) throw new Error('Saving the design attempt returned nothing');
+    return toDesignAttempt(row);
+  }
+
+  async removeDesignAttempt(userId: string, id: string): Promise<void> {
+    await this.db
+      .delete(designAttempts)
+      .where(and(eq(designAttempts.userId, userId), eq(designAttempts.id, id)));
+  }
+
+  async saveNotes(userId: string, slug: string, change: ProblemNotes): Promise<ProblemProgress> {
+    const insert = this.db.insert(problemNotes).values({ userId, slug, ...change });
+    await (Object.keys(change).length > 0
+      ? insert.onConflictDoUpdate({ target: [problemNotes.userId, problemNotes.slug], set: change })
+      : insert.onConflictDoNothing());
+    return this.problem(userId, slug);
+  }
+
+  async addAnswer(userId: string, answer: NewAnswer): Promise<QuestionProgress> {
+    await this.db.insert(answers).values({ userId, ...answer });
+    const [question] = await this.questions(userId, answer.question);
+    if (!question) throw new Error('Saving the answer returned nothing');
+    return question;
+  }
+
+  /** Adds sections to the ones already read, and remembers the visit. */
+  async readSections(
+    userId: string,
+    topic: string,
+    chapter: string,
+    sections: string[],
+  ): Promise<ChapterProgress> {
+    const [row] = await this.db
+      .insert(chapterReading)
+      .values({ userId, topic, chapter, sections })
+      .onConflictDoUpdate({
+        target: [chapterReading.userId, chapterReading.topic, chapterReading.chapter],
+        set: {
+          sections: sql`array(select distinct unnest(${chapterReading.sections} || excluded.sections))`,
+          lastReadAt: sql`now()`,
+        },
+      })
+      .returning();
+    if (!row) throw new Error('Saving the chapter returned nothing');
+    return toChapterProgress(row);
+  }
+
+  private async problem(userId: string, slug: string): Promise<ProblemProgress> {
+    const [found] = await this.problems(userId, slug);
+    return (
+      found ?? { slug, status: null, confidence: null, starred: false, notes: '', attempts: [] }
+    );
+  }
+
+  private async questions(userId: string, question?: string): Promise<QuestionProgress[]> {
+    const rows = await this.db
+      .select()
+      .from(answers)
+      .where(and(eq(answers.userId, userId), question ? eq(answers.question, question) : undefined))
+      .orderBy(desc(answers.at));
+    return [...Map.groupBy(rows, (row) => row.question)].map(([question, given]) => ({
+      question,
+      answers: given.map(({ knew, at }) => ({ knew, at: at.toISOString() })),
+    }));
+  }
+
+  private async problems(userId: string, slug?: string): Promise<ProblemProgress[]> {
+    const [tried, noted] = await Promise.all([
+      this.db
+        .select()
+        .from(attempts)
+        .where(and(eq(attempts.userId, userId), slug ? eq(attempts.slug, slug) : undefined)),
+      this.db
+        .select()
+        .from(problemNotes)
+        .where(
+          and(eq(problemNotes.userId, userId), slug ? eq(problemNotes.slug, slug) : undefined),
+        ),
+    ]);
+    return summariseProblems(
+      tried.map(({ id, slug, at, result, confidence, minutes }) => ({
+        id,
+        slug,
+        at: at.toISOString(),
+        result,
+        confidence: confidence ?? undefined,
+        minutes: minutes ?? undefined,
+      })),
+      noted,
+    );
+  }
+}
+
+function toChapterProgress(row: typeof chapterReading.$inferSelect): ChapterProgress {
+  const { topic, chapter, sections, lastReadAt } = row;
+  return { topic, chapter, sections, lastReadAt: lastReadAt.toISOString() };
+}
+
+function toDesignAttempt(row: typeof designAttempts.$inferSelect): DesignAttempt {
+  const { id, slug, at, minutes, scores, notes } = row;
+  return { id, slug, at: at.toISOString(), minutes: minutes ?? undefined, scores, notes };
+}

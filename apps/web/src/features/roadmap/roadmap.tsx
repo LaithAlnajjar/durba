@@ -50,7 +50,8 @@ export function Roadmap({
           <p className="road-next" aria-live="polite">
             {here && next && (
               <>
-                You are at <a href={`#${here.slug}`}>{here.title}</a>. {NEXT[next.kind]}{' '}
+                {state === 'visitor' ? 'Start at' : 'You are at'}{' '}
+                <a href={`#${here.slug}`}>{here.title}</a>. {NEXT[next.kind]}{' '}
                 <strong>{next.title}</strong>.
               </>
             )}
@@ -64,7 +65,7 @@ export function Roadmap({
           )}
         </div>
         <div className="road-list">
-          <p>
+          <p className="visitor:hidden">
             <strong>{solved}</strong> of {listed.length} problems solved
           </p>
           <ListSelect<RoadList>
@@ -160,12 +161,17 @@ function Place({
       data-part={topic.part}
     >
       <a href={`#${topic.slug}`}>
-        {here && <span className="road-here">You are here</span>}
+        {here && (
+          <span className="road-here">
+            <span className="visitor:hidden">You are here</span>
+            <span className="hidden visitor:inline">Start here</span>
+          </span>
+        )}
         <span className="road-name">{topic.short ?? topic.title}</span>
         <span className="road-marks">
           {chapters.length > 0 && (
             <span
-              className="chapter-lights"
+              className="chapter-lights visitor:invisible"
               role="img"
               aria-label={`${readCount} of ${chapters.length} chapters read`}
             >
@@ -175,14 +181,17 @@ function Place({
             </span>
           )}
           {problems.length > 0 && (
-            <span>
-              <span aria-hidden>
-                {solved}/{problems.length}
+            <>
+              <span className="visitor:hidden">
+                <span aria-hidden>
+                  {solved}/{problems.length}
+                </span>
+                <span className="sr-only">
+                  , {solved} of {problems.length} problems solved
+                </span>
               </span>
-              <span className="sr-only">
-                , {solved} of {problems.length} problems solved
-              </span>
-            </span>
+              <span className="hidden visitor:inline">{problems.length} to solve</span>
+            </>
           )}
           {due.length > 0 && <span className="road-due">{due.length} due</span>}
           {state === 'empty' && <span>Coming later</span>}

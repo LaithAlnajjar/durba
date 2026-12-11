@@ -17,7 +17,7 @@ export function ChapterLights({
   const lit = litSections({ topic, slug: chapter, sections }, chapters);
   return (
     <span
-      className="chapter-lights"
+      className="chapter-lights visitor:hidden"
       role="img"
       aria-label={`${lit.length} of ${sections.length} parts read`}
     >

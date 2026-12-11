@@ -16,6 +16,10 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
   'count-number-of-bad-pairs': { title: 'Count Number of Bad Pairs', difficulty: 'Medium' },
   'delete-node-in-a-linked-list': { title: 'Delete Node in a Linked List', difficulty: 'Medium' },
   'design-a-text-editor': { title: 'Design a Text Editor', difficulty: 'Hard' },
+  'design-search-autocomplete-system': {
+    title: 'Design Search Autocomplete System',
+    difficulty: 'Hard',
+  },
   'design-tic-tac-toe': { title: 'Design Tic-Tac-Toe', difficulty: 'Medium' },
   'diagonal-traverse-ii': { title: 'Diagonal Traverse II', difficulty: 'Medium' },
   'even-odd-tree': { title: 'Even Odd Tree', difficulty: 'Medium' },

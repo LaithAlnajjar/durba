@@ -1,0 +1,1 @@
+ALTER TABLE "prep"."problem_notes" ADD COLUMN "lists" text[] DEFAULT '{}' NOT NULL;

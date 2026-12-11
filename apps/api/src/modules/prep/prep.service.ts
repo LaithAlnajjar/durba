@@ -158,7 +158,15 @@ export class PrepService {
   private async problem(userId: string, slug: string): Promise<ProblemProgress> {
     const [found] = await this.problems(userId, slug);
     return (
-      found ?? { slug, status: null, confidence: null, starred: false, notes: '', attempts: [] }
+      found ?? {
+        slug,
+        status: null,
+        confidence: null,
+        starred: false,
+        notes: '',
+        lists: [],
+        attempts: [],
+      }
     );
   }
 

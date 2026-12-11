@@ -109,6 +109,9 @@
 }
 
 .attempts > li {
+  & > :not(.text-muted) {
+    white-space: nowrap;
+  }
   display: flex;
   align-items: center;
   gap: 0 1rem;

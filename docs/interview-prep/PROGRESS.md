@@ -27,6 +27,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   what its interviews are like, what to practise next given what you've solved, and which problems it asked,
   with filters for level, round and time and the reports behind each one. The problems page filters by
   company and shows who asked a problem. Companies are in the search too.
+- **Completed guides.** The end of a guide has "Mark as completed", with an undo. Every part then counts as
+  read wherever progress is shown (`litSections` in `shared/progress/chapters.ts`), and its self-test
+  questions join the review. What you really read is kept, so undoing brings it back.
 - **Random order.** `/problems/random` goes through a list in random order. Only the name, the task and the
   difficulty are shown; the topic, the solutions and your own notes open when you ask. Each list keeps its
   own place, saved to the account. Core Skills are left out, because their names say what to build.

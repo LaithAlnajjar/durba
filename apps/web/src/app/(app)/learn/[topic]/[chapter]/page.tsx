@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
 import { ChapterKeys } from '@/features/reader/chapter-keys';
+import { Completed } from '@/features/reader/completed';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
 import { Street } from '@/features/reader/street';
 import { Toc } from '@/features/reader/toc';
 import { getChapters } from '@/shared/guides';
 import { PracticeList } from '@/shared/problems/practice-list';
-import { START, splitSections } from '@/shared/sections';
+import { mainSections, START, splitSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
 
 type Props = PageProps<'/learn/[topic]/[chapter]'>;
@@ -91,6 +92,11 @@ export default async function ChapterPage({ params }: Props) {
             <article id={START} className="prose">
               <ChapterBody source={current.body} />
             </article>
+            <Completed
+              topic={current.topic}
+              chapter={current.slug}
+              sections={mainSections(current.body)}
+            />
             {practice.length > 0 && (
               <section className="mt-16">
                 <h2 className="mb-2 text-3xl">Practise it</h2>

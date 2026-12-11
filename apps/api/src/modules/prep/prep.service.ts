@@ -135,6 +135,26 @@ export class PrepService {
     return toChapterProgress(row);
   }
 
+  /** Marks a chapter as completed, or takes that back. The parts you read stay as they are. */
+  async completeChapter(
+    userId: string,
+    topic: string,
+    chapter: string,
+    completed: boolean,
+  ): Promise<ChapterProgress> {
+    const completedAt = completed ? new Date() : null;
+    const [row] = await this.db
+      .insert(chapterReading)
+      .values({ userId, topic, chapter, completedAt })
+      .onConflictDoUpdate({
+        target: [chapterReading.userId, chapterReading.topic, chapterReading.chapter],
+        set: { completedAt },
+      })
+      .returning();
+    if (!row) throw new Error('Saving the chapter returned nothing');
+    return toChapterProgress(row);
+  }
+
   private async problem(userId: string, slug: string): Promise<ProblemProgress> {
     const [found] = await this.problems(userId, slug);
     return (
@@ -182,8 +202,14 @@ export class PrepService {
 }
 
 function toChapterProgress(row: typeof chapterReading.$inferSelect): ChapterProgress {
-  const { topic, chapter, sections, lastReadAt } = row;
-  return { topic, chapter, sections, lastReadAt: lastReadAt.toISOString() };
+  const { topic, chapter, sections, lastReadAt, completedAt } = row;
+  return {
+    topic,
+    chapter,
+    sections,
+    lastReadAt: lastReadAt.toISOString(),
+    completedAt: completedAt?.toISOString() ?? null,
+  };
 }
 
 function toRun(row: typeof practiceRuns.$inferSelect): PracticeRun {

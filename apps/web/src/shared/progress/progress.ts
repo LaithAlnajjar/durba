@@ -103,8 +103,14 @@ async function saveReading(read: PendingRead): Promise<void> {
 
 function mergeChapter({ topic, chapter, sections }: PendingRead, lastReadAt: string): void {
   const key = chapterKey({ topic, chapter });
-  const known = progress.chapters.get(key)?.sections ?? [];
-  const merged = { topic, chapter, sections: [...new Set([...known, ...sections])], lastReadAt };
+  const known = progress.chapters.get(key);
+  const merged = {
+    topic,
+    chapter,
+    sections: [...new Set([...(known?.sections ?? []), ...sections])],
+    lastReadAt,
+    completedAt: known?.completedAt ?? null,
+  };
   update({ chapters: new Map(progress.chapters).set(key, merged) });
 }
 
@@ -120,6 +126,16 @@ export async function removeAttempt(slug: string, id: string): Promise<void> {
 
 export async function saveNotes(slug: string, change: ProblemNotes): Promise<void> {
   setProblem(await request('PATCH', `/prep/problems/${slug}`, change));
+}
+
+export async function completeChapter(
+  topic: string,
+  chapter: string,
+  completed: boolean,
+): Promise<void> {
+  const path = `/prep/chapters/${topic}/${chapter}/completed`;
+  const saved = await request<ChapterProgress>('PUT', path, { completed });
+  update({ chapters: new Map(progress.chapters).set(chapterKey(saved), saved) });
 }
 
 export async function addAnswer(answer: NewAnswer): Promise<void> {

@@ -10,15 +10,24 @@ export interface WrittenChapter {
   sections: string[];
 }
 
-export type ChaptersRead = ReadonlyMap<string, Pick<ChapterProgress, 'sections' | 'lastReadAt'>>;
+export type ChaptersRead = ReadonlyMap<
+  string,
+  Pick<ChapterProgress, 'sections' | 'lastReadAt' | 'completedAt'>
+>;
 
-export function litSections(chapter: WrittenChapter, read: ChaptersRead): string[] {
-  const known = read.get(`${chapter.topic}/${chapter.slug}`)?.sections ?? [];
-  return chapter.sections.filter((id) => known.includes(id));
+/** The parts that count as read: all of them once the chapter is marked as completed. */
+export function litSections(
+  { topic, slug, sections }: Pick<WrittenChapter, 'topic' | 'slug' | 'sections'>,
+  read: ChaptersRead,
+): string[] {
+  const known = read.get(`${topic}/${slug}`);
+  return known?.completedAt ? sections : sections.filter((id) => known?.sections.includes(id));
 }
 
-export const isRead = (chapter: WrittenChapter, read: ChaptersRead) =>
-  litSections(chapter, read).length === chapter.sections.length;
+export const isRead = (
+  chapter: Pick<WrittenChapter, 'topic' | 'slug' | 'sections'>,
+  read: ChaptersRead,
+) => litSections(chapter, read).length === chapter.sections.length;
 
 /** The written chapter opened most recently. */
 export function lastVisited(

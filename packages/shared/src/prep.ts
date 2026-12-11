@@ -61,6 +61,9 @@ export const readSectionsSchema = z.object({
 });
 export type ReadSections = z.infer<typeof readSectionsSchema>;
 
+export const completionSchema = z.object({ completed: z.boolean() });
+export type Completion = z.infer<typeof completionSchema>;
+
 export interface Attempt extends NewAttempt {
   id: string;
   at: string;
@@ -81,8 +84,11 @@ export interface ProblemProgress {
 export interface ChapterProgress {
   topic: string;
   chapter: string;
+  /** The parts that were read. */
   sections: string[];
   lastReadAt: string;
+  /** When you marked it as completed, whatever parts you read. Null if you didn't. */
+  completedAt: string | null;
 }
 
 export interface QuestionProgress {

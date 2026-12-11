@@ -1,5 +1,6 @@
 'use client';
 
+import { litSections } from './chapters';
 import { useProgress } from './progress';
 
 /** One small window per section of a chapter, lit once read. */
@@ -13,16 +14,15 @@ export function ChapterLights({
   sections: string[];
 }) {
   const { chapters } = useProgress();
-  const read = chapters.get(`${topic}/${chapter}`)?.sections ?? [];
-  const lit = sections.filter((id) => read.includes(id)).length;
+  const lit = litSections({ topic, slug: chapter, sections }, chapters);
   return (
     <span
       className="chapter-lights"
       role="img"
-      aria-label={`${lit} of ${sections.length} parts read`}
+      aria-label={`${lit.length} of ${sections.length} parts read`}
     >
       {sections.map((id) => (
-        <span key={id} data-lit={read.includes(id) || undefined} />
+        <span key={id} data-lit={lit.includes(id) || undefined} />
       ))}
     </span>
   );

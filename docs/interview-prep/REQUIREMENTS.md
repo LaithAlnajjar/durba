@@ -368,7 +368,8 @@ Today every page sends you to the login. Instead, visitors can do everything tha
 
 ### 4.11 Home page (P1, its own piece of work)
 
-The current town is cluttered, its parts run into each other, and a newcomer can't tell what the site is.
+**Built on 2026-12-11:** the rain question for visitors and the lit house when signed in, chosen from three
+directions on the canvas. The town it replaced was cluttered, and a newcomer couldn't tell what the site was.
 
 - H1. **In five seconds you know** what this is, who it's for and what to click.
 - H2. **Signed out:** a short, plain promise, one main button into a guide, and the real thing on the page, such as a
@@ -559,7 +560,7 @@ The order of work right now is in [PROGRESS.md](PROGRESS.md).
 | Roadmap (2026-12-10)          | Keep NeetCode's top-to-bottom tree and add a next step, chapters, stages and reviews (§4.9).                            |
 | Solving (2026-12-10)          | On LeetCode. We don't build an editor or judge.                                                                         |
 | Visitors (2026-12-10)         | Can read and use everything that doesn't save (§4.10).                                                                  |
-| Home page (2026-12-10)        | To be redesigned as its own piece, canvas first (§4.11).                                                                |
+| Home page (2026-12-10)        | Landing page "a question in the rain", signed-in page "one house" (§4.11), chosen on 2026-12-11.                        |
 
 ### Still open
 

@@ -1,0 +1,407 @@
+.landing-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  max-width: 85rem;
+  min-height: 4.5rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  & nav {
+    display: none;
+    gap: 1.75rem;
+  }
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    &:hover {
+      color: var(--accent);
+    }
+  }
+  & .icon-button {
+    color: inherit;
+  }
+  @media (width >= 40rem) {
+    padding-inline: 3rem;
+    & nav {
+      display: flex;
+    }
+  }
+}
+
+.landing {
+  & h2 {
+    font-size: clamp(2.625rem, 4.4vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  & p {
+    max-width: 34rem;
+    font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  & > section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 4.5rem 1.25rem 0;
+    @media (width >= 40rem) {
+      padding: 8rem 3rem 0;
+    }
+    &:last-child {
+      padding-bottom: 8rem;
+    }
+  }
+  & > .landing-pair {
+    align-items: stretch;
+    gap: 2rem;
+    & > * {
+      min-width: 0;
+    }
+    & > div:has(h2) {
+      display: grid;
+      align-content: center;
+      gap: 1.25rem;
+    }
+    @media (width >= 64rem) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6rem;
+      &.landing-code {
+        grid-template-columns: 2fr 3fr;
+      }
+    }
+  }
+  & .code-pair {
+    margin: 0;
+  }
+}
+
+/* The sky runs the full width, and the words line up with the rest of the page. */
+.rain {
+  --edge: max(3rem, (100vw - 85rem) / 2 + 3rem);
+  --unit: 3.25rem;
+  --water-colour: #4d93b8;
+  --drop: #34606c;
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  background: var(--sky);
+  [data-theme="light"] & {
+    --water-colour: #5aa3c9;
+    --drop: #8fbccb;
+  }
+  @media (width >= 64rem) {
+    --unit: clamp(3.5rem, 8svh, 5.75rem);
+    grid-template-columns: 1fr calc(18rem + var(--edge));
+    column-gap: 5rem;
+  }
+}
+
+.rain-drops {
+  position: absolute;
+  top: -900px;
+  left: 0;
+  min-width: 100%;
+  height: 1800px;
+  fill: none;
+  stroke: var(--drop);
+  stroke-width: 2;
+  stroke-linecap: round;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rain-fall 2.6s linear infinite;
+  }
+}
+@keyframes rain-fall {
+  to {
+    transform: translateY(900px);
+  }
+}
+
+.rain-words {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 5.5rem 1.25rem 1.5rem;
+  & h1 {
+    max-width: 6em;
+    font-size: clamp(3.75rem, 7.7vw, 6.5rem);
+    font-weight: 700;
+    line-height: 0.93;
+  }
+  & .main-button {
+    min-height: 3.5rem;
+    padding: 0 1.75rem;
+    font-size: 1.625rem;
+  }
+  @media (width < 40rem) {
+    & .main-button {
+      align-self: stretch;
+      justify-content: center;
+    }
+  }
+  @media (width >= 40rem) {
+    padding: 6rem var(--edge) 1rem;
+  }
+}
+
+.rain-steps {
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  background: var(--raised);
+  & .rain-say {
+    min-height: 4.5em;
+  }
+  @media (width >= 40rem) {
+    padding-inline: 3rem;
+  }
+  @media (width >= 64rem) {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 6rem var(--edge) 0 0;
+    background: none;
+  }
+}
+
+.landing .rain-total {
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  & strong {
+    display: inline-block;
+    min-width: 0.55em;
+    margin-right: 0.1em;
+    font-size: clamp(4rem, 7.7vw, 6.5rem);
+    line-height: 0.93;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.rain-button {
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1;
+  &:hover {
+    color: var(--accent);
+  }
+  &:disabled {
+    visibility: hidden;
+  }
+}
+.rain-back {
+  border-color: transparent;
+}
+
+.rain-skyline {
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--unit) * 4 + 2.25rem);
+  border-bottom: 1.25rem solid var(--pavement);
+  @media (width >= 64rem) {
+    grid-column: 1 / -1;
+    height: calc(var(--unit) * 4 + 3rem);
+    /* The houses below the words are one floor lower than the tallest, so they can move up. */
+    margin-top: calc(var(--unit) * -1 + 2rem);
+    border-bottom-width: 2rem;
+  }
+  & > div {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  /* A marker above the roof that is being looked at. */
+  & > [data-here]::before {
+    content: "";
+    position: absolute;
+    bottom: calc((var(--height) + var(--water)) * var(--unit) + 0.5rem);
+    left: 50%;
+    border: 0.75rem solid transparent;
+    border-top: 1.1rem solid var(--here);
+    border-bottom: 0;
+    translate: -50% 0;
+  }
+}
+
+.rain-water {
+  height: calc(var(--water) * var(--unit));
+  background: var(--water-colour);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: height 0.7s ease-out;
+  }
+}
+
+.rain-house {
+  background: var(--wall);
+  box-shadow: inset 0 0.5rem 0 var(--wall-shade);
+  & > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18%;
+    height: var(--unit);
+  }
+  & .arch {
+    width: 0.9rem;
+    height: 50%;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--window-dark);
+    &[data-lit] {
+      background: var(--read);
+    }
+  }
+  @media (width >= 48rem) {
+    & .arch {
+      width: 2.1rem;
+      border-radius: 1.05rem 1.05rem 0 0;
+    }
+  }
+}
+
+.one-roof {
+  --unit: clamp(3rem, 5.5vw, 4.625rem);
+  display: flex;
+  align-items: flex-end;
+  align-self: center;
+  width: 100%;
+  border-bottom: 0.75rem solid var(--pavement);
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  & > span {
+    position: relative;
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    height: calc(var(--height) * var(--unit));
+    padding-top: 1.1rem;
+    background: var(--wall);
+    box-shadow: inset 0 0.45rem 0 var(--wall-shade);
+  }
+  & b {
+    position: absolute;
+    inset: auto 0 100%;
+    display: grid;
+    place-items: center;
+    height: calc(2 * var(--unit));
+    background: #5aa3c9;
+    color: #0c1f24;
+    font-size: 2.75rem;
+  }
+}
+/* By day, pale walls need an edge against the pale page. */
+[data-theme="light"] .one-roof {
+  padding: 1.5rem 1.5rem 0;
+  background: var(--sky);
+}
+
+.landing-waits {
+  display: grid;
+  gap: 1.4rem;
+  width: 100%;
+  margin-top: 1.5rem;
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  & svg {
+    flex: none;
+    width: 3.75rem;
+  }
+  & strong {
+    display: block;
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  & span {
+    color: var(--muted);
+    font-size: 1.125rem;
+  }
+  @media (width >= 64rem) {
+    display: flex;
+    gap: 0;
+    & li {
+      display: block;
+      flex: var(--wait) 1 11.5rem;
+      flex-basis: 10.5rem;
+    }
+    & li:last-child {
+      flex: none;
+      width: 11.5rem;
+    }
+    & svg {
+      width: 6.5rem;
+    }
+    & div {
+      padding-top: 1rem;
+      border-top: 0.6rem solid var(--pavement);
+    }
+  }
+}
+
+.landing .landing-also {
+  color: var(--muted);
+  font-size: 2rem;
+  font-weight: 600;
+}
+.landing .landing-topics {
+  max-width: none;
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: clamp(2.125rem, 4.3vw, 3.625rem);
+  font-weight: 600;
+  line-height: 1.22;
+  & a {
+    color: var(--heading);
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.landing-footer {
+  padding: 2.5rem 1.25rem 3rem;
+  background: var(--pavement);
+  font-size: 1.0625rem;
+  & [lang="ar"] {
+    font-family: var(--font-arabic);
+    font-weight: 700;
+  }
+  @media (width >= 40rem) {
+    padding-inline: max(3rem, (100vw - 85rem) / 2 + 3rem);
+  }
+}

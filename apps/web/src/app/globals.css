@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "../shared/visualizer/visualizer.css" layer(components);
 @import "../shared/diagram/diagram.css" layer(components);
-@import "../features/town/town.css" layer(components);
+@import "../features/landing/landing.css" layer(components);
+@import "../features/home/home.css" layer(components);
 
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
@@ -291,6 +292,7 @@
     }
     & kbd {
       margin-left: 1rem;
+      white-space: nowrap;
       font-family: inherit;
       font-size: 0.75rem;
     }

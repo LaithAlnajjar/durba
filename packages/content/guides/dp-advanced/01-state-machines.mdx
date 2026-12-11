@@ -1,0 +1,147 @@
+---
+title: State machines
+summary: When what you may do today depends on what you did yesterday, draw the situations and the arrows between them.
+minutes: 14
+status: draft
+---
+
+You can buy and sell one share, as often as you like. But after a sale, you have to **rest for a day** before you may buy again. The prices are `2 5 1 3 6`. How much can you earn?
+
+Without the rest day, it'd be [greedy](/learn/greedy): take every rise. With it, that fails. Selling today can mean that you miss a good price tomorrow.
+
+## Which situations are there?
+
+Use the question from [designing the state](/learn/dp-foundations/designing-the-state): what does somebody have to know who takes over from you?
+
+Which day it is. And what you're **allowed to do**. There are exactly three situations at the end of a day:
+
+- **holding**: you have a share.
+- **sold**: you sold today, so tomorrow you have to rest.
+- **free**: you have nothing, and may buy.
+
+Now draw an arrow for everything that can happen in one day:
+
+| From | To | What happens | Money |
+|---|---|---|---|
+| holding | holding | wait | |
+| free | holding | buy | − price |
+| holding | sold | sell | + price |
+| sold | free | rest | |
+| free | free | wait | |
+
+That's the whole problem. Such a drawing is called a **state machine**.
+
+## From the arrows to the code
+
+For each situation, keep the **most money you can have in it**. On a new day, look at each situation and ask: which arrows lead **into** it? Take the best one.
+
+<Visualizer algo="trade-with-rest" />
+
+There are only three numbers per day, and only yesterday's are needed. So it's $O(n)$ time and $O(1)$ space.
+
+Two details:
+
+- **At the start, you can't be holding anything.** So that state begins at minus infinity, which means "impossible". With 0, you'd get a share for nothing.
+- **All three change at the same moment.** Each one is worked out from yesterday's values. If you change them one after the other, you could buy and sell on one day, without resting.
+
+<Callout kind="invariant">
+After each day, every number is the most money you can have if the day ends in that situation.
+</Callout>
+
+## Changing the rules
+
+The nice thing about it is how easily the rules can change. Draw the arrows again, and the code follows.
+
+**A fee for each sale.** Take it off at the arrow "sell". There's no rest day, so selling leads straight to "free".
+
+**At most two trades.** Now you also have to know how many trades are left. So there are more situations: first share held, first one sold, second share held, second one sold. Four numbers, four arrows forwards.
+
+**At most `k` trades.** The same with `2k` numbers:
+
+<CodePair>
+
+```python
+def with_limit(prices: list[int], k: int) -> int:
+    holding = [float("-inf")] * (k + 1)
+    free = [0] * (k + 1)
+    for price in prices:
+        for trade in range(1, k + 1):
+            holding[trade] = max(holding[trade], free[trade - 1] - price)
+            free[trade] = max(free[trade], holding[trade] + price)
+    return free[k]
+```
+
+```typescript
+function withLimit(prices: number[], k: number): number {
+  const holding = new Array<number>(k + 1).fill(-Infinity);
+  const free = new Array<number>(k + 1).fill(0);
+  for (const price of prices) {
+    for (let trade = 1; trade <= k; trade++) {
+      holding[trade] = Math.max(holding[trade], free[trade - 1] - price);
+      free[trade] = Math.max(free[trade], holding[trade] + price);
+    }
+  }
+  return free[k];
+}
+```
+
+</CodePair>
+
+```python check
+assert with_limit([2, 5, 1, 3, 6], 1) == 5
+assert with_limit([2, 5, 1, 3, 6], 2) == 8
+assert with_limit([3, 3, 5, 0, 0, 3, 1, 4], 2) == 6
+assert with_limit([5, 4], 2) == 0
+```
+
+```typescript check
+assert.equal(withLimit([2, 5, 1, 3, 6], 1), 5);
+assert.equal(withLimit([2, 5, 1, 3, 6], 2), 8);
+assert.equal(withLimit([3, 3, 5, 0, 0, 3, 1, 4], 2), 6);
+assert.equal(withLimit([5, 4], 2), 0);
+```
+
+Here, the values are changed one after the other. Why is that allowed this time? The worst that can happen is buying and selling on the same day. That earns 0, so it never makes the result too large. With a rest day, it would break the rule.
+
+<Callout kind="interview">
+There are six well-known problems about trading shares. Don't learn six solutions. Draw the situations and the arrows, and each of them takes a few minutes.
+</Callout>
+
+## Where else?
+
+Look for problems where you go through a list once, and what you may do next depends on a **small number of situations**:
+
+- The thief: last house taken, or left.
+- Painting houses: the colour of the last one.
+- Days at work: no more than two late shifts in a row. The state is how many you've just had.
+- Reading a number from a text: before the sign, after it, in the digits, after the point. Nothing is maximised here, but it's the same drawing.
+
+## Mistakes people make
+
+- **Starting impossible states with 0.**
+- **Using today's value where yesterday's is needed.** Change them all at once.
+- **Returning "holding".** A share you still have at the end was never paid back.
+- **Counting a trade twice.** Decide whether buying or selling uses up one of the `k`, and do it in one place only.
+
+## Wrap-up
+
+<Takeaways>
+
+- List the situations that a day can end in, and draw what leads from one to another.
+- For each situation, keep the best value, and look at the arrows that lead into it.
+- What's impossible begins at minus infinity.
+- When the rules change, change the drawing first.
+
+</Takeaways>
+
+<SelfTest question="Why does the state for holding a share begin at minus infinity?">
+You can't have a share before the first day. Minus infinity makes sure that nothing is ever built on that.
+</SelfTest>
+
+<SelfTest question="Why do three states matter with a rest day, when two are enough without it?">
+After a sale, you have no share but can't buy yet. That's different from being free to buy, so it needs its own state.
+</SelfTest>
+
+<SelfTest question="What has to change in the drawing if each sale costs a fee?">
+Only the amount on the arrow for selling: the price minus the fee.
+</SelfTest>

@@ -1,0 +1,229 @@
+---
+title: Searching on the answer
+summary: When checking an answer is easy but finding it is hard, search through all possible answers.
+minutes: 20
+status: draft
+---
+
+You have piles of bananas and 8 hours. Each hour you pick one pile and eat up to `s` bananas from it. If the pile has fewer, you finish it and rest until the next hour. How slowly can you eat and still finish everything in time?
+
+There's no list to search and no obvious formula. But turn the question around: if someone **gives** you a speed, can you check whether it's enough? Easily. For each pile, divide by the speed and round up, then add up the hours.
+
+## Guess and check
+
+So try speeds: 1, 2, 3 and so on, until one works. That's correct, but slow if piles are huge.
+
+Now notice: if speed 4 is enough, then 5 is enough as well, and so is everything faster. If 3 is too slow, so are 2 and 1. Ask each speed *"is it enough?"*, and you get no, no, no, yes, yes, yes. You're looking for [the first yes](/learn/binary-search/finding-boundaries).
+
+<Visualizer algo="slowest-speed" />
+
+The list being searched never exists in memory. It's just the range of possible answers.
+
+**Cost.** Each check takes $O(n)$ for $n$ piles. The search takes $O(\log m)$ steps, where $m$ is the largest pile. Together: $O(n \log m)$.
+
+## The recipe
+
+<Callout kind="insight">
+1. What is the answer, as a number? What are the smallest and the largest values it could have?
+2. Write a function that checks one candidate. Usually it walks through the input once.
+3. Make sure the checks go from no to yes, and only once. Say why.
+4. Put the first-yes template around it.
+</Callout>
+
+The check is where the problem lives. The search around it is always the same.
+
+### Choosing the range
+
+Take any range that's sure to contain the answer. For the bananas: 1 is the slowest speed that makes sense, and at the speed of the largest pile, every pile takes one hour, which can't be beaten. A range that's a bit too large costs only a step or two. A range that's too small gives a wrong answer.
+
+## Cutting a list into parts
+
+Packages go on a ship in the given order. Each day you load as many as the ship can carry. What's the smallest ship that gets everything across within `d` days?
+
+- **Range:** the ship has to carry the heaviest package, so start there. A ship that carries everything at once is always enough.
+- **Check:** load each day until the next package doesn't fit. Count the days.
+- **No to yes:** a larger ship never needs more days.
+
+<CodePair>
+
+```python
+def smallest_ship(weights: list[int], days: int) -> int:
+    def days_needed(capacity: int) -> int:
+        used, load = 1, 0
+        for weight in weights:
+            if load + weight > capacity:
+                used += 1
+                load = 0
+            load += weight
+        return used
+
+    low, high = max(weights), sum(weights)
+    while low < high:
+        capacity = (low + high) // 2
+        if days_needed(capacity) <= days:
+            high = capacity
+        else:
+            low = capacity + 1
+    return low
+```
+
+```typescript
+function smallestShip(weights: number[], days: number): number {
+  function daysNeeded(capacity: number): number {
+    let [used, load] = [1, 0];
+    for (const weight of weights) {
+      if (load + weight > capacity) {
+        used++;
+        load = 0;
+      }
+      load += weight;
+    }
+    return used;
+  }
+
+  let [low, high] = [Math.max(...weights), weights.reduce((a, b) => a + b, 0)];
+  while (low < high) {
+    const capacity = Math.floor((low + high) / 2);
+    if (daysNeeded(capacity) <= days) high = capacity;
+    else low = capacity + 1;
+  }
+  return low;
+}
+```
+
+</CodePair>
+
+```python check
+assert smallest_ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5) == 15
+assert smallest_ship([3, 2, 2, 4, 1, 4], 3) == 6
+assert smallest_ship([7, 2, 5, 10, 8], 2) == 18
+```
+
+```typescript check
+assert.equal(smallestShip([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5), 15);
+assert.equal(smallestShip([3, 2, 2, 4, 1, 4], 3), 6);
+assert.equal(smallestShip([7, 2, 5, 10, 8], 2), 18);
+```
+
+**Why is it right to load as much as possible each day?** Leaving a package for tomorrow never helps: tomorrow's load only gets heavier. So this way of loading uses the fewest days.
+
+Now read this problem, which is rated hard: *split a list into `k` parts so that the largest sum of a part is as small as possible.* It's the same problem. Parts are days, and the largest sum is the size of the ship.
+
+Phrases like "**make the largest as small as possible**" or "**make the smallest as large as possible**" are the strongest sign for this technique.
+
+## Searching for a cut
+
+This is one of the most feared questions: the median of two sorted lists, in $O(\log)$ time. The median is the value in the middle of all values, or the average of the two middle ones.
+
+Merging both lists takes $O(m + n)$. But we don't need the merged list. We only need to know **where the middle cuts through both lists**.
+
+Say there are 11 values in total, and the left half should hold 6. If we take `i` values from the list `a`, then the other `6 - i` come from `b`. So there's only one number to find: `i`.
+
+When is a cut right? When everything on the left is at most everything on the right. Both lists are sorted, so only the neighbours across the cut matter:
+
+| | Last one on the left | First one on the right |
+|---|---|---|
+| `a` | `a[i - 1]` | `a[i]` |
+| `b` | `b[j - 1]` | `b[j]` |
+
+Ask each `i`: *is `a[i]` at least `b[j - 1]`?* If not, a value of `a` on the right is too small to be there, so we took too few from `a`. As `i` grows, `a[i]` grows and `b[j - 1]` shrinks. So once it's yes, it stays yes, and we need the first yes:
+
+<CodePair>
+
+```python
+def median(a: list[int], b: list[int]) -> float:
+    if len(a) > len(b):
+        a, b = b, a  # search in the shorter list
+    half = (len(a) + len(b) + 1) // 2
+    low, high = 0, len(a)
+    while low < high:
+        i = (low + high) // 2
+        if a[i] >= b[half - i - 1]:
+            high = i
+        else:
+            low = i + 1
+    i, j = low, half - low
+    left = max(a[i - 1] if i > 0 else float("-inf"), b[j - 1] if j > 0 else float("-inf"))
+    if (len(a) + len(b)) % 2 == 1:
+        return left
+    right = min(a[i] if i < len(a) else float("inf"), b[j] if j < len(b) else float("inf"))
+    return (left + right) / 2
+```
+
+```typescript
+function median(a: number[], b: number[]): number {
+  if (a.length > b.length) [a, b] = [b, a]; // search in the shorter list
+  const size = a.length + b.length;
+  const half = Math.floor((size + 1) / 2);
+  let [low, high] = [0, a.length];
+  while (low < high) {
+    const i = Math.floor((low + high) / 2);
+    if (a[i] >= b[half - i - 1]) high = i;
+    else low = i + 1;
+  }
+  const [i, j] = [low, half - low];
+  const left = Math.max(a[i - 1] ?? -Infinity, b[j - 1] ?? -Infinity);
+  if (size % 2 === 1) return left;
+  const right = Math.min(a[i] ?? Infinity, b[j] ?? Infinity);
+  return (left + right) / 2;
+}
+```
+
+</CodePair>
+
+```python check
+import random, statistics
+random.seed(1)
+for _ in range(500):
+    x = sorted(random.randint(0, 9) for _ in range(random.randint(0, 6)))
+    y = sorted(random.randint(0, 9) for _ in range(random.randint(0, 6)))
+    if x or y:
+        assert median(x, y) == statistics.median(x + y), (x, y)
+```
+
+```typescript check
+assert.equal(median([1, 3], [2]), 2);
+assert.equal(median([1, 2], [3, 4]), 2.5);
+assert.equal(median([], [5]), 5);
+assert.equal(median([1, 1, 9], [2, 3, 4, 5, 6]), 3.5);
+```
+
+When a list has nothing on one side of the cut, infinity stands in, so it never decides the result. The time is $O(\log(\min(m, n)))$.
+
+If this comes up, start with the merge, say what it costs, and then draw the cut. A clear picture with a small mistake in the code beats memorised lines you can't explain.
+
+## How to recognise it
+
+- "Find the **smallest** (largest) value such that…", and checking a value is easy.
+- "Make the largest part as small as possible."
+- The answer is a number in a known range, even a huge one. A range of $10^{9}$ takes only 30 checks.
+
+## Mistakes people make
+
+- **Not checking that the answers are in order.** If a larger value can fail again, this doesn't work.
+- **Starting the range too low.** A ship smaller than the heaviest package never gets it across, and the day count becomes meaningless.
+- **Looking for the last yes with `low = middle`.** That hangs unless the middle is rounded up. Better: search for the first **no**, and take the value before it.
+- **Returning the last speed tested.** The answer is `low`, after the loop.
+
+## Wrap-up
+
+<Takeaways>
+
+- If an answer is easy to check, and checks go from no to yes once, search through the answers.
+- Put the thinking into the check. The search stays the same.
+- "Smallest largest" and "largest smallest" are nearly always this pattern.
+- The cost is the check times the logarithm of the range.
+
+</Takeaways>
+
+<SelfTest question="You cut k equal pieces from several ropes of different lengths. How long can the pieces be at most? Describe check and range.">
+Check a length `x`: the ropes give `length // x` pieces each, and the sum must be at least `k`. The range goes from 1 to the longest rope. Longer pieces mean fewer of them, so it goes from yes to no. Find the first no and take one less. If even length 1 fails, the answer is 0.
+</SelfTest>
+
+<SelfTest question="Why does 'is a speed of exactly s needed to finish in exactly 8 hours?' not work as a question?">
+Its answers aren't in order. Several speeds may need exactly 8 hours, and both slower and faster ones don't. "At most 8 hours" changes only once.
+</SelfTest>
+
+<SelfTest question="Someone places c cows in stalls at given positions and wants the smallest distance between two cows to be as large as possible. What do you check?">
+Check a distance `x`: walk through the sorted stalls and put the next cow in the first stall that's at least `x` away from the last one. Is there room for all `c`? Larger distances get harder, so it goes from yes to no, and you want the last yes.
+</SelfTest>

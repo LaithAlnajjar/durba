@@ -1,0 +1,105 @@
+---
+status: draft
+patterns:
+  - clue: Find one pattern in a text, guaranteed in linear time
+    approach: KMP, or the Z function with a separator
+    invariant: The text is never read twice
+    mistake: Going back to 0 after a failed match
+  - clue: Is the text made of a repeated piece?
+    approach: Last entry of the KMP table. The shift is length minus entry
+    invariant: The text fits onto itself after the shift
+    mistake: Forgetting to check that the shift divides the length
+  - clue: The beginning of the text, again somewhere else
+    approach: Z function
+    invariant: Inside the known stretch, the values repeat
+    mistake: Copying beyond the end of the stretch
+  - clue: Pieces of a fixed length that appear more than once
+    approach: Rolling hash and a set
+    invariant: The key is the window as a number, modulo a prime
+    mistake: Trusting equal keys
+  - clue: The longest piece that appears twice
+    approach: Binary search over the length, rolling hash for the check
+    invariant: If a length works, every shorter one does too
+    mistake: A prime near 10⁹ for billions of pairs
+  - clue: The shortest palindrome by adding letters at the front
+    approach: KMP table of the text, a separator, and the reversed text
+    invariant: The last entry is the longest palindrome at the beginning
+    mistake: No separator
+---
+
+## Two tables
+
+```text
+pattern   a  a  b  a  a  a  b
+lengths   0  1  0  1  2  2  3     how much of the beginning ends here
+z         7  1  0  2  3  1  0     how far the beginning goes from here
+```
+
+## Templates
+
+<CodePair>
+
+```python
+def prefix_lengths(p):
+    lengths, matched = [0] * len(p), 0
+    for i in range(1, len(p)):
+        while matched and p[i] != p[matched]:
+            matched = lengths[matched - 1]
+        if p[i] == p[matched]:
+            matched += 1
+        lengths[i] = matched
+    return lengths
+
+def z_values(s):
+    z, left, right = [len(s)] + [0] * (len(s) - 1), 0, 0
+    for i in range(1, len(s)):
+        if i < right:
+            z[i] = min(right - i, z[i - left])
+        while i + z[i] < len(s) and s[z[i]] == s[i + z[i]]:
+            z[i] += 1
+        if i + z[i] > right:
+            left, right = i, i + z[i]
+    return z
+```
+
+```typescript
+function prefixLengths(p: string): number[] {
+  const lengths = new Array<number>(p.length).fill(0);
+  for (let i = 1, matched = 0; i < p.length; i++) {
+    while (matched > 0 && p[i] !== p[matched]) matched = lengths[matched - 1];
+    if (p[i] === p[matched]) matched++;
+    lengths[i] = matched;
+  }
+  return lengths;
+}
+
+function zValues(s: string): number[] {
+  const z = [s.length, ...new Array<number>(s.length - 1).fill(0)];
+  for (let i = 1, left = 0, right = 0; i < s.length; i++) {
+    if (i < right) z[i] = Math.min(right - i, z[i - left]);
+    while (i + z[i] < s.length && s[z[i]] === s[i + z[i]]) z[i]++;
+    if (i + z[i] > right) [left, right] = [i, i + z[i]];
+  }
+  return z;
+}
+```
+
+</CodePair>
+
+```python check
+assert prefix_lengths("aabaaab") == [0, 1, 0, 1, 2, 2, 3]
+assert z_values("aabaaab") == [7, 1, 0, 2, 3, 1, 0]
+```
+
+```typescript check
+assert.deepEqual(prefixLengths('aabaaab'), [0, 1, 0, 1, 2, 2, 3]);
+assert.deepEqual(zValues('aabaaab'), [7, 1, 0, 2, 3, 1, 0]);
+```
+
+## Costs
+
+KMP and Z: $O(n + m)$ time. Rolling hash: $O(n)$ for one length, and the answer is only certain if you compare.
+
+## Ask first
+
+How long are the texts? May the matches overlap? Is the built-in search allowed? Which letters can appear?

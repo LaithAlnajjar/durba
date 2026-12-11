@@ -1,0 +1,1268 @@
+{
+  "contains-duplicate": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to check every element against every other element in the array. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Is there a way to check if an element is a duplicate without comparing it to every other element? Maybe there's a data structure that is useful here.",
+      "We can use a hash data structure like a hash set or hash map to store elements we've already seen. This will allow us to check if an element is a duplicate in constant time."
+    ]
+  },
+  "valid-anagram": {
+    "complexity": "You should aim for a solution with `O(n + m)` time and `O(1)` space, where `n` is the length of the string `s` and `m` is the length of the string `t`.",
+    "hints": [
+      "A brute force solution would be to sort the given strings and check for their equality. This would be an `O(nlogn + mlogm)` solution. Though this solution is acceptable, can you think of a better way without sorting the given strings?",
+      "By the definition of the anagram, we can rearrange the characters. Does the order of characters matter in both the strings? Then what matters?",
+      "We can just consider maintaining the frequency of each character. We can do this by having two separate hash tables for the two strings. Then, we can check whether the frequency of each character in string `s` is equal to that in string `t` and vice versa."
+    ]
+  },
+  "two-sum": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where n is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to check every pair of numbers in the array. This would be an `O(n^2)` solution. Can you think of a better way? Maybe in terms of mathematical equation?",
+      "Given, We need to find indices `i` and `j` such that `i != j` and `nums[i] + nums[j] == target`. Can you rearrange the equation and try to fix any index to iterate on?",
+      "we can iterate through nums with index `i`. Let `difference = target - nums[i]` and check if `difference` exists in the hash map as we iterate through the array, else store the current element in the hashmap with its index and continue. We use a hashmap for `O(1)` lookups."
+    ]
+  },
+  "group-anagrams": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m)` space, where `m` is the number of strings and `n` is the length of the longest string.",
+    "hints": [
+      "A naive solution would be to sort each string and group them using a hash map. This would be an `O(m * nlogn)` solution. Though this solution is acceptable, can you think of a better way without sorting the strings?",
+      "By the definition of an anagram, we only care about the frequency of each character in a string. How is this helpful in solving the problem?",
+      "We can simply use an array of size `O(26)`, since the character set is `a` through `z` (`26` continuous characters), to count the frequency of each character in a string. Then, we can use this array as the key in the hash map to group the strings."
+    ]
+  },
+  "top-k-frequent-elements": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A naive solution would be to count the frequency of each number and then sort the array based on each element’s frequency. After that, we would select the top `k` frequent elements. This would be an `O(nlogn)` solution. Though this solution is acceptable, can you think of a better way?",
+      "Can you think of an algorithm which involves grouping numbers based on their frequency?",
+      "Use the bucket sort algorithm to create `n` buckets, grouping numbers based on their frequencies from `1` to `n`. Then, pick the top `k` numbers from the buckets, starting from `n` down to `1`."
+    ]
+  },
+  "product-of-array-except-self": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute-force solution would be to iterate through the array with index `i` and compute the product of the array except for that index element. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Is there a way to avoid the repeated work? Maybe we can store the results of the repeated work in an array.",
+      "We can use the prefix and suffix technique. First, we iterate from left to right and store the prefix products for each index in a prefix array, excluding the current index's number. Then, we iterate from right to left and store the suffix products for each index in a suffix array, also excluding the current index's number. Can you figure out the solution from here?",
+      "We can use the stored prefix and suffix products to compute the result array by iterating through the array and simply multiplying the prefix and suffix products at each index."
+    ]
+  },
+  "valid-sudoku": {
+    "complexity": "You should aim for a solution as good or better than `O(n^2)` time and `O(n^2)` space, where `n` is the number of rows in the square grid.",
+    "hints": [
+      "Which data structure would you prefer to use for checking duplicates?",
+      "You can use a hash set for every row and column to check duplicates. But how can you efficiently check for the squares?",
+      "We can find the index of each square by the equation `(row / 3) * 3 + (col / 3)`. Then we use hash set for `O(1)` lookups while inserting the number into its row, column and square it belongs to. We use separate hash maps for rows, columns, and squares."
+    ]
+  },
+  "encode-and-decode-strings": {
+    "complexity": "You should aim for a solution with `O(m)` time for each `encode()` and `decode()` call and `O(m+n)` space, where `m` is the sum of lengths of all the strings and `n` is the number of strings.",
+    "hints": [
+      "A naive solution would be to use a non-ascii character as a delimiter. Can you think of a better way?",
+      "Try to encode and decode the strings using a smart approach based on the lengths of each string. How can you differentiate between the lengths and any numbers that might be present in the strings?",
+      "We can use an encoding approach where we start with a number representing the length of the string, followed by a separator character (let's use `#` for simplicity), and then the string itself. To decode, we read the number until we reach a `#`, then use that number to read the specified number of characters as the string."
+    ]
+  },
+  "longest-consecutive-sequence": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to consider every element from the array as the start of the sequence and count the length of the sequence formed with that starting element. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Is there any way to identify the start of a sequence? For example, in `[1, 2, 3, 10, 11, 12]`, only `1` and `10` are the beginning of a sequence. Instead of trying to form a sequence for every number, we should only consider numbers like `1` and `10`.",
+      "We can consider a number `num` as the start of a sequence if and only if `num - 1` does not exist in the given array. We iterate through the array and only start building the sequence if it is the start of a sequence. This avoids repeated work. We can use a hash set for `O(1)` lookups by converting the array to a hash set."
+    ]
+  },
+  "valid-palindrome": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the length of the input string.",
+    "hints": [
+      "A brute force solution would be to create a copy of the string, reverse it, and then check for equality. This would be an `O(n)` solution with extra space. Can you think of a way to do this without `O(n)` space?",
+      "Can you find the logic by observing the definition of pallindrome or from the brute force solution?",
+      "A palindrome string is a string that is read the same from the start as well as from the end. This means the character at the start should match the character at the end at the same index. We can use the two pointer algorithm to do this efficiently."
+    ]
+  },
+  "two-sum-ii-input-array-is-sorted": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to check every pair of numbers in the array. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Can you think of an algorithm by taking the advantage of array being sorted?",
+      "We can use the two-pointer algorithm. If `nums[0] + nums[n-1] > target`, then we know `nums[n - 1]` can not possibly be included in any pairs. Why? Because `nums[n - 1]` is the largest element in the array. Even by adding it with `nums[0]`, which is the smallest element, we still exceed the target. You can think of the case when `nums[0] + nums[n - 1]",
+      "We keep two pointers, one at the start and the other at the end of the array. If the sum of the numbers at the two pointers is greater than the `target`, decrement the right pointer, else increment the left pointer. Repeat this process until you find a valid pair."
+    ]
+  },
+  "3sum": {
+    "complexity": "You should aim for a solution with `O(n^2)` time and `O(1)` auxiliary space, plus the space used by the sorting algorithm, where `n` is the size of the input array. This excludes the space used for the output list. In Python (CPython), `nums.sort()` modifies the list in place but can use `O(n)` auxiliary space in the worst case.",
+    "hints": [
+      "A brute force solution would be to check for every triplet in the array. This would be an `O(n^3)` solution. Can you think of a better way?",
+      "Can you think of an algorithm after sorting the input array? What can we observe by rearranging the given equation in the problem?",
+      "We can iterate through nums with index `i` and get `nums[i] = -(nums[j] + nums[k])` after rearranging the equation, making `-nums[i] = nums[j] + nums[k]`. For each index `i`, we should efficiently calculate the `j` and `k` pairs without duplicates. Which algorithm is suitable to find `j` and `k` pairs?",
+      "To efficiently find the `j` and `k` pairs, we run the two pointer approach on the elements to the right of index `i` as the array is sorted. When we run two pointer algorithm, consider `j` and `k` as pointers (`j` is at left, `k` is at right) and `target = -nums[i]`, if the current sum `num[j] + nums[k] target` then we should decrease the value of current sum by decrementing `k` pointer. How do you deal with duplicates?",
+      "When the current sum `nums[j] + nums[k] == target` add this pair to the result. We can move `j` or `k` pointer until `j"
+    ]
+  },
+  "container-with-most-water": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to try all pairs of bars in the array, compute the water for each pair, and return the maximum water among all pairs. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Can you think of an algorithm that runs in linear time and is commonly used in problems that deal with pairs of numbers? Find a formula to calculate the amount of water when we fix two heights.",
+      "We can use the two pointer algorithm. One pointer is at the start and the other at the end. At each step, we calculate the amount of water using the formula `(j - i) * min(heights[i], heights[j])`. Then, we move the pointer that has the smaller height value. Can you think why we only move the pointer at smaller height?",
+      "If `heights[i]` is smaller, then any future container using index `i` will have a smaller width, and its height is still at most `heights[i]`. So it cannot produce a larger area than the current pair. Therefore, we can safely discard the smaller height and move that pointer inward. The same logic applies when `heights[j]` is smaller."
+    ]
+  },
+  "trapping-rain-water": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "How can we determine the amount of water that can be trapped at a specific position in the array? Perhaps looking at the image might help clarify.",
+      "From the image, we can see that to calculate the amount of water trapped at a position, the greater element to the left `l` and the greater element to the right `r` of the current position are crucial. The formula for the trapped water at index `i` is given by: `min(height[l], height[r]) - height[i]`.",
+      "A brute force solution would involve iterating through the array with index `i`, finding the greater elements to the left (`l`) and right (`r`) for each index, and then calculating the trapped water for that position. The total amount of trapped water would be the sum of the water trapped at each index. Finding `l` and `r` for each index involves repeated work, resulting in an `O(n^2)` solution. Can you think of a more efficient approach? Maybe there is something that we can precompute and store in arrays.",
+      "We can store the prefix maximum in an array by iterating from left to right and the suffix maximum in another array by iterating from right to left. For example, in `[1, 5, 2, 3, 4]`, for the element `3`, the prefix maximum is `5`, and the suffix maximum is `4`. Once these arrays are built, we can iterate through the array with index `i` and calculate the total water trapped at each position using the formula: `min(prefix[i], suffix[i]) - height[i]`."
+    ]
+  },
+  "best-time-to-buy-and-sell-stock": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to iterate through the array with index `i`, considering it as the day to buy, and trying all possible options for selling it on the days to the right of index `i`. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "You should buy at a price and always sell at a higher price. Can you iterate through the array with index `i`, considering it as either the buying price or the selling price?",
+      "We can iterate through the array with index `i`, considering it as the selling value. But what value will it be optimal to consider as buying point on the left of index `i`?",
+      "We are trying to maximize `profit = sell - buy`. If the current `i` is the sell value, we want to choose the minimum buy value to the left of `i` to maximize the profit. The result will be the maximum profit among all. However, if all profits are negative, we can return `0` since we are allowed to skip doing transaction."
+    ]
+  },
+  "longest-substring-without-repeating-characters": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(m)` space, where `n` is the length of the string and `m` is the number of unique characters in the string.",
+    "hints": [
+      "A brute force solution would be to try the substring starting at index `i` and try to find the maximum length we can form without duplicates by starting at that index. We can use a hash set to detect duplicates in `O(1)` time. Can you think of a better way?",
+      "We can use the sliding window algorithm. Since we only care about substrings without duplicate characters, the sliding window can help us maintain valid substring with its dynamic nature.",
+      "We can iterate through the given string with index `r` as the right boundary and `l` as the left boundary of the window. We use a hash set to check if the character is present in the window or not. When we encounter a character at index `r` that is already present in the window, we shrink the window by incrementing the `l` pointer until the window no longer contains any duplicates. Also, we remove characters from the hash set that are excluded from the window as the `l` pointer moves. At each iteration, we update the result with the length of the current window, `r - l + 1`, if this length is greater than the current result."
+    ]
+  },
+  "longest-repeating-character-replacement": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(m)` space, where `n` is the length of the given string and `m` is the number of unique characters in the string.",
+    "hints": [
+      "Which characters would you replace in a string to make all its characters identical? Can you think with respect to the frequency of the characters?",
+      "For a given substring or window, it is always optimal to replace characters with the most frequent character in that substring. Why? Because using the most frequent character minimizes the number of replacements required to make all characters in the substring identical. How can you find the number of replacements now?",
+      "The number of replacements is equal to the difference between the length of the current substring and the frequency of the most frequent character in that substring. A brute force solution would be to consider all substrings, use a hash map for frequency counting, and return the maximum length of the substring that has at most `k` replacements. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "We can use the sliding window approach. The window size will be dynamic, and we will shrink the window when the number of replacements exceeds `k`. The result will be the maximum window size observed at each iteration."
+    ]
+  },
+  "permutation-in-string": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the maximum of the lengths of the two strings.",
+    "hints": [
+      "A brute force solution would be to check every substring of `s2` with `s1` by sorting `s1` as well as the substring of `s2`. This would be an `O(n^2)` solution. Can you think of a better way? Maybe we can use the freqency of the characters of both the strings as we did in checking anagrams.",
+      "We return false if the length of `s1` is greater than the length of `s2`. To count the frequency of each character in a string, we can simply use an array of size `O(26)`, since the character set consists of `a` through `z` (`26` continuous characters). Which algorithm can we use now?",
+      "We use a sliding window approach on `s2` with a fixed window size equal to the length of `s1`. To track the current window, we maintain a running frequency count of characters in `s2`. This frequency count represents the characters in the current window. At each step, if the frequency count matches that of `s1`, we return `true`."
+    ]
+  },
+  "minimum-window-substring": {
+    "complexity": "You should aim for a solution with `O(n + m)` time and `O(k)` space, where `n` is the length of the string `s`, `m` is the length of the string `t`, and `k` is the total number of unique characters in `s` and `t`.",
+    "hints": [
+      "A brute force solution would involve checking every substring of `s` against `t` and returning the minimum length valid substring. This would be an `O(n^2)` solution. Can you think of a better way? Maybe you should think in terms of frequency of characters.",
+      "We need to find substrings in `s` that should have atleast the characters of `t`. We can use hash maps to maintain the frequencies of characters. It will be `O(1)` for lookups. Can you think of an algorithm now?",
+      "We can use a dynamically sized sliding window approach on `s`. We iterate through `s` while maintaining a window. If the current window contains at least the frequency of characters from `t`, we update the result and shrink the window until it is valid.",
+      "We should ensure that we maintain the result substring and only update it if we find a shorter valid substring. Additionally, we need to keep track of the result substring's length so that we can return an empty string if no valid substring is found."
+    ]
+  },
+  "sliding-window-maximum": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would involve iterating through each window of size `k` and finding the maximum element within the window by iterating through it. This would be an `O(n * k)` solution. Can you think of a better way? Maybe think of a data structure that tells the current maximum element of the window in `O(1)` time.",
+      "A heap is the best data structure to use when dealing with maximum or minimum values and it takes `O(1)` time to get the max or min value. Here, we use a max-heap. But what should we do if the current maximum element is no longer part of the window? Can you think of a different way of adding values to the max-heap?",
+      "We process each window by adding elements to the heap along with their indices to track whether the maximum value is still within the current window. As we move from one window to the next, an element may go out of the window but still remain in the max-heap. Is there a way to handle this situation efficiently?",
+      "We can ignore those elements that are no longer part of the current window, except when the maximum value is outside the window. In that case, we remove elements from the max-heap until the maximum value belongs to the current window. Why? Because those elements will be eventually removed when the maximum element goes out of the window."
+    ]
+  },
+  "valid-parentheses": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the length of the given string.",
+    "hints": [
+      "A brute force solution would be to continuously remove valid brackets until no more can be removed. If the remaining string is empty, return true; otherwise, return false. This would result in an `O(n^2)` solution. Can we think of a better approach? Perhaps a data structure could help.",
+      "We can use a stack to store characters. Iterate through the string by index. For an opening bracket, push it onto the stack. If the bracket is a closing type, check for the corresponding opening bracket at the top of the stack. If we don't find the corresponding opening bracket, immediately return false. Why does this work?",
+      "In a valid parenthesis expression, every opening bracket must have a corresponding closing bracket. The stack is used to process the valid string, and it should be empty after the entire process. This ensures that there is a valid substring between each opening and closing bracket."
+    ]
+  },
+  "min-stack": {
+    "complexity": "You should aim for a solution with `O(1)` time for each function call and `O(n)` space, where `n` is the maximum number of elements present in the stack.",
+    "hints": [
+      "A brute force solution would be to always check for the minimum element in the stack for the `getMin()` function call. This would be an `O(n)` approach. Can you think of a better way? Maybe `O(n)` extra space to store some information.",
+      "We can use a stack to maintain the elements. But how can we find the minimum element at any given time? Perhaps we should consider a prefix approach.",
+      "We use an additional stack to maintain the prefix minimum element. When popping elements from the main stack, we should also pop from this extra stack. However, when pushing onto the extra stack, we should push the minimum of the top element of the extra stack and the current element onto this extra stack."
+    ]
+  },
+  "evaluate-reverse-polish-notation": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would involve repeatedly finding an operator `+ - * /` in the array and modifying the array by computing the result for that operator and two operands to its left. This would be an `O(n^2)` solution. Can you think of a better way? Maybe we can use a data structure to handle operations efficiently.",
+      "We can use a stack. We iterate through the array, and if we encounter a number, we push it onto the stack. If we encounter an operator, we pop two elements from the stack, treat them as operands, and solve the equation using the current operator. Then, we push the result back onto the stack. Why does this work?",
+      "As the array has postfix expression, stack helps us to maintain the correct order of operations by ensuring that we always use the most recent operands (those closest to the operator) when performing the operation. After the iteration, the final result is left in the stack."
+    ]
+  },
+  "generate-parentheses": {
+    "complexity": "You should aim for a solution as good or better than `O(4^n / sqrt(n))` time and `O(n)` space, where `n` is the number of parenthesis pairs in the string.",
+    "hints": [
+      "A brute force solution would be to generate all possible strings of size `2n` and add only the valid strings. This would be an `O(n * 2 ^ (2n))` solution. Can you think of a better way? Maybe you can use pruning to avoid generating invalid strings.",
+      "We can use backtracking with pruning. But what makes a string invalid? Can you think of a condition for this?",
+      "When the count of closing brackets exceeds the count of opening brackets, the string becomes invalid. Therefore, we can maintain two variables, `open` and `close`, to track the number of opening and closing brackets. We avoid exploring paths where `close > open`. Once the string length reaches `2n`, we add it to the result."
+    ]
+  },
+  "daily-temperatures": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would involve iterating through the array with index `i` and checking how far is the next greater element to the right of `i`. This would be an `O(n^2)` solution. Can you think of a better way?",
+      "Can you consider a reverse approach? For example, in `[2, 1, 1, 3]`, the next greater element for the numbers `[2, 1, 1]` is `3`. Instead of checking for each element individually, can you think of a way where, by standing at the element `3`, you compute the result for the elements `[2, 1, 1]`? Maybe there's a data structure that is useful here.",
+      "We can use a stack to maintain indices in a monotonically decreasing order, popping indices where the values are smaller than the current element. This helps us find the result by using the difference between indices while considering the values at those indices. Can you see how the stack is useful?",
+      "In the array `[2, 1, 1, 3]`, we don't perform any pop operations while processing `[2, 1, 1]` because these elements are already in decreasing order. However, when we reach `3`, we pop elements from the stack until the top element of the stack is no longer less than the current element. For each popped element, we compute the difference between the indices and store it in the position corresponding to the popped element."
+    ]
+  },
+  "car-fleet": {
+    "complexity": "You should aim for a solution with `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "First draw a picture of all the points which represents the positions and respective speeds of the cars. It is appropriate to represent the position and speed of each car as an array, where each cell corresponds to a car. It is also logical to sort this array based on the positions in descending order. Why?",
+      "Because a car can only form a fleet with another car that is ahead of it, sorting the array in descending order ensures clarity about the final speed of each car. Sorting in ascending order would create ambiguity, as the next car might form a fleet with another car while reaching the target, making it difficult to determine its final speed.",
+      "Calculating the time for a car to reach the target is straightforward and can be done using the formula: `time = (target - position) / speed`. Now, it becomes easy to identify that two cars will form a fleet if and only if the car ahead has a time that is greater than or equal to the time of the car behind it. How can we maintain the total number of fleets happened while going through the array? Maybe a data structure is helpful.",
+      "We can use a stack to maintain the times of the fleets. As we iterate through the array (sorted in descending order of positions), we compute the time for each car to reach the target and check if it can form a fleet with the car ahead. If the current car's time is less than or equal to the top of the stack, it joins the same fleet. Otherwise, it forms a new fleet, and we push its time onto the stack. The length of the stack at the end represents the total number of fleets formed."
+    ]
+  },
+  "largest-rectangle-in-histogram": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A rectangle has a height and a width. Can you visualize how rectangles are formed in the given input? Considering one bar at a time might help. We can try to form rectangles by going through every bar and current bar's height will be the height of the rectangle. How can you determine the width of the rectangle for the current bar being the height of the rectangle? Extending the current bar to the left and right might help determine the rectangle's width.",
+      "For a bar with height `h`, try extending it to the left and right. We can see that we can't extend further when we encounter a bar with a smaller height than `h`. The width will be the number of bars within this extended range. A brute force solution would be to go through every bar and find the area of the rectangle it can form by extending towards the left and right. This would be an `O(n^2)` solution. Can you think of a better way? Maybe precomputing the left and right boundaries might be helpful.",
+      "The left and right boundaries are the positions up to which we can extend the bar at index `i`. The area of the rectangle will be `height[i] * (right - left + 1)`, which is the general formula for `height * width`. These boundaries are determined by the first smaller bars encountered to the left and right of the current bar. How can we find the left and right boundaries now? Maybe a data structure is helpful.",
+      "We can use a stack with a monotonically strictly increasing nature, but instead of storing values, we store indices in the stack and perform operations based on the values at those indices. The top of the stack will represent the smaller bar that we encounter while extending the current bar. To find the left and right boundaries, we perform this algorithm from left to right and vice versa, storing the boundaries. Then, we iterate through the array to find the area for each bar and return the maximum area we get."
+    ]
+  },
+  "binary-search": {
+    "complexity": "You should aim for a solution with `O(logn)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "Can you find an algorithm that is useful when the array is sorted? Maybe other than linear seacrh.",
+      "The problem name is the name of the algorithm that we can use. We need to find a target value and if it does not exist in the array return `-1`. We have `l` and `r` as the boundaries of the segment of the array in which we are searching. Try building conditions to eliminate half of the search segment at each step. Maybe sorted nature of the array can be helpful.",
+      "We compare the target value with the `mid` of the segment. For example, consider the array `[1, 2, 3, 4, 5]` and `target = 4`. The `mid` value is `3`, thus, on the next iteration we search to the right of `mid`. The remaining segment is `[4,5]`. Why?",
+      "Because the array is sorted, all elements to the left of `mid` (including `3`) are guaranteed to be smaller than the target. Therefore, we can safely eliminate that half of the array from consideration, narrowing the search to the right half and repeat this search until we find the target."
+    ]
+  },
+  "search-a-2d-matrix": {
+    "complexity": "You should aim for a solution with `O(log(m * n))` time and `O(1)` space, where `m` is the number of rows and `n` is the number of columns in the matrix.",
+    "hints": [
+      "A brute force solution would be to do a linear search on the matrix. This would be an `O(m * n)` solution. Can you think of a better way? Maybe an efficient searching algorithm, as the given matrix is sorted.",
+      "We can use binary search, which is particularly effective when we visualize a row as a range of numbers, `[x, y]` where `x` is the first cell and `y` is the last cell of a row. Using this representation, it becomes straightforward to check if the target value falls within the range. How can you use binary search to solve the problem?",
+      "We perform a binary search on the rows to identify the row in which the target value might fall. This operation takes `O(logm)` time, where `m` is the number of rows. Now, when we find the potential row, can you find the best way to search the target in that row? The sorted nature of each row is the hint.",
+      "Once we identify the potential row where the target might exist, we can perform a binary search on that row which acts as a one dimensional array. It takes `O(logn)` time, where `n` is the number of columns in the row."
+    ]
+  },
+  "koko-eating-bananas": {
+    "complexity": "You should aim for a solution with `O(nlogm)` time and `O(1)` space, where `n` is the size of the input array, and `m` is the maximum value in the array.",
+    "hints": [
+      "Given `h` is always greater than or equal to the length of piles, can you determine the upper bound for the answer? How much time does it take Koko to eat a pile with `x` bananas?",
+      "It takes `ceil(x / k)` time to finish the `x` pile when Koko eats at a rate of `k` bananas per hour. Our task is to determine the minimum possible value of `k`. However, we must also ensure that at this rate, `k`, Koko can finish eating all the piles within the given `h` hours. Can you now think of the upper bound for `k`?",
+      "The upper bound for `k` is the maximum size of all the piles. Why? Because if Koko eats the largest pile in one hour, then it is straightforward that she can eat any other pile in an hour only.",
+      "Consider `m` to be the largest pile and `n` to be the number of piles. A brute force solution would be to linearly check all values from `1` to `m` and find the minimum possible value at which Koko can complete the task. This approach would take `O(n * m)` time. Can you think of a more efficient method? Perhaps an efficient searching algorithm could help.",
+      "Rather than linearly scanning, we can use binary search. The upper bound of `k` is `max(piles)` and since we are only dealing with positive values, the lower bound is `1`. The search space of our binary search is `1` through `max(piles)`. This allows us to find the smallest possible `k` using binary search."
+    ]
+  },
+  "find-minimum-in-rotated-sorted-array": {
+    "complexity": "You should aim for a solution with `O(logn)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to do a linear search on the array to find the minimum element. This would be an `O(n)` solution. Can you think of a better way? Maybe an efficient searching algorithm is helpful.",
+      "Given that the array is rotated after sorting, elements from the right end are moved to the left end one by one. This creates two parts of a sorted array, separated by a deflection point caused by the rotation. For example, consider the array `[3, 4, 1, 2]`. Here, the array is rotated twice, resulting in two sorted segments: `[3, 4]` and `[1, 2]`. And the minimum element will be the first element of the right segment. Can you do a binary search to find this cut?",
+      "We perform a binary search on the array with pointers `l` and `r`, which belong to two different sorted segments. For example, in `[3, 4, 5, 6, 1, 2]`, `l = 0`, `r = 5`, and `mid = 2`. At least two of `l`, `mid`, and `r` will always be in the same sorted segment. Can you find conditions to eliminate one half and continue the binary search? Perhaps analyzing all possible conditions for `l`, `mid`, and `r` would help.",
+      "There will be two conditions where `l` and `mid` will be in left sorted segment or `mid` and `r` will be in right sorted segement. If `l` and `mid` in sorted segement, then `nums[l]"
+    ]
+  },
+  "search-in-rotated-sorted-array": {
+    "complexity": "You should aim for a solution with `O(logn)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to do a linear search on the array to find the target element. This would be an `O(n)` solution. Can you think of a better way? Maybe an efficient searching algorithm is helpful.",
+      "Given that the array is rotated after sorting, elements from the right end are moved to the left end one by one, creating two sorted segments separated by a deflection point due to the rotation. For example, consider the array `[3, 4, 1, 2]`, which is rotated twice, resulting in two sorted segments: `[3, 4]` and `[1, 2]`. In a fully sorted array, it's easy to find the target. So, if you can identify the deflection point (cut), you can perform a binary search on both segments to find the target element. Can you use binary search to find this cut?",
+      "We perform a binary search on the array with pointers `l` and `r`, which belong to two different sorted segments. For example, in `[4, 5, 6, 7, 1, 2, 3]`, `l = 0`, `r = 6`, and `mid = 3`. At least two of `l`, `mid`, and `r` will always be in the same sorted segment. Can you find conditions to eliminate one half and continue the binary search? Perhaps analyzing all possible conditions for `l`, `mid`, and `r` may help.",
+      "There are two cases: `l` and `mid` belong to the left sorted segment, or `mid` and `r` belong to the right sorted segment. If `l` and `mid` are in the same segment, `nums[l]"
+    ]
+  },
+  "time-based-key-value-store": {
+    "complexity": "You should aim for a solution with `O(1)` time for `set()`, `O(logn)` time for `get()`, and `O(m * n)` space, where `n` is the total number of values associated with a key, and `m` is the total number of keys.",
+    "hints": [
+      "Can you think of a data structure that is useful for storing key-value pairs? Perhaps a hash-based data structure where we not only store unique elements but also associate additional information with each element?",
+      "We store key-value pairs in a hash map. In this case, we store the keys as usual, but instead of a single value, we store a list of values, each paired with its corresponding timestamp. This allows us to implement the `set()` method in `O(1)`. How can you leverage this hash map to implement the `get()` method?",
+      "A brute force solution would involve linearly going through every value associated with the key and returning the most recent value with a timestamp less than or equal to the given timestamp. This approach has a time complexity of `O(n)` for each `get()` call. Can you think of a better way? Since the timestamps in the value list are sorted in ascending order by default, maybe an efficient searching algorithm could help.",
+      "We can use binary search because the timestamps in the values list are sorted in ascending order. This makes it straightforward to find the value with the most recent timestamp that is less than or equal to the given timestamp."
+    ]
+  },
+  "median-of-two-sorted-arrays": {
+    "complexity": "You should aim for a solution with `O(log(min(n, m)))` time and `O(1)` space, where `n` is the size of `nums1` and `m` is the size of `nums2`.",
+    "hints": [
+      "A brute force solution would be to create a new array by merging elements from both arrays, then sorting it and returning the median. This would be an `O(n + m)` solution. Can you think of a better way? Maybe you can use the criteria of both the arrays being sorted in ascending order.",
+      "Suppose we merged both arrays. Then, we would have `half = (m + n) / 2` elements to the left of the median. So, without merging, is there any way to use this information to find the median? You can leverage the fact that the arrays are sorted. Consider the smaller array between the two and use binary search to find the correct partition between the two arrays, which will allow you to directly find the median without fully merging the arrays. How will you implement this?",
+      "We will always try to keep array `A` smaller and interchange it with array `B` if `len(A) > len(B)`. Now, we perform binary search on the number of elements we will choose from array `A`. It is straightforward that when we choose `x` elements from array `A`, we have to choose `half - x` elements from array `B`. But we should also ensure that this partition is valid. How can we do this?",
+      "When we do a partition for both arrays, we should ensure that the maximum elements from the left partitions of both arrays are smaller than or equal to the minimum elements of the right partitions of both the arrays. This will ensure that the partition is valid, and we can then find the median. We can find the min or max of these partitions in `O(1)` as these partitions are sorted in ascending order. Why does this work?",
+      "For example, consider the arrays `A = [1, 2, 3, 4, 5]` and `B = [1, 2, 3, 4, 5, 6, 7, 8]`. When we select `x = 2`, we take `4` elements from array `B`. However, this partition is not valid because value `4` from the left partition of array `B` is greater than the value `3` from the right partition of array `A`. So, we should try to take more elements from array `A` to make the partition valid. Binary search will eventually help us find a valid partition."
+    ]
+  },
+  "reverse-linked-list": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the length of the given list.",
+    "hints": [
+      "A brute force solution would be to store the node values of the linked list into an array, then reverse the array, convert it back into a linked list, and return the new linked list's head. This would be an `O(n)` time solution but uses extra space. Can you think of a better way? Maybe there is an approach to reverse a linked list in place.",
+      "As you can see, the head of the linked list becomes the tail after we reverse it. Can you think of an approach to change the references of the node pointers? Perhaps reversing a simple two-node list might help clarify the process.",
+      "For example, consider a list `[2, 3]`, where `2` is the head of the list and `3` is the tail. When we reverse it, `3` becomes the new head, and its next pointer will point to `2`. Then, `2`'s next pointer will point to `null`. Can you figure out how to apply this approach to reverse a linked list of length `n` by iterating through it?",
+      "We can reverse the linked list in place by reversing the pointers between two nodes while keeping track of the next node's address. Before changing the next pointer of the current node, we must store the next node to ensure we don't lose the rest of the list during the reversal. This way, we can safely update the links between the previous and current nodes."
+    ]
+  },
+  "merge-two-sorted-lists": {
+    "complexity": "You should aim for a solution with `O(n + m)` time and `O(1)` space, where `n` is the length of `list1` and `m` is the length of `list2`.",
+    "hints": [
+      "A brute force solution would involve storing the values of both linked lists in an array, sorting the array, and then converting it back into a linked list. This approach would use `O(n)` extra space and is trivial. Can you think of a better way? Perhaps the sorted nature of the lists can be leveraged.",
+      "We create a dummy node to keep track of the head of the resulting linked list while iterating through the lists. Using `l1` and `l2` as iterators for `list1` and `list2`, respectively, we traverse both lists node by node to build a final linked list that is also sorted. How do you implement this?",
+      "For example, consider `list1 = [1, 2, 3]` and `list2 = [2, 3, 4]`. While iterating through the lists, we move the pointers by comparing the node values from both lists. We link the next pointer of the iterator to the node with the smaller value. For instance, when `l1 = 1` and `l2 = 2`, since `l1"
+    ]
+  },
+  "reorder-list": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the length of the given list.",
+    "hints": [
+      "A brute force solution would be to store the node values of the list in an array, reorder the values, and create a new list. Can you think of a better way? Perhaps you can try reordering the nodes directly in place, avoiding the use of extra space.",
+      "For example, consider the list `[1, 2, 3, 4, 5]`. To reorder the list, we connect the first and last nodes, then continue with the second and second-to-last nodes, and so on. Essentially, the list is split into two halves: the first half remains as is, and the second half is reversed and merged with the first half. For instance, `[1, 2]` will merge with the reversed `[5, 4, 3]`. Can you figure out a way to implement this reordering process? Maybe dividing the list into two halves could help.",
+      "We can divide the list into two halves using the fast and slow pointer approach, which helps identify the midpoint of the list. This allows us to split the list into two halves, with the heads labeled as `l1` and `l2`. Next, we reverse the second half (`l2`). After these steps, we proceed to reorder the two lists by iterating through them node by node, updating the next pointers accordingly."
+    ]
+  },
+  "remove-nth-node-from-end-of-list": {
+    "complexity": "You should aim for a solution with `O(N)` time and `O(1)` space, where `N` is the length of the given list.",
+    "hints": [
+      "A brute force solution would involve storing the nodes of the list into an array, removing the `nth` node from the array, and then converting the array back into a linked list to return the new head. However, this requires `O(N)` extra space. Can you think of a better approach to avoid using extra space? Maybe you should first solve with a two pass approach.",
+      "We can use a two-pass approach by first finding the length of the list, `N`. Since removing the `nth` node from the end is equivalent to removing the `(N - n)th` node from the front, as they both mean the same. How can you remove the node in a linked list?",
+      "For example, consider a three-node list `[1, 2, 3]`. If we want to remove `2`, we update the `next` pointer of `1` (initially pointing to `2`) to point to the node after `2`, which is `3`. After this operation, the list becomes `[1, 3]`, and we return the head. But, can we think of a more better approach? Maybe a greedy calculation can help.",
+      "We can avoid a separate length-counting pass with two pointers. Move the `first` pointer `n` steps ahead from the head. Then, start another pointer `second` at a dummy node before the head and iterate both pointers simultaneously until `first` reaches `null`. At this point, the `second` pointer is just before the node to be removed. We then remove the node that is next to the `second` pointer. Why does this work?",
+      "This works because `first` stays `n` nodes ahead of `second.next`. When `first` reaches the end, `second.next` is exactly the `nth` node from the end. This positioning allows us to remove that node efficiently."
+    ]
+  },
+  "copy-list-with-random-pointer": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the length of the given list.",
+    "hints": [
+      "There is an extra random pointer for each node, and unlike the next pointer, which points to the next node, the random pointer can point to any random node in the list. A deep copy is meant to create completely separate nodes occupying different memory. Why can't we build a new list while iterating through the original list?",
+      "Because, while iterating through the list, when we encounter a node and create a copy of it, we can't immediately assign the random pointer's address. This is because the random pointer might point to a node that has not yet been created. To solve this, we can first create copies of all the nodes in one iteration. However, we still can't directly assign the random pointers since we don't have the addresses of the copies of those random pointers. Can you think of a data structure to store this information? Maybe a hash data structure could help.",
+      "We can use a hash data structure, such as a hash map, which takes `O(1)` time to retrieve data. This can help by mapping the original nodes to their corresponding copies. This way, we can easily retrieve the copy of any node and assign the random pointers in a subsequent pass after creating copies of all nodes in the first pass."
+    ]
+  },
+  "add-two-numbers": {
+    "complexity": "You should aim for a solution with `O(m + n)` time and `O(1)` space, where `m` is the length of list `l1` and `n` is the length of list `l2`.",
+    "hints": [
+      "Try to visualize the addition of two numbers. We know that the addition of two numbers is done by starting at the one's digit. We add the numbers by going through digit by digit. We track the extra value as a `carry` because the addition of two digits can result in a number with two digits. The `carry` is then added to the next digits, and so on. How do you implement this in case of linked lists?",
+      "We track the extra value, `carry`, here as well. We iterate through the lists `l1` and `l2` until both lists reach `null`. We add the values of both nodes as well as the carry. If either of the nodes is `null`, we add `0` in its place and continue the process while tracking the carry simultaneously. Once we complete the process, if we are left with any `carry`, we add an extra node with that carry value and return the head of the result list."
+    ]
+  },
+  "linked-list-cycle": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the length of the given list.",
+    "hints": [
+      "A naive approach would be to use a hash set, which takes `O(1)` time to detect duplicates. Although this solution is acceptable, it requires `O(n)` extra space. Can you think of a better solution that avoids using extra space? Maybe there is an efficient algorithm which uses two pointers.",
+      "We can use the fast and slow pointers technique, which is primarily used to detect cycles in a linked list. We iterate through the list using two pointers. The slow pointer moves one step at a time, while the fast pointer moves two steps at a time. If the list has a cycle, these two pointers will eventually meet. Why does this work?",
+      "When there is no cycle in the list, the loop ends when the fast pointer becomes `null`. If a cycle exists, the fast pointer moves faster and continuously loops through the cycle. With each step, it reduces the gap between itself and the slow pointer by one node. For example, if the gap is `10`, the slow pointer moves by `1`, increasing the gap to `11`, while the fast pointer moves by `2`, reducing the gap to `9`. This process continues until the fast pointer catches up to the slow pointer, confirming a cycle."
+    ]
+  },
+  "find-the-duplicate-number": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space without modifying the input array, where `n` is the size of the input array.",
+    "hints": [
+      "A naive approach would be to use a hash set, which provides `O(1)` average-time lookups but requires `O(n)` extra space. To avoid extra space, consider treating the array like a linked list: from an index `i`, the next index is `nums[i]`. Every value is in the range `1` to `len(nums) - 1`, so every value is also a valid index.",
+      "Since one value is repeated, multiple indices point to the same next index. Following the indices starting from index `0` must therefore lead to a cycle, whose entry corresponds to the duplicate value. Which algorithm can detect a cycle using constant extra space without modifying the array?",
+      "Use Floyd's cycle detection algorithm. Initialize a slow and a fast pointer at index `0`. Repeatedly move the slow pointer one step with `slow = nums[slow]` and the fast pointer two steps with `fast = nums[nums[fast]]` until they meet. Is this first meeting point necessarily the duplicate?",
+      "The first meeting point may be anywhere inside the cycle. After the pointers meet, initialize a second slow pointer at index `0`. Move both slow pointers one step at a time using the values in `nums`. The index where they meet is the cycle entry, which is the duplicate number."
+    ]
+  },
+  "lru-cache": {
+    "complexity": "You should aim for a solution with `O(1)` time for each `put()` and `get()` function call and an overall space of `O(n)`, where `n` is the capacity of the `LRU` cache.",
+    "hints": [
+      "Can you think of a data structure for storing data in key-value pairs? Maybe a hash-based data structure with unique keys.",
+      "We can use a hash map which takes `O(1)` time to get and put the values. But, how can you deal with the least recently used to be removed criteria as a key is updated by the `put()` or recently used by the `get()` functions? Can you think of a data structure to store the order of values?",
+      "A brute-force solution would involve maintaining the order of key-value pairs in an array list, performing operations by iterating through the list to erase and insert these key-value pairs. However, this would result in an `O(n)` time complexity. Can you think of a data structure that allows removing and reinserting elements in `O(1)` time?",
+      "We can use a doubly-linked list, which allows us to remove a node from the list when we have the address of that node. Can you think of a way to store these addresses so that we can efficiently remove or update a key when needed?",
+      "We can use a doubly linked list where key-value pairs are stored as nodes, with the least recently used (LRU) node at the head and the most recently used (MRU) node at the tail. Whenever a key is accessed using `get()` or `put()`, we remove the corresponding node and reinsert it at the tail. When the cache reaches its capacity, we remove the LRU node from the head of the list. Additionally, we use a hash map to store each key and the corresponding address of its node, enabling efficient operations in `O(1)` time."
+    ]
+  },
+  "merge-k-sorted-lists": {
+    "complexity": "You should aim for a solution with `O(k + n log k)` time and `O(k)` auxiliary space, where `k` is the total number of lists and `n` is the total number of nodes across all lists. The `O(k)` term accounts for visiting all input list heads, including empty lists. The hints below use iterative divide and conquer with arrays of merged list heads.",
+    "hints": [
+      "Collecting all `n` node values, sorting them, and building a new linked list takes `O(n log n)` time and `O(n)` extra space. Can you use the fact that each input list is already sorted? Think about how to merge two sorted linked lists by relinking their existing nodes.",
+      "Merging lists one by one into a growing result is a slower `O(n * k)` baseline and can exceed the time limit. Instead, merge adjacent lists in pairs during each round, then repeat with the merged lists. How does this change the number of times each node is processed?",
+      "If `lists` is empty, return `null`. While more than one list remains, create a new `mergedLists` array and merge `lists[0]` with `lists[1]`, `lists[2]` with `lists[3]`, and so on, appending each merged head. If the final list has no partner, carry it into the next round unchanged. Replace `lists` with `mergedLists` and repeat, then return the remaining head. Use an iterative two-list merge that reuses the existing nodes. There are `O(log k)` rounds, each processing at most `n` nodes, and the arrays of list heads use `O(k)` auxiliary space."
+    ]
+  },
+  "reverse-nodes-in-k-group": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the length of the given list.",
+    "hints": [
+      "A brute-force solution would involve storing the linked list node values in an array, reversing the `k` groups one by one, and then converting the array back into a linked list, requiring extra space of `O(n)`. Can you think of a better way? Perhaps you could apply the idea of reversing a linked list in-place without using extra space.",
+      "We can avoid extra space by reversing each group in-place while keeping track of the head of the next group. For example, consider the list `[1, 2, 3, 4, 5]` with `k = 2`. First, we reverse the group `[1, 2]` to `[2, 1]`. Then, we reverse `[3, 4]`, resulting in `[2, 1, 4, 3, 5]`. While reversing `[3, 4]`, we need to link `1` to `4` and also link `3` to `5`. How can we efficiently manage these pointers?",
+      "We create a dummy node to handle modifications to the head of the linked list, pointing its `next` pointer to the current head. We then iterate `k` nodes, storing the address of the next group's head and tracking the tail of the previous group. After reversing the current group, we reconnect it by linking the previous group's tail to the new head and the current group's tail to the next group's head. This process is repeated for all groups, and we return the new head of the linked list."
+    ]
+  },
+  "invert-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the tree.",
+    "hints": [
+      "From the diagram, you can see that the left and right children of every node in the tree are swapped. Can you think of a way to achieve this recursively? Maybe an algorithm that is helpful to traverse the tree.",
+      "We can use the Depth First Search (DFS) algorithm. At each node, we swap its left and right children by swapping their pointers. This inverts the current node, but every node in the tree also needs to be inverted. To achieve this, we recursively visit the left and right children and perform the same operation. If the current node is `null`, we simply return."
+    ]
+  },
+  "maximum-depth-of-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the tree.",
+    "hints": [
+      "From the definition of binary tree's maximum depth, Can you think of a way to achieve this recursively? Maybe you should consider the max depth of the subtrees first before computing the maxdepth at the root.",
+      "We use the Depth First Search (DFS) algorithm to find the maximum depth of a binary tree, starting from the `root`. For the subtrees rooted at the `left` and `right` children of the `root` node, we calculate their maximum depths recursively going through `left` and `right` subtrees. We return `1 + max(leftDepth, rightDepth)`. Why?",
+      "The `+1` accounts for the current node, as it contributes to the current depth in the recursion call. We pass the maximum depth from the current node's left and right subtrees to its parent because the current maximum depth determines the longest path from the parent to a leaf node through this subtree."
+    ]
+  },
+  "diameter-of-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the tree.",
+    "hints": [
+      "The diameter of a binary tree is the maximum among the sums of the left height and right height of the nodes in the tree. Why?",
+      "Because the diameter of a binary tree is defined as the longest path between any two nodes in the tree. The path may or may not pass through the root. For any given node, the longest path that passes through it is the sum of the height of its left subtree and the height of its right subtree.",
+      "A brute force solution would be to go through every node in the tree and compute its left height and right height, returning the maximum diameter found. This would be an `O(n^2)` solution. Can you think of a better way? Maybe we can compute the diameter as we calculate the height of the tree? Think about what information you need from each subtree during a single traversal.",
+      "We can use the Depth First Search (DFS) algorithm to calculate the height of the tree. At each node, the subtrees return their respective heights (leftHeight and rightHeight). Then we calculate the diameter at that node as `d = leftHeight + rightHeight`. We use a global variable to update the maximum diameter as needed during the traversal."
+    ]
+  },
+  "balanced-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the tree.",
+    "hints": [
+      "A brute force solution would involve traversing every node and checking whether the tree rooted at each node is balanced by computing the heights of its left and right subtrees. This approach would result in an `O(n^2)` solution. Can you think of a more efficient way? Perhaps you could avoid repeatedly computing the heights for every node by determining balance and height in a single traversal.",
+      "We can use the Depth First Search (DFS) algorithm to compute the heights at each node. While calculating the heights of the left and right subtrees, we also check if the tree rooted at the current node is balanced. If `leftHeight - rightHeight > 1`, we update a global variable, such as `isBalanced = False`. After traversing all the nodes, the value of `isBalanced` indicates whether the entire tree is balanced or not."
+    ]
+  },
+  "same-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the tree.",
+    "hints": [
+      "Can you think of an algorithm that is used to traverse the tree? Maybe in terms of recursion.",
+      "We can use the Depth First Search (DFS) algorithm to traverse the tree. Can you think of a way to simultaneously traverse both the trees?",
+      "We traverse both trees starting from their root nodes. At each step in the recursion, we check if the current nodes in both trees are either `null` or have the same value. If one node is `null` while the other is not, or if their values differ, we return `false`. If the values match, we recursively check their `left` and `right` subtrees. If any recursive call returns `false`, the result for the current recursive call is `false`."
+    ]
+  },
+  "subtree-of-another-tree": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m + n)` space, where `n` and `m` are the number of nodes in `root` and `subRoot`, respectively.",
+    "hints": [
+      "A subtree of a tree is a tree rooted at a specific node. We need to check whether the given `subRoot` is identical to any of the subtrees of `root`. Can you think of a recursive way to check this? Maybe you can leverage the idea of solving a problem where two trees are given, and you need to check whether they are identical in structure and values.",
+      "When two trees are identical, it means that every node in both trees has the same value and structure. We can use the Depth First Search (DFS) algorithm to solve the problem. How do you implement this?",
+      "We traverse the given `root`, and at each node, we check if the subtree rooted at that node is identical to the given `subRoot`. We use a helper function, `sameTree(root1, root2)`, to determine whether the two trees passed to it are identical in both structure and values."
+    ]
+  },
+  "lowest-common-ancestor-of-a-binary-search-tree": {
+    "complexity": "You should aim for a solution as good or better than `O(h)` time and `O(h)` space, where `h` is the height of the given tree.",
+    "hints": [
+      "A Binary Search Tree (BST) is a tree in which the values of all nodes in the left subtree of a node are less than the node's value, and the values of all nodes in the right subtree are greater than the node's value. Additionally, every subtree of a BST must also satisfy this property, meaning the \"less than\" or \"greater than\" condition is valid for all nodes in the tree, not just the root. How can you use this idea to find the LCA of the given nodes in the tree?",
+      "We can use recursion to traverse the tree. Can you figure out the conditions we encounter when choosing a path between the left and right subtrees during traversal using the values of the two given nodes? Perhaps you can determine the LCA by traversing based on these conditions.",
+      "If nodes `p` and `q` are in different subtrees, a split occurs, making the current node the LCA. If both are in the left or right subtree, the LCA lies in that subtree and we further choose that subtree to traverse using recursion. You should also handle other multiple scenarios to get the LCA.",
+      "The LCA can also be one of the nodes, `p` or `q`, if the current node is equal to either of them. This is because if we encounter either `p` or `q` during the traversal, that node is the LCA."
+    ]
+  },
+  "binary-tree-level-order-traversal": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "The level of a tree refers to the nodes that are at equal distance from the root node. Can you think of an algorithm that traverses the tree level by level, rather than going deeper into the tree?",
+      "We can use the Breadth First Search (BFS) algorithm to traverse the tree level by level. BFS uses a queue data structure to achieve this. At each step of BFS, we only iterate over the queue up to its size at that step. Then, we take the left and right child pointers and add them to the queue. This allows us to explore all paths simultaneously.",
+      "The number of times we iterate the queue corresponds to the number of levels in the tree. At each step, we pop all nodes from the queue for the current level and add them collectively to the resultant array. This ensures that we capture all nodes at each level of the tree."
+    ]
+  },
+  "binary-tree-right-side-view": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "In the right-side view of a tree, can you identify the nodes that are visible? Maybe you could traverse the tree level by level and determine which nodes are visible from the right side.",
+      "The nodes visible in the right-side view are the last nodes at each level of the tree. Can you think of an algorithm to identify these nodes? Maybe an algorithm that can traverse the tree level by level.",
+      "We can use the Breadth First Search (BFS) algorithm to traverse the tree level by level. Once we completely visit a level, we take the last node of that level and add it to the result array. After processing all levels, we return the result."
+    ]
+  },
+  "count-good-nodes-in-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and`O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "A brute force solution would involve considering every node and checking if the path from the root to that node is valid, resulting in an `O(n^2)` time complexity. Can you think of a better approach?",
+      "We can use the Depth First Search (DFS) algorithm to traverse the tree. But can you think of a way to determine if the current node is a good node in a single traversal? Maybe we need to track a value while traversing the tree.",
+      "While traversing the tree, we should track the maximum value along the current path. This allows us to determine whether the nodes we encounter are good. We can use a global variable to count the number of good nodes."
+    ]
+  },
+  "validate-binary-search-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "A brute force solution would involve traversing the tree and, for every node, checking its entire left subtree to ensure all nodes are less than the current node, and its entire right subtree to ensure all nodes are greater. This results in an `O(n^2)` solution. Can you think of a better way? Maybe tracking values during the traversal would help.",
+      "We can use the Depth First Search (DFS) algorithm to traverse the tree. At each node, we need to ensure that the tree rooted at that node is a valid Binary Search Tree (BST). One way to do this is by tracking an interval that defines the lower and upper limits for the node's value in that subtree. This interval will be updated as we move down the tree, ensuring each node adheres to the BST property.",
+      "We start with the interval `[-infinity, infinity]` for the root node. As we traverse the tree, when checking the left subtree, we update the maximum value limit because all values in the left subtree must be less than the current node's value. Conversely, when checking the right subtree, we update the minimum value limit because all values in the right subtree must be greater than the current node's value."
+    ]
+  },
+  "kth-smallest-element-in-a-bst": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "A naive solution would be to store the node values in an array, sort it, and then return the `k-th` value from the sorted array. This would be an `O(nlogn)` solution due to sorting. Can you think of a better way? Maybe you should try one of the traversal technique.",
+      "We can use the Depth First Search (DFS) algorithm to traverse the tree. Since the tree is a Binary Search Tree (BST), we can leverage its structure and perform an in-order traversal, where we first visit the left subtree, then the current node, and finally the right subtree. Why? Because we need the `k-th` smallest integer, and by visiting the left subtree first, we ensure that we encounter smaller nodes before the current node. How can you implement this?",
+      "We keep a counter variable `cnt` to track the position of the current node in the ascending order of values. When `cnt == k`, we store the current node's value in a global variable and return. This allows us to identify and return the `k-th` smallest element during the in-order traversal."
+    ]
+  },
+  "construct-binary-tree-from-preorder-and-inorder-traversal": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes.",
+    "hints": [
+      "You can observe that the in-order traversal helps divide the array into two halves based on the root node: the left part corresponds to the left subtree, and the right part corresponds to the right subtree. Can you think of how we can get the index of the root node in the in-order array? Maybe you should look into the pre-order traversal array.",
+      "From the pre-order traversal, we know that the first node is the root node. Using this information, can you now construct the binary tree?",
+      "After getting the root node from pre-order traversal, we then look for the index of that node in the in-order array. We can linearly search for the index but this would be an `O(n^2)` solution. Can you think of a better way? Maybe we can use a data structure to get the index of a node in `O(1)`?",
+      "We can use a hash map to get the index of any node in the in-order array in `O(1)` time. How can we implement this?",
+      "We use Depth First Search (DFS) to construct the tree. A global variable tracks the current index in the pre-order array. Indices `l` and `r` represent the segment in the in-order array for the current subtree. For each node in the pre-order array, we create a node, find its index in the in-order array using the hash map, and recursively build the left and right subtrees by splitting the range `[l, r]` into two parts for the left and right subtrees."
+    ]
+  },
+  "binary-tree-maximum-path-sum": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "A brute force solution would involve checking the path sum between every pair of nodes in the tree, leading to an `O(n^2)` time complexity. Can you think of a more efficient approach? Consider what information you would need at each node to calculate the path sum if it passes through the current node.",
+      "At a node, there are three scenarios to compute the maximum path sum that includes the current node. One includes both the left and right subtrees, with the current node as the connecting node. Another path sum includes only one of the subtrees (either left or right), but not both. Another considers the path sum extending from the current node to the parent. However, the parent’s contribution is computed during the traversal at the parent node. Can you implement this?",
+      "We can use the Depth First Search (DFS) algorithm to traverse the tree. We maintain a global variable to track the maximum path sum. At each node, we first calculate the maximum path sum from the left and right subtrees by traversing them. After that, we compute the maximum path sum at the current node. This approach follows a post-order traversal, where we visit the subtrees before processing the current node.",
+      "We return the maximum path sum from the current node to its parent, considering only one of the subtrees (either left or right) to extend the path. While calculating the left and right subtree path sums, we also ensure that we take the maximum with `0` to avoid negative sums, indicating that we should not include the subtree path in the calculation of the maximum path at the current node."
+    ]
+  },
+  "serialize-and-deserialize-binary-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the number of nodes in the given tree.",
+    "hints": [
+      "A straightforward way to serialize a tree is by traversing it and adding nodes to a string separated by a delimiter (example: \",\"), but this does not handle `null` nodes effectively. During deserialization, it becomes unclear where to stop or how to handle missing children. Can you think of a way to indicate `null` nodes explicitly?",
+      "Including a placeholder for `null` nodes (example: \"N\") during serialization ensures that the exact structure of the tree is preserved. This placeholder allows us to identify missing children and reconstruct the tree accurately during deserialization.",
+      "We can use the Depth First Search (DFS) algorithm for both serialization and deserialization. During serialization, we traverse the tree and add node values to the result string separated by a delimiter, inserting `N` whenever we encounter a `null` node. During deserialization, we process the serialized string using an index `i`, create nodes for valid values, and return from the current path whenever we encounter `N`, reconstructing the tree accurately."
+    ]
+  },
+  "implement-trie-prefix-tree": {
+    "complexity": "You should aim for a solution with `O(n)` time for each function call and `O(t)` space, where `n` is the length of the given string and `t` is the total number of nodes created in the Trie.",
+    "hints": [
+      "A Trie is structured as a tree-like data structure where each node contains a hash map (or an array for fixed character sets) to store references to its child nodes, which represent characters. Each node also includes a boolean flag to indicate whether the current node marks the end of a valid word. The Trie starts with a root node that does not hold any character and serves as the entry point for all operations. The child nodes of the root and subsequent nodes represent unique characters from the words stored in the Trie, forming a hierarchical structure based on the prefixes of the words.",
+      "To insert a word, we iterate through the characters of the word with index `i`, starting at the root of the Trie as the current node. If the current node already contains `word[i]`, we continue to the next character and move to the node that `word[i]` points to. If `word[i]` is not present, we create a new node for `word[i]` and continue the process until we reach the end of the word. We mark the boolean variable as true as it is the end of the inserted word.",
+      "Searching for a word is similar to inserting, but instead of creating new nodes, we return `false` if we don't find a character in the path while iterating or if the end-of-word marker is not set to `true` when we reach the end of the word."
+    ]
+  },
+  "design-add-and-search-words-data-structure": {
+    "complexity": "You should aim for a solution with `O(n)` time for each function call and `O(t + n)` space, where `n` is the length of the string and `t` is the total number of nodes created in the Trie.",
+    "hints": [
+      "A brute force solution would be to store each added word in a list and search linearly through the list for a word every time. This would be an `O(m * n)` solution, where `m` is the size of the list and `n` is the length of the string. Can you think of a better way? Maybe there is a tree-like data structure.",
+      "We can use a Trie to implement adding and searching for words efficiently. Adding a word follows the standard Trie insertion process. However, when searching for a word containing `'.'`, which can match any character, we need a different approach. Instead of directly matching, we consider all possible characters at the position of `'.'` and recursively check the rest of the word for each possibility. How would you implement it?",
+      "We traverse the word with index `i`, starting at the root of the Trie. For normal characters, we search as usual. When encountering a dot (`'.'`), we try all possible characters by recursively extending the search in each direction. If any path leads to a valid word, we return `true`; otherwise, we return `false`. Although we try all paths for a dot, the time complexity is still `O(n)` because there are at most two dots (`'.'`) in the word, making the complexity `O((26^2) * n)`."
+    ]
+  },
+  "word-search-ii": {
+    "complexity": "You should aim for a solution with `O(m * n * 4 * (3^(t-1)) + s)` time and `O(s)` space, where `m` is the number of rows, `n` is the number of columns, `t` is the maximum length of any word and `s` is the sum of the lengths of all the words.",
+    "hints": [
+      "To search for a word in the grid, we can use backtracking by starting at each cell, simultaneously iterating through the word and matching the characters with the cells, recursively visiting the neighboring cells. However, if we are given a list of words and need to search for each one, it becomes inefficient to iterate through each word and run backtracking for each. Can you think of a better way? Perhaps a data structure could help with more efficient word search and insertion.",
+      "We can use a Trie to efficiently search for multiple words. After inserting all words into the Trie, we traverse the grid once. For each character in the grid, we check if it exists in the current Trie node. If not, we prune the search. If we encounter an \"end of word\" flag in the Trie node, we know a valid word has been found. But how can we add that word to the result list? Maybe you should think about what additional information you can store in the Trie node.",
+      "When we insert a word into the Trie, we can store the word's index. Why? Because when we want to add the word to the result list after finding a valid word, we can easily add it using the index. After adding that word, we put `index = -1` as we shouldn't add the word multiple times to the result list. How can you implement this?",
+      "We insert all the words into the Trie with their indices marked. Then, we iterate through each cell in the grid. At each cell, we start at the root of the Trie and explore all possible paths. As we traverse, we match characters in the cell with those in the Trie nodes. If we encounter the end of a word, we take the index at that node and add the corresponding word to the result list. Afterward, we unmark that index and continue exploring further paths."
+    ]
+  },
+  "kth-largest-element-in-a-stream": {
+    "complexity": "You should aim for a solution with `O(nlog(k + 1))` initialization time, `O(log(k + 1))` time per `add()` call, and `O(k)` space. The total time is `O((n + m)log(k + 1))`, where `n` is the initial array length, `m` is the number of `add()` calls, and `k` is the rank of the largest number to track. These bounds assume the heap is trimmed during initialization as described in Hint 4.",
+    "hints": [
+      "A brute force solution would involve sorting the array in every time a number is added using `add()`, and then returning the `k-th` largest element. This would take `O(m * nlogn)` time, where `m` is the number of calls to `add()` and `n` is the total number of elements added. However, do we really need to track all the elements added, given that we only need the `k-th` largest element? Maybe you should think of a data structure which can maintain only the top `k` largest elements.",
+      "We can use a Min-Heap, which stores elements and keeps the smallest element at its top. When we add an element to the Min-Heap, it takes `O(log(k + 1))` time since we are storing at most `k` elements in it before the insertion. Retrieving the top element (the smallest in the heap) takes `O(1)` time. How can this be useful for finding the `k-th` largest element?",
+      "The `k-th` largest element is the smallest element among the top `k` largest elements. This means we only need to maintain `k` elements in our Min-Heap to efficiently determine the `k-th` largest element. Whenever the size of the Min-Heap exceeds `k`, we remove the smallest element by popping from the heap. How do you implement this?",
+      "Start with an empty Min-Heap. Insert each initial value and, after each insertion, remove the smallest element if the heap size exceeds `k`. This keeps initialization to `O(nlog(k + 1))` time and `O(k)` space. Apply the same insert-and-trim steps for each `add()` call, then return the heap's smallest element, which is the `k-th` largest element."
+    ]
+  },
+  "last-stone-weight": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A naive solution would involve simulating the process by sorting the array at each step and processing the top `2` heaviest stones, resulting in an `O(n * nlogn)` time complexity. Can you think of a better way? Consider using a data structure that efficiently supports insertion and removal of elements and maintain the sorted order.",
+      "We can use a Max-Heap, which allows us to retrieve the maximum element in `O(1)` time. We initially insert all the weights into the Max-Heap, which takes `O(logn)` time per insertion. We then simulate the process until only one or no element remains in the Max-Heap. At each step, we pop two elements from the Max-Heap which takes `O(logn)` time. If they are equal, we do not insert anything back into the heap and continue. Otherwise, we insert the difference of the two elements back into the heap."
+    ]
+  },
+  "k-closest-points-to-origin": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogk)` time and `O(k)` space, where `n` is the size of the input array, and `k` is the number of points to be returned.",
+    "hints": [
+      "A naive solution would be to sort the array in ascending order based on the distances of the points from the origin `(0, 0)` and return the first `k` points. This would take `O(nlogn)` time. Can you think of a better way? Perhaps you could use a data structure that maintains only `k` points and allows efficient insertion and removal.",
+      "We can use a Max-Heap that keeps the maximum element at its top and allows retrieval in `O(1)` time. This data structure is ideal because we need to return the `k` closest points to the origin. By maintaining only `k` points in the heap, we can efficiently remove the farthest point when the size exceeds `k`. How would you implement this?",
+      "We initialize a Max-Heap that orders points based on their distances from the origin. Starting with an empty heap, we iterate through the array of points, inserting each point into the heap. If the size of the heap exceeds `k`, we remove the farthest point (the maximum element in the heap). After completing the iteration, the heap will contain the `k` closest points to the origin. Finally, we convert the heap into an array and return it."
+    ]
+  },
+  "kth-largest-element-in-an-array": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogk)` time and `O(k)` space, where `n` is the size of the input array, and `k` represents the rank of the largest number to be returned (i.e., the `k-th` largest element).",
+    "hints": [
+      "A naive solution would be to sort the array in descending order and return the `k-th` largest element. This would be an `O(nlogn)` solution. Can you think of a better way? Maybe you should think of a data structure which can maintain only the top `k` largest elements.",
+      "We can use a Min-Heap, which stores elements and keeps the smallest element at its top. When we add an element to the Min-Heap, it takes `O(logk)` time since we are storing `k` elements in it. Retrieving the top element (the smallest in the heap) takes `O(1)` time. How can this be useful for finding the `k-th` largest element?",
+      "The `k-th` largest element is the smallest element among the top `k` largest elements. This means we only need to maintain `k` elements in our Min-Heap to efficiently determine the `k-th` largest element. Whenever the size of the Min-Heap exceeds `k`, we remove the smallest element by popping from the heap. How do you implement this?",
+      "We initialize an empty Min-Heap. We iterate through the array and add elements to the heap. When the size of the heap exceeds `k`, we pop from the heap and continue. After the iteration, the top element of the heap is the `k-th` largest element."
+    ]
+  },
+  "task-scheduler": {
+    "complexity": "You should aim for a solution with `O(m)` time and `O(1)` space, where `m` is the size of the input array.",
+    "hints": [
+      "There are at most `26` different tasks, represented by `A` through `Z`. It is more efficient to count the frequency of each task and store it in a hash map or an array of size `26`. Can you think of a way to determine which task should be processed first?",
+      "We should always process the most frequent task first. After selecting the most frequent task, we must ensure that it is not processed again until after `n` seconds, due to the cooldown condition. Can you think of an efficient way to select the most frequent task and enforce the cooldown? Perhaps you could use a data structure that allows for `O(1)` time to retrieve the maximum element and another data structure to cooldown the processed tasks.",
+      "We can use a Max-Heap to efficiently retrieve the most frequent task at any given instance. However, to enforce the cooldown period, we must temporarily hold off from reinserting the processed task into the heap. This is where a queue data structure comes in handy. It helps maintain the order of processed tasks. Can you implement this?",
+      "We start by calculating the frequency of each task and initialize a variable `time` to track the total processing time. The task frequencies are inserted into a Max-Heap. We also use a queue to store tasks along with the time they become available after the cooldown. At each step, if the Max-Heap is empty, we update `time` to match the next available task in the queue, covering idle time. Otherwise, we process the most frequent task from the heap, decrement its frequency, and if it's still valid, add it back to the queue with its next available time. If the task at the front of the queue becomes available, we pop it and reinsert it into the heap."
+    ]
+  },
+  "design-twitter": {
+    "complexity": "You should aim for a solution with `O(nlogn)` time for each `getNewsFeed()` function call, `O(1)` time for the remaining methods, and `O((N * m) + (N * M) + n)` space, where `n` is the number of `followeeIds` associated with the `userId`, `m` is the maximum number of tweets by any user, `N` is the total number of `userIds`, and `M` is the maximum number of followees for any user.",
+    "hints": [
+      "Can you think of a data structure to store all the information, such as `userIds` and corresponding `followeeIds`, or `userIds` and their tweets? Maybe you should think of a hash data structure in terms of key-value pairs. Also, can you think of a way to determine that a tweet was posted before another tweet?",
+      "We use a hash map `followMap` to store `userIds` and their unique `followeeIds` as a `hash set`. Another hash map, `tweetMap`, stores `userIds` and their tweets as a list of `(count, tweetId)` pairs. A counter `count`, incremented with each tweet, tracks the order of tweets. The variable `count` is helpful in distinguishing the time of tweets from two users. This way of storing data makes the functions `follow()`, `unfollow()`, and `postTweet()` run in `O(1)`. Can you think of a way to implement `getNewsFeed()`? Maybe consider a brute force approach and try to optimize it.",
+      "A naive solution would involve taking the tweets of the userId and its followeeIds into a list, sorting them in descending order based on their `count` values, and returning the top `10` tweets as the most recent ones. Can you think of a more efficient approach that avoids collecting all tweets and sorting? Perhaps consider a data structure and leverage the fact that each user's individual tweets list is already sorted.",
+      "We can use a Max-Heap to efficiently retrieve the top `10` most recent tweets. For each followee and the userId, we insert their most recent tweet from the `tweetMap` into the heap, along with the tweet's `count` and its index in the tweet list. This index is necessary because after processing a tweet, we can insert the next most recent tweet from the same user's list. By always pushing and popping tweets from the heap, we ensure that the `10` most recent tweets are retrieved without sorting all tweets."
+    ]
+  },
+  "find-median-from-data-stream": {
+    "complexity": "You should aim for a solution with `O(logn)` time for `addNum()`, `O(1)` time for `findMedian()`, and `O(n)` space, where `n` is the current number of elements.",
+    "hints": [
+      "A naive solution would be to store the data stream in an array and sort it each time to find the median, resulting in `O(nlogn)` time for each `findMedian()` call. Can you think of a better way? Perhaps using a data structure that allows efficient insertion and retrieval of the median can make the solution more efficient.",
+      "If we divide the array into two parts, we can find the median in `O(1)` if the left half can efficiently return the maximum and the right half can efficiently return the minimum. These values determine the median. However, the process changes slightly if the total number of elements is odd — in that case, the median is the element from the half with the larger size. Can you think of a data structure which is suitable to implement this?",
+      "We can use a Heap (Max-Heap for the left half and Min-Heap for the right half). Instead of dividing the array, we store the elements in these heaps as they arrive in the data stream. But how can you maintain equal halves of elements in these two heaps? How do you implement this?",
+      "We initialize a Max-Heap and a Min-Heap. When adding an element, if the element is greater than the minimum element of the Min-Heap, we push it into the Min-Heap; otherwise, we push it into the Max-Heap. If the size difference between the two heaps becomes greater than one, we rebalance them by popping an element from the larger heap and pushing it into the smaller heap. This process ensures that the elements are evenly distributed between the two heaps, allowing us to retrieve the middle element or elements in `O(1)` time."
+    ]
+  },
+  "subsets": {
+    "complexity": "You should aim for a solution with `O(n * (2^n))` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "It is straightforward that if the array is empty we return an empty array. When we have an array `[1]` which is of size `1`, we have two subsets, `[[], [1]]` as the output. Can you think why the output is so?",
+      "We can see that one subset includes a number, and another does not. From this, we can conclude that we need to find the subsets that include a number and those that do not. This results in `2^n` subsets for an array of size `n` because there are many combinations for including and excluding the array of numbers. Since the elements are unique, duplicate subsets will not be formed if we ensure that we don't pick the element more than once in the current subset. Which algorithm is helpful to generate all subsets, and how would you implement it?",
+      "We can use backtracking to generate all possible subsets. We iterate through the given array with an index `i` and an initially empty temporary list representing the current subset. We recursively process each index, adding the corresponding element to the current subset and continuing, which results in a subset that includes that element. Alternatively, we skip the element by not adding it to the subset and proceed to the next index, forming a subset without including that element. What can be the base condition to end this recursion?",
+      "When the index `i` reaches the end of the array, we append a copy of the subset formed in that particular recursive path to the result list and return. All subsets of the given array are generated from these different recursive paths, which represent various combinations of \"include\" and \"not include\" steps for the elements of the array. As we are only iterating from left to right in the array, we don't pick an element more than once."
+    ]
+  },
+  "combination-sum": {
+    "complexity": "You should aim for a solution with `O(2^(t/m))` time and `O(t/m)` space, where `t` is the given `target` and `m` is the minimum value in the given array.",
+    "hints": [
+      "Can you think of this problem in terms of a decision tree, where at each step, we have `n` decisions, where `n` is the size of the array? In this decision tree, we can observe that different combinations of paths are formed. Can you think of a base condition to stop extending a path? Maybe you should consider the target value.",
+      "We can use backtracking to recursively traverse these paths and make decisions to choose an element at each step. We maintain a variable `sum`, which represents the sum of all the elements chosen in the current path. We stop this recursive path if `sum == target`, and add a copy of the chosen elements to the result. How do you implement it?",
+      "We recursively traverse the array starting from index `i`. At each step, we select an element from `i` to the end of the array. We extend the recursive path with elements where `sum"
+    ]
+  },
+  "permutations": {
+    "complexity": "You should aim for a solution with `O(n * n!)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A permutation is the same as the array but with the numbers arranged in a different order. The given array itself is also considered a permutation. This means we should make a decision at each step to take any element from the array that has not been chosen previously. By doing this recursively, we can generate all permutations. How do you implement it?",
+      "We can use backtracking to explore all possible permutation paths. We initialize a temporary list to append the chosen elements and a boolean array of size `n` (the same size as the input array) to track which elements have been picked so far (`true` means the element is chosen; otherwise, `false`). At each step of recursion, we iterate through the entire array, picking elements that have not been chosen previously, and proceed further along that path. Can you think of the base condition to terminate the current recursive path?",
+      "We observe that every permutation has the same size as the input array. Therefore, we can append a copy of the list of chosen elements in the current path to the result list if the size of the list equals the size of the input array terminating the current recursive path."
+    ]
+  },
+  "subsets-ii": {
+    "complexity": "You should aim for a solution as good or better than `O(n * (2^n))` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute-force solution would involve creating a hash set and inserting every subset into it. Then, converting the hash set to a list and returning it. However, this approach would require extra space of `O(2^n)`. Can you think of a better way? Maybe you should sort the input array and observe which recusive calls are resposible to make duplicate subsets.",
+      "We can use backtracking to generate subsets of an array. If the input contains duplicates, duplicate subsets may be created. To prevent this, we sort the array beforehand. For example, in `[1, 1, 2]`, sorting allows us to create subsets using the first `1` and skip the second `1`, ensuring unique subsets. How can you implement this?",
+      "We start by sorting the input array. Then, we recursively iterate through the array from left to right, extending recursive paths by including or excluding each element. To avoid duplicate subsets, we skip an element if it is the same as the previous one. Finally, we return the generated subsets as a list."
+    ]
+  },
+  "combination-sum-ii": {
+    "complexity": "You should aim for a solution with `O(n * (2^n))` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute-force solution would be to create a `hash set`, which is used to detect duplicates, to get combinations without duplicates. Can you think of a better way without using a `hash set`? Maybe you should sort the input array and observe the recursive calls that are responsible for duplicate combinations.",
+      "We can use backtracking to generate all combinations whose sum equals the given target. When the input array contains duplicate elements, it may result in duplicate combinations. To avoid this, we can sort the array. Why does sorting help? Because as we traverse the array from left to right, we form combinations with the current element. By skipping duplicate elements, we ensure that the same combinations are not repeated for identical elements. How can you implement this?",
+      "We recursively traverse the given array starting at index `i`, with a variable `sum` representing the sum of the picked elements. We explore elements from `i` to the end of the array and extend the recursive path if adding the current element results in `sum"
+    ]
+  },
+  "word-search": {
+    "complexity": "You should aim for a solution with `O(m * (4^n))` time and `O(n)` space, where `m` is the number of cells in the given `board` and `n` is the size of the given `word`.",
+    "hints": [
+      "As we can start at any cell on the board, we can explore all paths from that cell. Can you think of an algorithm to do so? Also, you should consider a way to avoid visiting a cell that has already been visited in the current path.",
+      "We can use a hash set to avoid revisiting a cell in the current path by inserting the `(row, col)` of the visiting cell into the hash set and exploring all paths (four directions, as we can move to four neighboring cells) from that cell. Can you think of the base condition for this recursive path? Maybe you should consider the board boundaries, and also, we can extend a path if the character at the cell matches the character in the word.",
+      "We can use backtracking, starting from each cell on the board with coordinates `(row, col)` and index `i` for the given word. We return false if `(row, col)` is out of bounds or if `board[row][col] != word[i]`. When `i` reaches the end of the word, we return true, indicating a valid path. At each step, we add `(row, col)` to a hash set to avoid revisiting cells. After exploring the four possible directions, we backtrack and remove `(row, col)` from the hash set."
+    ]
+  },
+  "palindrome-partitioning": {
+    "complexity": "You should aim for a solution with `O(n * (2^n))` time and `O(n)` space, where `n` is the length of the input string.",
+    "hints": [
+      "For a given string there are `2^n` possible partitions because at each index we have two decisions: we can either partition and start a new string, or continue without partitioning. Can you think of an algorithm to recursively traverse all combinations?",
+      "We can use backtracking to recursively traverse the string with indices `j` (start of the current substring) and `i` (current iterating index). At each step, we either skip partitioning at the current index or, if the substring from `j` to `i` is a palindrome, make a partition, update `j = i + 1`, and start a new substring. The base condition to stop the recursion is when `j` reaches the end of the string. How do you implement this?",
+      "We start with `j = 0`, `i = 0` and a temporary list which stores the substrings from the partitions. Then we recursively iterate the string with the index `i`. At each step we apply the `2` decisions accordingly. At the base condition of the recursive path, we make a copy of the current partition list and add it to the result."
+    ]
+  },
+  "letter-combinations-of-a-phone-number": {
+    "complexity": "You should aim for a solution with `O(n * (4^n))` time and `O(n)` space, where `n` is the length of the input string.",
+    "hints": [
+      "We can use a hash map to pair all the digits with their corresponding letters. Think of this as a decision tree, where at each step, we have a digit, and we select one of multiple characters to proceed to the next digit in the given string `digits`. Can you think of an algorithm to generate all combinations of strings?",
+      "We can use backtracking where we select a character and process it, then backtrack to process another character. We recursively iterate on the given string with index `i`. At each step, we consider the letters from the hash map that correspond to the digit at the `i-th` index. Can you think of the base condition to stop this recursive path?",
+      "We initialize an empty string that represents the choices of the characters throughout the current recursive path. When the index `i` reaches the end of the string, we add the current string to the result list and return."
+    ]
+  },
+  "n-queens": {
+    "complexity": "You should aim for a solution with `O(n!)` time and `O(n^2)` space, where `n` is the size of the given square board.",
+    "hints": [
+      "A queen can move in `8` directions, and no two queens can be in the same row or column. This means we can place one queen per row or column. We iterate column-wise and try to place a queen in each column while ensuring no other queen exists in the same row, left diagonal, or left bottom diagonal. Can you think of a recursive algorithm to find all possible combinations?",
+      "We can use backtracking to traverse through the columns with index `c` while maintaining a board that represents the current state in the recursive path. We reach the base condition when `c == n` and we add a copy of the board to the result. How would you implement this?",
+      "We initialize an empty board and recursively go through each column. For each column, we check each cell to see if we can place a queen there. We use a function to check if the cell is suitable by iterating along the left directions and verifying if the same row, left diagonal, or left bottom diagonal are free. If it is possible, we place the queen on the board, move along the recursive path, and then backtrack by removing the queen to continue to the next cell in the column."
+    ]
+  },
+  "number-of-islands": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the grid.",
+    "hints": [
+      "An island is a group of `1`'s in which every `1` is reachable from any other `1` in that group. Can you think of an algorithm that can find the number of groups by visiting a group only once? Maybe there is a recursive way of doing it.",
+      "We can use the Depth First Search (DFS) algorithm to traverse each group independently. We iterate through each cell of the grid. When we encounter a `1`, we perform a DFS starting at that cell and recursively visit every other `1` that is reachable. During this process, we mark the visited `1`'s as `0` to ensure we don't revisit them, as they belong to the same group. The number of groups corresponds to the number of islands."
+    ]
+  },
+  "clone-graph": {
+    "complexity": "You should aim for a solution with `O(V + E)` time and `O(V)` space, where `V` is the number of vertices and `E` is the number of edges in the given graph.",
+    "hints": [
+      "We are given only the reference to the node in the graph. Cloning the entire graph means we need to clone all the nodes as well as their child nodes. We can't just clone the node and its neighbor and return the node. We also need to clone the entire graph. Can you think of a recursive way to do this, as we are cloning nodes in a nested manner? Also, can you think of a data structure that can store the nodes with their cloned references?",
+      "We can use the Depth First Search (DFS) algorithm. We use a hash map to map the nodes to their cloned nodes. We start from the given node. At each step of the DFS, we create a node with the current node's value. We then recursively go to the current node's neighbors and try to clone them first. After that, we add their cloned node references to the current node's neighbors list. Can you think of a base condition to stop this recursive path?",
+      "We stop this recursive path when we encounter a node that has already been cloned or visited. This DFS approach creates an exact clone of the given graph, and we return the clone of the given node."
+    ]
+  },
+  "max-area-of-island": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the grid.",
+    "hints": [
+      "An island is a group of `1`'s in which every `1` is reachable from any other `1` in that group. Can you think of an algorithm that can find the number of groups by visiting a group only once? Maybe there is a recursive way of doing it.",
+      "We can use the Depth First Search (DFS) algorithm to traverse each group by starting at a cell with `1` and recursively visiting all the cells that are reachable from that cell and are also `1`. Can you think about how to find the area of that island? How would you implement this?",
+      "We traverse the grid, and when we encounter a `1`, we initialize a variable `area`. We then start a DFS from that cell to visit all connected `1`'s recursively, marking them as `0` to indicate they are visited. At each recursion step, we increment `area`. After completing the DFS, we update `maxArea`, which tracks the maximum area of an island in the grid, if `maxArea"
+    ]
+  },
+  "pacific-atlantic-water-flow": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the grid.",
+    "hints": [
+      "A brute force solution would be to traverse each cell in the grid and run a BFS from each cell to check if it can reach both oceans. This would result in an `O((m * n)^2)` solution. Can you think of a better way? Maybe you should consider a reverse way of traversing.",
+      "We can use the Depth First Search (DFS) algorithm starting from the border cells of the grid. However, we reverse the condition such that the next visiting cell should have a height greater than or equal to the current cell. For the top and left borders connected to the Pacific Ocean, we use a hash set called `pacific` and run a DFS from each of these cells, visiting nodes recursively. Similarly, for the bottom and right borders connected to the Atlantic Ocean, we use a hash set called `atlantic` and run a DFS. The required coordinates are the cells that exist in both the `pacific` and `atlantic` sets. How do you implement this?",
+      "We perform DFS from the border cells, using their respective hash sets. During the DFS, we recursively visit the neighbouring cells that are unvisited and have height greater than or equal to the current cell's height and add the current cell's coordinates to the corresponding hash set. Once the DFS completes, we traverse the grid and check if a cell exists in both the hash sets. If so, we add that cell to the result list."
+    ]
+  },
+  "surrounded-regions": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the matrix.",
+    "hints": [
+      "We observe that we need to capture the regions that are not connected to the `O`'s on the border of the matrix. This means there should be no path connecting the `O`'s on the border to any `O`'s in the region. Can you think of a way to check the region connected to these border `O`'s?",
+      "We can use the Depth First Search (`DFS`) algorithm. Instead of checking the region connected to the border `O`'s, we can reverse the approach and mark the regions that are reachable from the border `O`'s. How would you implement this?",
+      "We run the DFS from every `'O'` on the border of the matrix, visiting the neighboring cells that are equal to `'O'` recursively and marking them as `'#'` to avoid revisiting. After completing all the DFS calls, we traverse the matrix again and capture the cells where `matrix[i][j] == 'O'`, and unmark the cells back to `'O'` where `matrix[i][j] == '#'`."
+    ]
+  },
+  "rotting-oranges": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the given grid.",
+    "hints": [
+      "The DFS algorithm is not suitable for this problem because it explores nodes deeply rather than level by level. In this scenario, we need to determine which oranges rot at each second, which naturally fits a level-by-level traversal. Can you think of an algorithm designed for such a traversal?",
+      "We can use the Breadth First Search (BFS) algorithm. At each second, we rot the oranges that are adjacent to the rotten ones. So, we store the rotten oranges in a queue and process them in one go. The time at which a fresh orange gets rotten is the level at which it is visited. How would you implement it?",
+      "We traverse the grid and store the rotten oranges in a queue. We then run a BFS, processing the current level of rotten oranges and visiting the adjacent cells of each rotten orange. We only insert the adjacent cell into the queue if it contains a fresh orange. This process continues until the queue is empty. The level at which the BFS stops is the answer. However, we also need to check whether all oranges have rotted by traversing the grid. If any fresh orange is found, we return `-1`; otherwise, we return the level."
+    ]
+  },
+  "walls-and-gates": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the given grid.",
+    "hints": [
+      "A brute force solution would be to iterate on each land cell and run a BFS from that cells to find the nearest treasure chest. This would be an `O((m * n)^2)` solution. Can you think of a better way? Sometimes it is not optimal to go from source to destination.",
+      "We can see that instead of going from every cell to find the nearest treasure chest, we can do it in reverse. We can just do a BFS from all the treasure chests in grid and just explore all possible paths from those chests. Why? Because in this approach, the treasure chests self mark the cells level by level and the level number will be the distance from that cell to a treasure chest. We don't revisit a cell. This approach is called `Multi-Source BFS`. How would you implement it?",
+      "We insert all the cells `(row, col)` that represent the treasure chests into the queue. Then, we process the cells level by level, handling all the current cells in the queue at once. For each cell, we mark it as visited and store the current level value as the distance at that cell. We then try to add the neighboring cells (adjacent cells) to the queue, but only if they have not been visited and are land cells."
+    ]
+  },
+  "course-schedule": {
+    "complexity": "You should aim for a solution with `O(V + E)` time and `O(V + E)` space, where `V` is the number of courses (nodes) and `E` is the number of prerequisites (edges).",
+    "hints": [
+      "Consider the problem as a graph where courses represent the nodes, and `prerequisite[i] = [a, b]` represents a directed edge from `a` to `b`. We need to determine whether the graph contains a cycle. Why? Because if there is a cycle, it is impossible to complete the courses involved in the cycle. Can you think of an algorithm to detect cycle in a graph?",
+      "We can use the Depth First Search (DFS) algorithm to detect a cycle in a graph. We iterate over each course, run a DFS from that course, and first try to finish its prerequisite courses by recursively traversing through them. To detect a cycle, we initialize a hash set called `path`, which contains the nodes visited in the current DFS call. If we encounter a course that is already in the `path`, we can conclude that a cycle is detected. How would you implement it?",
+      "We run a DFS starting from each course by initializing a hash set, `path`, to track the nodes in the current DFS call. At each step of the DFS, we return `false` if the current node is already in the `path`, indicating a cycle. We recursively traverse the neighbors of the current node, and if any of the neighbor DFS calls detect a cycle, we immediately return `false`. Additionally, we clear the neighbors list of a node when no cycle is found from that node to avoid revisiting those paths again."
+    ]
+  },
+  "course-schedule-ii": {
+    "complexity": "You should aim for a solution with `O(V + E)` time and `O(V + E)` space, where `V` is the number of courses (nodes) and `E` is the number of prerequisites (edges).",
+    "hints": [
+      "Consider the problem as a graph where courses represent the nodes, and `prerequisite[i] = [a, b]` represents a directed edge from `a` to `b`. We need to determine whether the graph contains a cycle. Why? Because if there is a cycle, it is impossible to complete the courses involved in the cycle. Can you think of an algorithm to detect a cycle in a graph and also find the valid ordering if a cycle doesn't exist?",
+      "We can use DFS to detect a cycle in a graph. However, we also need to find the valid ordering of the courses, which can also be achieved using DFS. Alternatively, we can use the Topological Sort algorithm to find the valid ordering in this directed graph, where the graph must be acyclic to complete all the courses, and the prerequisite of a course acts as the parent node of that course. How would you implement this?",
+      "We compute the indegrees of all the nodes. Then, we perform a BFS starting from the nodes that have no parents (`indegree[node] == 0`). At each level, we traverse these nodes, decrement the indegree of their child nodes, and append those child nodes to the queue if their indegree becomes `0`. We only append nodes whose indegree is `0` or becomes `0` during the BFS to our result array. If the length of the result array is not equal to the number of courses, we return an empty array."
+    ]
+  },
+  "redundant-connection": {
+    "complexity": "You should aim for a solution as good or better than `O(V + E)` time and `O(V + E)` space, where `V` is the number vertices and `E` is the number of edges in the graph.",
+    "hints": [
+      "There will be only one edge that creates the cycle in the given problem. Why? Because the graph is initially acyclic, and a cycle is formed only after adding one extra edge that was not present in the graph initially. Can you think of an algorithm that helps determine whether the current connecting edge forms a cycle? Perhaps a component-oriented algorithm?",
+      "We can use the Union-Find (DSU) algorithm to create the graph from the given edges. While connecting the edges, if we fail to connect any edge, it means this is the redundant edge, and we return it. How would you implement this?",
+      "We create an instance of the DSU object and traverse through the given edges. For each edge, we attempt to connect the nodes using the union function. If the union function returns `false`, indicating that the current edge forms a cycle, we immediately return that edge."
+    ]
+  },
+  "number-of-connected-components-in-an-undirected-graph": {
+    "complexity": "You should aim for a solution as good or better than `O(V + E)` time and `O(V + E)` space, where `V` is the number vertices and `E` is the number of edges in the graph.",
+    "hints": [
+      "Assume there are no edges initially, so we have `n` components, as there are that many nodes given. Now, we should add the given edges between the nodes. Can you think of an algorithm to add the edges between the nodes? Also, after adding an edge, how do you determine the number of components left?",
+      "We can use the Union-Find (DSU) algorithm to add the given edges. For simplicity, we use Union-Find by size, where we merge the smaller component into the larger one. The Union-Find algorithm inserts the edge only between two nodes from different components. It does not add the edge if the nodes are from the same component. How do you find the number of components after adding the edges? For example, consider that nodes `0` and `1` are not connected, so there are initially two components. After adding an edge between these nodes, they become part of the same component, leaving us with one component.",
+      "We create an object of the DSU and initialize the result variable `res = n`, which indicates that there are `n` components initially. We then iterate through the given edges. For each edge, we attempt to connect the nodes using the union function of the DSU. If the union is successful, we decrement `res`; otherwise, we continue. Finally, we return `res` as the number of components."
+    ]
+  },
+  "graph-valid-tree": {
+    "complexity": "You should aim for a solution as good or better than `O(V + E)` time and `O(V + E)` space, where `V` is the number vertices and `E` is the number of edges in the graph.",
+    "hints": [
+      "According to the definition of a tree, a tree is an undirected graph with no cycles, all the nodes are connected as one component, and any two nodes have exactly one path. Can you think of a recursive algorithm to detect a cycle in the given graph and ensure it is a tree?",
+      "We can use the Depth First Search (DFS) algorithm to detect a cycle in the graph. Since a tree has only one component, we can start the DFS from any node, say node `0`. During the traversal, we recursively visit its neighbors (children). If we encounter any already visited node that is not the parent of the current node, we return false as it indicates a cycle. How would you implement this?",
+      "We start DFS from node `0`, assuming `-1` as its parent. We initialize a hash set `visit` to track the visited nodes in the graph. During the DFS, we first check if the current node is already in `visit`. If it is, we return false, detecting a cycle. Otherwise, we mark the node as visited and perform DFS on its neighbors, skipping the parent node to avoid revisiting it. After all DFS calls, if we have visited all nodes, we return true, as the graph is connected. Otherwise, we return false because a tree must contain all nodes."
+    ]
+  },
+  "word-ladder": {
+    "complexity": "You should aim for a solution with `O((m ^ 2) * n)` time and `O((m ^ 2) * n)` space, where `n` is the number of words and `m` is the length of the word.",
+    "hints": [
+      "Consider the given problem in terms of a graph, treating strings as nodes. Think of a way to build edges where two strings have an edge if they differ by a single character. A naive approach would be to consider each pair of strings and check whether an edge can be formed. Can you think of an efficient way? For example, consider a string `hot` and think about the strings that can be formed from it by changing a single letter.",
+      "To efficiently build edges, consider transforming each word into intermediate states by replacing one character with a wildcard, like `*`. For example, the word `hot` can be transformed into `*ot`, `h*t`, and `ho*`. These intermediate states act as \"parents\" that connect words differing by one character. For instance, `*ot` can connect to words like `cot`. For each word in the list, generate all possible patterns by replacing each character with `*` and store the word as a child of these patterns. We can run a `BFS` starting from the `beginWord`, visiting other words while avoiding revisiting by using a hash set.",
+      "When visiting a node during BFS, if the word matches the `endWord`, we immediately return `true`. Otherwise, we generate the pattern words that can be formed from the current word and attempt to visit the words connected to these pattern words. We add only unvisited words to the queue. If we exhaust all possibilities without finding the `endWord`, we return `false`."
+    ]
+  },
+  "reconstruct-itinerary": {
+    "complexity": "You should aim for a solution with `O(ElogE)` time and `O(E)` space, where `E` is the number of tickets (edges).",
+    "hints": [
+      "Consider this problem as a graph where airports are the nodes and tickets are the edges. Since we need to utilize all the tickets exactly once, can you think of an algorithm that visits every edge exactly once? Additionally, how do you ensure the smallest lexical order is maintained?",
+      "We build an adjacency list from the given tickets, which represent directed edges. We perform a DFS to construct the result, but we first sort the neighbors' list of each node to ensure the smallest lexical order. Why? Sorting guarantees that during DFS, we visit the node with the smallest lexical order first.",
+      "DFS would be a naive solution, as it takes `O(E * V)` time, where `E` is the number of tickets (edges) and `V` is the number of airports (nodes). In this approach, we traverse from the given source airport `JFK`, perform DFS by removing the neighbor, traversing it, and then reinserting it back. Can you think of a better way? Perhaps an advanced algorithm that incorporates DFS might be helpful?",
+      "We can use Hierholzer's algorithm, a modified DFS approach. Instead of appending the node to the result list immediately, we first visit all its neighbors. This results in a post-order traversal. After completing all the DFS calls, we reverse the path to obtain the final path, which is also called Euler's path."
+    ]
+  },
+  "min-cost-to-connect-all-points": {
+    "complexity": "You should aim for a solution as good or better than `O((n^2)logn)` time and `O(n^2)` space, where `n` is the number of points.",
+    "hints": [
+      "Think of this problem as a graph, where the given points represent nodes. We need to connect these nodes into a single component by creating edges. Can you think of an advanced graph algorithm that can be used to connect all points into one component?",
+      "We use Kruskal's algorithm along with Union-Find (DSU) to connect nodes into components. The final component forms the minimum spanning tree (MST), where the edges between nodes are weighted by the Manhattan distance, and the total weight of the tree is minimized. How would you implement this?",
+      "We create the possible edges by iterating through every pair of points and calculating the weights as the Manhattan distance between them. Next, we sort the edges in ascending order based on their weights, as we aim to minimize the cost. Then, we traverse through these edges, connecting the nodes and adding the weight of the edge to the total cost if the edge is successfully added. The final result will be the minimum cost."
+    ]
+  },
+  "network-delay-time": {
+    "complexity": "You should aim for a solution as good or better than `O(ElogV)` time and `O(V + E)` space, where `E` is the number of edges and `V` is the number of vertices (nodes).",
+    "hints": [
+      "As we are given the source node and we need to find the minimum time to reach all nodes, this represents the shortest path from the source node to all nodes. Can you think of a standard algorithm to find the shortest path from a source to a destination? Maybe a heap-based algorithm is helpful.",
+      "We can use Dijkstra's algorithm to find the shortest path from a source to destination. We end up finding the shortest paths from the source to the nodes that we encounter in finding the destination. So, to find shortest path for all nodes from the source, we need to perform Dijkstra's algorithm until the heap in this algorithm becomes empty. How would you implement this?",
+      "We use a Min-Heap as we need to find the minimum time. We create an adjacency list for the given times (weighted edges). We also initialize an array `dist[]` of size `n` (number of nodes) which represents the distance from the source to all nodes, initialized with infinity. We put `dist[source] = 0`. Then we continue the algorithm. After the heap becomes empty, if we don't visit any node, we return `-1`; otherwise, we return the time."
+    ]
+  },
+  "swim-in-rising-water": {
+    "complexity": "You should aim for a solution with `O((n^2)logn)` time and `O(n^2)` space, where `n` is the number of rows or columns of the square matrix.",
+    "hints": [
+      "Think of this problem as a graph where each cell represents a node. You can move from one cell to its adjacent cell if the time is greater than or equal to the adjacent cell's elevation. Note that swimming does not cost time, but you may need to wait at a cell for the time to reach the required elevation. What do you notice about the path from `(0, 0)` to `(n - 1, n - 1)`? Perhaps a greedy approach would be useful here.",
+      "We can observe that the maximum elevation value along the path determines the time taken for that path. Therefore, we need to find the path where the maximum elevation is minimized. Can you think of an algorithm to find such a path from the source `(0, 0)` to the destination `(n - 1, n - 1)`? Perhaps a shortest path algorithm could be useful here.",
+      "We can use Dijkstra's algorithm. We initialize a Min-heap and a matrix with infinity. We run the algorithm starting from the source `(0, 0)`, and we track the maximum elevation encountered along the paths. This maximum elevation is used as the key for comparison in Dijkstra's algorithm. If we encounter the destination `(n - 1, n - 1)`, we return the maximum elevation of the path that reached the destination."
+    ]
+  },
+  "alien-dictionary": {
+    "complexity": "You should aim for a solution with `O(N + V + E)` time and `O(V + E)` space, where `N` is the sum of the lengths of all the strings, `V` is the number of unique characters (vertices), and `E` is the number of edges.",
+    "hints": [
+      "Can you think of this as a graph problem? Characters from `a` through `z` are nodes. What could the edges represent here? How can you create edges from the given words? Perhaps you should try comparing two adjacent words.",
+      "The relative ordering of the characters can be treated as edges. For example, consider the words ordered as `[\"ape\", \"apple\"]`. `\"ape\"` comes before `\"apple\"`, which indicates that `'e'` is a predecessor of `'p'`. Therefore, there is a directed edge `e -> p`, and this dependency should be valid across all the words. In this way, we can build an adjacency list by comparing adjacent words. Can you think of an algorithm that is suitable to find a valid ordering?",
+      "We can use Topological Sort to ensure every node appears after its predecessor. Using DFS, we traverse the graph built from the adjacency list. A visited map tracks nodes in the current DFS path: `False` means not in the path, and `True` means in the path. If any DFS call returns `True`, it indicates a cycle and we return immediately. How do we extract the ordering from this DFS?",
+      "When we visit a node and its children and don't find a cycle, we mark the node as `False` in the map and append it to the result, treating this as a post-order traversal. If we find a cycle, we return an empty string; otherwise, we return the result list."
+    ]
+  },
+  "cheapest-flights-within-k-stops": {
+    "complexity": "You should aim for a solution as good or better than `O(n + (m * k))` time and `O(n)` space, where `n` is the number of cities, `m` is the number of flights, and `k` is the number of stops.",
+    "hints": [
+      "Consider this as a graph problem where the cities are nodes and the flights are edges connecting two cities, with the ticket cost as the edge weight. Can you think of a shortest path algorithm to solve the problem? Perhaps a better algorithm than Dijkstra's that can intuitively handle the `k` stops condition.",
+      "We can use the Bellman-Ford algorithm. Initialize a `prices` array of size `n` with `Infinity`, setting `prices[source] = 0`. These values describe the cost to reach a city from the source city. Iterate `(k + 1)` times (stops are 0-indexed), updating the cost to each city by extending paths from cities with valid costs. We only update the cost for a city if it is less than the previous cost. How would you implement this?",
+      "At each level of iteration, we go through the given flights and use them to update the price array with the minimum costs compared to the previous level. We use a temporary prices array at each level to store the updated costs. After completing all levels, we return the result stored in `prices[dst]`. If that value is `Infinity`, we return `-1` instead."
+    ]
+  },
+  "climbing-stairs": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the number of steps.",
+    "hints": [
+      "At each step, we have two choices: climb one step or climb two steps. We can solve this by considering both options and summing their results using recursion. However, this results in `O(2^n)` time complexity. Can you think of a better approach? Perhaps, try to avoid the repeated work of calling recursion more than once with same parameters.",
+      "This is a Dynamic Programming problem. We can use Memoization to avoid repeated work. Create an `n`-sized array `cache` to store the results of recursive calls. When the recursion is called with specific parameters, return the stored value if it has already been computed. How would you implement this?",
+      "We start the initial recursion with `i = 0`, indicating that we are at position `i`. We first check if the current recursion with the given `i` is already cached. If it is, we immediately return the stored value. Otherwise, we perform the recursion, store the result in the cache, and then return it. Can you think of the base condition to stop the recursion?",
+      "At each recursion, we perform two recursive calls: one for climbing one step and another for climbing two steps. The minimum return value between the two is the result for the current recursion. The base condition is to return `0` if `i == n`. This is a one-dimensional dynamic programming problem, which can be further optimized using more advanced techniques."
+    ]
+  },
+  "min-cost-climbing-stairs": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the number of steps on the staircase.",
+    "hints": [
+      "Can you find the recurrence relation to solve the problem, given that at each step we have two options: going one step or two steps? Consider drawing a decision tree where we branch into two paths at each step. By exploring every path, we can get the minimum cost. However, this results in an `O(2^n)` time solution. Can you think of a better approach? Is there any repeated work in the decision tree that we can optimize?",
+      "The recurrence relation can be expressed as `cost[i] + min(dfs(i + 1), dfs(i + 2))`, where `i` is the current position and `dfs` is the recursive function. To avoid recalculating the result of a recursive call multiple times, we can use Memoization. Initialize a `cache` array of size `n`, where `n` is the number of steps on the staircase. How would you implement this?",
+      "We start the recursion from positions `0` and `1`. At each recursive step, before computing the result, we check if the result for the current position has already been calculated. If it has, we return the stored value. Otherwise, we calculate the result for the current position, store it in the cache, and then return the result. What can be the base condition for this recursion to stop?",
+      "The base condition would be to return `0` if we are at the top of the staircase `i >= n`. This is a one-dimensional dynamic programming problem. We can further optimize the memoization solution by using advanced techniques such as Bottom-Up dynamic programming based on the recurrance relation."
+    ]
+  },
+  "house-robber": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the number of houses.",
+    "hints": [
+      "Can you think of this problem in terms of recursion? Consider drawing a decision tree where, at each step, we can choose to rob the house or skip it. If we rob the current house, we cannot rob the next or the previous house. Can you derive a recurrence relation to solve the problem?",
+      "We can recursively start from the first house and branch paths accordingly. If we rob the current house, we skip the next house; otherwise, we move to the next house. The recurrence relation can be expressed as `max(nums[i] + dfs(i + 2), dfs(i + 1))`, where `i` is the current house and `dfs` is the recursive function. Can you determine the base condition to stop the recursion?",
+      "The base condition would be to return `0` when `i` goes out of bounds. This recursion can leads to `O(2^n)` time solution. Can you think of a better way? Maybe you should try to avoid recalculating the result for a recursive call.",
+      "We can use Memoization to avoid recalculating the result multiple times for a recursive call. By storing the result of each recursive call in a hash map or an array using `i` as the parameter, we can immediately return the stored result if the recursion is called with the same `i` value again. Further optimization can be achieved using advanced techniques like Bottom-Up dynamic programming."
+    ]
+  },
+  "house-robber-ii": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the number of houses.",
+    "hints": [
+      "First, consider solving the problem to get the maximum money after robbing without the condition that 'the first and last houses are adjacent'. Can you express this using a recurrence relation? Perhaps you could draw a decision tree, as at each step, you can either rob the current house and skip the next one or skip the current house and move to the next.",
+      "The recurrence relation can be expressed as `max(nums[i] + dfs(i + 2), dfs(i + 1))`, where `i` is the current house and `dfs` is the recursive function. The base condition for this recursion would be to return `0` when `i` goes out of bounds. This solution results in `O(2^n)` time complexity because, at each recursive step, we branch into two paths. Can you think of a way to avoid recalculating the result for the same recursive call multiple times?",
+      "We can use memoization to store the result of a recursive function in a hash map or an array and immediately return this value when the function is called again with the same parameter values. How would you implement this? How would you solve the problem if the first and last houses are adjacent to each other? Perhaps you should consider skipping any one house between the two.",
+      "We can create two arrays from the given array. The first will include houses from the first house to the second-to-last house, and the second will include houses from the second house to the last house. We can run the recursive function on both arrays independently and return the maximum result between the two. Advanced techniques such as bottom-up dynamic programming can further optimize the solution."
+    ]
+  },
+  "longest-palindromic-substring": {
+    "complexity": "You should aim for a solution as good or better than `O(n^2)` time and `O(1)` space, where `n` is the length of the given string.",
+    "hints": [
+      "A brute-force solution would be to check if every substring is a palindrome and return the maximum length among all the palindromic substring lengths. This would be an `O(n^3)` time solution. Can you think of a better way? Perhaps you should consider thinking in terms of the center of a palindrome.",
+      "Iterate over the string with index `i` and treat the current character as the center. For this character, try to extend outward to the left and right simultaneously, but only if both characters are equal. Update the result variable accordingly. How would you implement this? Can you consider both cases: even-length and odd-length palindromes?",
+      "Maintain two variables, `resLen` and `res`, which denote the length of the longest palindrome and the start index of that palindrome, respectively. At each index, you can create an odd-length palindrome starting at that index extending outward from both its left and right indices, i.e., `i - 1` and `i + 1`. How can you find the even-length palindrome for this index?",
+      "For an even-length palindrome, consider expanding from indices `i` and `i + 1`. This two-pointer approach, extending from the center of the palindrome, will help find all palindromic substrings in the given string. Update the two result variables and return the substring starting at `res` with a length of `resLen`."
+    ]
+  },
+  "palindromic-substrings": {
+    "complexity": "You should aim for a solution as good or better than `O(n^2)` time and `O(1)` space, where `n` is the length of the given string.",
+    "hints": [
+      "A brute-force solution would be to check if every substring is a palindrome and return the total number of palindromic substrings. This would be an `O(n^3)` time solution. Can you think of a better way? Perhaps you should consider thinking in terms of the center of a palindrome.",
+      "Iterate over the string with index `i` and treat the current character as the center. For this character, try to extend outward to the left and right simultaneously, but only if both characters are equal. At each iteration, we increment the count of palindromes. How would you implement this? Can you consider both cases: even-length and odd-length palindromes?",
+      "Initialize a variable `res` to track the count of palindromes. At each index, create an odd-length palindrome starting at that index extending outward from both its left and right indices, i.e., `i - 1` and `i + 1`. How can you find the even-length palindrome for this index?",
+      "For an even-length palindrome, consider expanding from indices `i` and `i + 1`. This two-pointer approach, extending from the center of the palindrome, will help find all palindromic substrings in the given string and return its count."
+    ]
+  },
+  "decode-ways": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the length of the given string.",
+    "hints": [
+      "The characters `A` through `Z` are mapped to the numbers from `1` to `26`. A mapped number can have at most `2` digits. In the given string of digits, we can explore all possible decodings by combining one or two consecutive digits. Think of this in terms of a decision tree and explore all paths. Can you derive a recurrence relation for this?",
+      "Iterate over the string with index `i`. At each index, we have two choices: decode the current digit as a character with its mapped value, or combine the current digit with the next digit to form a two-digit value. The recurrence relation can be expressed as `dfs(i + 1) + dfs(i + 2)` where `dfs` is the recursive function. Also, consider edge cases, as not every two-digit number or a number with a leading zero is valid. How would you implement this?",
+      "A brute-force recursive solution would result in `O(2^n)` time complexity. Can you think of a better way? Perhaps you should consider the repeated work of calling the recursion multiple times with the same parameter values and find a way to avoid this. Also, can you think about the base condition of this recursive function?",
+      "The base condition is to return `1` if `i` goes out of bounds. If the current digit is `'0'`, return `0`, as no character maps to `'0'`, making the string invalid. Use memoization to avoid repeated work by caching recursion results in an array or hash map and returning the stored value when the result is already calculated."
+    ]
+  },
+  "coin-change": {
+    "complexity": "You should aim for a solution with `O(n * t)` time and `O(t)` space, where `n` is the number of coins and `t` is the given amount.",
+    "hints": [
+      "Think of this problem in terms of recursion and try to visualize the decision tree, as there are multiple choices at each step. We start with the given amount. At each step of recursion, we have `n` coins and branch into paths using coins that are less than or equal to the current amount. Can you express this in terms of a recurrence relation? Also, try to determine the base condition to stop the recursion.",
+      "If the amount is `0`, we return `0` coins. The recurrence relation can be expressed as `min(1 + dfs(amount - coins[i]))`, where we return the minimum coins among all paths. This results in an `O(n ^ t)` solution, where `n` is the number of coins and `t` is the total amount. Can you think of a better approach? Perhaps consider the repeated work and find a way to avoid it.",
+      "We can use memoization to avoid the repeated work of calculating the result for each recursive call. A hash map or an array of size `t` can be used to cache the computed values for a specific `amount`. At each recursion step, we iterate over every coin and extend only the valid paths. If a result has already been computed, we return it from the cache instead of recalculating it."
+    ]
+  },
+  "maximum-product-subarray": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force solution would be to find the product for every subarray and then return the maximum among all the products. This would be an `O(n ^ 2)` approach. Can you think of a better way? Maybe you should think of a dynamic programming approach.",
+      "Try to identify a pattern by finding the maximum product for an array with two elements and determining what values are needed when increasing the array size to three. Perhaps you only need two values when introducing a new element.",
+      "We maintain both the minimum and maximum product values and update them when introducing a new element by considering three cases: starting a new subarray, multiplying with the previous max product, or multiplying with the previous min product. The max product is updated to the maximum of these three, while the min product is updated to the minimum. We also track a global max product for the result. This approach is known as Kadane's algorithm."
+    ]
+  },
+  "word-break": {
+    "complexity": "You should aim for a solution as good or better than `O(n * m * t)` time and `O(n)` space, where `n` is the length of the string `s`, `m` is the number of words in `wordDict`, and `t` is the maximum length of any word in `wordDict`.",
+    "hints": [
+      "Try to think of this problem in terms of recursion, where we explore all possibilities. We iterate through the given string `s`, attempting to pick a word from `wordDict` that matches a portion of `s`, and then recursively continue processing the remaining string. Can you determine the recurrence relation and base condition?",
+      "The base condition is to return `true` if we reach the end of the string `s`. At each recursive call with index `i` iterating through `s`, we check all words in `wordDict` and recursively process the remaining string by incrementing `i` by the length of the matched word. If any recursive path returns `true`, we immediately return `true`. However, this solution is exponential. Can you think of an optimization? Maybe you should consider an approach that avoids repeated work.",
+      "We can avoid recalculating results for recursive calls by using memoization. Since we iterate with index `i`, we can use a hash map or an array of the same length as `s` to cache the results of recursive calls and prevent redundant computations."
+    ]
+  },
+  "longest-increasing-subsequence": {
+    "complexity": "You should aim for a solution as good or better than `O(n ^ 2)` time and `O(n ^ 2)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A subsequence is formed by selecting elements while maintaining their order. Using recursion, we can generate all subsequences. The recursive function returns the length of the longest increasing subsequence up to index `i`, processing from left to right. At each step, we decide whether to include or exclude the current element.",
+      "Since the sequence must be increasing, we represent choices by adding `1` when including an element and `0` when excluding it. In recursion, how can we ensure the current element is greater than the previous one? Perhaps additional information is needed to process it.",
+      "We can store the index of the previously chosen element as `j`, making it easier to process the current element at index `i`. If and only if `j == -1` or `nums[i] > nums[j]`, we include the current element and extend the recursive path. Can you determine the recurrence relation? At most, two recursive calls are made at each recursion step.",
+      "We stop the recursion when index `i` goes out of bounds and return `0` since no more elements can be added. The initial recursion call starts with `j = -1`. At each step, we include the current element if it is greater than the previous one and continue the recursion, or we exclude it and explore the next possibility. We return the maximum value obtained from both paths.",
+      "The time complexity of this approach is exponential. We can use memoization to store results of recursive calls and avoid recalculations. A hash map or a `2D` array can be used to cache these results."
+    ]
+  },
+  "partition-equal-subset-sum": {
+    "complexity": "You should aim for a solution as good or better than `O(n * t)` time and `O(n * t)` space, where `n` is the size of the input array and `t` is half the sum of the array elements.",
+    "hints": [
+      "If the sum of the array elements is not even, we can immediately return `false`. Think in terms of recursion, where we try to build a subset with a sum equal to half of the total sum. If we find such a subset, the remaining elements will automatically form another subset with the same sum. The entire array can also be considered as one subset, with the other being empty. Can you visualize this as a decision tree to process the array recursively?",
+      "We recursively iterate through the array with index `i`. At each step, we decide whether to include the current element in the subset or not. Instead of forming the subset explicitly, can you think of a better approach? Maybe you only need to track the subset sum rather than generating the subset itself.",
+      "We can track the subset sum using a variable `curSum`. At each step, we make two recursive calls. If adding the current element does not exceed the target, we include it. If either path leads to a solution, we immediately return `true`. Can you determine the base case for this recursion? All elements in the array are positive.",
+      "If `curSum` equals half the sum of the array elements, we return `true`. If index `i` goes out of bounds, we return `false`. This solution is exponential, but we can use memoization to cache recursive call results and avoid redundant computations. We can use a hash map or a `2D` array with dimensions `n * t`, where `n` is the size of the input array and `t` is half the sum of the input array elements."
+    ]
+  },
+  "unique-paths": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the grid.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree, where we have two choices at each step. Can you determine the base condition and recurrence relation?",
+      "We recursively traverse the grid using row `i` and column `j`. At each step, we explore both possibilities: moving down or moving right, ensuring we do not go out of bounds. If we reach the bottom-right cell, we return `1`.",
+      "This approach has exponential complexity. Can you think of a way to optimize the recursion? Maybe you should consider using a dynamic programming approach.",
+      "We can use memoization to cache the results of recursive calls and avoid recalculations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "longest-common-subsequence": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` is the length of the string `text1` and `n` is the length of the string `text2`.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree. Can you determine the possible decisions at each step? Maybe you should consider iterating through both strings recursively at the same time.",
+      "At each recursion step, we have two choices: if the characters at the current indices of both strings match, we move both indices forward and extend the subsequence. Otherwise, we explore two paths by advancing one index at a time and recursively finding the longest subsequence. We return the maximum length between these two choices. This approach is exponential. Can you think of a way to optimize it?",
+      "We return `0` if either index goes out of bounds. To optimize, we can use memoization to cache recursive call results and avoid redundant calculations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "best-time-to-buy-and-sell-stock-with-cooldown": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree. Can you determine the possible decisions at each recursion step? Also, can you identify the base cases and the essential information that needs to be tracked during recursion?",
+      "At each recursion step, we can buy only if we haven't already bought a coin, or we can sell if we own one. When buying, we subtract the coin value, and when selling, we add it. We explore all possible buying and selling options recursively, iterating through the coins from left to right using index `i`. For the cooldown condition, if we buy a coin, we increment the index `i` by two.",
+      "We can use a boolean variable `canBuy` to indicate whether buying is allowed at the current recursive step. If we go out of bounds, we return `0`. This approach is exponential. Can you think of a way to optimize it?",
+      "We can use memoization to cache the results of recursive calls and avoid recalculations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "coin-change-ii": {
+    "complexity": "You should aim for a solution as good or better than `O(n * a)` time and `O(n * a)` space, where `n` is the number of coins and `a` is the given amount.",
+    "hints": [
+      "As we need to find the total number of combinations, think in terms of recursion and visualize it as a decision tree where multiple coin choices are available at each recursion step. Can you determine a way to allow picking the same coin multiple times? Maybe you should consider the decisions made at each recursion step.",
+      "The given coins are unique. We recursively iterate through the coins array using index `i`, tracking the collected amount along the current path. At each step, we can either skip the current coin or pick it, ensuring the total does not exceed the target. To allow picking the same coin multiple times, we recurse with the same index but an updated amount, generating different combinations.",
+      "If we reach the target amount, we return `1`. The recursion stops if the index goes out of bounds. We count all possible ways and return the total. This approach is exponential. Can you think of a way to optimize it? Maybe you should consider an approach to avoid redundant computations.",
+      "We can use memoization to cache the results of recursive calls and avoid redundant computations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "target-sum": {
+    "complexity": "You should aim for a solution as good or better than `O(n * m)` time and `O(n * m)` space, where `n` is the size of the input array and `m` is the sum of all the elements in the array.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree, where we have two choices at each recursion step: assigning a positive or negative sign.",
+      "We recursively iterate through the array using index `i`, tracking the current sum along the recursive path. Each step branches into two paths, and we sum the number of ways to reach the target. If the index `i` goes out of bounds, we return `1` if the current sum equals the target; otherwise, we return `0`.",
+      "This approach is exponential. We can use memoization to cache recursive call results and avoid redundant calculations. A hash map or a `2D` array with modifications can be used for caching. If using a `2D` array, the dimensions can be `(n * (2m + 1))`, where `n` is the array size and `m` represents the sum of the array elements."
+    ]
+  },
+  "interleaving-string": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` is the length of the string `s1` and `n` is the length of the string `s2`.",
+    "hints": [
+      "If the sum of the characters in `s1` and `s2` does not equal `s3`, we return `false`. Think in terms of recursion and visualize it as a decision tree, where we explore different combinations of portions from both strings. Can you determine the possible decisions at each recursion step?",
+      "We recursively iterate through the strings using indices `i`, `j`, and `k` for `s1`, `s2`, and `s3`, respectively. At each step, we extend the current path in two directions based on whether the `k`-th character of `s3` matches the current character of `s1` or `s2`. If any path returns `true`, we immediately return `true`. If `k` goes out of bounds, it means we have successfully formed the interleaved string, so we return `true`.",
+      "This approach is exponential. Can you think of a way to optimize it? Since `k` depends on `i` and `j`, it can be treated as a constant, as we can derive `k` using `i + j`.",
+      "We can use memoization to cache the results of recursive calls and avoid redundant computations. Treating `i` and `j` as states, we can use a hash map or a `2D` array to store the results."
+    ]
+  },
+  "longest-increasing-path-in-a-matrix": {
+    "complexity": "You should aim for a solution with `O(m * n)` time and `O(m * n)` space, where `m` is the number of rows and `n` is the number of columns in the given matrix.",
+    "hints": [
+      "If we move from one cell to an adjacent cell with a greater value, we won't revisit a cell, as the path is strictly increasing. A brute force approach would be to run a `dfs` from every cell and return the longest path found. This approach is exponential. Can you think of a way to optimize it to avoid redundant calculations?",
+      "We can use memoization to cache the results of recursive calls and avoid redundant computations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "distinct-subsequences": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` is the length of the string `s` and `n` is the length of the string `t`.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree, as we need to explore all subsequences of `s`. Can you determine the possible decisions at each recursion step?",
+      "We recursively iterate through the strings using indices `i` and `j` for `s` and `t`, respectively. At each recursion step, we can either skip the current character of `s` or include it in the current path if it matches the current character of `t`. Can you determine the base conditions for this recursive function?",
+      "If index `j` goes out of bounds, we return `1` as a valid subsequence is found. If index `i` goes out of bounds first, we return `0`. At each recursion step, we return the sum of both paths. This approach is exponential. Can you think of a way to optimize it?",
+      "We can use memoization to cache the results of recursive calls and avoid redundant computations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "edit-distance": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` and `n` are the lengths of the strings `word1` and `word2`, respectively.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree, as we have choices at each recursion step. Can you determine the recurrence relation and base cases?",
+      "We recursively iterate through the strings using indices `i` and `j` for `word1` and `word2`, respectively. If the characters at the current indices match, we increment both indices without counting an operation. Otherwise, we have three choices: insert the character at the current index of `word1` (increment `j`), delete the current character of `word1` (increment `i`), or replace the character at index `i` in `word1` (increment both `i` and `j`).",
+      "If index `i` goes out of bounds, we return the number of remaining characters in `word2` (using insert operations). If index `j` goes out of bounds, we return the number of remaining characters in `word1` (using delete operations). At each step, we return the minimum operation path. This approach is exponential. Can you think of a way to optimize it?",
+      "We can use memoization to cache the results and avoid redundant calculations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "burst-balloons": {
+    "complexity": "You should aim for a solution with `O(n ^ 3)` time and `O(n ^ 2)` space, where `n` is the size of the input array.",
+    "hints": [
+      "Try to simulate the process recursively by passing the array to the recursive function. At each step, iterate through the array, pop an element, and recursively apply the same process to the two subarrays on both sides of the popped element, returning the maximum result from all recursive paths. This approach is exponential. Can you think of a way to optimize it? Maybe you should consider observing the subproblems instead of modifying the array.",
+      "Instead of passing the array, we can pass the range of indices `l` and `r` that need to be processed. We pad the input array with `1`s on both sides for easier computation, but `l` and `r` represent the first and last indices of the original input array. Can you think of a reverse engineering approach for popping elements?",
+      "We determine the result by considering each element as the last one to be popped in the current range. For each element, we calculate its value by multiplying it with the elements at `l - 1` and `r + 1`, then recursively solve the subproblems for the ranges `(l, i - 1)` and `(i + 1, r)`, where `i` is the current element in the given range. Can you think of a way to optimize and avoid redundant calculations?",
+      "We can use memoization to cache the results of recursive calls and avoid redundant calculations. A hash map or a `2D` array can be used to store results since the recursive function parameters `l` and `r` are within the range of the input array size."
+    ]
+  },
+  "regular-expression-matching": {
+    "complexity": "You should aim for a solution as good or better than `O(m * n)` time and `O(m * n)` space, where `m` is the length of the string `s` and `n` is the length of the string `p`.",
+    "hints": [
+      "Try to think in terms of recursion and visualize it as a decision tree, where we explore different combinations to match the strings when encountering `*`. Multiple decisions are made at each step to find a valid matching path. Can you determine the possible decisions at each recursion step?",
+      "We recursively iterate through the strings using indices `i` and `j` for `s` and `p`, respectively. If the characters match or `p[j]` is `'.'`, we increment both `i` and `j` to process the remaining strings. When the next character of string `p` is `'*'`, we have two choices: skip it (treating it as zero occurrences) or match one or more characters (if `s[i]` matches `p[j]`), incrementing `i` accordingly.",
+      "If both indices go out of bounds, we return `true`; otherwise, we return `false`. If any recursive path returns `true`, we immediately return `true`. This approach is exponential. Can you think of a way to optimize it?",
+      "We can use memoization to cache the results of recursive calls and avoid redundant calculations. A hash map or a `2D` array can be used to store these results."
+    ]
+  },
+  "maximum-subarray": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force approach would be to compute the sum of every subarray and return the maximum among them. This would be an `O(n^2)` approach. Can you think of a better way? Maybe you should consider a dynamic programming-based approach.",
+      "Instead of calculating the sum for every subarray, try maintaining a running sum. Maybe you should consider whether extending the previous sum or starting fresh with the current element gives a better result. Can you think of a way to track this efficiently?",
+      "We use a variable `curSum` to track the sum of the elements. At each index, we have two choices: either add the current element to `curSum` or start a new subarray by resetting `curSum` to the current element. Maybe you should track the maximum sum at each step and update the global maximum accordingly.",
+      "This algorithm is known as Kadane's algorithm."
+    ]
+  },
+  "jump-game": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of input array.",
+    "hints": [
+      "A brute force approach would be to recursively explore all paths from index `0` to its reachable indices, then process those indices similarly, returning `true` if we reach the last index. This would be an exponential approach. Can you think of a better way? Maybe a greedy approach works.",
+      "Instead of processing the array from index `0`, start from the last index. Let the target index be `goal = n - 1`. Iterate in reverse from index `n - 2`.",
+      "At each iteration, we check whether the current index can reach `goal`. If it can, we update `goal` to the current index, as reaching the current index means we can also reach the `goal`.",
+      "To determine if we can reach the last index, the `goal` should be `0` after the iteration. Otherwise, reaching the last index is not possible."
+    ]
+  },
+  "jump-game-ii": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force approach would be to recursively explore all paths from index `0` to its reachable indices, then process those indices similarly and return the minimum steps to reach the last index. This would be an exponential approach. Can you think of a better way? Maybe a greedy approach works.",
+      "We maintain two pointers, `l` and `r`, initially set to `0`, representing the range of reachable indices. At each step, we iterate through the indices in the range `l` to `r` and determine the farthest index that can be reached from the current range.",
+      "We then update the pointers `l` and `r` to the next range, setting `l` to `r + 1` and `r` to the farthest index reachable from the current range. We continue this process until the pointers go out of bounds.",
+      "The number of steps taken represents the minimum steps required to reach the last index, as it is guaranteed that we can reach it."
+    ]
+  },
+  "gas-station": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force approach would be to start at each gas station, simulate the process, and return the index where completing the circuit is possible. This would be an `O(n^2)` time solution. Can you think of a better way? Maybe a greedy approach works.",
+      "We can immediately return `-1` if `sum(gas)",
+      "We start with a variable `total` to track the gas balance and initialize the result index to `0`. As we iterate through the array with index `i`, we accumulate the difference `(gas[i] - cost[i])`. If `total` becomes negative at any index, we reset it to `0` and update the result index to `(i + 1)`."
+    ]
+  },
+  "hand-of-straights": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "It is observed that to form a group, the minimum value should be the starting value of the group. Additionally, the minimum value in the array serves as the starting value for one or more groups based on its frequency. Can you think of an efficient way to determine the frequencies of array elements? Maybe a specific data structure can be useful here.",
+      "We can use a hash map to store the elements along with their frequencies. Additionally, we sort the given array. Then, we iterate through the sorted array and try to form groups by decrementing the frequency count. If we fail to form a group at any step, we immediately return `false`. Can you think why this works?",
+      "Sorting ensures we start with the smallest available value, while the hash map helps track element availability using frequency counts. At each step, we pick the smallest available value `x` and attempt to form a group from `x` to `x + groupSize - 1`. If all elements are present based on their frequency counts, we decrement their counts as we iterate. If we successfully form all groups, we return `true`; otherwise, we return `false`."
+    ]
+  },
+  "merge-triplets-to-form-target-triplet": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "An important observation is that we can ignore triplets with values greater than the target triplet.",
+      "Specifically, if a triplet `t` has any element greater than the corresponding value in `target` (i.e., `t[0] > target[0]`, `t[1] > target[1]`, or `t[2] > target[2]`), we can discard it. This is because using such a triplet in operations would exceed the target values, making it invalid.",
+      "Now, from the remaining valid triplets, we only need to check whether the target triplet values exist. Since all values in the valid triplets are less than or equal to the corresponding values in the target triplet, finding the target triplet among them guarantees that we can achieve it."
+    ]
+  },
+  "partition-labels": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(m)` space, where `n` is the length of the string `s` and `m` is the number of unique characters in the string `s`.",
+    "hints": [
+      "A character has a first and last index in the given string. Can you think of a greedy approach to solve this problem? Maybe you should try iterating over one of these two indices.",
+      "We store the last index of each character in a hash map or an array. As we iterate through the string, treating each index as a potential start of a partition, we track the end of the partition using the maximum last index of the characters seen so far in the current partition. Additionally, we maintain the size of the current partition using a variable, say `size`.",
+      "We update the end of the current partition based on the maximum last index of the characters, extending the partition as needed. When the current index reaches the partition’s end, we finalize the partition, append its size to the output list, reset the size to `0`, and continue the same process for the remaining string."
+    ]
+  },
+  "valid-parenthesis-string": {
+    "complexity": "You should aim for a solution as good or better than `O(n)` time and `O(n)` space, where `n` is the length of the input string.",
+    "hints": [
+      "A brute force approach would try all possibilities when encountering a `'*'` and recursively solve the problem, leading to an exponential approach. Can you think of a better way? Maybe a data structure commonly used in parenthesis problems could be useful.",
+      "We can solve the problem using a stack-based approach. We maintain two stacks: one for tracking the indices of left parentheses and another for star indices. As we iterate through the string from left to right, we push indices onto their respective stacks when encountering a left parenthesis `'('` or a star `'*'`. Can you determine the logic for the right parenthesis case?",
+      "If the left parenthesis stack is not empty, we pop from it. Otherwise, we pop from the star stack, treating the star as a left parenthesis to keep the string valid. After iterating the string, the stacks might be non-empty? Can you determine the logic for this case?",
+      "Now, we try to match the remaining left parentheses with stars, ensuring the stars appear after the left parentheses in the string. We simultaneously pop from both stacks, and if the index of a left parenthesis is greater than that of a star, the string is invalid as there is no matching right parenthesis. In this case, we return `false`."
+    ]
+  },
+  "insert-interval": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` extra space, where `n` is the size of the input array.",
+    "hints": [
+      "The given intervals are non-overlapping and sorted in ascending order based on the start value. Try to visualize them as line segments and consider how a new interval can be inserted. Maybe you should analyze different cases of inserting a new interval.",
+      "First, we append all intervals to the output list that have an end value smaller than the start value of the new interval. Then, we encounter one of three cases: we have appended all intervals, we reach an interval whose start value is greater than the new interval’s end, or we find an overlapping interval. Can you think of a way to handle these cases efficiently?",
+      "We iterate through the remaining intervals, updating the new interval if its end value is greater than or equal to the current interval's start value. We adjust the start and end of the new interval to the minimum and maximum values, respectively. After this, any remaining intervals are appended to the output list, and we return the result."
+    ]
+  },
+  "merge-intervals": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "Sorting the given intervals in ascending order based on their start values is beneficial, as it helps in identifying overlapping intervals efficiently. How can you determine if two intervals overlap?",
+      "If two intervals are sorted in ascending order by their start values, they overlap if the start value of the second interval is less than or equal to the end value of the first interval.",
+      "We iterate through the sorted intervals from left to right, starting with the first interval in the output list. From the second interval onward, we compare each interval with the last appended interval. Can you determine the possible cases for this comparison?",
+      "The two cases are: if the current interval overlaps with the last appended interval, we update its end value to the maximum of both intervals' end values and continue. Otherwise, we append the current interval and proceed."
+    ]
+  },
+  "non-overlapping-intervals": {
+    "complexity": "You should aim for a solution with `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "If two intervals are sorted in ascending order by their start values, they overlap if the start value of the second interval is less than the end value of the first interval. And these are called overlapping intervals.",
+      "A brute force approach would be to sort the given intervals in ascending order based on their start values and recursively explore all possibilities. This would be an exponential approach. Can you think of a better way? Maybe a greedy approach works here.",
+      "We first sort the given intervals based on their start values to efficiently check for overlaps by comparing adjacent intervals. We then iterate through the sorted intervals from left to right, keeping track of the previous interval’s end value as `prevEnd`, initially set to the end value of the first interval.",
+      "We then iterate from the second interval. If the current interval doesn't overlap, we update `prevEnd` to the current interval's end and continue. Otherwise, we set `prevEnd` to the minimum of `prevEnd` and the current interval’s end, greedily removing the interval that ends last to retain as many intervals as possible."
+    ]
+  },
+  "meeting-rooms": {
+    "complexity": "You should aim for a solution with `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "If two intervals are sorted in ascending order by their start values, they overlap if the start value of the second interval is less than the end value of the first interval. And these are called overlapping intervals.",
+      "A brute force approach would be to check every pair of intervals and return `false` if any overlap is found. This would be an `O(n^2)` solution. Can you think of a better way? Maybe you should visualize the given intervals as line segments.",
+      "We should sort the given intervals based on their start values, as this makes it easier to check for overlaps by comparing adjacent intervals. We then iterate through the intervals from left to right and return `false` if any adjacent intervals overlap."
+    ]
+  },
+  "meeting-rooms-ii": {
+    "complexity": "You should aim for a solution with `O(nlogn)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "Try to visualize the meetings as line segments on a number line representing start and end times. The number of rooms required is the maximum number of overlapping meetings at any point on the number line. Can you think of a way to determine this efficiently?",
+      "We create two arrays, start and end, containing the start and end times of all meetings, respectively. After sorting both arrays, we use a two-pointer based approach. How do you implement this?",
+      "We use two pointers, `s` and `e`, for the start and end arrays, respectively. We also maintain a variable `count` to track the current number of active meetings. At each iteration, we increment `s` while the start time is less than the current end time and increase `count`, as these meetings must begin before the earliest ongoing meeting ends.",
+      "Then, we increment `e` and decrement `count` as a meeting has ended. At each step, we update the result with the maximum value of active meetings stored in `count`."
+    ]
+  },
+  "minimum-interval-to-include-each-query": {
+    "complexity": "You should aim for a solution as good or better than `O(nlogn + mlogm)` time and `O(n + m)` space, where `m` is the size of the array `queries` and `n` is the size of the array `intervals`.",
+    "hints": [
+      "A brute force approach would be to iterate through each query and, for each query, check all intervals to find the result. This would be an `O(m * n)` solution. Can you think of a better way? Maybe processing the queries in sorted order could help.",
+      "We sort the intervals by start value and process the queries in ascending order. Using a pointer `i`, we add intervals to a min-heap while their start values are less than or equal to the query, storing their end values and sizes.",
+      "The min-heap is ordered by interval size. We remove elements from the heap while the top element’s end value is less than the current query. The result for the query is the top element’s size if the heap is non-empty; otherwise, it is `-1`."
+    ]
+  },
+  "rotate-image": {
+    "complexity": "You should aim for a solution with `O(n^2)` time and `O(1)` space, where `n` is the length of the side of the given square matrix.",
+    "hints": [
+      "A brute force approach would use `O(n^2)` extra space to solve the problem. Can you think of a way to avoid using extra space? Maybe you should consider observing the positions of the elements before rotating and after rotating of the matrix.",
+      "We can rotate the matrix in two steps. First, we reverse the matrix vertically, meaning the first row becomes the last, the second row becomes the second last, and so on. Next, we transpose the reversed matrix, meaning rows become columns and columns become rows. How would you transpose the matrix?",
+      "Since the given matrix is a square matrix, we only need to iterate over the upper triangular part, meaning the right upper portion of the main diagonal. In this way, we can transpose a matrix."
+    ]
+  },
+  "spiral-matrix": {
+    "complexity": "You should aim for a solution with `O(m*n)` time and `O(1)` extra space, where `m` is the number of rows and `n` is the number of columns in the given matrix.",
+    "hints": [
+      "Try to simulate the process as described in the problem. Think in terms of matrix layers, starting from the outermost boundaries and moving inward. Can you determine an efficient way to implement this?",
+      "Each boundary consists of four parts: the top row, right column, bottom row, and left column, which follow the spiral order and act as four pointers. For each layer, the top pointer increments by one, the right pointer decrements by one, the left pointer increments by one, and the bottom pointer decrements by one.",
+      "At each layer, four loops traverse the matrix: one moves left to right along the top row, another moves top to bottom along the right column, the next moves right to left along the bottom row, and the last moves bottom to top along the left column. This process generates the spiral order."
+    ]
+  },
+  "set-matrix-zeroes": {
+    "complexity": "You should aim for a solution with `O(m*n)` time and `O(1)` space, where `m` is the number of rows and `n` is the number of columns in the given matrix.",
+    "hints": [
+      "A brute force approach would iterate through the given matrix and update the corresponding row and column in a new matrix on the fly. This would result in an `O((m*n)*(m+n))` time and `O(m*n)` space solution. Can you think of a better way? Maybe you should consider using a single variable for a row and a single variable for a column instead of updating entire row and column.",
+      "A better approach is to use `O(m+n)` boolean arrays. We iterate through the matrix, and when encountering a zero, we mark the respective row and column as `true`. In the second iteration, we set a cell to `0` if its corresponding row or column is marked `true`. Can you think of a way to optimize the space further?",
+      "We can use the topmost row and leftmost column of the matrix as boolean arrays by marking `0` instead of `true`. However, since they overlap at one cell, we use a single variable to track the top row separately. We then iterate through the matrix and mark zeros accordingly.",
+      "In the second iteration, we update all cells that are not part of the top row or left column accordingly. After making the necessary changes, we check the top-leftmost cell and update the corresponding column. Finally, we check the extra variable and update the top row accordingly."
+    ]
+  },
+  "happy-number": {
+    "complexity": "You should aim for a solution as good or better than `O(logn)` time and `O(logn)` space, where `n` is the given integer.",
+    "hints": [
+      "Create a helper function that returns the sum of the squares of a number's digits. Then, simulate the given process. If we reach `1`, return `true`. However, we may get stuck in a cycle if a number is processed more than once. What data structure can be used to detect if a number has already been processed?",
+      "We can use a hash set to detect if a number has already been processed. At each step, we update `n` with the return value of the helper function. If the result is `1`, we return `true`. If `n` is already in the set, we return `false`. Otherwise, we add `n` to the hash set and continue."
+    ]
+  },
+  "plus-one": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the size of the input array.",
+    "hints": [
+      "There are two cases when adding `1` to a number. If the rightmost digit is less than `9`, we simply increment it. Otherwise, we set it to `0` and apply the same process to the preceding digit.",
+      "We iterate through the given `digits` from right to left using index `i`. If the current digit is less than `9`, we increment it and return the array. Otherwise, we set the digit to `0` and continue. If the loop completes without returning, we insert `1` at the beginning of the array and return it."
+    ]
+  },
+  "powx-n": {
+    "complexity": "You should aim for a solution as good or better than `O(logn)` time and `O(logn)` space, where `n` is the given integer.",
+    "hints": [
+      "A brute force approach would be to iterate linearly up to `n`, multiplying by `x` each time to find `(x^n)`. If `n` is negative, return `(1 / (x^n))`; otherwise, return `(x^n)`. Can you think of a better way? Maybe a recursive approach would be more efficient.",
+      "For example, to calculate `2^6`, instead of multiplying `2` six times, we compute `2^3` and square the result. The same logic applies recursively to find `2^3` and further break down the multiplication. What should be the base case for this recursion? Maybe you should consider the term that cannot be further broken down.",
+      "In `(x^n)`, if `x` is `0`, we return `0`. If `n` is `0`, we return `1`, as any number raised to the power of `0` is `1`. Otherwise, we compute `(x^(n/2))` recursively and square the result. If `n` is odd, we multiply the final result by `x`. What should be the logic if `n` is negative?",
+      "We start the recursion with the absolute value of `n`. After computing the result as `res`, we return `res` if `n` is non-negative; otherwise, we return `(1 / res)`."
+    ]
+  },
+  "multiply-strings": {
+    "complexity": "You should aim for a solution with `O(m*n)` time and `O(m+n)` space, where `m` is the length of the string `num1` and `n` is the length of the string `num2`.",
+    "hints": [
+      "Implement a helper function that takes two number strings and returns their sum. Ensure that the length of `num1` is greater than `num2`, swapping them if necessary. Can you think of a way to multiply the strings? Maybe you should first consider basic multiplication, where `num1` is multiplied by each digit of `num2`.",
+      "When multiplying `num1` with each digit of `num2`, we iterate through `num2` in reverse order. Based on the digit's position, we pad zeros to the multiplication result accordingly—no padding for the last digit, one zero for the second last, and so on. What should be the next step after each multiplication? Maybe you should implement a helper function to handle this.",
+      "We implement a helper function that takes `num1`, a digit, and a variable `zeroes`, returning the multiplication result with `zeroes` padded at the end. A global string `res` stores the final result.",
+      "In the main function, we iterate through `num2` in reverse order, calling the helper function to multiply `num1` with the current digit and append the appropriate number of padding zeros. We then call another helper function that takes this multiplication result and the global result string `res`, adds them, and updates `res`."
+    ]
+  },
+  "detect-squares": {
+    "complexity": "You should aim for a solution with `O(1)` time for each `add()` call, `O(n)` time for each `count()` call, and `O(n)` space, where `n` is the total number of points.",
+    "hints": [
+      "Initially, we can store the points in a global list for the `add()` call. For the `count()` call, a brute force approach would use three nested loops to check other points except for the query point, resulting in an `O(n^3)` time solution. Can you think of a better way? Maybe you should consider the observation that can be drawn from the diagonal of a square.",
+      "In a square's diagonal, the absolute difference between the x-coordinates is equal to the absolute difference between the y-coordinates of the two endpoints, and neither difference can be zero. Using these two points, we can determine the other diagonal endpoints.",
+      "We store points in a hash map instead of a list for `O(1)` lookups, treating duplicate points as one while tracking their frequencies. For the `count()` function, we iterate through points that, along with the query point, can form a diagonal. Let the query point be `(qx, qy)` and the other point be `(x, y)`, ensuring they form a diagonal. What could be the other two points? Maybe you should consider the points forming a right-to-left diagonal, treating `(qx, qy)` as the top-right corner.",
+      "The other two points are point1 `(x, qy)` and point2 `(qx, y)`. For counting, we simply add `count of point1 * count of point2` to the result `res`."
+    ]
+  },
+  "single-number": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force approach would iterate through the array, checking each element using a nested loop. If a duplicate is found, we continue to the next element; otherwise, the current element is the required number. This results in an `O(n^2)` solution. Can you think of a better way? Maybe a data structure can help detect duplicates efficiently.",
+      "We use a hash set, iterating through the array and adding elements that are not in the set while removing those that are already present. After the iteration, the required number remains in the hash set. This results in an `O(n)` space solution. Can you further optimize it? Maybe a bitwise operator could be useful here.",
+      "Think about the bitwise XOR `(\"^\")`. What is the result when two identical numbers are XORed?",
+      "When two identical numbers are XORed, they cancel out, resulting in zero. Since every number appears twice except for one, the XOR of the entire array gives the number that appears only once."
+    ]
+  },
+  "number-of-1-bits": {
+    "complexity": "You should aim for a solution with `O(1)` time and `O(1)` space.",
+    "hints": [
+      "The given integer is a `32`-bit integer. Can you think of using bitwise operators to iterate through its bits? Maybe you should consider iterating `32` times.",
+      "We iterate `32` times `(0 to 31)` using index `i`. The expression `(1",
+      "Since the mask has a set bit at the `i`-th position and all `0`s elsewhere, we can perform a bitwise-AND with `n`. If `n` has a set bit at the `i`-th position, the result is positive; otherwise, it is `0`. We increment the global count if the result is positive and return it after the iteration."
+    ]
+  },
+  "counting-bits": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(n)` space, where `n` is the given integer.",
+    "hints": [
+      "A straightforward approach would be to iterate from `0` to `n` using `i`, and for each `i`, iterate through its bits to count the number of set bits. This would result in an `O(n \\log n)` approach. Can you think of a better way? Maybe you should try identifying a pattern by observing the bitwise representation of consecutive numbers.",
+      "For example, to compute set bits for `7`, add `1` to the count of set bits in `3`, which was previously computed by adding `1` to the count of set bits in `1`. Observing the pattern, for numbers less than `4`, add `1` to the count from two positions before. For numbers less than `8`, add `1` to the count from four positions before. Can you derive a dynamic programming relation from this?",
+      "We find an offset for the current number based on the number before `offset` positions. The dynamic programming relation is `dp[i] = 1 + dp[i - offset]`, where `dp[i]` represents the number of set bits in `i`. The offset starts at `1` and updates when encountering a power of `2`. To simplify the power of `2` check, if `offset * 2` equals the current number, we update `offset` to the current number."
+    ]
+  },
+  "reverse-bits": {
+    "complexity": "You should aim for a solution with `O(1)` time and `O(1)` space.",
+    "hints": [
+      "Given a 32-bit integer, what is the position of bit `i` after reversing the bits? Maybe you should observe the bit positions before and after reversal to find a pattern.",
+      "After reversing the bits, the bit at position `i` moves to position `31 - i`. Can you use this observation to construct the reversed number efficiently?",
+      "We initialize `res` to `0` and iterate through the bits of the given integer `n`. We extract the bit at the `i`-th position using `((n >> i) & 1)`. If it is `1`, we set the corresponding bit in `res` at position `(31 - i)` using `(res |= (1"
+    ]
+  },
+  "missing-number": {
+    "complexity": "You should aim for a solution with `O(n)` time and `O(1)` space, where `n` is the size of the input array.",
+    "hints": [
+      "A brute force approach would iterate through the range of numbers from `0` to `n`, checking if each number is present in the given array. If a number is missing, it is returned. This results in an `O(n^2)` solution. Can you think of a better way? Maybe a data structure could help optimize this process.",
+      "We can use a hash set by inserting the given array elements into it. Then, we iterate through the range of numbers from `0` to `n` and use the hash set for `O(1)` lookups to find the missing number. Can you think of a way to further optimize this? Maybe a bitwise operator could be useful.",
+      "We can use bitwise XOR. When two identical numbers are XORed, the result is `0`. Using this property, we can efficiently find the missing number.",
+      "We first compute the bitwise XOR of numbers from `0` to `n`. Then, we iterate through the array and XOR its elements as well. The missing number remains in the final XOR result since all other numbers appear twice—once in the range and once in the array—while the missing number is XORed only once."
+    ]
+  },
+  "sum-of-two-integers": {
+    "complexity": "You should aim for a solution with `O(1)` time and `O(1)` space.",
+    "hints": [
+      "A brute force approach would use the addition operator. Can you think of a way to perform addition without using it? Maybe you should consider solving this using bit manipulation.",
+      "We can use the bitwise XOR operator to perform addition. If both `a` and `b` have `1` at the same bit position, the sum at that position is `0`, and a carry of `1` is generated. If the bits are different, the sum at that position is `1`. Additionally, we account for the carry from the previous step in the next iteration.",
+      "We iterate bit by bit from `0` to `31` since the given integers are 32-bit. We track the carry, initially set to `0`, and initialize the result as `res`. During iteration, the XOR of the bits at the `i`-th position of both integers and the carry determines the current bit of `res`. How can you handle negative numbers?",
+      "To handle negative numbers, if the final result exceeds the maximum positive 32-bit integer, it means the number should be negative. We adjust it using bitwise operations: flipping the bits with `res ^ ((2 ^ 32) - 1)` and applying `~` to restore the correct two’s complement representation. This ensures the result correctly represents signed 32-bit integers."
+    ]
+  },
+  "reverse-integer": {
+    "complexity": "You should aim for a solution with `O(1)` time and `O(1)` space.",
+    "hints": [
+      "A straightforward approach would be to convert the given integer to a string, reverse it, convert it back to an integer using a long type, and return 0 if the result exceeds the integer range. Can you think of a better way?",
+      "We initially declare the result `res` as an `int` with a value of `0`. We iterate through the given integer, extracting digits one by one. Before appending a digit to `res`, we consider multiple cases. Can you determine them? Maybe you should think about overflow.",
+      "Let `MAX` be the maximum positive integer and `MIN` be the minimum negative integer. We iterate through each digit and check for overflow before updating `res`. If `res > MAX / 10` or `res"
+    ]
+  }
+}

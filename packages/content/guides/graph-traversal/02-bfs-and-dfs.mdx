@@ -1,0 +1,245 @@
+---
+title: BFS and DFS
+summary: Two ways to walk through a graph without getting lost. One goes wide, the other goes deep.
+minutes: 18
+status: draft
+---
+
+You're in a building you don't know, and you want to see every room. The corridors lead in circles, and some rooms have five doors.
+
+In a [tree](/learn/binary-trees/depth-first-orders) you could simply go on: there's only one way to each place. Here, that would have you walking in circles. So you need chalk. **Mark every room you've been in, and never enter a marked one again.**
+
+That's all that's new compared with trees. The two ways of walking are the ones you know.
+
+## Go wide: BFS
+
+**Breadth-first search** looks at everything near the start before it goes further out. First all rooms that are one door away, then all that are two doors away, and so on, like a wave in water.
+
+A [queue](/learn/stacks-queues/queues-and-deques) does that by itself: whoever was found first is looked at first.
+
+<Visualizer algo="graph-distances" />
+
+<Callout kind="invariant">
+The queue holds nodes in the order of their distance, and at most two distances at a time. So a node is first found on a shortest way to it.
+</Callout>
+
+**Why is the first way the shortest?** Suppose there were a shorter one. Then the last node before the goal would be nearer to the start, would have come out of the queue earlier, and would have found the goal first.
+
+That's the most important fact of this chapter: **when every step costs the same, BFS finds the shortest way.** The first time you see a node, its distance is final.
+
+### Mark when you add, not when you take
+
+The line that marks a node belongs where it's **put into** the queue. If you mark it only when it comes out, the same node can be added by each of its neighbours in the meantime. The result is still right, but the queue can become enormous. On a grid it makes the difference between milliseconds and running out of time.
+
+## Go deep: DFS
+
+**Depth-first search** follows one corridor until it ends, then goes back to the last junction and tries the next one. Recursion does it for you: the call stack remembers the way back.
+
+<CodePair>
+
+```python
+def reachable(graph: list[list[int]], start: int) -> set[int]:
+    seen = set()
+
+    def visit(node: int) -> None:
+        seen.add(node)
+        for other in graph[node]:
+            if other not in seen:
+                visit(other)
+
+    visit(start)
+    return seen
+```
+
+```typescript
+function reachable(graph: number[][], start: number): Set<number> {
+  const seen = new Set<number>();
+
+  function visit(node: number): void {
+    seen.add(node);
+    for (const other of graph[node]) {
+      if (!seen.has(other)) visit(other);
+    }
+  }
+
+  visit(start);
+  return seen;
+}
+```
+
+</CodePair>
+
+```python check
+assert reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 0) == {0, 1, 2}
+```
+
+```typescript check
+assert.deepEqual([...reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 0)], [0, 1, 2]);
+```
+
+<Callout kind="language">
+Python stops a recursion after about 1,000 open calls. A long chain of 10,000 nodes breaks it. Then use your own stack, as below, or BFS.
+</Callout>
+
+Without recursion, put the nodes on a stack. It's the BFS code with one difference: take from the **end**, not from the front:
+
+<CodePair>
+
+```python
+def reachable(graph: list[list[int]], start: int) -> set[int]:
+    seen = {start}
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        for other in graph[node]:
+            if other not in seen:
+                seen.add(other)
+                stack.append(other)
+    return seen
+```
+
+```typescript
+function reachable(graph: number[][], start: number): Set<number> {
+  const seen = new Set([start]);
+  const stack = [start];
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    for (const other of graph[node]) {
+      if (seen.has(other)) continue;
+      seen.add(other);
+      stack.push(other);
+    }
+  }
+  return seen;
+}
+```
+
+</CodePair>
+
+```python check
+assert reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3) == {3, 4}
+```
+
+```typescript check
+assert.deepEqual([...reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3)], [3, 4]);
+```
+
+## Which one?
+
+| You want to know | Use |
+|---|---|
+| the shortest way, with equal steps | **BFS**. DFS finds a way, but not the shortest |
+| whether you can get there at all | either |
+| all that belongs together | either |
+| loops, orders, something about what lies below a node | **DFS**, since it finishes everything below before it returns |
+
+Both visit each node once and look at each edge once from each end. So both take $O(V + E)$ time and $O(V)$ space.
+
+<Callout kind="insight">
+When you learn a graph algorithm, ask in which order it takes the waiting nodes. From the front of a queue: BFS. From the top of a stack: DFS. The cheapest first, from a heap: that's [Dijkstra](/learn/shortest-paths). The rest is nearly the same code.
+</Callout>
+
+## Copying a graph
+
+You get a node of a connected graph and have to copy all of it. Each copy needs copies of its neighbours, which need copies of theirs, and the loops lead back to the start.
+
+A map from each old node to its copy solves both problems. It tells you **which copy to link to**, and it's also your chalk: if an old node is in the map, you've been there.
+
+<CodePair>
+
+```python
+class Node:
+    def __init__(self, val: int):
+        self.val = val
+        self.neighbors = []
+
+def clone(node: Node | None) -> Node | None:
+    copies = {}
+
+    def copy_of(old: Node) -> Node:
+        if old in copies:
+            return copies[old]
+        copies[old] = Node(old.val)          # first note it down
+        for other in old.neighbors:          # then follow the edges
+            copies[old].neighbors.append(copy_of(other))
+        return copies[old]
+
+    return copy_of(node) if node else None
+```
+
+```typescript
+class Node {
+  val: number;
+  neighbors: Node[] = [];
+  constructor(val: number) {
+    this.val = val;
+  }
+}
+
+function clone(node: Node | null): Node | null {
+  const copies = new Map<Node, Node>();
+
+  function copyOf(old: Node): Node {
+    const known = copies.get(old);
+    if (known) return known;
+    const copy = new Node(old.val);
+    copies.set(old, copy); // first note it down
+    for (const other of old.neighbors) copy.neighbors.push(copyOf(other)); // then follow
+    return copy;
+  }
+
+  return node && copyOf(node);
+}
+```
+
+</CodePair>
+
+```python check
+a, b, c = Node(1), Node(2), Node(3)
+a.neighbors, b.neighbors, c.neighbors = [b, c], [a, c], [a, b]
+copy = clone(a)
+assert copy is not a and [n.val for n in copy.neighbors] == [2, 3]
+assert copy.neighbors[0].neighbors[0] is copy and clone(None) is None
+```
+
+```typescript check
+const [a, b, c] = [new Node(1), new Node(2), new Node(3)];
+[a.neighbors, b.neighbors, c.neighbors] = [[b, c], [a, c], [a, b]];
+const copy = clone(a)!;
+assert.notEqual(copy, a);
+assert.equal(copy.neighbors[0].neighbors[0], copy);
+assert.equal(clone(null), null);
+```
+
+The order of the two comments matters. If you note the copy down only after following the edges, the first loop never ends.
+
+## Mistakes people make
+
+- **No marks.** In a tree it works, in a graph it never ends.
+- **Marking too late** in BFS.
+- **Using DFS for a shortest way.** It finds some way, and the first one can be a detour.
+- **Forgetting the start.** Mark it too, or it gets added again by its first neighbour.
+- **`queue.pop(0)` in Python.** That shifts the whole list each time. Use `deque.popleft()`.
+
+## Wrap-up
+
+<Takeaways>
+
+- A graph walk is a tree walk with chalk.
+- BFS uses a queue and finds shortest ways when all steps cost the same.
+- DFS goes deep first, with recursion or a stack.
+- Both are $O(V + E)$. Mark a node when you add it.
+
+</Takeaways>
+
+<SelfTest question="Why can BFS stop as soon as it first sees the goal, and DFS can't if you need the shortest way?">
+BFS finds nodes in the order of their distance, so the first way is a shortest one. DFS may have come by a long detour, and a shorter way could still turn up.
+</SelfTest>
+
+<SelfTest question="You turn the queue in BFS into a stack, by taking from the end. What do you get?">
+A depth-first walk. It still visits everything that can be reached, but the distances are wrong.
+</SelfTest>
+
+<SelfTest question="Why is the running time O(V + E), and not O(V times E)?">
+Each node is taken out once, and then only its own edges are looked at. Over all nodes together, that's every edge once or twice.
+</SelfTest>

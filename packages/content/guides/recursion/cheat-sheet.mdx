@@ -1,0 +1,116 @@
+---
+status: draft
+patterns:
+  - clue: The data contains smaller copies of itself, such as folders or nested lists
+    approach: One function that calls itself for each inner part
+    invariant: A call keeps its promise if the smaller calls keep theirs
+    mistake: Throwing away what the call returned
+  - clue: The same thing repeated n times, such as a power
+    approach: Solve half once, then double it
+    invariant: "`half` is the full answer for `n // 2`"
+    mistake: Calling twice for the same half
+  - clue: Something that lies left, right or across the middle
+    approach: Two calls, plus your own work for the crossing part
+    invariant: The three parts cover everything once
+    mistake: Forgetting the crossing part
+  - clue: Count pairs in the wrong order
+    approach: Merge sort that also counts
+    invariant: Both halves are sorted when you count across
+    mistake: Adding 1 and not everything that still waits
+  - clue: The same arguments turn up again and again
+    approach: Memoise the plain recursion
+    invariant: Each state is worked out once
+    mistake: A key that leaves out part of the state
+---
+
+## Three questions
+
+1. What does the function **promise**?
+2. When is the answer **obvious**?
+3. If a smaller call keeps its promise, **what's left to do**?
+
+## Templates
+
+<CodePair>
+
+```python
+from functools import cache
+
+def power(x, n):  # n >= 0
+    if n == 0:
+        return 1
+    half = power(x, n // 2)
+    return half * half * (x if n % 2 else 1)
+
+def solve(items):
+    if len(items) <= 1:
+        return items
+    middle = len(items) // 2
+    return combine(solve(items[:middle]), solve(items[middle:]))
+
+def count_ways(n):
+    @cache
+    def ways(left):
+        if left <= 0:
+            return 1 if left == 0 else 0
+        return ways(left - 1) + ways(left - 3)
+    return ways(n)
+```
+
+```typescript
+function power(x: number, n: number): number { // n >= 0
+  if (n === 0) return 1;
+  const half = power(x, Math.floor(n / 2));
+  return half * half * (n % 2 ? x : 1);
+}
+
+function solve(items: number[]): number[] {
+  if (items.length <= 1) return items;
+  const middle = Math.floor(items.length / 2);
+  return combine(solve(items.slice(0, middle)), solve(items.slice(middle)));
+}
+
+function countWays(n: number): number {
+  const known = new Map<number, number>();
+  const ways = (left: number): number => {
+    if (left <= 0) return left === 0 ? 1 : 0;
+    const answer = known.get(left) ?? ways(left - 1) + ways(left - 3);
+    known.set(left, answer);
+    return answer;
+  };
+  return ways(n);
+}
+```
+
+</CodePair>
+
+```python check
+combine = lambda a, b: sorted(a + b)
+assert power(3, 13) == 3 ** 13
+assert solve([3, 1, 2]) == [1, 2, 3]
+assert count_ways(6) == 6
+```
+
+```typescript check
+const combine = (a: number[], b: number[]) => [...a, ...b].sort((x, y) => x - y);
+assert.equal(power(3, 13), 3 ** 13);
+assert.deepEqual(solve([3, 1, 2]), [1, 2, 3]);
+assert.equal(countWays(6), 6);
+```
+
+## Costs
+
+| Calls | Work outside them | Time |
+|---|---|---|
+| one on half | constant | $O(\log n)$ |
+| one on half | linear | $O(n)$ |
+| two on halves | constant | $O(n)$ |
+| two on halves | linear | $O(n \log n)$ |
+| two on $n - 1$ | constant | $O(2^n)$ |
+| any, memoised | constant | number of states |
+
+Space is the deepest path, plus the memo.
+
+## It never stops?
+
+No base case, a question that doesn't shrink, or a step that jumps over the base case. Print the arguments at the top.

@@ -1,0 +1,163 @@
+---
+title: Java
+summary: Collections, comparators and the traps that come with them. Skip this if you don't interview in Java.
+minutes: 13
+status: draft
+---
+
+The guides show code in Python and TypeScript. Solutions on the problem pages also come in Java. This chapter is for
+reading those, and for interviews where Java is expected. If that's not you,
+[move on to Arrays and strings](/learn/arrays-strings).
+
+Java makes you write more, but its standard library has everything: lists, maps, queues, heaps and sorted trees. Almost
+all of it lives in one package, so start with `import java.util.*;`.
+
+## Arrays and lists
+
+An array has a fixed size. A list grows.
+
+```java
+int[] counts = new int[26];            // all zeros
+int[][] grid = new int[rows][columns]; // each row is its own array, so no trap here
+int[] primes = {2, 3, 5};
+
+List<Integer> nums = new ArrayList<>();
+nums.add(7);
+int first = nums.get(0);
+nums.set(0, 8);
+nums.remove(nums.size() - 1);          // removes by position
+```
+
+| Code | Cost |
+|---|---|
+| `array[i]`, `list.get(i)` | $O(1)$ |
+| `list.add(x)`, removing the last item | $O(1)$ amortised |
+| `list.add(0, x)`, `list.remove(0)` | $O(n)$ |
+| `list.contains(x)` | $O(n)$ |
+
+Lengths come in three spellings: `array.length`, `string.length()` and `list.size()`.
+
+<Callout kind="trap">
+`list.remove(3)` on a list of numbers removes the item **at position 3**, not the number 3. For the number, write
+`list.remove(Integer.valueOf(3))`.
+</Callout>
+
+## Maps and sets
+
+```java
+Map<Character, Integer> counts = new HashMap<>();
+for (char c : "banana".toCharArray()) {
+    counts.merge(c, 1, Integer::sum);           // add 1, or start at 1
+}
+int a = counts.getOrDefault('a', 0);            // 3
+
+Map<Character, List<String>> groups = new HashMap<>();
+for (String word : words) {
+    groups.computeIfAbsent(word.charAt(0), k -> new ArrayList<>()).add(word);
+}
+
+for (Map.Entry<Character, Integer> entry : counts.entrySet()) {
+    System.out.println(entry.getKey() + " " + entry.getValue());
+}
+
+Set<Integer> seen = new HashSet<>();
+boolean isNew = seen.add(5);                    // false if it was already there
+```
+
+`computeIfAbsent` is the Java version of Python's `defaultdict`. `TreeMap` keeps its keys sorted and can find the nearest
+key with `floorKey` and `ceilingKey`, each in $O(\log n)$. Python and JavaScript have nothing like it built in.
+
+Arrays make bad keys, because two arrays with the same content count as different. A `List<Integer>` or a `record` compares by
+content:
+
+```java
+record Cell(int row, int column) {}
+
+Set<Cell> visited = new HashSet<>();
+visited.add(new Cell(0, 1));
+visited.contains(new Cell(0, 1));  // true
+```
+
+## Stacks, queues and heaps
+
+One class covers stacks and queues: `ArrayDeque`. The older `Stack` class still works, but it's slower and no longer
+recommended.
+
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(1);
+int top = stack.pop();
+
+Queue<Integer> queue = new ArrayDeque<>();
+queue.offer(1);
+int front = queue.poll();
+
+PriorityQueue<int[]> heap = new PriorityQueue<>((x, y) -> Integer.compare(x[1], y[1]));
+heap.offer(new int[] {4, 10});
+heap.offer(new int[] {7, 2});
+int[] smallest = heap.poll();      // {7, 2}: ordered by the second number
+```
+
+`PriorityQueue` is a heap with the smallest item first. For the largest first, pass `Comparator.reverseOrder()`. `peek()` looks
+without removing.
+
+## Sorting
+
+```java
+Arrays.sort(nums);                                        // an int[]
+Arrays.sort(intervals, (x, y) -> Integer.compare(x[0], y[0])); // an int[][], by start
+people.sort(Comparator.comparing(Person::age).thenComparing(Person::name));
+```
+
+An `int[]` can't take a comparator. To sort one in a special order, use an `Integer[]` or sort a list.
+
+<Callout kind="trap">
+You will often see `(a, b) -> a - b` as a comparator. With a large positive and a large negative number, the
+subtraction overflows and the order comes out wrong. `Integer.compare(a, b)` is always right.
+</Callout>
+
+## Strings
+
+Strings can't be changed, and `+=` in a loop copies the text every time. Use a `StringBuilder`:
+
+```java
+StringBuilder builder = new StringBuilder();
+for (char c : text.toCharArray()) {
+    if (Character.isLetterOrDigit(c)) builder.append(Character.toLowerCase(c));
+}
+String cleaned = builder.toString();
+String reversed = builder.reverse().toString();
+
+int place = 'c' - 'a';             // 2
+char letter = (char) ('a' + 2);    // 'c'
+```
+
+## Where Java bites
+
+- **Compare objects with `.equals`.** `==` on two strings asks whether they are the same object. The same goes for
+  `Integer`, and there it's sneaky: `==` usually works for values from -128 to 127, because Java reuses those objects,
+  and fails for larger ones.
+- **`int` overflows silently.** It holds values up to about 2.1 billion. `(low + high) / 2` can go wrong, so write
+  `low + (high - low) / 2`. Use `long` for sums and products that may grow large.
+- **Division cuts towards zero** and `%` keeps the sign: `-7 / 2` is `-3` and `-7 % 3` is `-1`. `Math.floorMod(-7, 3)` gives 2.
+- **`Arrays.asList(intArray)` doesn't give you a list of numbers.** It makes a list with one item, the array. Add the numbers in
+  a loop.
+
+## Wrap-up
+
+<Takeaways>
+
+- `ArrayList`, `HashMap`, `HashSet`, `ArrayDeque` and `PriorityQueue` cover nearly every problem.
+- `merge`, `getOrDefault` and `computeIfAbsent` keep map code short.
+- Use `.equals` for objects, `Integer.compare` in comparators, and `long` when numbers can grow.
+
+</Takeaways>
+
+<SelfTest question="Two Integer variables both hold 1000, but a == b is false. Why?">
+`==` compares objects. Java keeps ready-made objects only for small values, so 1000 is usually stored in two separate objects. Use
+`a.equals(b)`.
+</SelfTest>
+
+<SelfTest question="How do you make a PriorityQueue that returns the longest word first?">
+`new PriorityQueue<>((a, b) -> Integer.compare(b.length(), a.length()))`. Swapping `a` and `b` turns the order around.
+</SelfTest>

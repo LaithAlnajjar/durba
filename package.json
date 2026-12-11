@@ -1,0 +1,27 @@
+{
+  "name": "life-tracker",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm db:up && turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "setup:env": "node scripts/setup-env.mjs",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:up": "docker compose -f infra/compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f infra/compose.dev.yml down",
+    "db:generate": "pnpm --filter @lt/api db:generate",
+    "db:migrate": "pnpm --filter @lt/api db:migrate",
+    "user:create": "pnpm --filter @lt/api user:create"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "turbo": "2.11.14",
+    "typescript": "~6.0.2"
+  }
+}

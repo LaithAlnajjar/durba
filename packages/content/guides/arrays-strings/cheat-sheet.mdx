@@ -1,0 +1,59 @@
+---
+status: draft
+patterns:
+  - clue: Merge or expand "in place", with free room at the end
+    approach: Fill from the back, largest first
+    invariant: The write position never catches up with unread values
+    mistake: Filling from the front and overwriting what you need
+  - clue: Move a block, or rotate by `k`
+    approach: Reverse everything, then reverse each part
+    invariant: Two reversals restore the order inside a block
+    mistake: Forgetting `k % n`
+  - clue: Values run from 1 to $n$ and extra memory isn't allowed
+    approach: Let position `v - 1` stand for value `v`, and mark it
+    invariant: A marked position means its value was seen
+    mistake: Reading a marked value without `abs`
+  - clue: Pack several strings into one
+    approach: Write the length before each piece
+    invariant: The reader always stands at the start of a length
+    mistake: Trusting a special separator
+  - clue: Equal or close values should be found quickly
+    approach: Sort first, then compare neighbours
+    invariant: The closest value is next door
+    mistake: Sorting when the original positions are part of the answer
+  - clue: No single value decides the order, only a pair does
+    approach: Sort with a comparison of `a, b` against `b, a`
+    invariant: "Consistent: if a goes before b and b before c, then a goes before c"
+    mistake: Returning true or false from a comparator
+  - clue: Rotate a square
+    approach: Flip over the diagonal, then reverse each row
+    invariant: "`(r, c)` ends at `(c, n - 1 - r)`"
+    mistake: Swapping every pair twice
+  - clue: Walk around a matrix
+    approach: Four walls that move in
+    invariant: Everything inside the walls is unread
+    mistake: Skipping the checks before the bottom and left sides
+---
+
+## Costs
+
+| Operation | Cost |
+|---|---|
+| Read or write by position, add or remove at the end | $O(1)$ |
+| Insert or remove elsewhere, search, slice | $O(n)$ |
+| Sort | $O(n \log n)$ |
+| Join $n$ letters with `join` | $O(n)$ |
+
+## Sorting
+
+| | Time | Worst case | Extra space | Stable? |
+|---|---|---|---|---|
+| Insertion | $O(n^2)$ | $O(n^2)$ | $O(1)$ | Yes |
+| Merge | $O(n \log n)$ | $O(n \log n)$ | $O(n)$ | Yes |
+| Quick | $O(n \log n)$ expected | $O(n^2)$ | $O(\log n)$ expected | No |
+
+## Grid facts
+
+- `r - c` is constant on a diagonal going down to the right, and `r + c` on one going down to the left.
+- Cell number `r * columns + c`. Back again: `divmod(number, columns)`.
+- Four directions: `(0, 1), (1, 0), (0, -1), (-1, 0)`.

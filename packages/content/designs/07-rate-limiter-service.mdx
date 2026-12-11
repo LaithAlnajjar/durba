@@ -1,0 +1,122 @@
+---
+title: Rate limiter, the service
+kind: high-level
+summary: The same rule across fifty servers. Where the count lives, and what happens when it's gone.
+prompt: Our API runs on fifty servers. Each customer may make 100 requests a second, over all servers together. Design how that's enforced.
+answers:
+  - ask: How many requests are there in total?
+    answer: 100,000 a second at peak, from about 10,000 active customers.
+  - ask: How exact does it have to be?
+    answer: A few percent too many are fine. Twice as many aren't.
+  - ask: How much time may the check take?
+    answer: Under 2 ms for nearly all requests. It's on the path of every single one.
+  - ask: What should happen if the limiter itself is down?
+    answer: You decide, and tell me why.
+  - ask: Why do we limit at all?
+    answer: So that one customer's broken script can't slow everyone down.
+uses: [scaling, caching, operations]
+status: draft
+---
+
+## Scope and goals
+
+**It does:** decide for each request whether it's allowed, count over all servers, and tell the client when to come back.
+
+**Left out:** protection against attacks with millions of addresses. That has to happen further out, before the requests reach us. And billing, as that has to be exact, and this doesn't.
+
+**Goals:**
+
+- **Quick:** under 2 ms, since every request pays for it.
+- **Not exact:** 105 is fine, and 200 isn't.
+- **Not in the way:** it protects the API. It would be silly if it were the reason that the API is down.
+
+The last goal decides the most.
+
+## Rough numbers
+
+```text
+checks:    100,000 a second
+customers: 10,000 active × 100 bytes  = 1 MB
+each customer on average              = 10 a second
+```
+
+What follows: the **data** is tiny, and one machine holds it easily in memory. The number of **checks** is what's large. A single Redis does something like 100,000 simple operations a second, so we'd be right at the limit. We need several, or fewer questions.
+
+```python check
+assert 10_000 * 100 == 1_000_000 and 100_000 / 10_000 == 10
+```
+
+## Where does it run?
+
+Three places are possible:
+
+- **In the client.** Anyone can change that. It's only good for politeness.
+- **In a service of its own**, which every server asks. It's clean, but one more trip for each request, and one more thing that can be down.
+- **In the gateway or the API server itself**, as a small piece of code, with a shared store for the counts. One trip, to a store in the same data centre, takes about half a millisecond.
+
+I take the third.
+
+```text
+any request, when it's refused:
+  429 Too Many Requests
+  Retry-After: 1
+  RateLimit-Remaining: 0   (a common header, not used by everyone)
+```
+
+## The whole path
+
+<Diagram id="rate-limiter" caption="The check is one step before the real work. The counts are split over several stores by customer." />
+
+1. A request arrives at any server. The server finds out which customer it is.
+2. It asks the store for this customer's bucket: "take one token".
+3. Allowed: go on. Refused: 429, and the real work never begins.
+
+For each customer there are two numbers, the tokens and the time of the last change, just as in [the class](/design/rate-limiter). Each entry gets a TTL of a few seconds, after which the bucket would be full again anyway. So the store cleans up by itself.
+
+## Going deeper: two servers at once
+
+Server 1 reads "1 token left". Server 2 reads "1 token left". Both allow, and both write 0. It's the [lost update](/learn/data-modelling/two-writers-at-once) again.
+
+Reading, calculating and writing have to happen in **one step, in the store**. Redis runs a small script without letting anything in between:
+
+```text
+tokens, updated = get(customer)
+tokens = min(burst, tokens + (now - updated) × rate)
+if tokens >= 1:  tokens = tokens - 1, allowed
+save(customer, tokens, now), with a TTL
+```
+
+A detail: whose clock is `now`? Fifty servers have fifty clocks, and they differ a little. So take the store's own time. Then there's only one.
+
+A lock would also work, but it'd be three trips and not one.
+
+## Going deeper: 100,000 a second
+
+**Split by customer.** With four stores, and `hash(customer)` choosing the store, each has 25,000 checks a second. A customer's bucket is always in exactly one place, so it stays correct. And there's never a question about two customers at once. It's a perfect [shard key](/learn/scaling/splitting-the-data).
+
+**One huge customer** still hits a single store. But nobody is allowed more than 100 a second. What about somebody who sends 50,000 and is refused each time? The server can remember for itself: "this one is refused until 12:00:01", and doesn't even ask until then. So the worst customers cost the least.
+
+**Or ask less often.** Each server fetches ten tokens at once and hands them out by itself. That's a tenth of the questions. The price: a server may sit on tokens that nobody uses, while another refuses. With fifty servers and a limit of 100, that's far too coarse here. With a limit of 10,000, it'd be the best solution. Here I'd stay with one question per request.
+
+## Going deeper: the limiter is down
+
+The store doesn't answer. Two ways:
+
+- **Fail closed:** refuse everything. Then our protection has taken the whole API down.
+- **Fail open:** allow everything. Then for a few minutes there's no limit.
+
+The limit is there so that one customer can't slow down the others. If we refuse everything, we've slowed down **everyone**, and that's worse than what we wanted to prevent. So: **open**. For sign-in attempts, I'd decide the other way, because there the limit stops people from guessing passwords.
+
+But not without any limit. Each server falls back to a limiter in its own memory, with a share of 100 ÷ 50 = 2 a second, and somewhat more to allow for uneven spreading, perhaps 5. That's rough, but a script gone wild is still stopped.
+
+And the check has a timeout of a few milliseconds. A **slow** store would otherwise slow down every request, and that's [worse than a dead one](/learn/operations/when-a-part-is-slow).
+
+## Wrap up
+
+**What fails first?** With ten times the traffic, the stores, so I'd go from 4 to 16. As the entries live for only seconds, moving is easy: a customer gets a full bucket once, and nobody notices.
+
+**What do I watch?** How long the check takes at p99. The share of 429s, per customer: if it jumps for **all** of them at once, then we've broken something, and not they. And how often we're in fallback.
+
+**Before switching it on:** I'd let it run for a week, only counting, without refusing anyone. Then we see who would be hit, and can talk to them before their system stops on a Friday evening.
+
+**What I'd do differently for other goals:** if it had to be exact, for billing, I'd write each request to a log and count afterwards. Exact and quick at the same time would be expensive, and here nobody needs it.

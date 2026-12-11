@@ -1,0 +1,114 @@
+---
+status: draft
+patterns:
+  - clue: Ways through a grid, or the cheapest one, moving only right and down
+    approach: Table over row and column, from above and from the left
+    invariant: Both neighbours are done before they're needed
+    mistake: Using it when all four directions are allowed
+  - clue: The largest square of ones
+    approach: Side of the square that ends here, 1 + the smallest of three neighbours
+    invariant: Nothing larger fits into this corner
+    mistake: Returning the side when the area is asked
+  - clue: The least you need at the start to survive
+    approach: The same table, filled from the goal
+    invariant: need is enough from here to the end
+    mistake: Going forwards with two values
+  - clue: Letters in common, in order, with gaps
+    approach: Two positions, diagonal + 1 or the better neighbour
+    invariant: best is about the first i and the first j letters
+    mistake: Mixing up i and the letter at i - 1
+  - clue: Turn one text into another
+    approach: Two positions, 1 + the smallest of replace, delete and insert
+    invariant: Each edit is a step to one neighbour
+    mistake: Edges filled with 0
+  - clue: The longest palindrome without gaps
+    approach: Grow from each letter and each gap
+    invariant: The inside of a palindrome is one too
+    mistake: Forgetting the even lengths
+  - clue: The longest palindrome when letters may be dropped
+    approach: Table over ranges, compare the outer letters
+    invariant: Shorter ranges are done first
+    mistake: The wrong order of the loops
+  - clue: Choose some so that the sum is exact, or the value is largest
+    approach: Knapsack with one row, backwards
+    invariant: The smaller bag doesn't contain this thing yet
+    mistake: Going forwards, so that a thing is used twice
+  - clue: In how many ways can an amount be paid?
+    approach: Coins outside for combinations, amount outside for orders
+    invariant: ways[0] is 1
+    mistake: The loops the wrong way round
+---
+
+## Templates
+
+<CodePair>
+
+```python
+def longest_common(a, b):
+    best = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                best[i][j] = best[i - 1][j - 1] + 1
+            else:
+                best[i][j] = max(best[i - 1][j], best[i][j - 1])
+    return best[-1][-1]
+
+def knapsack(things, room, once=True):
+    """things are (weight, value)."""
+    best = [0] * (room + 1)
+    for w, v in things:
+        sizes = range(w, room + 1)
+        for r in reversed(sizes) if once else sizes:
+            best[r] = max(best[r], best[r - w] + v)
+    return best[room]
+```
+
+```typescript
+function longestCommon(a: string, b: string): number {
+  const best = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      best[i][j] = a[i - 1] === b[j - 1]
+        ? best[i - 1][j - 1] + 1
+        : Math.max(best[i - 1][j], best[i][j - 1]);
+    }
+  }
+  return best[a.length][b.length];
+}
+
+// things are [weight, value], each used once
+function knapsack(things: number[][], room: number): number {
+  const best = new Array<number>(room + 1).fill(0);
+  for (const [w, v] of things) {
+    for (let r = room; r >= w; r--) best[r] = Math.max(best[r], best[r - w] + v);
+  }
+  return best[room];
+}
+```
+
+</CodePair>
+
+```python check
+assert longest_common("stone", "tonic") == 3
+assert knapsack([(3, 5), (2, 3), (4, 7)], 6) == 10 and knapsack([(2, 3)], 7, once=False) == 9
+```
+
+```typescript check
+assert.equal(longestCommon('stone', 'tonic'), 3);
+assert.equal(knapsack([[3, 5], [2, 3], [4, 7]], 6), 10);
+```
+
+## Costs
+
+| | Time | Space |
+|---|---|---|
+| grid | $O(m n)$ | $O(n)$ with one row |
+| two texts | $O(m n)$ | $O(n)$ with one row |
+| palindrome without gaps | $O(n^2)$ | $O(1)$ |
+| palindrome with gaps | $O(n^2)$ | $O(n^2)$ |
+| knapsack | $O(n \cdot R)$, where $R$ is a number from the input | $O(R)$ |
+
+## Ask first
+
+Which moves are allowed? Are gaps allowed? Can a thing be used more than once? Does the order count? How large can the target get?

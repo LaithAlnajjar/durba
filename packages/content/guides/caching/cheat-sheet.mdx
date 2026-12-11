@@ -1,0 +1,28 @@
+---
+status: draft
+patterns:
+  - clue: The same slow answer is asked for again and again
+    approach: Look in the cache, do the work on a miss, keep it with an end
+    invariant: The key has everything that the answer depends on
+    mistake: Caching what is rarely asked for twice
+  - clue: The original changes
+    approach: Write to the database, then delete the entry, and keep a TTL as well
+    invariant: Nothing is ever older than its TTL
+    mistake: Writing the new value into the cache, where two changes can cross
+  - clue: A popular entry runs out and the database jumps
+    approach: Let one request build it, and serve the old one meanwhile
+    invariant: However many ask, the work is done once
+    mistake: Only making the TTL longer
+  - clue: Load peaks at regular times
+    approach: Add a bit of chance to each TTL
+    invariant: Entries that were filled together don't end together
+    mistake: Adding machines for the peak
+  - clue: Requests for things that don't exist reach the database
+    approach: Remember “not there” for a short time
+    invariant: A repeated question costs the database at most once per TTL
+    mistake: Storing only answers that were found
+  - clue: Someone asks what happens without the cache
+    approach: Work out the load from the misses, then limit what gets through
+    invariant: The database never gets more than it can take
+    mistake: Assuming that the cache is always there
+---

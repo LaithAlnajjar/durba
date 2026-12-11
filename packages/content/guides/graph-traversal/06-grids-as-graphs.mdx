@@ -1,0 +1,130 @@
+---
+title: Grids as graphs
+summary: Islands, regions and floods. Every square is a node, and you never build the graph.
+minutes: 15
+status: draft
+---
+
+On a map of squares, 1 is land and 0 is water. Pieces of land that touch at a side belong together. How many islands are there?
+
+This is the question from [Components](/learn/graph-traversal/components). Squares are nodes, and neighbouring land squares are connected. But you don't write down any edges. The neighbours of `(r, c)` are simply
+
+```text
+            (r-1, c)
+(r, c-1)    (r, c)    (r, c+1)
+            (r+1, c)
+```
+
+<Visualizer algo="count-islands" />
+
+It's the same code as for components, with two loops in place of one. Each square is marked once and looked at by at most four neighbours, so it's $O(m \cdot n)$.
+
+## Writing it well
+
+A grid search is short, but easy to get wrong. Two habits help.
+
+**Check at the beginning of the call.** Go in all four directions without thinking, and let the call decide whether it should have been made: outside, water, or seen? Then return. That puts all the checks in one place.
+
+**Write the directions down once**, as a list of steps:
+
+<CodePair>
+
+```python
+SIDES = ((0, 1), (1, 0), (0, -1), (-1, 0))
+
+def area(grid: list[list[int]], r: int, c: int) -> int:
+    if not (0 <= r < len(grid) and 0 <= c < len(grid[0])) or grid[r][c] != 1:
+        return 0
+    grid[r][c] = 0  # seen, and no longer land
+    return 1 + sum(area(grid, r + dr, c + dc) for dr, dc in SIDES)
+```
+
+```typescript
+const SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+
+function area(grid: number[][], r: number, c: number): number {
+  if (grid[r]?.[c] !== 1) return 0; // outside, water, or seen
+  grid[r][c] = 0; // seen, and no longer land
+  return SIDES.reduce((sum, [dr, dc]) => sum + area(grid, r + dr, c + dc), 1);
+}
+```
+
+</CodePair>
+
+```python check
+assert area([[1, 1, 0], [0, 1, 0], [1, 0, 1]], 0, 0) == 3
+assert area([[0]], 0, 0) == 0
+```
+
+```typescript check
+assert.equal(area([[1, 1, 0], [0, 1, 0], [1, 0, 1]], 0, 0), 3);
+assert.equal(area([[0]], 0, 0), 0);
+```
+
+Here, the grid itself serves as the chalk: land that's been seen turns into water. It saves a set. But it changes the input, so ask whether you may.
+
+<Callout kind="trap">
+In Python, `grid[-1][0]` is not an error. It's the last row. A missing check for `r < 0` lets the search jump to the other side of the map, and you get a wrong answer with no warning.
+</Callout>
+
+## Start from the edge
+
+A lake is water that's completely surrounded by land. How do you find the lakes?
+
+You could start at a piece of water and find out whether the walk ever reaches the edge of the map. It works, but you need to remember "this one touched the edge" while the walk goes on. That's awkward.
+
+**Turn the question around.** Water that isn't a lake is connected to the edge. So start from all water **on the edge** and mark everything you reach. What isn't marked afterwards is a lake.
+
+This idea solves a whole family of problems:
+
+- **Closed islands:** remove all land that's connected to the edge, then count the rest.
+- **Surrounded regions:** mark what's connected to the edge, and flip everything else.
+- **Which squares drain into both oceans?** From each square, water flows to lower or equal ones. Starting at each square would cost $O((mn)^2)$. Start at the two coasts and walk **uphill**, once for each ocean. The answer is the squares that both walks reached.
+
+When it's hard to say where something leads, ask **where one could have come from**.
+
+## Finding the shape
+
+How many **different** islands are there, if two count as the same when one can be moved onto the other?
+
+Write down the squares of an island relative to its first one: `(r - r0, c - c0)`. If you always search in the same order, equal islands give equal lists, wherever they lie. Put each list into a set, and count the set.
+
+## The shortest way through a grid
+
+If you're looking for the fewest steps from one square to another, use BFS, as in [any graph](/learn/graph-traversal/bfs-and-dfs). DFS would find a way, but any way.
+
+Read carefully whether diagonal steps are allowed. Then there are eight neighbours, and the list of directions has eight entries. Nothing else changes.
+
+## When the recursion gets too deep
+
+On a grid of 1,000 by 1,000 that's all land, DFS can have a million open calls. Python gives up at about 1,000, and JavaScript at around 10,000. If the grid can be large, use a queue or your own stack. Say so in the interview even if you write the recursive version, since it's shorter.
+
+## Mistakes people make
+
+- **Swapping rows and columns.** Use `r` and `c`, not `x` and `y`. And `grid[r][c]`, always in this order.
+- **Marking after the loop** over the neighbours. Then two squares call each other for ever.
+- **Counting land squares** in place of starts.
+- **Building an adjacency list** for a grid.
+
+## Wrap-up
+
+<Takeaways>
+
+- Squares are nodes, and neighbours come from row and column.
+- Check bounds, water and marks at the start of the call.
+- For "surrounded" or "can flow to", start from the edge and work backwards.
+- BFS for the shortest way. A queue for large grids.
+
+</Takeaways>
+
+<SelfTest question="Why is it easier to find land that's connected to the edge than land that isn't?">
+From the edge you know that everything you reach is connected to it. Starting inside, you only know the answer when the whole walk is over.
+</SelfTest>
+
+<SelfTest question="Two islands have the same number of squares. Is that enough to call them the same shape?">
+No. A row of three and a corner of three both have three squares. Compare the positions relative to the first square.
+</SelfTest>
+
+<SelfTest question="For the two oceans, why walk uphill from the coast?">
+Every square that water can flow from to the coast is reached by following the flow backwards, which means uphill. One walk per ocean finds them all, and you don't need one per square.
+</SelfTest>

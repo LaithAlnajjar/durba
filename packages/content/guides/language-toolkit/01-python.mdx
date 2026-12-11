@@ -1,0 +1,263 @@
+---
+title: Python
+summary: The built-in tools that do half the work in an interview, what they cost, and where they bite.
+minutes: 17
+status: draft
+---
+
+Python is a popular interview language for one reason: much of what you need already exists. You can count
+letters, keep a queue or sort by a custom rule in one line, and spend your time on the idea.
+
+This works only if you know the tools well enough to use them without looking them up, and can say what they
+cost. You don't need to memorise this chapter now. Read it once, then come back when a guide uses something
+you've forgotten.
+
+## Lists
+
+A list is your default container. It keeps its items side by side in memory, so jumping to any position is
+instant, and so is working at the **end**. Working anywhere else means moving the items after it.
+
+| Code | What it does | Cost |
+|---|---|---|
+| `nums[i]`, `nums[-1]` | Read an item, read the last item | $O(1)$ |
+| `nums.append(x)`, `nums.pop()` | Add or remove at the end | $O(1)$ amortised |
+| `nums.insert(0, x)`, `nums.pop(0)` | Add or remove at the front | $O(n)$ |
+| `x in nums` | Search | $O(n)$ |
+| `nums[a:b]` | Copy a part, from `a` up to but not including `b` | $O(b - a)$ |
+| `nums[::-1]` | A reversed copy | $O(n)$ |
+| `nums.sort()` | Sort in place | $O(n \log n)$ |
+
+### The grid trap
+
+To make a grid of zeros, this looks right and isn't:
+
+```python
+wrong = [[0] * 3] * 2
+wrong[0][0] = 7
+
+right = [[0] * 3 for _ in range(2)]
+right[0][0] = 7
+```
+
+```python check
+assert wrong == [[7, 0, 0], [7, 0, 0]]
+assert right == [[7, 0, 0], [0, 0, 0]]
+```
+
+After this, `wrong` is `[[7, 0, 0], [7, 0, 0]]`. Both rows changed, because `* 2` repeated the *same* row
+twice. The second version builds a new row each time.
+
+The same thing happens when you collect results. `results.append(path)` stores the list itself, not a
+snapshot. If `path` changes later, so does the result. Write `results.append(path[:])` to store a copy.
+
+## Looping without index mistakes
+
+These four cover nearly every loop you'll write:
+
+```python
+names = ["Ana", "Omar", "Lin"]
+ages = [31, 25, 40]
+
+for i, name in enumerate(names):       # position and value
+    print(i, name)
+for name, age in zip(names, ages):     # two lists side by side
+    print(name, age)
+for i in range(len(names) - 1, -1, -1):  # backwards, with positions
+    print(names[i])
+for i in range(1, len(ages)):          # each item and the one before it
+    print(ages[i] - ages[i - 1])
+```
+
+```python check
+assert list(range(len(names) - 1, -1, -1)) == [2, 1, 0]
+```
+
+## Strings
+
+A string can't be changed after it's made. `s[0] = "x"` is an error, and `s += "x"` builds a whole new
+string each time. To build a long string, collect the pieces in a list and join them at the end:
+
+```python
+letters = []
+for c in "Durba, 2026!":
+    if c.isalnum():
+        letters.append(c.lower())
+cleaned = "".join(letters)
+```
+
+```python check
+assert cleaned == "durba2026"
+```
+
+Also useful: `s.split()` cuts a text into words, `s[::-1]` reverses it, `ord("c") - ord("a")` gives a letter's
+place in the alphabet (2 here), and `chr(99)` turns a number back into a letter.
+
+## Dictionaries, sets and counters
+
+A dictionary maps keys to values, and a set holds only keys. Both find a key in expected $O(1)$ time, which
+makes them the most useful tools in this chapter. [Hashing](/learn/hashing) is all about them.
+
+```python
+from collections import Counter, defaultdict
+
+ages = {"Ana": 31}
+ages.get("Omar", 0)              # 0, where ages["Omar"] would be an error
+
+counts = Counter("banana")       # how often each letter appears
+counts["a"]                      # 3
+counts["z"]                      # 0, no error
+counts.most_common(1)            # [("a", 3)]
+
+groups = defaultdict(list)       # a missing key starts as an empty list
+for word in ["tea", "two", "ant"]:
+    groups[word[0]].append(word)
+```
+
+```python check
+assert ages.get("Omar", 0) == 0
+assert counts["a"] == 3 and counts["z"] == 0 and counts.most_common(1) == [("a", 3)]
+assert dict(groups) == {"t": ["tea", "two"], "a": ["ant"]}
+```
+
+Keys have to be unchangeable: numbers, strings and tuples work, lists don't. For a position in a grid, use
+the tuple `(row, column)`.
+
+<Callout kind="trap">
+Just *reading* `groups["x"]` from a `defaultdict` adds the key "x". If you only want to check, write
+`"x" in groups`.
+</Callout>
+
+## Queues: `deque`
+
+When items leave from the front, a list is the wrong tool, because `pop(0)` moves everything else along. A
+`deque` (say "deck") is fast at both ends:
+
+```python
+from collections import deque
+
+queue = deque([1, 2, 3])
+queue.append(4)
+first = queue.popleft()
+```
+
+```python check
+assert first == 1 and list(queue) == [2, 3, 4]
+```
+
+The price is that reading from the middle, such as `queue[5000]`, is slow. Use it for
+[queues](/learn/stacks-queues), not as a general list.
+
+## The smallest item, again and again: `heapq`
+
+A **heap** hands you its smallest item quickly, even while you keep adding new ones. Python keeps it in an
+ordinary list and gives you functions to work on it:
+
+```python
+import heapq
+
+heap = [5, 1, 4]
+heapq.heapify(heap)            # O(n)
+heapq.heappush(heap, 2)        # O(log n)
+smallest = heapq.heappop(heap)  # O(log n)
+peek = heap[0]                 # O(1), without removing it
+```
+
+```python check
+assert smallest == 1 and peek == 2
+```
+
+Two habits help. For the **largest** item, store negative numbers and flip the sign when you take them out. To
+keep extra information, push a tuple such as `(distance, name)`. Tuples compare by their first part, then by
+the second if the first is equal. [Heaps](/learn/heaps) has the rest.
+
+## Sorting by your own rule
+
+`sorted(items)` returns a new list, and `items.sort()` changes the one you have. Both accept a `key`: a function
+that says what to compare.
+
+```python
+people = [("Omar", 25), ("Ana", 31), ("Lin", 25)]
+
+by_age = sorted(people, key=lambda p: p[1])
+oldest_first = sorted(people, key=lambda p: -p[1])
+by_age_then_name = sorted(people, key=lambda p: (p[1], p[0]))
+```
+
+```python check
+assert by_age == [("Omar", 25), ("Lin", 25), ("Ana", 31)]
+assert oldest_first[0] == ("Ana", 31)
+assert by_age_then_name == [("Lin", 25), ("Omar", 25), ("Ana", 31)]
+```
+
+Python's sort is **stable**: items that compare equal keep their old order. That's why Omar stays ahead of Lin in
+`by_age`.
+
+<Callout kind="trap">
+`nums = nums.sort()` sets `nums` to `None`. The method changes the list and returns nothing.
+</Callout>
+
+## Small things that save time
+
+```python
+import math
+from bisect import bisect_left
+from functools import cache
+
+best = math.inf                      # larger than any number
+quotient, remainder = divmod(17, 5)  # 3 and 2
+a, b = 1, 2
+a, b = b, a                          # swap
+position = bisect_left([1, 3, 3, 7], 3)  # 1: where 3 is, or would go, in a sorted list
+
+@cache                               # remembers every answer
+def fib(n: int) -> int:
+    return n if n <= 1 else fib(n - 1) + fib(n - 2)
+```
+
+```python check
+assert (quotient, remainder) == (3, 2) and (a, b) == (2, 1) and position == 1
+assert fib(50) == 12586269025 and 10**30 < best
+```
+
+## Where Python bites
+
+- **`//` rounds down, not towards zero.** `-7 // 2` is `-4`. Java gives `-3`. If a problem asks you to cut off the
+  decimals, write `int(-7 / 2)`.
+- **`is` is not `==`.** `is` asks whether two names point to the same object. Use it for `None` and `==` for
+  everything else.
+- **Deep recursion fails.** Python stops after about 1,000 nested calls. Mention it when the depth could reach the
+  length of the input.
+- **A default list is shared.** With `def visit(node, path=[])`, every call that leaves out `path` gets the *same*
+  list. Use `path=None` and create the list inside.
+
+```python check
+assert -7 // 2 == -4 and int(-7 / 2) == -3
+```
+
+<Callout kind="interview">
+If you use a tool from the standard library, say what it does and what it costs: "Counter builds a map of counts
+in linear time." Some interviewers then ask how you would do it yourself, so be ready to write the loop.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- Lists are fast at the end and slow at the front. Use `deque` for queues.
+- `Counter`, `defaultdict`, `heapq` and `key=` solve most of the routine parts.
+- Build grids with a comprehension, store copies of changing lists, and join strings at the end.
+
+</Takeaways>
+
+<SelfTest question="What does print([[]] * 3) show, and what happens if you then append 1 to the first inner list?">
+It shows `[[], [], []]`. After the append, it shows `[[1], [1], [1]]`, because all three are the same list.
+</SelfTest>
+
+<SelfTest question="You process a list as a queue: while nums: x = nums.pop(0). What is the cost for n items, and what would you change?">
+$O(n^2)$, because each `pop(0)` moves everything that's left. Use `deque(nums)` and `popleft()`, which brings it
+down to $O(n)$.
+</SelfTest>
+
+<SelfTest question="How do you sort words by length, longest first, and alphabetically when the length is equal?">
+`sorted(words, key=lambda w: (-len(w), w))`. The minus turns the order around for the length only.
+</SelfTest>

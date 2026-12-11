@@ -1,0 +1,112 @@
+---
+status: draft
+patterns:
+  - clue: The inner loop searches for a value you already passed
+    approach: Store what you pass in a set or map
+    invariant: "`seen` holds exactly the items to the left"
+    mistake: Storing before checking, so an item finds itself
+  - clue: Two items have to fit together (sum, difference)
+    approach: Work out the partner you need and look it up
+    invariant: The left item of every pair is stored when you reach the right one
+    mistake: Using an item as its own partner
+  - clue: Consecutive numbers, in any order
+    approach: Put all in a set and count only from a start, where `n - 1` is missing
+    invariant: Each number belongs to one run
+    mistake: Counting from every number, which is $O(n^2)$
+  - clue: Order doesn't matter, only how many of each
+    approach: Count, then compare the counts
+    invariant: The map matches everything read so far
+    mistake: Reading a missing key without a default
+  - clue: Top `k` by how often they appear
+    approach: Count, then one shelf per count
+    invariant: No count is larger than $n$
+    mistake: Sorting when the range of counts is known
+  - clue: Group things that are "the same" in some way
+    approach: Build a key that ignores what may change
+    invariant: Same key exactly when same group
+    mistake: A key that also fits strangers
+  - clue: Only a combination identifies it (row and column)
+    approach: Tuple, or text with a separator
+    invariant: Different combinations give different keys
+    mistake: No separator, or arrays as keys in JavaScript
+---
+
+## Costs
+
+| | Expected | Worst case |
+|---|---|---|
+| Look up, add, remove | $O(1)$ | $O(n)$ |
+| Memory | $O(n)$ | $O(n)$ |
+
+## Templates
+
+<CodePair>
+
+```python
+# Seen before?
+seen = set()
+for x in [4, 7, 1, 7]:
+    if x in seen:
+        break
+    seen.add(x)
+
+# Partner
+position = {}
+for i, x in enumerate([8, 3, 6, 4]):
+    if 10 - x in position:
+        pair = (position[10 - x], i)
+        break
+    position[x] = i
+
+# Count
+counts = {}
+for x in "banana":
+    counts[x] = counts.get(x, 0) + 1
+
+# Group
+groups = {}
+for word in ["tea", "eat", "top"]:
+    groups.setdefault("".join(sorted(word)), []).append(word)
+```
+
+```typescript
+// Partner
+const position = new Map<number, number>();
+let pair: number[] = [];
+for (const [i, x] of [8, 3, 6, 4].entries()) {
+  const j = position.get(10 - x);
+  if (j !== undefined) {
+    pair = [j, i];
+    break;
+  }
+  position.set(x, i);
+}
+
+// Count
+const counts = new Map<string, number>();
+for (const x of 'banana') counts.set(x, (counts.get(x) ?? 0) + 1);
+
+// Group
+const groups = new Map<string, string[]>();
+for (const word of ['tea', 'eat', 'top']) {
+  const key = [...word].sort().join('');
+  groups.set(key, [...(groups.get(key) ?? []), word]);
+}
+```
+
+</CodePair>
+
+```python check
+assert x is not None and pair == (2, 3) and counts["a"] == 3 and groups == {"aet": ["tea", "eat"], "opt": ["top"]}
+```
+
+```typescript check
+assert.deepEqual(pair, [2, 3]);
+assert.equal(counts.get('a'), 3);
+assert.deepEqual([...groups.keys()], ['aet', 'opt']);
+```
+
+## When it is the wrong tool
+
+- You need the smallest, the largest or the *nearest* key: sort, or use a heap or binary search.
+- The input is already sorted: [two pointers](/learn/two-pointers) need no extra memory.

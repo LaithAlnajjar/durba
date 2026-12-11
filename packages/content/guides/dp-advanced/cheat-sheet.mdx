@@ -1,0 +1,127 @@
+---
+status: draft
+patterns:
+  - clue: What you may do today depends on what you did yesterday
+    approach: A state machine, one best value for each situation
+    invariant: Each value is the best if the day ends in that situation
+    mistake: Starting impossible situations with 0
+  - clue: Buy and sell, with a fee, a rest day or a limit
+    approach: The same machine with other arrows
+    invariant: You're holding a share, or you aren't
+    mistake: Learning six solutions by heart
+  - clue: Things in a row are joined, cut or removed, and the order changes the cost
+    approach: Table over pieces, try every place to split
+    invariant: Shorter pieces are done first
+    mistake: Choosing a step that leaves parts which influence each other
+  - clue: Two players take from the ends of a row
+    approach: Store the lead of the player whose turn it is
+    invariant: My lead is what I take minus the other's lead
+    mistake: Storing only my own points
+  - clue: Choose nodes in a tree, with a rule about parents and children
+    approach: Each node returns one number per situation
+    invariant: The parent can tell which situations fit together
+    mistake: Calling the function once for each situation
+  - clue: An answer for every node of a tree
+    approach: Once from the bottom up, once from the top down
+    invariant: A child's answer follows from its parent's
+    mistake: Starting a new search from every node
+  - clue: At most 20 things, and it counts which ones have been used
+    approach: Bitmask as the state
+    invariant: A smaller set has a smaller number
+    mistake: Putting things into the state that follow from the set
+  - clue: Visit every place, as short as possible, with few places
+    approach: State of the visited set and the last place
+    invariant: Only the set counts, not the order
+    mistake: Forgetting where you are
+---
+
+## Which state?
+
+| What do you have to know? | State | Cost |
+|---|---|---|
+| which day, and what I may do | position and situation | $O(n \cdot k)$ |
+| which piece is left | left and right end | $O(n^2)$ to $O(n^3)$ |
+| what happened at the child | node and situation | $O(n)$ |
+| which ones are used | a set | $O(2^n \cdot n)$ |
+| which are used, and where I am | a set and the last one | $O(2^n \cdot n^2)$ |
+
+## Templates
+
+<CodePair>
+
+```python
+from functools import cache
+
+def pieces(n, split, cost):
+    """Cheapest way for the piece from 0 to n, by splitting it."""
+    @cache
+    def best(l, r):
+        if r - l < 2:
+            return 0
+        return cost(l, r) + min(best(l, m) + best(m, r) for m in split(l, r))
+    return best(0, n)
+
+def assign(cost):
+    """One thing for each person."""
+    n = len(cost)
+    best = [0] + [float("inf")] * ((1 << n) - 1)
+    for mask in range(1, 1 << n):
+        person = mask.bit_count() - 1
+        for i in range(n):
+            if mask & (1 << i):
+                best[mask] = min(best[mask], best[mask ^ (1 << i)] + cost[person][i])
+    return best[-1]
+```
+
+```typescript
+// Cheapest way for the piece from 0 to n, by splitting it
+function pieces(n: number, cost: (l: number, r: number) => number): number {
+  const best = Array.from({ length: n + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let gap = 2; gap <= n; gap++) {
+    for (let l = 0; l + gap <= n; l++) {
+      let cheapest = Infinity;
+      for (let m = l + 1; m < l + gap; m++) {
+        cheapest = Math.min(cheapest, best[l][m] + best[m][l + gap]);
+      }
+      best[l][l + gap] = cheapest + cost(l, l + gap);
+    }
+  }
+  return best[0][n];
+}
+
+// One thing for each person
+function assign(cost: number[][]): number {
+  const n = cost.length;
+  function best(mask: number, person: number, known: Map<number, number>): number {
+    if (person === n) return 0;
+    if (!known.has(mask)) {
+      let cheapest = Infinity;
+      for (let i = 0; i < n; i++) {
+        if (mask & (1 << i)) continue;
+        cheapest = Math.min(cheapest, cost[person][i] + best(mask | (1 << i), person + 1, known));
+      }
+      known.set(mask, cheapest);
+    }
+    return known.get(mask)!;
+  }
+  return best(0, 0, new Map());
+}
+```
+
+</CodePair>
+
+```python check
+marks = [0, 2, 4, 7, 10]
+assert pieces(4, lambda l, r: range(l + 1, r), lambda l, r: marks[r] - marks[l]) == 20
+assert assign([[3, 4, 8], [2, 6, 7], [5, 9, 6]]) == 12
+```
+
+```typescript check
+const marks = [0, 2, 4, 7, 10];
+assert.equal(pieces(4, (l, r) => marks[r] - marks[l]), 20);
+assert.equal(assign([[3, 4, 8], [2, 6, 7], [5, 9, 6]]), 12);
+```
+
+## Ask first
+
+How large can `n` get? Which rules connect one step with the next? Do both players play as well as possible? May a place be visited more than once?

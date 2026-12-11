@@ -1,0 +1,145 @@
+---
+title: 0-1 BFS
+summary: When a step costs either nothing or one, two ends of a queue are enough.
+minutes: 12
+status: draft
+---
+
+You're in a maze, and you have a hammer. Walking costs nothing. Breaking a wall is hard work. How do you get to the exit with as few broken walls as possible?
+
+[BFS](/learn/graph-traversal/bfs-and-dfs) finds the way with the fewest **steps**. But here a long walk without any wall is better than a short one through two walls. Steps don't count. Only the costs do.
+
+## Why plain BFS is wrong
+
+BFS works because it takes the places **in the order of their distance**: all at distance 1, then all at distance 2. The queue does that by itself, as long as each step adds exactly 1.
+
+Now some steps add 0. You take a place at distance 2 and find a free step. The new place also has distance 2. If it goes to the back of the queue, it stands behind places at distance 3. The order is broken, and with it the promise that the first visit is the best.
+
+## Let it go to the front
+
+The repair is tiny. A new place at the **same** distance belongs to those being worked on right now. So put it at the **front**. A place that's one further goes to the back, as always.
+
+A queue that's open at both ends is called a **deque**, and you know it from [stacks and queues](/learn/stacks-queues).
+
+<Visualizer algo="fewest-walls" />
+
+In the grid on top, 1 is a wall. Below it, you see how many walls had to be broken to get to each square.
+
+<Callout kind="invariant">
+From front to back, the costs in the queue never go down, and there are at most two different ones: `d` and `d + 1`.
+</Callout>
+
+**Why does that hold?** You take something with cost `d` from the front. What you add to the front costs `d` as well, so it fits there. What you add to the back costs `d + 1`, and nothing in the queue costs more than that. So the order stays right, and the first time a place is taken out, no cheaper way to it can appear.
+
+## One place can be found twice
+
+In plain BFS, a place is marked when it's found, and that's the end of it. Here, a place can first be found through a wall, with cost 3, and a moment later through a free step, with cost 2.
+
+So don't ask "have I seen it?". Ask "**is this way cheaper than the best I know?**" If yes, write down the new cost and add the place again. The old entry stays in the queue. When it comes out later, it finds nothing to improve, so it does no harm.
+
+You'll see this question again in the next two chapters. Every shortest-path algorithm is built on it.
+
+## The cost
+
+Each place enters the queue at most a few times, once for each edge that leads to it. So it's $O(V + E)$, and $O(m \cdot n)$ on a grid. That's as fast as plain BFS, and it needs no heap.
+
+<Callout kind="language">
+Python's `deque` adds at both ends in constant time. TypeScript has nothing like it: `unshift` and `shift` move the whole array. For real sizes, use **two lists** instead: one for cost `d`, one for `d + 1`. Take from the first one until it's empty, then swap them.
+</Callout>
+
+<CodePair>
+
+```python
+def fewest_walls(grid: list[list[int]]) -> int:
+    rows, columns = len(grid), len(grid[0])
+    now, later, walls = [(0, 0)], [], 0
+    seen = set()
+    while now:
+        while now:
+            r, c = now.pop()
+            if (r, c) in seen:
+                continue
+            seen.add((r, c))
+            if (r, c) == (rows - 1, columns - 1):
+                return walls
+            for nr, nc in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)):
+                if 0 <= nr < rows and 0 <= nc < columns:
+                    (later if grid[nr][nc] else now).append((nr, nc))
+        now, later, walls = later, [], walls + 1
+    return -1
+```
+
+```typescript
+function fewestWalls(grid: number[][]): number {
+  const rows = grid.length, columns = grid[0].length;
+  const seen = new Set<number>();
+  let now = [0];
+  for (let walls = 0; now.length > 0; walls++) {
+    const later: number[] = [];
+    while (now.length > 0) {
+      const square = now.pop()!;
+      if (seen.has(square)) continue;
+      seen.add(square);
+      if (square === rows * columns - 1) return walls;
+      const r = Math.floor(square / columns), c = square % columns;
+      for (const [nr, nc] of [[r, c + 1], [r + 1, c], [r, c - 1], [r - 1, c]]) {
+        if (grid[nr]?.[nc] === undefined) continue;
+        (grid[nr][nc] ? later : now).push(nr * columns + nc);
+      }
+    }
+    now = later;
+  }
+  return -1;
+}
+```
+
+</CodePair>
+
+```python check
+assert fewest_walls([[0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0]]) == 1
+assert fewest_walls([[0, 0, 0], [1, 1, 0], [0, 0, 0]]) == 0
+assert fewest_walls([[0, 1, 1, 0]]) == 2
+```
+
+```typescript check
+assert.equal(fewestWalls([[0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0]]), 1);
+assert.equal(fewestWalls([[0, 0, 0], [1, 1, 0], [0, 0, 0]]), 0);
+assert.equal(fewestWalls([[0, 1, 1, 0]]), 2);
+```
+
+This version reads well too: first, go everywhere you can without breaking another wall. Only then break one. Here a place is marked when it comes **out**, so a cheaper way is never shut out.
+
+## How to recognise it
+
+Look for problems where a step is either **free or costs the same fixed amount**:
+
+- walking is free, and removing an obstacle costs 1
+- following the arrow on a square is free, and turning it costs 1
+- staying on the same bus line is free, and changing costs 1
+
+If there's a third price, such as 2 or 5, this doesn't work any more. Then you need the next chapter.
+
+## Mistakes people make
+
+- **Marking a place when it's found.** Then a cheaper way that comes a little later is ignored.
+- **Mixing up the ends.** Free goes to the front. The other way round, you get wrong answers on a few tests only.
+- **Counting the first square twice, or not at all.** If the start itself is a wall, does it count? Ask.
+
+## Wrap-up
+
+<Takeaways>
+
+- With costs of 0 and 1, use a deque: free steps to the front, the others to the back.
+- The question is "is this cheaper than what I know?", not "have I seen it?".
+- It's as fast as BFS.
+- With other costs, take Dijkstra.
+
+</Takeaways>
+
+<SelfTest question="Why does a free step go to the front of the queue?">
+The new place has the same cost as the one you're looking at. At the back, it would stand behind places that cost more, and the order would be wrong.
+</SelfTest>
+
+<SelfTest question="A step costs either 1 or 2. Can you still use BFS in some way?">
+Not a deque with two ends. But you can cut each edge of cost 2 into two edges of cost 1, with a new node in the middle, and run plain BFS. Or use Dijkstra.
+</SelfTest>

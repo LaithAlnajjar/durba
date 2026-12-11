@@ -1,0 +1,118 @@
+---
+title: Work that can wait
+summary: The user wants an answer now. Most of the work doesn't have to happen now.
+minutes: 12
+status: draft
+---
+
+Someone buys a ticket. Your code books the seat, makes a PDF, sends an e-mail, tells the statistics and informs the concert hall. Together that takes four seconds. The user looks at a spinner for four seconds, and if the mail server is down, the purchase fails.
+
+Which of these does the user have to wait for? Only the first. The rest can happen a moment later, and nobody minds.
+
+## Write it down, do it later
+
+Put the rest on a list, answer at once, and let somebody else work through the list. The list is a **queue**. The one who works is a **worker**. One entry is a **message** or a **job**.
+
+<Diagram id="queue-basics" caption="The answer doesn't wait for the dashed arrows." />
+
+You gain three things:
+
+- **The user doesn't wait** for what they don't need.
+- **A broken part stays its own problem.** If the mail server is down, the messages wait. Tickets are still sold.
+- **A rush is evened out.** At ten o'clock, 5,000 people buy in one minute. The queue takes them all, and the workers do 50 a second, at their own pace, for 100 seconds.
+
+And you pay with these:
+
+- **It's done later, and nobody knows exactly when.** You need to show "your ticket is on its way".
+- **It can fail without anyone there.** The user has left. Who notices?
+- **It's one more thing to run.**
+
+So don't put everything into a queue. If the user needs the result to go on, let them wait.
+
+## What a worker does
+
+The important part is the **order**: take, work, and only then say "done".
+
+1. The worker takes a message. The queue **hides** it from the others for a while, say 30 seconds, but keeps it.
+2. The worker does the work.
+3. It says "done" (an **acknowledgement**), and the queue deletes the message.
+
+If the worker dies in step 2, "done" never comes. After 30 seconds the message shows up again, and another worker takes it. So nothing gets lost.
+
+But think about a worker that does the work and dies just **before** "done". The message shows up again, and the work is done **twice**. You can't avoid it. If you say "done" first, then a crash loses it. So you choose:
+
+- **At least once**: done after the work. Sometimes twice, never lost. This is the normal choice.
+- **At most once**: done before the work. Sometimes lost, never twice.
+
+"Exactly once", over a network that can fail, isn't on the list. What you can have is "at least once" together with work that does no harm when it's repeated. That's what the [chapter after next](/learn/queues/doing-it-once) is about.
+
+<Callout kind="invariant">
+A message leaves the queue only after its work is finished.
+</Callout>
+
+## Will it ever be empty?
+
+100 messages come in each second, and each takes half a second of work. Then [as many as 50](/learn/scaling/what-runs-out-first) are in progress at any time, so you need at least 50 workers, or rather 70.
+
+With 40, the queue gets longer by 20 each second. After an hour, that's 72,000 messages, and a new one waits 15 minutes. A queue isn't a way to do more work than you can. It only lets you do it **later**. If you can't keep up on average, it grows for ever.
+
+```python check
+per_second, seconds, workers = 100, 0.5, 40
+done = workers / seconds
+assert per_second * seconds == 50 and done == 80
+backlog = (per_second - done) * 3600
+assert backlog == 72_000 and backlog / done / 60 == 15
+assert 5000 / 50 == 100
+```
+
+So watch the **age of the oldest message**. The length says little: 10,000 messages are fine if they're gone in five seconds. But if the oldest has been waiting for ten minutes, something's wrong.
+
+## The one that always fails
+
+One message has a broken address. The worker fails, the message comes back, and fails again, for ever. It's called a **poison message**. If messages have to be done in order, it even blocks all the others.
+
+After, say, five tries, put it aside in a **dead letter queue**. Then someone can look at it, fix the cause and send it again. That queue needs an alarm. Otherwise it's just a place where orders quietly disappear.
+
+## In order?
+
+With several workers, message 2 can be finished before message 1. For e-mails, who cares. But "seat booked" and "seat cancelled" must not change places.
+
+You rarely need order for everything. You need it for **one** seat, or one user. So give each message a key, and make sure that messages with the same key go to the same worker, one after the other. Different keys can run side by side.
+
+## Queue or log?
+
+There are two families, and it helps to know the difference.
+
+| | Queue (SQS, RabbitMQ) | Log (Kafka) |
+| --- | --- | --- |
+| A message is | a job: somebody do this | a fact: this happened |
+| After it's done | gone | it stays for days |
+| Who gets it | one worker | everyone who's interested, each at their own pace |
+| Read it again? | no | yes, go back to yesterday |
+
+"Send this e-mail" is a job. "A ticket was sold" is a fact, and the statistics, the hall and the e-mail service all want to know. You also don't always need a separate system: a table in your database with a `done_at` column is a fine queue for hundreds of jobs a second.
+
+<Callout kind="interview">
+For each arrow in your drawing, say whether the user waits for it. Draw the ones they don't wait for as dashed. Then say what the user sees meanwhile, and what happens if the work fails five times.
+</Callout>
+
+<Takeaways>
+
+- Ask of each step: does the user need this to go on?
+- Say "done" after the work. Then nothing is lost, but some things happen twice.
+- A queue evens out a rush. It doesn't give you more workers.
+- Watch the oldest message, and put aside what always fails.
+
+</Takeaways>
+
+<SelfTest question="A worker sends an e-mail and then crashes before it can say “done”. What happens?">
+
+After a while the queue shows the message again, another worker takes it, and the user gets the e-mail twice. With "at least once" that can always happen, so the work has to be made safe to repeat.
+
+</SelfTest>
+
+<SelfTest question="The queue has 200,000 messages. Is that a problem?">
+
+You can't tell from the number. Look at how old the oldest one is, and whether it's getting older. If they're all done within seconds, it's fine. If the age keeps growing, you have too few workers or something is stuck.
+
+</SelfTest>

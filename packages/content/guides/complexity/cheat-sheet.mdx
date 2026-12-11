@@ -1,0 +1,63 @@
+---
+status: draft
+patterns:
+  - clue: Loops one after another
+    approach: Add their costs and keep the larger
+    invariant: The fastest-growing term decides
+    mistake: Calling two separate loops $O(n^2)$
+  - clue: A loop inside a loop
+    approach: Multiply, if both grow with the input
+    invariant: Total work is the number of times the inner line runs
+    mistake: Multiplying when the inner pointer never goes back
+  - clue: The remaining input halves each step
+    approach: $O(\log n)$
+    invariant: Doubling the input adds one step
+    mistake: Forgetting the cost of copying the half
+  - clue: A function calls itself
+    approach: Draw the tree. Time is all boxes, space is the longest path
+    invariant: Waiting calls always form one path
+    mistake: Leaving the call stack out of the space
+  - clue: An operation is usually cheap and sometimes expensive
+    approach: Add up a whole run and divide
+    invariant: Enough cheap steps pay for each expensive one
+    mistake: Mixing up amortised and average
+---
+
+## Growth rates
+
+| Growth | Name | Where you meet it |
+|---|---|---|
+| $O(1)$ | constant | Array access, hash map lookup (expected) |
+| $O(\log n)$ | logarithmic | Binary search, one heap operation |
+| $O(n)$ | linear | One pass |
+| $O(n \log n)$ | "n log n" | Sorting |
+| $O(n^2)$ | quadratic | Every pair |
+| $O(2^n)$ | exponential | Every subset |
+| $O(n!)$ | factorial | Every order |
+
+## How fast must it be?
+
+| Largest n | Slowest growth that fits |
+|---|---|
+| 10 | $O(n!)$ |
+| 20 | $O(2^n)$ |
+| 200 | $O(n^3)$ |
+| 3,000 | $O(n^2)$ |
+| 100,000 | $O(n \log n)$ |
+| 1,000,000 | $O(n)$ |
+| 1,000,000,000 | $O(\log n)$ |
+
+## Common recursion shapes
+
+| Each call | Time | Space |
+|---|---|---|
+| One call on $n - 1$, constant work | $O(n)$ | $O(n)$ |
+| One call on $n / 2$, constant work | $O(\log n)$ | $O(\log n)$ |
+| Two calls on $n / 2$, constant work | $O(n)$ | $O(\log n)$ |
+| Two calls on $n / 2$, linear work | $O(n \log n)$ | $O(n)$ with copies |
+| Two calls on $n - 1$, constant work | $O(2^n)$ | $O(n)$ |
+
+## Built-ins that hide a loop
+
+`in` on a list, `includes`, slices, `max`, `sum`, inserting or removing at the front of an array, joining
+strings with `+` in a loop.

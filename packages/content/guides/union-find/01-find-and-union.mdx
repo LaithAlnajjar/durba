@@ -1,0 +1,161 @@
+---
+title: Find and union
+summary: Give every group one root, and joining two groups becomes a single change.
+minutes: 13
+status: draft
+---
+
+People arrive at a party and tell you, one pair at a time: "we two are friends". In between, someone asks: "are Ana and Ben in the same circle of friends?" A friend of a friend counts too.
+
+You could draw a graph and [walk through it](/learn/graph-traversal/components) for each question. With a thousand questions, that's a thousand walks. And each new pair could change the answer.
+
+But notice how little is asked. Nobody wants to know **how** Ana and Ben are connected. Only **whether**. For that you don't need the friendships. You only need to know the groups.
+
+## Let each group have a speaker
+
+Each group chooses one member to stand for it. Two people are in the same group if they have the same speaker.
+
+How do you store it? You could write the speaker's name on everybody. Then the question is fast, but joining two groups means rewriting a whole group.
+
+The better idea is to be lazy: each person remembers only **one other person** of their group, who is called their parent. Follow the parents and you come to someone who's their own parent. That's the speaker, and here it's called the **root**.
+
+```text
+parent of 3 is 2
+parent of 2 is 0
+parent of 0 is 0     ← the root
+```
+
+Two operations are all you need:
+
+- **find(x)**: go from parent to parent until you're at the root.
+- **union(a, b)**: find both roots. If they differ, let one root point at the other.
+
+One small change, and a whole group has moved. Everyone below it now ends up at the new root, without being touched.
+
+<Visualizer algo="join-groups" />
+
+This is called **Union-Find**, or a disjoint set.
+
+<Callout kind="invariant">
+Two members are in the same group exactly if they lead to the same root.
+</Callout>
+
+## Join the roots, not the people
+
+This is the mistake that nearly everyone makes once. The pair is `(1, 3)`. It's tempting to write `parent[3] = 1`.
+
+But 3 already had a parent, 2. If you overwrite it, then 3 leaves its group and goes over alone, and 2 stays behind. Only a **root** has a free hand, because it points at itself. So always find both roots first.
+
+## Count the groups
+
+At the start there are `n` groups. Every union that really joins two groups leaves **one fewer**. So keep a number, and lower it when the roots were different. You never have to count anything at the end.
+
+That's the answer to "how many groups are there after each new pair?", which would otherwise need a walk after every step.
+
+## When the things aren't numbers
+
+`parent` is an array, so it wants numbers from 0. Two ways to get there:
+
+- **Names, emails**: use a map from name to parent instead of the array. Someone new starts as their own parent.
+- **A square in a grid**: `row * columns + column` gives each square its own number.
+
+<CodePair>
+
+```python
+parent = {}
+
+def find(x):
+    parent.setdefault(x, x)
+    while parent[x] != x:
+        x = parent[x]
+    return x
+
+def union(a, b) -> bool:
+    """True if this joined two groups."""
+    root_a, root_b = find(a), find(b)
+    parent[root_b] = root_a
+    return root_a != root_b
+```
+
+```typescript
+const parent = new Map<string, string>();
+
+function find(x: string): string {
+  if (!parent.has(x)) parent.set(x, x);
+  while (parent.get(x) !== x) x = parent.get(x)!;
+  return x;
+}
+
+// true if this joined two groups
+function union(a: string, b: string): boolean {
+  const rootA = find(a), rootB = find(b);
+  parent.set(rootB, rootA);
+  return rootA !== rootB;
+}
+```
+
+</CodePair>
+
+```python check
+assert union("ana", "ben") and union("cem", "dina")
+assert find("ana") != find("dina")
+assert union("ben", "dina") and not union("ana", "cem")
+assert find("ana") == find("dina")
+```
+
+```typescript check
+assert.ok(union('ana', 'ben') && union('cem', 'dina'));
+assert.notEqual(find('ana'), find('dina'));
+assert.ok(union('ben', 'dina') && !union('ana', 'cem'));
+assert.equal(find('ana'), find('dina'));
+```
+
+If both roots are the same, `parent[root] = root` changes nothing, so no `if` is needed.
+
+This short version can become slow. The next chapter fixes that with two more lines.
+
+## Union-Find or a walk?
+
+Both find groups. Ask what changes while you work:
+
+| | BFS or DFS | Union-Find |
+|---|---|---|
+| All edges known, one question | simplest | works too |
+| Edges arrive one at a time, with questions in between | a new walk each time | made for this |
+| Which way leads from a to b? | yes | no, it has forgotten |
+| Edges with a direction | yes | no, groups have no direction |
+| Edges are taken away | a new walk | can't be undone |
+
+<Callout kind="insight">
+If edges only get **removed**, read the story backwards. Start with the end, where everything has been removed, and **add** the edges in the opposite order. Now it's a job for Union-Find.
+</Callout>
+
+## Mistakes people make
+
+- **Joining the members instead of the roots.** See above.
+- **Comparing parents.** `parent[a] == parent[b]` isn't the question. Two members of the same group can have different parents. Compare `find(a)` and `find(b)`.
+- **Reading `parent` at the end as if it held the roots.** It doesn't. Call `find` for each one.
+- **Lowering the group count on every pair.** Only if the roots were different.
+
+## Wrap-up
+
+<Takeaways>
+
+- Every group has one root, and everyone leads up to it.
+- `find` walks up to the root. `union` lets one root point at the other.
+- Count groups by subtracting 1 for each union that joined two.
+- It answers **whether** two things are connected, never how.
+
+</Takeaways>
+
+<SelfTest question="Why does union have to find the roots before it changes anything?">
+Only a root has no other parent. If you change the parent of a normal member, it leaves its old group alone, and the rest of that group isn't joined.
+</SelfTest>
+
+<SelfTest question="There are 8 people and 6 pairs. Two of the pairs were already in the same group. How many groups are left?">
+4. Four pairs joined two groups, and each of them leaves one group fewer: 8 − 4.
+</SelfTest>
+
+<SelfTest question="You have to say which roads lead from A to B. Does Union-Find help?">
+No. It only knows that they're connected. For the way itself, walk through the graph.
+</SelfTest>

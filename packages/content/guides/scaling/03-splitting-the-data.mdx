@@ -1,0 +1,120 @@
+---
+title: Splitting the data
+summary: Each machine keeps a part. The whole question is which part.
+minutes: 14
+status: draft
+---
+
+One machine can't take the writes any more, or the data no longer fits. Copies don't help, as each copy does everything. So you split: each machine gets **a part of the rows**, and only the writes for those. It's called **sharding** or **partitioning**, and one part is a **shard**.
+
+It's the most powerful tool in this track, and the most expensive. So leave it until last.
+
+## The key decides everything
+
+Each row has to belong to exactly one shard, and you have to know which one **without looking**. So you choose a column, the **shard key**, and work out the shard from it.
+
+Take bookings. Which key?
+
+- **By user.** "What have I booked?" asks one shard. "Who sits where at this concert?" has to ask all of them.
+- **By event.** The other way round. And two people who want the same seat are in the same shard, so the [unique index](/learn/data-modelling/rules-the-database-keeps) still works.
+
+There's no right key for every question. Take the one that **most questions already have in them**, and that keeps together what must change together. Here that's the event, because "no seat twice" must never break.
+
+For the other question, you can keep a second copy, sorted by user, that's filled a moment later. It may be a little behind, and that's fine for "my bookings".
+
+<Callout kind="invariant">
+A question with the shard key in it goes to one machine. Any other goes to all of them, and is as slow as the slowest.
+</Callout>
+
+## From the key to the shard
+
+**By range.** Users A to F here, G to M there. Ranges stay together, so "all bookings in May" is easy. But if the key is a time, then all new rows go to the last shard, and the others sit there with nothing to do.
+
+**By hash.** Turn the key into a number that looks random and take the remainder: `hash(key) % 4`. Now everything is spread out evenly. But neighbours are torn apart, so ranges have to ask everyone.
+
+And there's a trap in that remainder. What happens if you go from 4 shards to 5?
+
+```python
+def moved(keys: range, before: int, after: int) -> float:
+    """The share of keys that end up on another shard."""
+    return sum(k % before != k % after for k in keys) / len(keys)
+```
+
+```python check
+assert moved(range(100_000), 4, 5) == 0.8
+shard = lambda slot, owners: owners[slot]
+slots = list(range(1000))
+four = {s: s % 4 for s in slots}
+five = dict(four)
+want = 200
+for s in slots:
+    if list(five.values()).count(4) == want: break
+    if list(five.values()).count(four[s]) > want: five[s] = 4
+assert sum(four[s] != five[s] for s in slots) / 1000 == 0.2
+```
+
+**80% of the rows move.** You add a machine because you're busy, and the first thing that happens is that you copy nearly everything around.
+
+So don't go straight from key to machine. Make **many more pieces than machines**, say 1,000, and keep a small table that says which machine has which pieces:
+
+```text
+hash(key) % 1000  →  piece 417  →  machine 2
+```
+
+The first step never changes. A new machine takes over 200 pieces from the others, and only those **20%** move. Many systems work this way. **Consistent hashing** is another way to get the same thing: machines and keys sit on a ring, and each key belongs to the next machine on it.
+
+<Diagram id="shards" caption="The pieces never change. Only the table in the middle does." />
+
+## One key is too hot
+
+You've spread everything evenly by user. Then a star with 50 million followers joins. All the reading and writing for that one key goes to one shard. No hash helps, because it's **one** key.
+
+You can:
+
+- **Cache** it, if it's mostly read.
+- **Split the key itself.** Write the likes to `star_0` up to `star_9`, at random. To read them, add up all ten.
+- **Treat big ones differently.** Give the largest customer a shard of their own.
+
+That's why you shouldn't ask "is it evenly spread?" but "what's the biggest single key?"
+
+## What you lose
+
+Before, the database did a lot for you without your noticing. Across shards, it doesn't:
+
+- **Joins.** You ask both and put it together in your code, or store it together from the start.
+- **Transactions.** Taking money from a user on shard 1 and giving it to one on shard 3 is now two steps, and the second may fail. There are protocols for it, such as **two-phase commit**, but they're slow, and they hold locks while waiting.
+- **Unique across everything.** A unique e-mail can't be checked if you split by user id. You need a second table that's split by e-mail.
+- **Counting up.** Each shard would count for itself. Use random ids, or give each shard its own range.
+
+So before you split, try the rest: a bigger machine, an index, copies, moving old data out. And if you do split, look for the key under which a **customer's whole world** fits into one shard. For software that companies use, that's the company. Then nearly every question, join and transaction stays on one machine.
+
+<Callout kind="interview">
+Say the key, the question it makes cheap, and the one it makes expensive. "I'd split by event. Booking a seat stays on one shard. 'My bookings' needs a second copy by user." That's a complete answer.
+</Callout>
+
+<Takeaways>
+
+- Split when writes or size don't fit one machine. Not before.
+- The key should be in most questions, and keep together what changes together.
+- Many small pieces and a table of who has them, so that growing moves little.
+- Watch for the one key that's bigger than all the others.
+
+</Takeaways>
+
+<SelfTest question="You store chat messages and always read one chat, newest first. What's the shard key, and what might go wrong?">
+
+The chat id. All messages of a chat are on one shard, and can be kept in order there. What may go wrong is one huge chat that's too much for its shard. You could split it by month as well.
+
+</SelfTest>
+
+<SelfTest question="Why isn't “hash of the key, modulo the number of machines” a good rule?">
+
+When the number of machines changes, the remainder changes for nearly every key. From 4 to 5, four out of five rows have to move. With many fixed pieces and a table of which machine has them, only the new machine's share moves.
+
+</SelfTest>
+
+<SelfTest question="You split users by id. Now sign-up must refuse an e-mail that already exists. What's the problem?">
+
+The other user could be on any shard, and no single index sees all of them. Keep a separate table that's split by e-mail, and insert there first. Its unique key refuses the second one.
+
+</SelfTest>

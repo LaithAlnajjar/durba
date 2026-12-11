@@ -1,0 +1,152 @@
+---
+title: DFS order
+summary: Write each node down when you leave it, then turn the list round.
+minutes: 10
+status: draft
+---
+
+You know how to walk through a graph with recursion. With one extra line, the same walk gives you a topological order.
+
+The question is only **when** to write a node down.
+
+## Not when you arrive
+
+Say you write each node down when you enter it. Here, a walk from 0 that goes to 1 first:
+
+```text
+0 → 1 → 3
+0 → 2 → 3
+```
+
+You'd enter 0, 1, 3, 2. But 3 stands before 2, and 2 has to come first. Wrong.
+
+## When you leave
+
+Now write each node down at the **end** of its call, when everything behind it has been visited. You'd get 3, 1, 2, 0. Turn it round: 0, 2, 1, 3. That's a valid order.
+
+<Visualizer algo="finish-order" />
+
+## Why it's right
+
+Take any arrow `a → b`. We need `b` to be written down **before** `a`, so that after turning round, `a` comes first. When the walk looks at this arrow, it's inside the call of `a`. There are two cases:
+
+- `b` is new. Then the walk goes into `b` now, and finishes it before it comes back to `a`.
+- `b` is done. Then it's already in the list, and `a` isn't yet.
+
+A third case would be that `b` is still open, so it's one of the calls above us. That's exactly a [loop](/learn/graph-traversal/cycles), and then no order exists.
+
+<Callout kind="invariant">
+When a node is written down, everything that comes after it is already in the list.
+</Callout>
+
+## Order and loop check together
+
+The simple version above **doesn't notice loops**. It returns a list in any case, and the list is nonsense. So in an interview, use three states and stop at an open node:
+
+<CodePair>
+
+```python
+def order(n: int, edges: list[list[int]]) -> list[int]:
+    graph = [[] for _ in range(n)]
+    for before, after in edges:
+        graph[before].append(after)
+
+    state = ["new"] * n
+    finished = []
+
+    def visit(node: int) -> bool:
+        """False if there's a loop."""
+        if state[node] != "new":
+            return state[node] == "done"
+        state[node] = "open"
+        if not all(visit(other) for other in graph[node]):
+            return False
+        state[node] = "done"
+        finished.append(node)
+        return True
+
+    return finished[::-1] if all(visit(node) for node in range(n)) else []
+```
+
+```typescript
+function order(n: number, edges: number[][]): number[] {
+  const graph: number[][] = Array.from({ length: n }, () => []);
+  for (const [before, after] of edges) graph[before].push(after);
+
+  const state: ('new' | 'open' | 'done')[] = new Array(n).fill('new');
+  const finished: number[] = [];
+
+  // false if there's a loop
+  function visit(node: number): boolean {
+    if (state[node] !== 'new') return state[node] === 'done';
+    state[node] = 'open';
+    if (!graph[node].every(visit)) return false;
+    state[node] = 'done';
+    finished.push(node);
+    return true;
+  }
+
+  return graph.every((_, node) => visit(node)) ? finished.reverse() : [];
+}
+```
+
+</CodePair>
+
+```python check
+assert order(4, [[0, 1], [0, 2], [1, 3], [2, 3]]) == [0, 2, 1, 3]
+assert order(3, [[0, 1], [1, 2], [2, 1]]) == []
+assert order(2, []) == [1, 0]
+```
+
+```typescript check
+assert.deepEqual(order(4, [[0, 1], [0, 2], [1, 3], [2, 3]]), [0, 2, 1, 3]);
+assert.deepEqual(order(3, [[0, 1], [1, 2], [2, 1]]), []);
+assert.deepEqual(order(2, []), [1, 0]);
+```
+
+<Callout kind="language">
+In TypeScript, `every(visit)` also hands over the index and the array. That's fine here, because `visit` takes only one argument. If it took a second one, you'd get a surprise.
+</Callout>
+
+## Arrows that point the other way
+
+Sometimes each node knows **what it needs** instead of what comes after it. A course with its list of required courses, for example.
+
+Then don't build the graph the other way round. Walk along "needs", write down when you leave, and **don't turn the list**. Everything a node needs is written down before it, which is just what you want.
+
+## Which one should you use?
+
+| | Kahn | DFS |
+|---|---|---|
+| Finds loops | by counting | with three states |
+| Smallest order, number of rounds | easy | hard |
+| Long chains | no problem | recursion can get too deep |
+| You already have a recursive walk | | one more line |
+
+If you're free to choose, take Kahn. There's less that can go wrong, and it's easier to explain. But know this one, because the idea "**write it down when everything behind it is finished**" is the same as [memoised recursion](/learn/recursion), and it carries the next chapter.
+
+## Mistakes people make
+
+- **Writing down on arrival.** It looks right on many small graphs, and it's wrong.
+- **Forgetting to turn the list round.** Or turning it when the arrows mean "needs".
+- **Putting each node at the front of an array** to save the turn. `insert(0, …)` moves everything, so the whole thing becomes $O(V^2)$.
+- **Starting at one node only.** Start at every node that's still new.
+
+## Wrap-up
+
+<Takeaways>
+
+- Write a node down at the end of its call, then turn the list round.
+- It works because everything behind a node finishes first.
+- Without three states, a loop goes unnoticed.
+- If the arrows mean "needs", leave the list as it is.
+
+</Takeaways>
+
+<SelfTest question="Why is it wrong to write nodes down when you enter them?">
+A node can be entered through one way while another node that has to come before it hasn't been visited yet. Entering only says that one way leads there.
+</SelfTest>
+
+<SelfTest question="For an arrow from a to b, which of the two finishes first, and why?">
+b. If it's new, its call runs inside the call of a. If it isn't new, it's already done. The only other case is a loop.
+</SelfTest>

@@ -1,0 +1,132 @@
+---
+title: Clarify and work examples
+summary: Make sure you are solving the right problem before you solve it.
+minutes: 12
+status: draft
+---
+
+An interviewer says: "Here is a list of stock prices, one per day. Find the best trade."
+
+That sounds clear. Take the prices `[5, 3, 8, 2, 4]` and look for the answer yourself before reading on.
+
+Some people say **6**: the highest price is 8, the lowest is 2. But 2 comes *after* 8, and you can't sell
+a stock before you buy it. If you must buy first, the best you can do is buy at 3 and sell at 8, a
+profit of **5**.
+
+Both people understood every word. They still solved different problems, and only one of them will pass.
+This chapter is about the first five minutes of an interview, when that kind of mistake is cheap to fix.
+
+## Say it back
+
+Start by repeating the problem in your own words, with the details filled in:
+
+> "So I get one price per day, in order. I buy once, sell once on a later day, and return the largest
+> profit I can make. Is that right?"
+
+This takes ten seconds. If you misread something, the interviewer will correct you now and not twenty
+minutes later. It also turns a vague sentence into three concrete things: what goes **in**, what comes
+**out**, and what the **rules** are.
+
+## Ask questions that change the code
+
+You don't need a long list of questions. You need the few whose answers would change what you write. For
+our trade, these are worth asking:
+
+| Question | Why the answer matters |
+|---|---|
+| Must I trade, even at a loss? | If prices only fall, the answer is either 0 or a negative number. |
+| Do I return the profit or the two days? | Returning days means you have to remember positions, not just prices. |
+| May I trade more than once? | That is a different problem with a different solution. |
+| Can the list be empty? | Your code may look at the first price before checking that there is one. |
+| How many days can there be? | Trying every pair is fine for 100 days and hopeless for a million. |
+
+The same questions work on almost any problem. Look at each part in turn:
+
+- **The input.** Can it be empty? Can it hold duplicates, zeros or negative numbers? Is it sorted? How
+  big can it get?
+- **The output.** A value, a position, a list, or true and false? If several answers are correct, does it
+  matter which one I return?
+- **No answer.** What should I return when nothing fits?
+
+<Callout kind="interview">
+If the interviewer says "what do you think?", pick the simplest sensible rule and say it out loud:
+"I'll assume the list has at least one price, and I'll return 0 if no trade makes money." A stated
+assumption is fine. A silent one can cost you the interview.
+</Callout>
+
+### Questions that waste time
+
+Don't ask things the prompt already answered, and don't ask ten questions to look careful. If every
+possible answer leads to the same code, skip the question.
+
+## Work an example by hand
+
+Now solve a small example on paper, before thinking about code. You want to know the right answer
+without trusting a program you haven't written yet.
+
+Keep the example small enough to solve in your head and messy enough to catch mistakes. The list
+`[5, 3, 8, 2, 4]` is a good one:
+
+- It has five values, so you can check every trade.
+- It isn't sorted. With `[1, 2, 3, 4, 5]`, almost any wrong idea still gives 4.
+- The lowest price comes after the highest, so the "highest minus lowest" mistake gives a different
+  answer.
+
+That last point is the useful trick: **choose an example where the wrong answer and the right answer
+differ.**
+
+### Then the awkward ones
+
+After the normal example, write down two or three unusual inputs with their expected answers. You will
+run your code against these at the end.
+
+| Prices | Answer | What it checks |
+|---|---|---|
+| `[5, 3, 8, 2, 4]` | 5 | A normal case |
+| `[9, 6, 4, 1]` | 0 | No trade makes money |
+| `[7]` | 0 | There is no later day to sell on |
+| `[4, 4, 4]` | 0 | Every price is equal |
+
+## Watch how you did it
+
+You just solved the example without any algorithm. How?
+
+Most people do one of two things. Some try each day as the buying day and look to the right for a higher
+price. Others move through the days and keep the lowest price in mind: "3 is cheap... 8 would give me 5...
+2 is even cheaper, but then only 4 is left."
+
+Whatever you did, it is an algorithm. Say it slowly and you are halfway to the code. The first way is the
+slow solution and the second is the fast one. The [next chapter](/learn/solving-problems/brute-force-then-optimise)
+builds both.
+
+<Callout kind="trap">
+Don't start typing just because you recognise the problem. Interviewers often change one rule of a
+well-known question. Two minutes of clarifying is how you notice.
+</Callout>
+
+## Wrap-up
+
+<Takeaways>
+
+- Say the problem back in your own words: input, output, rules.
+- Ask only the questions whose answers would change your code. Say your assumptions out loud.
+- Work a small, messy example by hand, then list the awkward inputs with their answers.
+- Notice how you solved it by hand. That is your first algorithm.
+
+</Takeaways>
+
+<SelfTest question="The prompt is: find the most common word in a text. Which three questions would you ask first?">
+Good ones are: What should I return if two words are tied? Do "The" and "the" count as the same word?
+How do I treat punctuation, so that "end." and "end" match? Each answer changes the code. You might also
+ask how long the text can be and what to return when it is empty.
+</SelfTest>
+
+<SelfTest question="Why is [1, 2, 3] a poor example for finding the largest number in a list?">
+The largest number is also the last one, and the list is sorted. Wrong code such as "return the last
+value" passes. Something like `[2, 9, 4]` would catch it.
+</SelfTest>
+
+<SelfTest question="You are asked for the two days of the best trade instead of the profit. What else do you need to ask?">
+What to return when two different trades give the same profit, and what to return when no trade makes
+money. With only the profit, the first question doesn't matter and the second has an obvious answer, 0.
+</SelfTest>

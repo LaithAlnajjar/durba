@@ -1,0 +1,470 @@
+## Prerequisites
+
+Before attempting this problem, you should be comfortable with:
+
+- **Binary Trees** - Understanding tree structure, root, leaf nodes, and traversal concepts
+- **Depth First Search (DFS)** - Recursive tree traversal to explore paths from root to leaves
+- **Recursion** - Using recursive function calls to traverse tree structures
+
+## 1. Depth First Search - I
+
+### Intuition
+
+We traverse the tree from root to leaves, accumulating the sum along the way. When we reach a leaf node, we check if the accumulated sum equals the target. `dfs` naturally explores all root-to-leaf paths, making it ideal for this problem.
+
+### Algorithm
+
+1. Define `dfs(node, curSum)` that returns whether a valid path exists from this node.
+2. If `node` is `null`, return `false`.
+3. Add `node.val` to `curSum`.
+4. If `node` is a leaf (no children), return whether `curSum == targetSum`.
+5. Otherwise, recursively check the left and right subtrees, returning `true` if either has a valid path.
+6. Call `dfs(root, 0)` to start the search.
+
+::tabs-start
+
+```python
+# Definition for a binary tree node.
+# class TreeNode:
+#     def __init__(self, val=0, left=None, right=None):
+#         self.val = val
+#         self.left = left
+#         self.right = right
+class Solution:
+    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:
+        def dfs(node, curSum):
+            if not node:
+                return False
+
+            curSum += node.val
+            if not node.left and not node.right:
+                return curSum == targetSum
+
+            return dfs(node.left, curSum) or dfs(node.right, curSum)
+
+        return dfs(root, 0)
+```
+
+```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+public class Solution {
+    public boolean hasPathSum(TreeNode root, int targetSum) {
+        return dfs(root, 0, targetSum);
+    }
+
+    private boolean dfs(TreeNode node, int curSum, int targetSum) {
+        if (node == null) return false;
+
+        curSum += node.val;
+        if (node.left == null && node.right == null) {
+            return curSum == targetSum;
+        }
+
+        return dfs(node.left, curSum, targetSum) || dfs(node.right, curSum, targetSum);
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {TreeNode} root
+   * @param {number} targetSum
+   * @return {boolean}
+   */
+  hasPathSum(root: TreeNode | null, targetSum: number): boolean {
+    const dfs = (node: TreeNode | null, curSum: number): boolean => {
+      if (!node) return false;
+
+      curSum += node.val;
+      if (!node.left && !node.right) {
+        return curSum === targetSum;
+      }
+
+      return dfs(node.left, curSum) || dfs(node.right, curSum);
+    };
+
+    return dfs(root, 0);
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$ for recursion stack.
+
+## 2. Depth First Search - II
+
+### Intuition
+
+Instead of accumulating a sum, we subtract each node's value from the target. When we reach a leaf, we check if the remaining target is zero. This approach avoids passing an extra parameter and keeps the logic clean.
+
+### Algorithm
+
+1. If `root` is `null`, return `false`.
+2. Subtract `root.val` from `targetSum`.
+3. If `root` is a leaf, return whether `targetSum == 0`.
+4. Recursively call the function on left and right children with the updated target.
+5. Return `true` if either subtree finds a valid path.
+
+::tabs-start
+
+```python
+# Definition for a binary tree node.
+# class TreeNode:
+#     def __init__(self, val=0, left=None, right=None):
+#         self.val = val
+#         self.left = left
+#         self.right = right
+class Solution:
+    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:
+        if not root:
+            return False
+
+        targetSum -= root.val
+        return (self.hasPathSum(root.left, targetSum) or
+                self.hasPathSum(root.right, targetSum) or
+                (not targetSum and not root.left and not root.right))
+```
+
+```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+public class Solution {
+    public boolean hasPathSum(TreeNode root, int targetSum) {
+        if (root == null) return false;
+        targetSum -= root.val;
+        return hasPathSum(root.left, targetSum) ||
+               hasPathSum(root.right, targetSum) ||
+               (targetSum == 0 && root.left == null && root.right == null);
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {TreeNode} root
+   * @param {number} targetSum
+   * @return {boolean}
+   */
+  hasPathSum(root: TreeNode | null, targetSum: number): boolean {
+    if (!root) return false;
+    targetSum -= root.val;
+    return (
+      this.hasPathSum(root.left, targetSum) ||
+      this.hasPathSum(root.right, targetSum) ||
+      (targetSum === 0 && !root.left && !root.right)
+    );
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$ for recursion stack.
+
+## 3. Iterative DFS
+
+### Intuition
+
+We can simulate the recursive `dfs` using an explicit stack. Each stack entry stores a node and the remaining sum needed to reach the target from that node. This approach avoids recursion depth issues for very deep trees.
+
+### Algorithm
+
+1. If `root` is `null`, return `false`.
+2. Initialize a stack with `(root, targetSum - root.val)`.
+3. While the stack is not empty:
+   - Pop a node and its remaining sum.
+   - If it's a leaf and the remaining sum is zero, return `true`.
+   - Push the right child (if exists) with its updated remaining sum.
+   - Push the left child (if exists) with its updated remaining sum.
+4. If the stack empties without finding a valid path, return `false`.
+
+::tabs-start
+
+```python
+# Definition for a binary tree node.
+# class TreeNode:
+#     def __init__(self, val=0, left=None, right=None):
+#         self.val = val
+#         self.left = left
+#         self.right = right
+class Solution:
+    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:
+        if not root:
+            return False
+
+        stack = [(root, targetSum - root.val)]
+        while stack:
+            node, curr_sum = stack.pop()
+            if not node.left and not node.right and curr_sum == 0:
+                return True
+            if node.right:
+                stack.append((node.right, curr_sum - node.right.val))
+            if node.left:
+                stack.append((node.left, curr_sum - node.left.val))
+        return False
+```
+
+```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+public class Solution {
+    public boolean hasPathSum(TreeNode root, int targetSum) {
+        if (root == null) return false;
+
+        Stack<TreeNode> stack = new Stack<>();
+        Stack<Integer> sumStack = new Stack<>();
+        stack.push(root);
+        sumStack.push(targetSum - root.val);
+
+        while (!stack.isEmpty()) {
+            TreeNode node = stack.pop();
+            int currSum = sumStack.pop();
+
+            if (node.left == null && node.right == null && currSum == 0) {
+                return true;
+            }
+
+            if (node.right != null) {
+                stack.push(node.right);
+                sumStack.push(currSum - node.right.val);
+            }
+
+            if (node.left != null) {
+                stack.push(node.left);
+                sumStack.push(currSum - node.left.val);
+            }
+        }
+
+        return false;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {TreeNode} root
+   * @param {number} targetSum
+   * @return {boolean}
+   */
+  hasPathSum(root: TreeNode | null, targetSum: number): boolean {
+    if (!root) return false;
+
+    const stack: [TreeNode, number][] = [[root, targetSum - root.val]];
+    while (stack.length) {
+      const [node, currSum] = stack.pop()!;
+
+      if (!node.left && !node.right && currSum === 0) {
+        return true;
+      }
+
+      if (node.right) {
+        stack.push([node.right, currSum - node.right.val]);
+      }
+
+      if (node.left) {
+        stack.push([node.left, currSum - node.left.val]);
+      }
+    }
+
+    return false;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$
+
+## 4. Breadth First Search
+
+### Intuition
+
+`bfs` explores the tree level by level. We use a queue to store each node along with the remaining sum needed. When we reach a leaf, we check if the target has been met. BFS guarantees we explore all paths systematically.
+
+### Algorithm
+
+1. If `root` is `null`, return `false`.
+2. Initialize a queue with `(root, targetSum - root.val)`.
+3. While the queue is not empty:
+   - Dequeue a node and its remaining sum.
+   - If it's a leaf and the remaining sum is zero, return `true`.
+   - Enqueue the left child (if exists) with its updated remaining sum.
+   - Enqueue the right child (if exists) with its updated remaining sum.
+4. Return `false` if no valid path is found.
+
+::tabs-start
+
+```python
+# Definition for a binary tree node.
+# class TreeNode:
+#     def __init__(self, val=0, left=None, right=None):
+#         self.val = val
+#         self.left = left
+#         self.right = right
+class Solution:
+    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:
+        if not root:
+            return False
+
+        queue = deque([(root, targetSum - root.val)])
+        while queue:
+            node, curr_sum = queue.popleft()
+            if not node.left and not node.right and curr_sum == 0:
+                return True
+            if node.left:
+                queue.append((node.left, curr_sum - node.left.val))
+            if node.right:
+                queue.append((node.right, curr_sum - node.right.val))
+        return False
+```
+
+```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+public class Solution {
+    public boolean hasPathSum(TreeNode root, int targetSum) {
+        if (root == null) return false;
+
+        Queue<TreeNode> nodeQueue = new LinkedList<>();
+        Queue<Integer> sumQueue = new LinkedList<>();
+        nodeQueue.add(root);
+        sumQueue.add(targetSum - root.val);
+
+        while (!nodeQueue.isEmpty()) {
+            TreeNode node = nodeQueue.poll();
+            int currSum = sumQueue.poll();
+
+            if (node.left == null && node.right == null && currSum == 0) {
+                return true;
+            }
+
+            if (node.left != null) {
+                nodeQueue.add(node.left);
+                sumQueue.add(currSum - node.left.val);
+            }
+
+            if (node.right != null) {
+                nodeQueue.add(node.right);
+                sumQueue.add(currSum - node.right.val);
+            }
+        }
+
+        return false;
+    }
+}
+```
+
+```typescript
+class Solution {
+  /**
+   * @param {TreeNode} root
+   * @param {number} targetSum
+   * @return {boolean}
+   */
+  hasPathSum(root: TreeNode | null, targetSum: number): boolean {
+    if (!root) return false;
+
+    const queue = new Queue([[root, targetSum - root.val]]);
+    while (!queue.isEmpty()) {
+      const [node, currSum]: [TreeNode, number] = queue.pop();
+
+      if (!node.left && !node.right && currSum === 0) {
+        return true;
+      }
+
+      if (node.left) {
+        queue.push([node.left, currSum - node.left.val]);
+      }
+
+      if (node.right) {
+        queue.push([node.right, currSum - node.right.val]);
+      }
+    }
+
+    return false;
+  }
+}
+```
+
+::tabs-end
+
+### Time & Space Complexity
+
+- Time complexity: $O(n)$
+- Space complexity: $O(n)$
+
+## Common Pitfalls
+
+### Checking Sum at Non-Leaf Nodes
+
+A frequent mistake is checking if the current sum equals the target at every node rather than only at leaf nodes. The problem specifically requires a root-to-leaf path, so internal nodes should not trigger a `true` result even if the running sum matches the target. Always verify that both `left` and `right` children are `null` before comparing sums.
+
+### Returning True on Null Nodes When Target is Zero
+
+Another pitfall is incorrectly returning `true` when reaching a `null` node if `targetSum` happens to be zero. An empty tree (null root) should return `false` regardless of the target value. The base case for `null` nodes should always return `false`, and the sum check should only occur at actual leaf nodes.

@@ -1,0 +1,104 @@
+---
+title: What a cache buys
+summary: Keep the answer close, so you don't have to work it out again. It only pays if somebody asks again.
+minutes: 11
+status: draft
+---
+
+The front page of the concert site needs 200 ms: five queries, some sorting. It's the same page for everyone, and it's opened 500 times a second. So you do the same work 500 times a second, and get the same result each time.
+
+Do it once, and keep the result. That's a **cache**: a quick place with copies of answers that are slow to get.
+
+## Look, ask, keep
+
+The most common way to use one is so simple that it's worth knowing by heart. It's called **cache-aside**:
+
+```python
+def event_page(event_id: int) -> str:
+    page = cache.get(event_id)
+    if page is None:                       # a miss: do the work
+        page = build_page(event_id)
+        cache.set(event_id, page, seconds=60)
+    return page
+```
+
+```python check
+class Cache:
+    def __init__(self): self.data, self.sets = {}, 0
+    def get(self, k): return self.data.get(k)
+    def set(self, k, v, seconds): self.data[k] = v; self.sets += 1
+cache, built = Cache(), []
+def build_page(i): built.append(i); return f"page {i}"
+assert [event_page(1), event_page(1), event_page(2)] == ["page 1", "page 1", "page 2"]
+assert built == [1, 2]
+average = lambda hit, quick, slow: hit * quick + (1 - hit) * (quick + slow)
+assert [round(average(h, 1, 200)) for h in (0.5, 0.9, 0.99)] == [101, 21, 3]
+assert round((1 - 0.98) / (1 - 0.99)) == 2
+```
+
+If it's there, that's a **hit**. If not, it's a **miss**, and you do the work and keep the answer. The cache only fills with things somebody wanted. And if it's down, you can still do the work, just slower.
+
+## It all depends on the hits
+
+Say a look in the cache takes 1 ms, and the work 200 ms:
+
+| Hits | Average | Work that's left |
+| --- | --- | --- |
+| 50% | 101 ms | half of it |
+| 90% | 21 ms | a tenth |
+| 99% | 3 ms | a hundredth |
+
+Look at the last step. From 98% to 99% sounds like nothing. But the work behind the cache is **halved**. At high numbers, count the misses and not the hits.
+
+So before you add a cache, ask: **will the same thing be asked for again, soon?** The front page, yes. A popular concert, yes. One person's bookings, seen once a month? Every look is a miss, and the cache only makes it slower.
+
+Fortunately, most things people look at are very uneven. A few concerts get nearly all the visits. So a cache that holds a small part of the data often catches most of the requests.
+
+## Many places to keep it
+
+An answer can be kept at each stop on its way to you. The closer, the quicker, and the harder to take back:
+
+| Where | Quick because | But |
+| --- | --- | --- |
+| Browser | no request at all | you can't delete it there |
+| CDN | it's near the user | only for what's the same for everyone |
+| Memory of the app | no network | each server has its own, and they differ |
+| Shared cache (Redis) | one answer for all servers | half a millisecond of network |
+| The database itself | it keeps busy pages in memory | you still pay for the query |
+
+For the first two, you tell them with a header: `Cache-Control: max-age=60`. For files that never change, put a code into the name, such as `app.3f9a.js`, and let them be kept for a year. A new version gets a new name, so you never need to take anything back.
+
+## Full is normal
+
+A cache is smaller than the data, so something has to go. Usually it's what hasn't been used for the longest time: **LRU**, *least recently used*. It works because what was asked for lately will probably be asked for again. (How to build one is a [classic problem](/problems/lru-cache).)
+
+Give every entry an end as well, a **TTL** (*time to live*). Even if you think you always delete it when something changes. One day you'll forget a place, and then a wrong answer stays for 60 seconds and not forever.
+
+<Callout kind="trap">
+Keeping something personal under a shared key. `cache["my-bookings"]` gives the first user's bookings to everyone. The key needs **everything the answer depends on**: the user, the language, the page number. It's one of the worst bugs a cache can cause, and one of the easiest to write.
+</Callout>
+
+<Callout kind="interview">
+Say what you'd keep, under which key, for how long, and what share of requests you expect it to catch. "The event page by event id, for a minute. Most visits go to a few big events, so I'd expect over 90%." Compare that with "and here I'd put Redis".
+</Callout>
+
+<Takeaways>
+
+- Look in the cache, do the work if it's not there, keep the answer.
+- A cache pays if the same thing is asked for again soon.
+- At high hit rates, count the misses. 98% to 99% halves the work.
+- The key has everything the answer depends on, and every entry has an end.
+
+</Takeaways>
+
+<SelfTest question="Your cache has 95% hits. After a change it has 90%. Is that bad?">
+
+Yes. The misses have doubled, from 5% to 10%, so the database gets twice as much work as before.
+
+</SelfTest>
+
+<SelfTest question="You cache search results under the search text. Some users now see results in the wrong language. Why?">
+
+The language isn't in the key, though the answer depends on it. The first one who searches decides for everyone. The key needs the text, the language, and anything else that changes the result.
+
+</SelfTest>

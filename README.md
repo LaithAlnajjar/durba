@@ -1,5 +1,59 @@
 # life-tracker
 
-A personal platform for learning and life improvement. The first module is **interview prep**: DSA guides, a problem bank with step-through visualizations, progress and spaced review, company tags, and later system design.
+A personal platform for learning and life improvement. The first module is **interview prep**: guides,
+a problem bank with step-through visualizations, spaced review and company tags.
 
-- Requirements: [docs/interview-prep/REQUIREMENTS.md](docs/interview-prep/REQUIREMENTS.md)
+## Run it
+
+Needs Node 24, pnpm 10 and Docker.
+
+```bash
+pnpm install
+pnpm setup:env                                  # writes local .env files with a fresh secret
+pnpm db:up && pnpm db:migrate
+pnpm dev                                        # web: http://localhost:3100
+```
+
+Create your account at `/register`. If you forget the password, `pnpm user:create -- --email you@example.com`
+sets a new one.
+
+| Port | Service                                             |
+| ---- | --------------------------------------------------- |
+| 3100 | Web (Next.js)                                       |
+| 4100 | API (NestJS), reached through the web app at `/api` |
+| 5442 | Postgres                                            |
+
+## Check it
+
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The API tests need Postgres (`pnpm db:up`) and use
+a database of their own, `life_tracker_test`. After changing a `*.schema.ts` file, run
+`pnpm db:generate` and commit the migration.
+
+## Write a guide
+
+Add `packages/content/guides/<topic>/<order>-<slug>.mdx`. Topics are listed in
+`packages/content/src/curriculum.ts`. Bad names or missing frontmatter fail the build.
+
+Code in a guide has to run. After each `python` or `typescript` block, add a block marked `check` with
+assertions. Readers never see it. Mark an excerpt that can't run alone as `fragment`.
+
+````md
+```python check
+assert has_duplicate([4, 7, 1, 7]) is True
+```
+````
+
+`<Visualizer algo="has-duplicate" />` adds a walkthrough from `packages/viz/src/algorithms`.
+
+A finished topic also has:
+
+- `packages/content/guides/<topic>/cheat-sheet.mdx`, with its patterns in the frontmatter. They feed the
+  topic page, the cheat sheet and the page with all patterns.
+- `packages/content/practice/<topic>.ts`, with its problems, our summaries and what each one teaches.
+
+## Docs
+
+- [Identity: Durba](docs/brand/identity.md)
+- [Architecture](docs/architecture.md)
+- [Interview prep progress](docs/interview-prep/PROGRESS.md)
+- [Interview prep requirements](docs/interview-prep/REQUIREMENTS.md)

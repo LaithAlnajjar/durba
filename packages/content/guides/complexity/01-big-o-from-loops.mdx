@@ -1,0 +1,269 @@
+---
+title: Big-O from loops
+summary: Look at a piece of code and say how its work grows, without running it.
+minutes: 18
+status: draft
+---
+
+You write a solution and it takes 2 seconds. Is that good? You can't tell. It depends on your computer,
+on the language, and above all on how big the input was.
+
+A more useful question is: **if the input gets ten times bigger, what happens to the work?** It might grow
+ten times, a hundred times, or barely at all. Big-O is the short way to write down the answer.
+
+## Count steps, not seconds
+
+Here is a function that adds up a list:
+
+<CodePair>
+
+```python
+def total(nums: list[int]) -> int:
+    result = 0
+    for n in nums:
+        result += n
+    return result
+```
+
+```typescript
+function total(nums: number[]): number {
+  let result = 0;
+  for (const n of nums) {
+    result += n;
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert total([4, 1, 6]) == 11
+```
+
+```typescript check
+assert.equal(total([4, 1, 6]), 11);
+```
+
+Call the length of the list $n$. The line inside the loop runs $n$ times. The lines outside run once each.
+So the work is about $n + 2$ steps.
+
+Big-O keeps only the part that matters when $n$ is large. Here that is $n$, so we write $O(n)$ and say
+"order n" or "linear". Two rules get you there:
+
+1. **Drop the smaller terms.** In $n^2 + 100n$, the second term wins while $n$ is small. At $n = 100{,}000$
+   it is ten million, next to ten *billion* for $n^2$. It no longer matters.
+2. **Drop constant multipliers.** $3n$ and $n$ both become $O(n)$. A faster computer would hide the
+   difference anyway. Doubling the input doubles both of them, and that growth is what we describe.
+
+<Callout kind="insight">
+Constants still matter in real life. An $O(n)$ solution that takes 50 steps per item is slower than one that
+takes 2. Compare growth first. Compare constants only between solutions that grow the same way.
+</Callout>
+
+## Four shapes to recognise
+
+Most code in interviews is built from four shapes.
+
+### One loop: the number of times it runs
+
+A loop over the input is $O(n)$. A loop that always runs 26 times, once per letter, is $O(1)$, called
+**constant**, because it doesn't grow with the input.
+
+### One loop after another: add
+
+```python fragment
+for n in nums:
+    total += n
+for n in nums:
+    largest = max(largest, n)
+```
+
+This is $n + n = 2n$ steps, which is $O(n)$. **Two loops don't mean $n^2$.** Only loops *inside* each
+other multiply.
+
+### One loop inside another: multiply
+
+<CodePair>
+
+```python
+def count_equal_pairs(nums: list[int]) -> int:
+    count = 0
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                count += 1
+    return count
+```
+
+```typescript
+function countEqualPairs(nums: number[]): number {
+  let count = 0;
+  for (let i = 0; i < nums.length; i++) {
+    for (let j = i + 1; j < nums.length; j++) {
+      if (nums[i] === nums[j]) count++;
+    }
+  }
+  return count;
+}
+```
+
+</CodePair>
+
+```python check
+assert count_equal_pairs([2, 5, 2, 2]) == 3
+```
+
+```typescript check
+assert.equal(countEqualPairs([2, 5, 2, 2]), 3);
+```
+
+The inner loop gets shorter each time: $n-1$ steps, then $n-2$, down to 0. Added up, that is
+$\frac{n(n-1)}{2}$, about half of $n^2$. The half is a constant, so this is still $O(n^2)$, called
+**quadratic**.
+
+If the loops run over two different inputs, keep both names. Comparing every word in one list with every
+word in another is $O(n \cdot m)$. It is only $O(n^2)$ when the two have the same size.
+
+### Halving: the logarithm
+
+<CodePair>
+
+```python
+def halvings(n: int) -> int:
+    steps = 0
+    while n > 1:
+        n //= 2
+        steps += 1
+    return steps
+```
+
+```typescript
+function halvings(n: number): number {
+  let steps = 0;
+  while (n > 1) {
+    n = Math.floor(n / 2);
+    steps++;
+  }
+  return steps;
+}
+```
+
+</CodePair>
+
+```python check
+assert halvings(16) == 4
+assert halvings(1_000_000) == 19
+assert halvings(2_000_000) == 20
+```
+
+```typescript check
+assert.equal(halvings(16), 4);
+assert.equal(halvings(1_000_000), 19);
+assert.equal(halvings(2_000_000), 20);
+```
+
+For 16 this takes 4 steps: 8, 4, 2, 1. For a million it takes only 19, and for two million it takes 20.
+**Doubling the input adds one step.** This is $O(\log n)$, called **logarithmic**. The logarithm of $n$ is
+simply how many times you can halve $n$ before you reach 1.
+
+Whenever code throws away half of what is left at every step, think $\log n$.
+
+## How different are they?
+
+| Growth | Name | Steps for 1,000 | Steps for 1,000,000 |
+|---|---|---|---|
+| $O(1)$ | constant | 1 | 1 |
+| $O(\log n)$ | logarithmic | 10 | 20 |
+| $O(n)$ | linear | 1,000 | 1,000,000 |
+| $O(n \log n)$ | "n log n" | 10,000 | 20,000,000 |
+| $O(n^2)$ | quadratic | 1,000,000 | 1,000,000,000,000 |
+| $O(2^n)$ | exponential | a number with 302 digits | never mind |
+
+The bottom rows explain why interviewers care. Between $O(n)$ and $O(n \log n)$ you will rarely notice a
+difference. Between $O(n \log n)$ and $O(n^2)$ lies the difference between under a minute and over a day.
+
+## Loops you can't see
+
+Some single lines hide a loop. Interviewers watch for these, because they turn a fast solution into a slow
+one without looking like it.
+
+| Code | Hidden cost |
+|---|---|
+| `x in nums`, `nums.includes(x)` | $O(n)$: checks the items one by one |
+| `nums[1:]`, `nums.slice(1)` | $O(n)$: copies the items |
+| `max(nums)`, `sum(nums)`, `Math.max(...nums)` | $O(n)$ |
+| `nums.insert(0, x)`, `nums.unshift(x)` | $O(n)$: every item moves along by one |
+| `sorted(nums)`, `nums.sort()` | $O(n \log n)$ |
+
+Here is the trap in action. It looks like one loop:
+
+```python fragment
+seen_list = []
+for n in nums:
+    if n in seen_list:
+        print("seen before:", n)
+    seen_list.append(n)
+```
+
+But `n in seen_list` is a loop of its own, so this is $O(n^2)$. If `seen_list` were a set, the check would
+be constant on average and the whole thing $O(n)$. [Hashing](/learn/hashing) explains why.
+
+<Callout kind="trap">
+When you state the cost of your solution, walk through it line by line and ask about every built-in:
+"does this look at all the items?"
+</Callout>
+
+## Memory counts too
+
+**Space complexity** describes how much extra memory you use as the input grows. Count what you create
+and not the input you were given.
+
+- A few variables: $O(1)$.
+- A copy of the list, or a set that may hold every item: $O(n)$.
+- A grid with a cell for every pair: $O(n^2)$.
+
+Memory is often the price of speed. The slow check for duplicates compares pairs and uses $O(1)$ memory.
+The fast one uses a set and $O(n)$ memory. Name both numbers when you present a solution, and mention the
+trade.
+
+<Callout kind="interview">
+If you return a list as the answer, some interviewers count it as extra space and others don't. Say which
+you mean: "constant extra space, apart from the output."
+</Callout>
+
+## Best, worst and average
+
+Searching a list for a value might succeed at the first item or at the last. Unless you say otherwise,
+people assume you mean the **worst case**, so a linear search is $O(n)$. When you mean the average, say
+"on average" or "expected".
+
+## Wrap-up
+
+<Takeaways>
+
+- Big-O describes how work grows. Keep the largest term and drop constants.
+- Loops after each other add. Loops inside each other multiply. Halving gives a logarithm.
+- Check every built-in for a hidden loop.
+- State time and memory together.
+
+</Takeaways>
+
+<SelfTest question="A loop runs over n items. Inside it, another loop always runs 10 times. What is the cost?">
+$O(n)$. The work is $10n$, and 10 is a constant. Nested loops only give $O(n^2)$ when both of them grow with
+the input.
+</SelfTest>
+
+<SelfTest question="You sort a list and then walk through it once. What is the cost?">
+Sorting is $O(n \log n)$ and the walk is $O(n)$. They happen one after the other, so add them and keep the
+larger: $O(n \log n)$.
+</SelfTest>
+
+<SelfTest question="For each of n words, you build its reverse. Each word has up to k letters. What is the cost?">
+$O(n \cdot k)$. Reversing a word touches each of its letters. Saying $O(n)$ is a common slip with strings:
+it forgets that handling one word isn't a single step.
+</SelfTest>
+
+<SelfTest question="A loop starts at 1 and doubles until it passes n. What is the cost?">
+$O(\log n)$. Doubling up to $n$ takes the same number of steps as halving from $n$ down to 1.
+</SelfTest>

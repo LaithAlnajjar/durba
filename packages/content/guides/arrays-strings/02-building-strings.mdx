@@ -1,0 +1,273 @@
+---
+title: Building strings
+summary: Why gluing strings together is slow, and how to clean, compare, pack and unpack them.
+minutes: 17
+status: draft
+---
+
+A string is an array of characters with one extra rule: in Python, JavaScript and Java, **it can never change**. Code
+that seems to change a string always makes a new one. Nearly everything in this chapter follows from that rule.
+
+## The cost of `+=`
+
+Here are two ways to join a list of letters:
+
+<CodePair>
+
+```python
+def join_slowly(letters: list[str]) -> str:
+    result = ""
+    for letter in letters:
+        result += letter
+    return result
+
+def join_once(letters: list[str]) -> str:
+    return "".join(letters)
+```
+
+```typescript
+function joinSlowly(letters: string[]): string {
+  let result = '';
+  for (const letter of letters) result += letter;
+  return result;
+}
+
+const joinOnce = (letters: string[]): string => letters.join('');
+```
+
+</CodePair>
+
+```python check
+assert join_slowly(list("durba")) == join_once(list("durba")) == "durba"
+```
+
+```typescript check
+assert.equal(joinSlowly([...'durba']), joinOnce([...'durba']));
+```
+
+`result += letter` means: make a new string, copy the old one into it, add a letter. The copies get longer each time,
+$1 + 2 + 3 + \dots + n$, and that is $O(n^2)$. `join` first works out the total length, then copies each piece once. That's
+$O(n)$.
+
+In practice, Python and JavaScript often have tricks that make `+=` faster than this. They aren't guaranteed, and Java
+does nothing of the kind in a loop. So build the habit: **collect pieces in a list and join them at the end.**
+
+To *edit* a string, use the same idea. Turn it into a list of letters, change the list, join it.
+
+<Callout kind="trap">
+Slices copy too. `s[1:]` costs $O(n)$, so a loop or recursion that keeps cutting off the first letter is $O(n^2)$. Move a
+position along instead of cutting the string.
+</Callout>
+
+## Letters as numbers
+
+Computers store letters as numbers, and the lowercase letters sit next to each other. That gives every letter a place
+from 0 to 25, so a list of 26 numbers can count the letters in a text:
+
+<CodePair>
+
+```python
+def letter_counts(text: str) -> list[int]:
+    counts = [0] * 26
+    for letter in text:
+        counts[ord(letter) - ord("a")] += 1
+    return counts
+```
+
+```typescript
+function letterCounts(text: string): number[] {
+  const counts = Array<number>(26).fill(0);
+  for (const letter of text) {
+    counts[letter.charCodeAt(0) - 97]++; // 97 is the code of "a"
+  }
+  return counts;
+}
+```
+
+</CodePair>
+
+```python check
+counts = letter_counts("banana")
+assert (counts[0], counts[1], counts[13]) == (3, 1, 2) and sum(counts) == 6
+```
+
+```typescript check
+const counts = letterCounts('banana');
+assert.deepEqual([counts[0], counts[1], counts[13]], [3, 1, 2]);
+```
+
+26 doesn't grow with the text, so this uses $O(1)$ space. It only works if the text really contains nothing but `a` to
+`z`. Ask: "Lowercase English letters only?" If not, use a [hash map](/learn/hashing).
+
+## Comparing several strings
+
+Find the longest beginning that all words share. For `["street", "strong", "strap"]`, it's `"str"`.
+
+Put the words under each other and read **column by column**. Stop at the first column where the letters differ or where a
+word ends:
+
+| | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| street | s | t | r | e |
+| strong | s | t | r | o |
+| strap | s | t | r | a |
+
+<CodePair>
+
+```python
+def common_prefix(words: list[str]) -> str:
+    first = words[0]
+    for i, letter in enumerate(first):
+        for word in words:
+            if i == len(word) or word[i] != letter:
+                return first[:i]
+    return first
+```
+
+```typescript
+function commonPrefix(words: string[]): string {
+  const first = words[0];
+  for (let i = 0; i < first.length; i++) {
+    for (const word of words) {
+      if (i === word.length || word[i] !== first[i]) return first.slice(0, i);
+    }
+  }
+  return first;
+}
+```
+
+</CodePair>
+
+```python check
+assert common_prefix(["street", "strong", "strap"]) == "str"
+assert common_prefix(["inter", "in"]) == "in"
+assert common_prefix(["a", "b"]) == ""
+```
+
+```typescript check
+assert.equal(commonPrefix(['street', 'strong', 'strap']), 'str');
+assert.equal(commonPrefix(['inter', 'in']), 'in');
+assert.equal(commonPrefix(['a', 'b']), '');
+```
+
+The check `i == len(word)` comes first on purpose. If it came second, `word[i]` would fail on a word that has already
+ended. In the worst case every letter is read once, so the cost is $O(L)$, where $L$ is the number of letters in all words
+together. **With strings, count letters, not words.**
+
+## Packing a list into one string
+
+You want to send a list of strings as one string and get the same list back on the other side. This question is asked often,
+because the obvious answer is wrong.
+
+Joining with a comma fails as soon as a string contains a comma: `["a,b", "c"]` and `["a", "b,c"]` both become `"a,b,c"`. A
+stranger separator doesn't help. Any text can appear *inside* the strings, so any separator can.
+
+The way out is to **say how long each piece is before the piece itself**. Write the length, then a `#`, then the string:
+
+```text
+["a,b", "", "5#x"]  →  "3#a,b0#3#5#x"
+```
+
+To read it back, find the next `#`. The number before it says how many letters to take. Those letters are never searched, so
+it doesn't matter what they contain:
+
+<CodePair>
+
+```python
+def encode(strings: list[str]) -> str:
+    return "".join(f"{len(s)}#{s}" for s in strings)
+
+def decode(packed: str) -> list[str]:
+    strings = []
+    i = 0
+    while i < len(packed):
+        mark = packed.index("#", i)
+        start = mark + 1
+        end = start + int(packed[i:mark])
+        strings.append(packed[start:end])
+        i = end
+    return strings
+```
+
+```typescript
+function encode(strings: string[]): string {
+  return strings.map((s) => `${s.length}#${s}`).join('');
+}
+
+function decode(packed: string): string[] {
+  const strings: string[] = [];
+  let i = 0;
+  while (i < packed.length) {
+    const mark = packed.indexOf('#', i);
+    const start = mark + 1;
+    const end = start + Number(packed.slice(i, mark));
+    strings.push(packed.slice(start, end));
+    i = end;
+  }
+  return strings;
+}
+```
+
+</CodePair>
+
+```python check
+tricky = ["a,b", "", "5#x"]
+assert encode(tricky) == "3#a,b0#3#5#x"
+assert decode(encode(tricky)) == tricky
+assert decode(encode([])) == []
+```
+
+```typescript check
+const tricky = ['a,b', '', '5#x'];
+assert.equal(encode(tricky), '3#a,b0#3#5#x');
+assert.deepEqual(decode(encode(tricky)), tricky);
+assert.deepEqual(decode(encode([])), []);
+```
+
+Here is `decode` on that string:
+
+| `i` | Number before `#` | Letters taken | Next `i` |
+|---|---|---|---|
+| 0 | 3 | `a,b` | 5 |
+| 5 | 0 | (nothing) | 7 |
+| 7 | 3 | `5#x` | 12 |
+
+<Callout kind="invariant">
+At the start of every turn, `i` stands exactly on the first digit of a length. That's why the next `#` always belongs to
+that length and never to the text.
+</Callout>
+
+## Mistakes people make
+
+- **Saying $O(n)$ for a comparison that isn't one step.** Comparing two strings of length $k$ costs $O(k)$. Sorting $n$ words
+  costs $O(n \log n \cdot k)$.
+- **Forgetting the empty string.** It has no first letter and no last one.
+- **Mixing up letters and digits.** `"7"` isn't `7`. Turn it into a number with `int(c)` or `Number(c)`, or use its code minus the
+  code of `"0"`.
+- **Ignoring case and punctuation.** Ask which characters count, then clean the text in one pass.
+
+## Wrap-up
+
+<Takeaways>
+
+- Strings never change. Collect pieces in a list and join once.
+- With a known small alphabet, a list of counts is simpler and faster than a map.
+- To pack pieces together safely, write the length before each piece.
+- Measure cost in letters.
+
+</Takeaways>
+
+<SelfTest question="Why is searching for # in the decoder safe, even though the strings may contain # themselves?">
+The search always starts at the beginning of a length. A length contains only digits, so the first `#` after it is the one we
+wrote. Any `#` inside the text is skipped, because we jump straight over the text.
+</SelfTest>
+
+<SelfTest question="You reverse the words of a sentence by putting each word in front of the result: result = word + ' ' + result. What does that cost, and what is better?">
+Every step copies the whole result, so with $n$ letters in many short words it's $O(n^2)$. Split the sentence into a list, reverse the
+list and join it with spaces, which is $O(n)$.
+</SelfTest>
+
+<SelfTest question="In common_prefix, would it help to compare against the shortest word instead of the first?">
+You would no longer need to check whether a word has ended, but finding the shortest word takes a pass of its own. The cost stays the
+same, so it's a matter of taste.
+</SelfTest>

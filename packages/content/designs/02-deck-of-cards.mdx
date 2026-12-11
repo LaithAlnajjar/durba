@@ -1,0 +1,170 @@
+---
+title: Deck of cards
+kind: low-level
+summary: Small classes that can't be put into a wrong state, and a shuffle you can test.
+prompt: Design the classes for a deck of cards. Then use them for a simple game of blackjack, as far as dealing and counting a hand.
+answers:
+  - ask: Which cards are in the deck?
+    answer: The usual 52, with four suits and thirteen ranks. No jokers for now.
+  - ask: What if I deal more cards than there are?
+    answer: That's an error. Nothing should be dealt in that case.
+  - ask: Is the deck shuffled when I get it?
+    answer: No. The caller decides when to shuffle.
+  - ask: How much is an ace worth in blackjack?
+    answer: 11, or 1 if 11 would take you over 21. Pictures are worth 10.
+  - ask: Do we need players, bets and turns?
+    answer: Not now. A hand and its value are enough.
+uses: [objects, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const deck = Deck.standard();
+deck.shuffle();
+const hand = new Hand(deck.deal(2));
+hand.value;       // 4 to 21
+deck.left;        // 50
+deck.deal(51);    // an error, and still 50 left
+```
+
+The last line is the interesting one. "Nothing is dealt" means that we check first and take afterwards, and not stop halfway through.
+
+## Objects and their rules
+
+- **`Card`** is one card. It never changes, so two of the same are equal in every way.
+- **`Deck`** knows which cards are left, and in what order.
+- **`Hand`** knows the cards of one player, and what they're worth **in blackjack**.
+
+And the rules:
+
+- A card is never in two places. Only `deal` gives cards away, and it removes them.
+- The deck never hands out its own list.
+
+What an ace is worth doesn't belong in `Card`. In another game it's something else. The card is the same, but the game is different. This is the decision they look at most closely here.
+
+<Diagram id="cards" />
+
+## Code
+
+```typescript
+const SUITS = ['♠', '♥', '♦', '♣'] as const;
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const;
+
+interface Card {
+  readonly suit: (typeof SUITS)[number];
+  readonly rank: (typeof RANKS)[number];
+}
+
+class Deck {
+  #cards: Card[];
+
+  constructor(cards: readonly Card[]) {
+    this.#cards = [...cards];
+  }
+
+  static standard(): Deck {
+    return new Deck(SUITS.flatMap((suit) => RANKS.map((rank) => ({ suit, rank }))));
+  }
+
+  get left(): number {
+    return this.#cards.length;
+  }
+
+  shuffle(random: () => number = Math.random): void {
+    for (let i = this.#cards.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [this.#cards[i], this.#cards[j]] = [this.#cards[j]!, this.#cards[i]!];
+    }
+  }
+
+  deal(count: number): Card[] {
+    if (!Number.isInteger(count) || count < 0) throw new Error('Deal a whole number of cards');
+    if (count > this.left) throw new Error(`Only ${this.left} cards left`);
+    return this.#cards.splice(0, count);
+  }
+}
+
+class Hand {
+  readonly #cards: Card[];
+
+  constructor(cards: readonly Card[]) {
+    this.#cards = [...cards];
+  }
+
+  add(card: Card): void {
+    this.#cards.push(card);
+  }
+
+  get value(): number {
+    const aces = this.#cards.filter((card) => card.rank === 'A').length;
+    const low = this.#cards.reduce((sum, card) => sum + lowValue(card), 0);
+    return aces > 0 && low + 10 <= 21 ? low + 10 : low;
+  }
+
+  get isBust(): boolean {
+    return this.value > 21;
+  }
+}
+
+function lowValue({ rank }: Card): number {
+  if (rank === 'A') return 1;
+  return rank === 'J' || rank === 'Q' || rank === 'K' ? 10 : Number(rank);
+}
+```
+
+The ace looks harder than it is. Count every ace as 1. Then **one** of them may become 11, if there's room. Never two, because that would be 22 already. So it's a single check, and no trying out.
+
+**Why a `random` parameter?** So that a test can decide what's drawn. In a real casino, you'd pass in a source that can't be predicted.
+
+## Test
+
+```typescript
+const of = (...ranks: Card['rank'][]): Hand =>
+  new Hand(ranks.map((rank) => ({ suit: '♠', rank })));
+
+of('A', 'K').value; // 21
+of('A', 'A').value; // 12, one is 11 and one is 1
+of('A', '9', '5').value; // 15, 11 would be too much
+of('K', 'Q', '2').isBust; // true
+```
+
+```typescript check
+assert.equal(of('A', 'K').value, 21);
+assert.equal(of('A', 'A').value, 12);
+assert.equal(of('A', '9', '5').value, 15);
+assert.equal(of('K', 'Q', '2').isBust, true);
+assert.equal(of().value, 0);
+const deck = Deck.standard();
+assert.equal(deck.left, 52);
+deck.shuffle(() => 0.999);
+assert.deepEqual(deck.deal(1), [{ suit: '♠', rank: 'A' }]);
+assert.throws(() => deck.deal(52), /Only 51/);
+assert.equal(deck.left, 51);
+assert.throws(() => deck.deal(-1));
+deck.shuffle();
+const rest = deck.deal(51).map((c) => c.suit + c.rank);
+assert.equal(new Set(rest).size, 51);
+assert.ok(!rest.includes('♠A'));
+const start = [{ suit: '♠', rank: 'A' }] as Card[];
+const d2 = new Deck(start);
+start.pop();
+assert.equal(d2.left, 1);
+```
+
+For the deck, I'd check three things:
+
+- After shuffling and dealing everything, there are 52 **different** cards. That holds for every shuffle, so it can run with real chance.
+- With `random = () => 0.999`, nothing moves, and the first card is the ace of spades.
+- `deal(52)` with 51 left fails, and there are still 51 left.
+
+## Change it
+
+**"Use six decks, like in a casino."** Nothing in the classes changes. `new Deck(...)` takes any cards, so you give it six times as many.
+
+**"Add jokers."** `Card` becomes one of two kinds: a normal one with suit and rank, or a joker. `lowValue` no longer compiles until you've said what a joker is worth, which is just what you want.
+
+**"Support poker."** Poker judges hands in a completely different way. So `Hand` becomes `BlackjackHand`, and poker gets its own. `Card` and `Deck` stay. Should the two hands have a common parent? Only if something uses both without asking which one it has. I don't see that yet.
+
+**What I'd say if I had time:** the value is worked out each time. That's fine for ten cards. I wouldn't store it, because then there'd be two things that could disagree.

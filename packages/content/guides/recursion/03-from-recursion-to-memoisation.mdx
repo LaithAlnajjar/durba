@@ -1,0 +1,248 @@
+---
+title: From recursion to memoisation
+summary: When a recursion asks the same question again and again, write the answers down.
+minutes: 17
+status: draft
+---
+
+You climb stairs, and at each point you take **1 step or 3 steps**. In how many different ways can you climb 6 steps?
+
+Listing them all is easy to get wrong. So ask the smaller question: what can the **first** move be?
+
+- It's 1 step. Then 5 are left, and every way to climb those is one way for you.
+- It's 3 steps. Then 3 are left.
+
+Those two cases have nothing in common and leave nothing out. So the ways for 6 are the ways for 5 plus the ways for 3:
+
+<CodePair>
+
+```python
+def ways(left: int) -> int:
+    if left < 0:
+        return 0   # jumped past the top
+    if left == 0:
+        return 1   # arrived: one way, which is to stop
+    return ways(left - 1) + ways(left - 3)
+```
+
+```typescript
+function ways(left: number): number {
+  if (left < 0) return 0; // jumped past the top
+  if (left === 0) return 1; // arrived: one way, which is to stop
+  return ways(left - 1) + ways(left - 3);
+}
+```
+
+</CodePair>
+
+```python check
+assert [ways(n) for n in range(7)] == [1, 1, 1, 2, 3, 4, 6]
+```
+
+```typescript check
+assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(ways), [1, 1, 1, 2, 3, 4, 6]);
+```
+
+Why is it 1 at the top and not 0? Because arriving means the moves so far **are** a way, and it has to be counted once. With 0, every sum would be 0.
+
+The code is right, and it's hopeless for 60 steps. Each call makes two more, and the number of calls explodes.
+
+## The same question, again and again
+
+How many *different* questions are there? `left` can be 60, 59, 58, and so on down to 0. That's 61. Yet the code makes billions of calls, so nearly all of them were asked before.
+
+The answer never changes. `ways(5)` is 4 today, tomorrow, and from wherever you ask. So write it down the first time, and look it up from then on:
+
+<Visualizer algo="stairs-with-memo" />
+
+This is **memoisation**: recursion with a notebook. Follow the branches on the right in the drawing. They end at once, because their answer is in `known` already.
+
+<Callout kind="invariant">
+Each different question is worked out once. The time is the **number of different questions** times the work for one of them, without its calls.
+</Callout>
+
+Here there are $n$ questions with one addition each: $O(n)$ instead of exponential.
+
+## Three lines to add
+
+You can add memoisation to a finished recursion without thinking about the problem again:
+
+1. make an empty map,
+2. at the start: if the question is in the map, return its answer,
+3. at the end: store the answer before you return it.
+
+Python does it for you:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def count_ways(n: int) -> int:
+    @cache
+    def ways(left: int) -> int:
+        if left < 0:
+            return 0
+        if left == 0:
+            return 1
+        return ways(left - 1) + ways(left - 3)
+
+    return ways(n)
+```
+
+```typescript
+function countWays(n: number): number {
+  const known = new Map<number, number>();
+
+  function ways(left: number): number {
+    if (left < 0) return 0;
+    if (left === 0) return 1;
+    let answer = known.get(left);
+    if (answer === undefined) {
+      answer = ways(left - 1) + ways(left - 3);
+      known.set(left, answer);
+    }
+    return answer;
+  }
+
+  return ways(n);
+}
+```
+
+</CodePair>
+
+```python check
+assert count_ways(6) == 6
+assert count_ways(60) == 5582216355
+```
+
+```typescript check
+assert.equal(countWays(6), 6);
+assert.equal(countWays(60), 5582216355);
+```
+
+Put the map **inside** the outer function. A map outside lives on between test cases, and gives you answers from the last one.
+
+<Callout kind="trap">
+Testing with `if known.get(left)`. A stored answer of 0 counts as "nothing there", and is worked out again every time. Ask whether the key is present, or compare with `undefined`.
+</Callout>
+
+## What is the question?
+
+A stored answer may only be reused if the question is really **the same**. So the key has to contain everything the answer depends on, and nothing else.
+
+A slightly harder staircase: you may never take 3 steps **twice in a row**. Now "4 steps left" isn't a full question any more. The answer depends on your last move. So the last move becomes part of the key:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def count_careful(n: int) -> int:
+    @cache
+    def ways(left: int, may_jump: bool) -> int:
+        if left < 0:
+            return 0
+        if left == 0:
+            return 1
+        result = ways(left - 1, True)
+        if may_jump:
+            result += ways(left - 3, False)
+        return result
+
+    return ways(n, True)
+```
+
+```typescript
+function countCareful(n: number): number {
+  const known = new Map<string, number>();
+
+  function ways(left: number, mayJump: boolean): number {
+    if (left < 0) return 0;
+    if (left === 0) return 1;
+    const key = `${left},${mayJump}`;
+    let answer = known.get(key);
+    if (answer === undefined) {
+      answer = ways(left - 1, true);
+      if (mayJump) answer += ways(left - 3, false);
+      known.set(key, answer);
+    }
+    return answer;
+  }
+
+  return ways(n, true);
+}
+```
+
+</CodePair>
+
+```python check
+from itertools import product
+assert count_careful(6) == 5
+def slow(n):
+    found = 0
+    for length in range(n + 1):
+        for moves in product((1, 3), repeat=length):
+            if sum(moves) == n and not any(a == b == 3 for a, b in zip(moves, moves[1:])):
+                found += 1
+    return found
+assert [count_careful(n) for n in range(11)] == [slow(n) for n in range(11)]
+```
+
+```typescript check
+assert.equal(countCareful(6), 5);
+assert.equal(countCareful(0), 1);
+```
+
+For 6 steps that leaves 5 ways: 3 + 3 is gone.
+
+There are now $2n$ questions, so it's still $O(n)$.
+
+The set of things that make up one question is called the **state**. Finding it is the real work in these problems, and you find it like this: **imagine you arrive in the middle, with no memory of how you got there. What do you have to be told to carry on?**
+
+<Callout kind="language">
+A key has to be something a map can compare. In Python that's numbers, text and tuples, but not lists, and `@cache` complains about a list. In JavaScript, `[4, true]` is a new object every time and is never found again, so build a text such as `"4,true"`.
+</Callout>
+
+### A piece of text as the state
+
+The same works when the question is a part of the input. Given `"2-1-1"`, in how many ways can you put parentheses, and what can come out? `(2-1)-1 = 0` and `2-(1-1) = 2`.
+
+One operator is worked out **last**. Try each one for that. What's left of it and right of it are two smaller pieces, with the same question. A piece is fixed by its start and end, so that pair is the state. Try it in [Different Ways to Add Parentheses](/problems/different-ways-to-add-parentheses).
+
+## When it doesn't help
+
+- **No question comes twice.** Merge sort cuts its list into pieces that don't overlap. A notebook would fill up and never be read.
+- **The state is too large.** If the key has to contain everything chosen so far, hardly any two are equal. That's a case for [backtracking](/learn/backtracking).
+- **The function changes something**, such as a shared list. On a lookup that change wouldn't happen. Only memoise a function that returns its answer and does nothing else.
+
+To find out quickly, draw the first three levels of calls by hand. If the same arguments appear twice, write them down.
+
+## The depth stays
+
+Memoisation saves calls, but not depth. `count_ways(5000)` still goes 5,000 calls deep before the first answer arrives, and Python stops long before that.
+
+You can see in the drawing that the answers are completed from the small to the large: 1, 2, 3, and so on. So you could start there and fill a table with a loop, without recursion. That's the second way to write the same idea, and it's where [dynamic programming](/learn/dp-foundations) goes on.
+
+## Wrap-up
+
+<Takeaways>
+
+- Write the plain recursion first and make it right. Then look whether questions repeat.
+- Memoise with a map: look up at the start, store at the end.
+- The key holds everything the answer depends on: the state.
+- Time is the number of states times the work for each.
+
+</Takeaways>
+
+<SelfTest question="A function ways(row, column) on a grid with m rows and n columns makes two calls and one addition. What does it cost with and without a memo?">
+With one, there are m times n different questions, each with constant work: $O(m \cdot n)$. Without, the number of calls roughly doubles with every step, so it's exponential in $m + n$.
+</SelfTest>
+
+<SelfTest question="Your memoised solution is right for the first test and wrong for the second, but right if the second runs alone. What's the likely cause?">
+The map outlives one run, for example because it's global or a default argument. Create it inside the function that is called from outside.
+</SelfTest>
+
+<SelfTest question="How do you find out what belongs in the key?">
+Imagine arriving at this call without knowing how you got there. Everything you'd have to be told to finish is the state. If two arrivals with the same key could need different answers, something is missing.
+</SelfTest>

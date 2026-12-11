@@ -1,0 +1,195 @@
+---
+title: Dummy nodes
+summary: What a linked list is, what it costs, and the extra node that makes the first one ordinary.
+minutes: 18
+status: draft
+---
+
+An array keeps its values side by side. That's why you can jump to position 500 at once, and why inserting at the front means
+[moving everyone](/learn/arrays-strings/dynamic-arrays).
+
+A **linked list** gives up the jump to get rid of the moving. Each value sits in its own small box, a **node**, which can be anywhere in memory. A node knows two things: its value, and where the next node is. The last one points to nothing.
+
+```python
+class Node:
+    def __init__(self, val: int, next: "Node | None" = None) -> None:
+        self.val = val
+        self.next = next
+
+head = Node(4, Node(8, Node(2)))  # 4 -> 8 -> 2
+```
+
+```python check
+assert (head.val, head.next.val, head.next.next.val, head.next.next.next) == (4, 8, 2, None)
+```
+
+All you hold is the first node, called the **head**. Everything else is reached by following arrows. LeetCode calls this class `ListNode`, and we'll use that name from here on.
+
+## What it costs
+
+| | Array | Linked list |
+|---|---|---|
+| Read position `i` | $O(1)$ | $O(n)$: follow the arrows |
+| Add at the front | $O(n)$ | $O(1)$ |
+| Add or remove after a node you already hold | $O(n)$ | $O(1)$ |
+| Find a value | $O(n)$ | $O(n)$ |
+
+Read the third row carefully. Removing is fast only if you're **already there**. Finding the place still takes a walk.
+
+In everyday code an array is nearly always the better choice, because computers read neighbouring memory much faster. Linked lists matter when items have to move around while you hold on to them, as in an [LRU cache](/learn/linked-lists/lru-cache). And interviewers like them because they show whether you can
+change arrows without losing your way.
+
+## Walking along
+
+Nearly every solution contains this loop:
+
+<CodePair>
+
+```python
+def length(head: ListNode | None) -> int:
+    count = 0
+    node = head
+    while node:
+        count += 1
+        node = node.next
+    return count
+```
+
+```typescript
+function length(head: ListNode | null): number {
+  let count = 0;
+  let node = head;
+  while (node) {
+    count++;
+    node = node.next;
+  }
+  return count;
+}
+```
+
+</CodePair>
+
+```python check
+assert length(list_from([4, 8, 2])) == 3 and length(None) == 0
+```
+
+```typescript check
+assert.equal(length(listFrom([4, 8, 2])), 3);
+assert.equal(length(null), 0);
+```
+
+`node = node.next` moves **your finger**. It changes nothing in the list. `node.next = …` changes **an arrow**. Mixing up these two is the most common mistake with linked lists, so read every line with that question: finger or arrow?
+
+## Removing a node
+
+To remove 8 from 4 → 8 → 2, let the node **before** it skip it: `four.next = four.next.next`. Nobody points to 8 any more, so it's out.
+
+So you always need the node before. And here's the trouble: **the first node has nothing before it.** Removing the head needs its own special case, and so does an empty list.
+
+## The dummy
+
+Put an extra node in front, with any value. Now every real node has one before it, the head included, and the special case is gone. In the end, the list begins at `dummy.next`.
+
+Remove every node with a certain value:
+
+<CodePair>
+
+```python
+def remove_value(head: ListNode | None, value: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    before = dummy
+    while before.next:
+        if before.next.val == value:
+            before.next = before.next.next  # change the arrow, stay here
+        else:
+            before = before.next  # move the finger
+    return dummy.next
+```
+
+```typescript
+function removeValue(head: ListNode | null, value: number): ListNode | null {
+  const dummy = new ListNode(0, head);
+  let before = dummy;
+  while (before.next) {
+    if (before.next.val === value) {
+      before.next = before.next.next; // change the arrow, stay here
+    } else {
+      before = before.next; // move the finger
+    }
+  }
+  return dummy.next;
+}
+```
+
+</CodePair>
+
+```python check
+assert list_to_array(remove_value(list_from([7, 7, 1, 7, 2]), 7)) == [1, 2]
+assert remove_value(list_from([7, 7]), 7) is None
+assert remove_value(None, 7) is None
+```
+
+```typescript check
+assert.deepEqual(listToArray(removeValue(listFrom([7, 7, 1, 7, 2]), 7)), [1, 2]);
+assert.equal(removeValue(listFrom([7, 7]), 7), null);
+assert.equal(removeValue(null, 7), null);
+```
+
+**Why stay after removing?** The new next node hasn't been checked. With two 7s in a row, moving on would skip the second one.
+
+<Callout kind="invariant">
+Everything from the dummy up to `before` is finished and contains no such value.
+</Callout>
+
+Return `dummy.next`, and never `head`. The old head may be gone.
+
+## The n-th node from the end
+
+Remove the second node from the end. But a list only goes forward, and you don't know how long it is.
+
+You could walk once to count, and again to the right place. That's correct and still $O(n)$. A good first answer.
+
+In one pass, use **two fingers with a fixed gap**. If one is `n` nodes ahead of the other, then when it reaches the last node, the other stands right before the one to remove:
+
+<Visualizer algo="remove-from-end" />
+
+Without the dummy, removing the first node of the list would break this: `behind` would need to stand before the head. With the dummy, it simply stays there.
+
+## How to recognise it
+
+Use a dummy whenever
+
+- the **head might change**: be removed, replaced or moved,
+- you **build a new list** and need something to attach the first node to.
+
+It costs nothing, so if you're in doubt, use one.
+
+## Mistakes people make
+
+- **Losing the rest.** If you overwrite `node.next` before you've saved it, everything behind it is out of reach.
+- **Asking `node.next.next` when `node.next` is nothing.** Check from left to right.
+- **Returning `head`** after it was removed.
+- **Not drawing.** Three boxes and the arrows take ten seconds and answer most questions.
+
+## Wrap-up
+
+<Takeaways>
+
+- A linked list makes changes cheap where you stand, and everything else a walk.
+- `node = node.next` moves a finger, `node.next = …` changes an arrow.
+- To remove a node, you need the one before it.
+- A dummy in front turns the head into a node like any other. Return `dummy.next`.
+
+</Takeaways>
+
+<SelfTest question="A sorted list contains repeats. You want to keep one of each value. Do you need a dummy?">
+No. The first node always stays, so the head doesn't change. Walk along, and while the next node has the same value, skip it. If you had to remove **all** copies of repeated values, the head could go, and you'd want a dummy.
+</SelfTest>
+
+<SelfTest question="You're given only the node to delete, not the head. How can you 'remove' it, and when does it fail?">
+Copy the value of the next node into it and then remove the next node. From outside it looks the same. It fails for the last node, which has no next one.
+</SelfTest>
+
+<SelfTest question="In the n-th from the end, why does the loop stop when ahead.next is nothing, and not when ahead is nothing?">
+We want `behind` to stop one node **before** the one to remove. With a gap of `n`, that happens when `ahead` is on the last node. One step later, `behind` would be on the node itself.
+</SelfTest>

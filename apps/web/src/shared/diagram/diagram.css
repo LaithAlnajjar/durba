@@ -1,0 +1,79 @@
+/* Drawings in system design guides. */
+.diagram {
+  & > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-inline: auto;
+    padding: clamp(0.5rem, 2vw, 1rem);
+    border-radius: 0.25rem;
+    background: var(--code);
+  }
+  & > figcaption {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  & line {
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+  & path {
+    fill: var(--muted);
+  }
+  & [data-later] > line {
+    stroke-dasharray: 6 5;
+  }
+  & text {
+    fill: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  & .diagram-note {
+    fill: var(--ink);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  & .diagram-code {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    text-anchor: start;
+  }
+  & .diagram-ground {
+    fill: var(--code);
+  }
+  & .diagram-part > :is(rect, path) {
+    fill: var(--control);
+    stroke: var(--lane);
+    stroke-width: 2;
+  }
+  & .diagram-part > path[fill="none"] {
+    fill: none;
+  }
+  & .diagram-part > line {
+    stroke: var(--lane);
+  }
+  & .diagram-part[data-here] > :is(rect, path) {
+    stroke: var(--heading);
+    stroke-width: 3.5;
+  }
+  & .diagram-part > .diagram-lifeline {
+    stroke: var(--lane-quiet);
+  }
+  & .diagram-event > rect {
+    fill: var(--raised);
+    stroke: var(--lane-quiet);
+    stroke-width: 1.5;
+  }
+  & .diagram-lost {
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 3;
+  }
+}

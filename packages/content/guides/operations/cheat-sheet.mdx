@@ -1,0 +1,32 @@
+---
+status: draft
+patterns:
+  - clue: Someone asks how you'd notice a problem
+    approach: Measure the share of good answers and their p99, plus one number only your product has
+    invariant: You measure what the user feels
+    mistake: Watching only the processor and memory
+  - clue: Alarms go off all the time
+    approach: Ring only if users feel it and something can be done now
+    invariant: Every alarm leads to an action
+    mistake: An alarm for every restart
+  - clue: A job might silently stop running
+    approach: Let it report “done”, and ring when the report is missing
+    invariant: Silence is noticed
+    mistake: Waiting for an error message
+  - clue: A service you call gets slow
+    approach: A short timeout, a circuit breaker, and a small pool of its own
+    invariant: It can only use up its own share
+    mistake: Waiting, because it will answer some time
+  - clue: A part is down
+    approach: Decide in advance what the user sees without it
+    invariant: What's sacred works without what isn't
+    mistake: An error page because the suggestions are missing
+  - clue: More visitors than you can serve
+    approach: Turn some away at once, the least important first
+    invariant: Those who get in are served quickly
+    mistake: Letting everyone wait until they give up
+  - clue: Something broke just now
+    approach: Take back the latest change, then ask since when, for whom, and where the time goes
+    invariant: The cause explains everything you've seen
+    mistake: Fixing the first odd thing you find
+---

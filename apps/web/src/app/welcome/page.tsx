@@ -1,0 +1,13 @@
+import type { Metadata } from 'next';
+import { Landing } from '@/features/landing/landing';
+
+export const metadata: Metadata = {
+  title: { absolute: 'Durba: the patterns behind coding interviews' },
+  description:
+    'Learn the patterns behind coding interviews from zero: short guides, walkthroughs you can step through, and reviews that help you keep them.',
+};
+
+/** The home page for visitors. `proxy.ts` shows it at `/` when nobody is signed in. */
+export default function WelcomePage() {
+  return <Landing />;
+}

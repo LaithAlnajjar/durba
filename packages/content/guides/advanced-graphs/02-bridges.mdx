@@ -1,0 +1,93 @@
+---
+title: Bridges
+summary: Which connection must not fail? One search finds every weak point of a network.
+minutes: 13
+status: draft
+---
+
+Servers are connected by cables. If one cable fails, most of the time there's another way round. But some cables are the **only** connection between two parts. If such a cable fails, the network falls apart. It's called a **bridge**.
+
+Find all of them.
+
+## The slow way
+
+Remove each cable in turn, and check with a search whether everything is still connected. That takes $O(m \cdot (n + m))$. For 100,000 cables, that's far too much. But say it first, since it makes clear what a bridge is.
+
+## Circles protect
+
+When is a cable **not** a bridge? When there's another way between its two ends. Together with the cable, that other way makes a **circle**. So:
+
+> An edge is a bridge exactly if it doesn't lie on any circle.
+
+Now search through the graph [depth-first](/learn/graph-traversal). You go down along edges to new places. Sometimes, you see an edge to a place where you've **already been**, further up on your way. That closes a circle. All the edges between here and there are safe.
+
+So for each place, you want to know: from here, or from anywhere below, how **far back up** can you get, without using the edge you came by?
+
+## Two numbers
+
+- `time[node]`: when you got there. The first place gets 0, the next 1, and so on.
+- `low[node]`: the **earliest** time that can be reached from here or from below, over an edge that isn't part of the way down.
+
+At the beginning, `low` is the same as `time`. It gets smaller in two cases:
+
+- There's an edge to a place that's been visited: take its `time`, if it's earlier.
+- You come back from a place below: take its `low`, if it's earlier.
+
+And then comes the decision. You've come back from `other` to `node`. If `low[other] > time[node]`, nobody down there gets back to `node` or above. So this edge is the only way: **a bridge**.
+
+<Visualizer algo="weak-links" />
+
+<Callout kind="invariant">
+When a place is finished, `low` is the earliest time that its whole part below can get back to.
+</Callout>
+
+One pass through the graph is enough: $O(n + m)$.
+
+## Places instead of edges
+
+What if a **server** fails, and not a cable? Which ones tear the network apart? They're called **articulation points**, and the same two numbers find them.
+
+- For every place except the start: if something below has `low[other] >= time[node]`, it can't get past this node. So the node is a weak point. Note the `>=`: getting back **to** the node doesn't help, if the node itself is gone.
+- The start is special, because there's nothing above it. It's a weak point if the search had to go down from it **more than once**.
+
+## In a tree
+
+In a [tree](/learn/binary-trees), there are no circles. So each edge is a bridge, and every place with more than one neighbour is a weak point. That's a good test for your code.
+
+## When do you need it?
+
+- "Critical connections", "single point of failure", "which road must not be closed?"
+- How few edges or places have to be removed until the graph falls apart? If there's a weak point, the answer is 1.
+- If you remove all the bridges, groups are left in which every connection is safe.
+
+In an interview, it's rare. Amazon has asked for critical connections now and then. If you don't know it, the slow way with a clear explanation is a good start. Then say what protects an edge: a circle.
+
+## Mistakes people make
+
+- **Going back along the edge you came by.** Then every edge looks as if it were on a circle. Skip the parent.
+- **Two cables between the same two servers.** Then neither is a bridge. But if you skip the parent by its number, you ignore the second one as well. In that case, skip the **edge** by its number.
+- **Taking `low` instead of `time`** for an edge to a visited place. For bridges, it happens to work. For places, it gives wrong results.
+- **A graph in several parts.** Start at every place that hasn't been visited.
+
+## Wrap-up
+
+<Takeaways>
+
+- A bridge is an edge that lies on no circle.
+- `low` says how far back up you can get from below, in another way.
+- If `low` below is later than the time here, the edge is a bridge.
+- For places, it's `>=`, and the start is a special case.
+
+</Takeaways>
+
+<SelfTest question="When is an edge not a bridge?">
+When it lies on a circle. Then there's another way between its two ends.
+</SelfTest>
+
+<SelfTest question="You come back from a place whose low is 5 to a place with the time 3. What does that mean?">
+From below, nobody gets back to time 3 or earlier in another way. So the edge between them is a bridge.
+</SelfTest>
+
+<SelfTest question="Why is it >= for places, when it is > for edges?">
+If the place itself fails, a way back to exactly this place is no use. Below must reach something earlier.
+</SelfTest>

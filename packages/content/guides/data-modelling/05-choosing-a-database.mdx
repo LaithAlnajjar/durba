@@ -1,0 +1,86 @@
+---
+title: Choosing a database
+summary: Start with the boring one. Then know exactly what would make you leave it.
+minutes: 11
+status: draft
+---
+
+There are hundreds of databases, and each has a page that says it's faster than the others. In an interview you get one sentence to choose. Here's one that's nearly always right:
+
+> "I'd start with one relational database, like Postgres."
+
+It answers questions you haven't thought of yet. It keeps your rules. It has transactions. And one machine handles more than most companies ever need. So the question isn't "which one is best?" but "**what here doesn't fit?**"
+
+## What each kind is made for
+
+Every kind gives something up to be good at something else. Look at the last column, because that's the one people leave out.
+
+| Kind | Made for | What you give up |
+| --- | --- | --- |
+| **Relational** (Postgres, MySQL) | connected data, rules, any question | writes beyond one machine take work |
+| **Key-value** (Redis, DynamoDB) | "give me the thing with this key", very quickly | questions you didn't plan for |
+| **Document** (MongoDB) | things that are read and written whole | joins and rules between them |
+| **Wide-column** (Cassandra) | a flood of writes, over many machines | joins, and often the newest value |
+| **Search** (Elasticsearch) | words in text, typos, ranking | being the place where the truth is |
+| **Column store** (ClickHouse, BigQuery) | sums over billions of rows | reading or changing one row quickly |
+| **Object storage** (S3) | big files | looking inside, or changing a part |
+
+The borders have become softer. Postgres can store documents and search in text. DynamoDB has transactions. So don't choose by name. Choose by what you **ask** of it.
+
+## Questions that decide
+
+**What do I ask?** If it's always "the thing with this key", then a key-value store is enough. If it's "all free seats under 50 euros, in row A to F", you want a relational one.
+
+**What has to be true together?** Seat and booking change at the same time, or neither. Within one database that's a transaction. Across two, it's a lot of work.
+
+**How much is written?** Not read. Reading is easy to spread over copies. Thousands of small writes a second are fine for one machine. A million a second isn't, and then you have to split them.
+
+**How is it read: whole, or in pieces?** A settings page is read and saved as a whole, so a document fits. Orders are asked about from ten directions.
+
+## Row or column?
+
+Why does a sum over a year take minutes in one database and a second in another? It's about what lies next to each other on the disk.
+
+```text
+by row:     (17, anna, 4500) (18, ben, 3000) (19, cem, 4500) …
+by column:  17 18 19 …   anna ben cem …   4500 3000 4500 …
+```
+
+To show **one booking**, rows are perfect: it's all in one place. To add up **all prices**, the row store reads every name along the way. The column store reads only the prices. And as they're alike, they can be packed very small.
+
+So the shop runs on rows, and the reports run on columns, on a copy. You'll hear the names **OLTP** and **OLAP** for these two.
+
+## One more database isn't free
+
+Say you keep events in Postgres and also in a search engine. Now each change goes to two places. What if the second one fails? Then the search shows a concert that was cancelled. You need a way to keep them in step, a way to rebuild, someone who knows how to run it, and someone who's woken up at night.
+
+So decide which one holds the **truth**. The others are copies that you can throw away and build again. Searching, reports and caches can all be a little behind. The truth can't.
+
+<Callout kind="interview">
+Say when you'd leave: "One Postgres holds this for years. If writes go past what one machine can do, I'd split by event, as every question has the event in it." Choosing the simple thing **and** knowing its limit is a much better answer than five products.
+</Callout>
+
+<Callout kind="trap">
+"SQL doesn't scale, so I'll use NoSQL." Many of the largest sites run on relational databases that they split. What makes splitting hard is joins and transactions across the pieces, and a NoSQL store doesn't solve that. It just doesn't offer them.
+</Callout>
+
+<Takeaways>
+
+- Start relational. Leave for a reason that you can name.
+- Choose by the questions, by what must change together, and by how much is written.
+- One place holds the truth. Everything else is a copy that can be rebuilt.
+- Rows for single things, columns for big sums.
+
+</Takeaways>
+
+<SelfTest question="You store 200 million chat messages a day, and always read the latest ones of a single chat. What matters for the choice?">
+
+There are lots of writes, over 2,000 a second on average and more when it's busy, and one simple question: one chat, newest first. No joins are needed. That fits a store that splits by chat and keeps each chat sorted by time, such as a wide-column store. A relational database that's split by chat works too.
+
+</SelfTest>
+
+<SelfTest question="The event search uses a second database. A concert is cancelled and still shows up. What do you say?">
+
+The search is a copy and may be behind. The truth is in the main database, so the booking checks there and refuses. Then I'd make sure that changes reach the copy reliably, and that it can be rebuilt from the truth.
+
+</SelfTest>

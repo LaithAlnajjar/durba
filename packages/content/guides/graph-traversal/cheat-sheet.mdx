@@ -1,0 +1,129 @@
+---
+status: draft
+patterns:
+  - clue: The fewest steps, where every step costs the same
+    approach: BFS with a queue
+    invariant: Nodes are found in the order of their distance
+    mistake: Marking a node when it comes out, not when it goes in
+  - clue: How many separate groups, or who belongs together
+    approach: Start a walk at every node that nobody has seen
+    invariant: All groups found so far are completely marked
+    mistake: Starting only once
+  - clue: Is there a loop, when the edges have a direction?
+    approach: DFS with three states
+    invariant: The open nodes are exactly the current path
+    mistake: Using a single mark
+  - clue: Split into two sides so that connected ones differ
+    approach: Colour along the walk
+    invariant: Every coloured node has the only colour it can have
+    mistake: Not comparing with neighbours that already have a colour
+  - clue: Islands, floods and regions on a grid
+    approach: Squares are nodes, and the neighbours come from row and column
+    invariant: Every square is marked before its neighbours are looked at
+    mistake: A missing check for negative positions
+  - clue: Areas that are enclosed, or that can reach the border
+    approach: Start from the border and mark what you reach
+    invariant: What's marked is connected to the border
+    mistake: Starting inside and trying to prove that it's enclosed
+  - clue: The distance to the nearest of several sources
+    approach: Put all sources into the queue at distance 0
+    invariant: The first wave to arrive comes from the nearest source
+    mistake: One search per source
+  - clue: The fewest moves in a puzzle, or a way with keys or a limited resource
+    approach: BFS over states
+    invariant: A state holds all that matters for going on
+    mistake: Marking places when the state is more than the place
+---
+
+## Templates
+
+<CodePair>
+
+```python
+from collections import deque
+
+def bfs(graph, sources):
+    distance = {s: 0 for s in sources}
+    queue = deque(sources)
+    while queue:
+        node = queue.popleft()
+        for other in graph[node]:
+            if other not in distance:
+                distance[other] = distance[node] + 1
+                queue.append(other)
+    return distance
+
+def has_cycle(graph):  # with arrows
+    state = {}  # missing: new
+
+    def visit(node):
+        state[node] = "open"
+        for other in graph[node]:
+            if state.get(other) == "open":
+                return True
+            if other not in state and visit(other):
+                return True
+        state[node] = "done"
+        return False
+
+    return any(node not in state and visit(node) for node in graph)
+```
+
+```typescript
+function bfs(graph: Map<number, number[]>, sources: number[]): Map<number, number> {
+  const distance = new Map(sources.map((s) => [s, 0]));
+  const queue = [...sources];
+  for (const node of queue) {
+    for (const other of graph.get(node) ?? []) {
+      if (distance.has(other)) continue;
+      distance.set(other, distance.get(node)! + 1);
+      queue.push(other);
+    }
+  }
+  return distance;
+}
+
+function hasCycle(graph: Map<number, number[]>): boolean { // with arrows
+  const state = new Map<number, 'open' | 'done'>(); // missing: new
+
+  function visit(node: number): boolean {
+    state.set(node, 'open');
+    for (const other of graph.get(node) ?? []) {
+      if (state.get(other) === 'open') return true;
+      if (!state.has(other) && visit(other)) return true;
+    }
+    state.set(node, 'done');
+    return false;
+  }
+
+  return [...graph.keys()].some((node) => !state.has(node) && visit(node));
+}
+```
+
+</CodePair>
+
+```python check
+assert bfs({0: [1], 1: [2], 2: [], 3: [2]}, [0, 3]) == {0: 0, 3: 0, 1: 1, 2: 1}
+assert has_cycle({0: [1], 1: [2], 2: [1]}) and not has_cycle({0: [1, 2], 1: [2], 2: []})
+```
+
+```typescript check
+assert.deepEqual([...bfs(new Map([[0, [1]], [1, [2]], [2, []], [3, [2]]]), [0, 3])], [[0, 0], [3, 0], [1, 1], [2, 1]]);
+assert.ok(hasCycle(new Map([[0, [1]], [1, [2]], [2, [1]]])));
+assert.ok(!hasCycle(new Map([[0, [1, 2]], [1, [2]], [2, []]])));
+```
+
+## Costs
+
+| | Time | Space |
+|---|---|---|
+| build the neighbours | $O(V + E)$ | $O(V + E)$ |
+| BFS, DFS, groups, loops, two colours | $O(V + E)$ | $O(V)$ |
+| on a grid | $O(m n)$ | $O(m n)$ |
+| over states | states × moves | states |
+
+## Ask first
+
+Direction? Costs? Loops? All connected? Nodes without edges? May I change the input?
+
+If the edges have **different costs**, BFS is wrong. Go to [shortest paths](/learn/shortest-paths).

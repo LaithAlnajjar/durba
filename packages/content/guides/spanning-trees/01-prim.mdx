@@ -1,0 +1,142 @@
+---
+title: Prim
+summary: Grow one network, and always add the cheapest cable that leads outside.
+minutes: 12
+status: draft
+---
+
+Six villages need electricity. You know what a cable between any two of them would cost. Every village has to be connected, directly or through others. Which cables do you build so that the total is as small as possible?
+
+Two things are clear right away. You'll never build a loop, because you could leave out one cable of it and everyone would still be connected. So the result is a **tree**, with $n - 1$ cables for `n` villages. And it has to reach everyone. It's called a **minimum spanning tree**, where "spanning" means that it covers all the nodes.
+
+## Not the same as shortest paths
+
+It's tempting to think of [Dijkstra](/learn/shortest-paths/dijkstra). But the question is another one. There, every single way should be short. Here, the **sum of all the cables** should be small, and nobody cares if one village is connected by a long detour.
+
+```text
+0 —2— 1 —2— 2        and a direct cable 0 —3— 2
+```
+
+The shortest way from 0 to 2 is the direct cable, at 3. But the cheapest network uses the two cables of 2, for 4 in all. With the direct one, it would cost 5.
+
+## Grow from one village
+
+Start in any village. That's your network. Now repeat:
+
+**Among all the cables that lead from the network to a village outside, take the cheapest.**
+
+After $n - 1$ cables, everyone is in.
+
+"The cheapest of a changing collection" means a heap again. When a village joins, its cables go into the heap. Some cables in there will get old: both ends are inside by the time they come out. Skip those.
+
+<Visualizer algo="prim" />
+
+<Callout kind="invariant">
+The cables chosen so far are part of some cheapest network.
+</Callout>
+
+## Why may you grab the cheapest?
+
+Taking what looks best right now is often wrong. Here it's right, and the reason is worth knowing.
+
+Draw a line around your network. Some cables cross this line. Let `c` be the cheapest of them. Claim: **there is a cheapest network that uses `c`.**
+
+Suppose someone shows you a cheapest network without `c`. Add `c` to it. Now there's one cable too many, so there's a loop, and the loop crosses the line at `c`. To get back, it has to cross the line a second time, over some other cable `d`. Take `d` away. Everyone is still connected, and since `c` costs no more than `d`, the new network is at least as cheap.
+
+So taking `c` is never a mistake. This is called the **cut property**, and it's the reason why both algorithms in this topic work.
+
+## The cost
+
+Each cable enters the heap at most twice, so it's $O(E \log V)$.
+
+Some problems give you **points on a map**, where every pair can be connected. Then there are about $n^2$ cables, and it's better to do without the heap: for each village outside, remember the cheapest cable to the network. Each round, pick the smallest, then update the others. That's $O(n^2)$, and you never have to store the cables.
+
+<CodePair>
+
+```python
+def connect_points(points: list[list[int]]) -> int:
+    cheapest = {i: float("inf") for i in range(1, len(points))}
+    node, total = 0, 0
+    while cheapest:
+        x, y = points[node]
+        for i in cheapest:
+            a, b = points[i]
+            cheapest[i] = min(cheapest[i], abs(a - x) + abs(b - y))
+        node = min(cheapest, key=cheapest.get)
+        total += cheapest.pop(node)
+    return total
+```
+
+```typescript
+function connectPoints(points: number[][]): number {
+  const cheapest = new Map(points.slice(1).map((_, i) => [i + 1, Infinity]));
+  let node = 0, total = 0;
+  while (cheapest.size > 0) {
+    const [x, y] = points[node];
+    let next = -1;
+    for (const [i, known] of cheapest) {
+      const [a, b] = points[i];
+      const cost = Math.min(known, Math.abs(a - x) + Math.abs(b - y));
+      cheapest.set(i, cost);
+      if (next === -1 || cost < cheapest.get(next)!) next = i;
+    }
+    total += cheapest.get(next)!;
+    cheapest.delete(next);
+    node = next;
+  }
+  return total;
+}
+```
+
+</CodePair>
+
+```python check
+assert connect_points([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]) == 20
+assert connect_points([[3, 12], [-2, 5], [-4, 1]]) == 18
+assert connect_points([[0, 0]]) == 0
+```
+
+```typescript check
+assert.equal(connectPoints([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]), 20);
+assert.equal(connectPoints([[3, 12], [-2, 5], [-4, 1]]), 18);
+assert.equal(connectPoints([[0, 0]]), 0);
+```
+
+## One line away from Dijkstra
+
+Put the two next to each other, and you'll see nearly the same code. The difference is what goes into the heap:
+
+- Dijkstra: the distance **from the start**, `distance + cost`.
+- Prim: only the cost of **this one cable**, `cost`.
+
+If you mix them up, both still run and give a number. Only the number is wrong.
+
+## Mistakes people make
+
+- **Adding the costs along the way.** Then you've written Dijkstra.
+- **Counting a cable whose village is already inside.** Check when it comes out of the heap.
+- **Not noticing that it's impossible.** At the end, count how many villages are inside.
+- **Using it on arrows.** The argument needs cables that work in both directions.
+
+## Wrap-up
+
+<Takeaways>
+
+- The cheapest network is a tree with $n - 1$ edges.
+- Grow from any node, and take the cheapest edge that leads outside.
+- It's right because the cheapest edge across any line is always safe.
+- With points on a map, go without the heap, in $O(n^2)$.
+
+</Takeaways>
+
+<SelfTest question="Why does the cheapest network never have a loop?">
+You could take away one edge of the loop. Everyone would still be connected, and it would cost less, or at least not more.
+</SelfTest>
+
+<SelfTest question="What does Prim put into the heap, and what does Dijkstra?">
+Prim puts in the cost of the single edge. Dijkstra puts in the whole distance from the start.
+</SelfTest>
+
+<SelfTest question="Does it matter at which node Prim starts?">
+Not for the total. Every node has to be in the tree in the end. If several edges cost the same, you may get a different tree, but not a cheaper one.
+</SelfTest>

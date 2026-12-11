@@ -1,0 +1,143 @@
+---
+title: Two dimensions
+summary: Get the sum of any rectangle in a grid from four numbers.
+minutes: 12
+status: draft
+---
+
+A map shows how many people live in each square. Someone draws rectangles on it and wants the number of people inside each one, immediately.
+
+One prefix list per row would help: then a rectangle with 100 rows takes 100 subtractions. We can do better and get away with four numbers, whatever the size.
+
+## What to store
+
+In one dimension, `prefix[i]` was the total of everything before `i`. In a grid, `prefix[r][c]` is the total of the **rectangle in the top left corner**: all cells above row `r` and left of column `c`.
+
+Every other rectangle can be cut out of such corner pieces. Watch how:
+
+<Visualizer algo="block-sum" />
+
+Take the big corner piece that ends where the block ends. Cut off the rows above. Cut off the columns to the left. Now the small piece in the corner is gone **twice**, because it was in both cuts. Add it back once.
+
+$$
+\text{block} = \text{all} - \text{above} - \text{left} + \text{corner}
+$$
+
+This is called **inclusion–exclusion**. You'll meet it whenever two parts overlap: what you take away twice, you have to give back.
+
+## Building the table
+
+The same picture, read backwards, gives the table itself. A corner piece is made up of its last cell, the piece above, and the piece to its left. These two overlap, so this time subtract the overlap:
+
+$$
+\text{prefix}[r+1][c+1] = \text{cell} + \text{prefix}[r][c+1] + \text{prefix}[r+1][c] - \text{prefix}[r][c]
+$$
+
+<CodePair>
+
+```python
+class BlockSums:
+    def __init__(self, matrix: list[list[int]]) -> None:
+        rows, columns = len(matrix), len(matrix[0])
+        self.prefix = [[0] * (columns + 1) for _ in range(rows + 1)]
+        for r in range(rows):
+            for c in range(columns):
+                self.prefix[r + 1][c + 1] = (
+                    matrix[r][c] + self.prefix[r][c + 1] + self.prefix[r + 1][c] - self.prefix[r][c]
+                )
+
+    def total(self, top: int, left: int, bottom: int, right: int) -> int:
+        p = self.prefix
+        return p[bottom + 1][right + 1] - p[top][right + 1] - p[bottom + 1][left] + p[top][left]
+```
+
+```typescript
+class BlockSums {
+  private prefix: number[][];
+
+  constructor(matrix: number[][]) {
+    const [rows, columns] = [matrix.length, matrix[0].length];
+    this.prefix = Array.from({ length: rows + 1 }, () => Array<number>(columns + 1).fill(0));
+    const p = this.prefix;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns; c++) {
+        p[r + 1][c + 1] = matrix[r][c] + p[r][c + 1] + p[r + 1][c] - p[r][c];
+      }
+    }
+  }
+
+  total(top: number, left: number, bottom: number, right: number): number {
+    const p = this.prefix;
+    return p[bottom + 1][right + 1] - p[top][right + 1] - p[bottom + 1][left] + p[top][left];
+  }
+}
+```
+
+</CodePair>
+
+```python check
+grid = [[3, 1, 2, 4], [2, 5, 1, 3], [1, 2, 6, 1], [4, 1, 3, 2]]
+sums = BlockSums(grid)
+for t in range(4):
+    for b in range(t, 4):
+        for l in range(4):
+            for r in range(l, 4):
+                assert sums.total(t, l, b, r) == sum(sum(row[l:r + 1]) for row in grid[t:b + 1])
+assert sums.prefix[2][2] == 11
+```
+
+```typescript check
+const sums = new BlockSums([[3, 1, 2, 4], [2, 5, 1, 3], [1, 2, 6, 1], [4, 1, 3, 2]]);
+assert.equal(sums.total(1, 1, 2, 2), 14);
+assert.equal(sums.total(0, 0, 3, 3), 41);
+assert.equal(sums.total(2, 0, 2, 0), 1);
+```
+
+As before, an extra row and column of zeros spares you every special case at the edge.
+
+For $m$ rows and $n$ columns, building takes $O(m \cdot n)$ time and memory. Each question is $O(1)$.
+
+### Check it by hand once
+
+For the grid above, the corner piece of 2 rows and 2 columns holds 3, 1, 2 and 5, so `prefix[2][2]` is 11. By the formula: the cell 5, plus the piece above (3 + 1 = 4), plus the piece to the left (3 + 2 = 5), minus the corner (3). That's 11 again.
+
+Draw this small sketch in an interview before you write the code. Almost nobody gets the signs wrong with the picture in front of them.
+
+## Fixing two rows
+
+A harder question: how many rectangles have the sum `k`?
+
+Every rectangle has a top and a bottom row. **Fix both**, and add up each column between them. The grid has turned into a single list, and you're looking for stretches of it that add up to `k`. That's the [previous chapter](/learn/prefix-sums/prefix-sums-with-a-hash-map), unchanged.
+
+There are about $\frac{m^2}{2}$ pairs of rows and each takes $O(n)$, so the total is $O(m^2 \cdot n)$. If there are more rows than columns, fix two columns instead.
+
+This move is worth remembering: **fix one dimension and solve the other with what you know.**
+
+## Mistakes people make
+
+- **Forgetting to give the corner back.**
+- **Mixing up the two kinds of position.** The table is shifted by one against the grid. Ends get `+ 1`, and starts don't.
+- **Adding up the rectangle inside each question**, so nothing is gained. Do the work in the constructor.
+
+## Wrap-up
+
+<Takeaways>
+
+- `prefix[r][c]` is the sum of the corner piece above row `r` and left of column `c`.
+- A block is all − above − left + corner.
+- An extra row and column of zeros removes the special cases.
+- For harder questions, fix two rows, and the grid becomes a list.
+
+</Takeaways>
+
+<SelfTest question="Each cell should become the sum of all cells at most k steps away in both directions. What's the fast way?">
+That's a block with the cell in the middle. Build the prefix table, then ask for rows `r - k` to `r + k` and columns `c - k` to `c + k`, cut off at the edges of the grid. Total: $O(m \cdot n)$, for any `k`.
+</SelfTest>
+
+<SelfTest question="What's the sum of a block that begins in the top left corner, and what do the other three numbers contribute?">
+`top` and `left` are 0, so the other three come from the row or column of zeros. Only `prefix[bottom + 1][right + 1]` remains.
+</SelfTest>
+
+<SelfTest question="If single cells change between questions, is this table still a good idea?">
+Only if changes are rare. One changed cell touches every corner piece that contains it, up to the whole table. With many changes, use a Fenwick tree with two dimensions.
+</SelfTest>

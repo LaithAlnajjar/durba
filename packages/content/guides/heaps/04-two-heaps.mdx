@@ -1,0 +1,147 @@
+---
+title: Two heaps
+summary: Split everything at one point, and keep both edges of the gap in sight.
+minutes: 14
+status: draft
+---
+
+The **median** is the value in the middle: as many are smaller as are larger. Of 2, 3, 5, 8, 9 it's 5. With an even number of values, it's halfway between the two in the middle.
+
+Numbers come in one at a time, and after each you want the median. Sorting every time costs $O(n \log n)$ per number. Keeping a sorted list is better, but inserting still moves half of it.
+
+What do you need? Not the whole order. Only the one or two values **in the middle**.
+
+## Two halves
+
+Split the numbers into a smaller and a larger half. The middle is where they meet. So from the smaller half you want the **largest**, and from the larger half the **smallest**. Those are two heaps, facing each other:
+
+- `low`: the smaller half, with the **largest** on top,
+- `high`: the larger half, with the **smallest** on top.
+
+<Visualizer algo="running-median" />
+
+<Callout kind="invariant">
+Everything in `low` is at most as large as everything in `high`. And `low` has the same number of items as `high`, or one more.
+</Callout>
+
+If both statements are true, the median is at the top of `low`, or between the two tops.
+
+### Adding a number
+
+Where does a new number go? You could compare it with the tops, and then balance the sizes, which leads to a handful of cases. There's a way with none:
+
+1. Push it into `low`. Then move `low`'s largest over to `high`.
+2. If `high` has more than `low` now, move its smallest back.
+
+Step 1 takes care of the first statement. Whatever the new number is, what moves over is the largest of `low`, so nothing left in `low` is larger than it. Step 2 takes care of the sizes. You never have to ask where the number belongs.
+
+Each number costs at most three pushes and two pops: $O(\log n)$. Reading the median is $O(1)$.
+
+<Callout kind="language">
+In Python, `low` has to hold negative numbers, since `heapq` only has the smallest on top. Each number changes its sign when it moves from one heap to the other. Read those lines twice, as most mistakes are there.
+</Callout>
+
+## Why not something simpler?
+
+- **A sorted list with binary search** finds the place in $O(\log n)$, but has to shift up to $n$ items. For a few thousand numbers that's fast in practice, and it's a fair first answer.
+- **A single heap** gives you only one end.
+- **If all values are small**, say ages from 0 to 120, count how often each occurs. Then walk through 121 counters to find the middle. That's an extra question interviewers like: "What if 99% of the numbers are between 0 and 100?"
+
+### The median of a window
+
+Now the old numbers leave again, as a window slides along. A heap can't remove from the middle. Use **lazy deletion**: note which numbers are dead, and throw them away when they reach a top.
+
+You then have to keep the real sizes in your own variables, because `len(low)` counts the dead ones too. It's a lot to get right in an interview. Say the idea, and ask if they want to see it in code.
+
+## What you can afford
+
+Two heaps also help when things **move from one group to the other**, and never back.
+
+You start with some money. Each project needs a certain amount to start, and gives a profit. You don't lose what you put in. You can finish at most `k` projects, one after the other. How rich can you get?
+
+At each point, there are two groups: projects you can't afford yet, and projects you can. From the first you want to know the **cheapest**, since it's the next to become possible. From the second you want the **most profitable**.
+
+<CodePair>
+
+```python
+import heapq
+
+def most_money(k: int, money: int, projects: list[tuple[int, int]]) -> int:
+    locked = list(projects)  # (cost, profit), the cheapest on top
+    heapq.heapify(locked)
+    open_profits = []  # negatives, the largest on top
+    for _ in range(k):
+        while locked and locked[0][0] <= money:
+            heapq.heappush(open_profits, -heapq.heappop(locked)[1])
+        if not open_profits:
+            break
+        money -= heapq.heappop(open_profits)
+    return money
+```
+
+```typescript
+function mostMoney(k: number, money: number, projects: [cost: number, profit: number][]): number {
+  const locked = new Heap<[number, number]>((a, b) => a[0] < b[0]); // the cheapest on top
+  for (const project of projects) locked.push(project);
+  const open = new Heap<number>((a, b) => a > b); // the largest profit on top
+  for (let i = 0; i < k; i++) {
+    while (locked.size > 0 && locked.peek()![0] <= money) open.push(locked.pop()![1]);
+    if (open.size === 0) break;
+    money += open.pop()!;
+  }
+  return money;
+}
+```
+
+</CodePair>
+
+```python check
+assert most_money(2, 0, [(0, 1), (1, 2), (1, 3)]) == 4
+assert most_money(3, 0, [(0, 1), (1, 2), (2, 3)]) == 6
+assert most_money(1, 0, [(1, 5)]) == 0
+```
+
+```typescript check
+assert.equal(mostMoney(2, 0, [[0, 1], [1, 2], [1, 3]]), 4);
+assert.equal(mostMoney(3, 0, [[0, 1], [1, 2], [2, 3]]), 6);
+assert.equal(mostMoney(1, 0, [[1, 5]]), 0);
+```
+
+**Why is it right to always take the most profitable one you can afford?** Money only grows here. Taking the larger profit first leaves you with at least as much as any other choice, so everything you could have opened otherwise, you can open now too.
+
+Since money never shrinks, a project that's open stays open. So each one moves once, and it's $O(n \log n)$.
+
+## How to recognise it
+
+- You need something at a **split point** of the data: the median, or any fixed percentage.
+- Items **change groups** as something grows, such as money or time, and each group has its own question.
+
+## Mistakes people make
+
+- **Pushing straight into one heap** after comparing sizes only. The sizes are right then, but a large number can end up in `low`.
+- **Dividing whole numbers** in a language that cuts off: in Java, `(3 + 4) / 2` is 3.
+- **Reading the top of an empty heap** before the first number.
+- **Mixing up which heap has one more.** Choose `low`, and always read the odd case from there.
+
+## Wrap-up
+
+<Takeaways>
+
+- Two heaps facing each other keep both edges of a split in sight.
+- Push into one, move its top across, then balance the sizes. No cases.
+- $O(\log n)$ to add, $O(1)$ to read.
+- Items that move from "not yet" to "possible" need a heap for each group.
+
+</Takeaways>
+
+<SelfTest question="Why does low need its largest on top, and not its smallest?">
+The median lies where the two halves meet. On the side of the smaller half, that's its largest value.
+</SelfTest>
+
+<SelfTest question="After pushing a new number into low, why can you move low's top to high without comparing anything?">
+The top is the largest in low, so nothing that stays is larger than it. And everything that was in high was at least as large as everything in low before, apart from the new number, which either moves itself or is smaller than what moves.
+</SelfTest>
+
+<SelfTest question="How would you keep the value that 90% of all response times stay below?">
+The same two heaps with different sizes: low holds nine tenths of the values and high one tenth. The top of low is the answer.
+</SelfTest>

@@ -1,0 +1,86 @@
+---
+title: Rules the database keeps
+summary: Your code checks. Then someone adds a second way in. The database is the last door.
+minutes: 10
+status: draft
+---
+
+"A seat can only be booked once." You write an `if` for that, and it's in the code. Then comes an admin page, a script that imports old bookings, and a second developer. Three ways in, and only one of them has the `if`.
+
+Code checks what goes **through it**. The database sees **everything**. So the rules that must never break belong there. They're called **constraints**.
+
+## Five kinds
+
+```sql
+create table bookings (
+  id           bigint generated always as identity primary key,
+  seat_id      bigint not null references seats,
+  user_id      bigint not null references users,
+  price_cents  integer not null check (price_cents >= 0),
+  booked_at    timestamptz not null default now(),
+  cancelled_at timestamptz
+);
+```
+
+- **`not null`**: there has to be a value. Make that your habit, and leave it out only if "we don't know" is a real answer. Here, an empty `cancelled_at` means "not cancelled".
+- **`primary key`**: this is how you name a row. Unique, and never empty.
+- **`references`**: the seat has to exist. A **foreign key** also stops you from deleting a seat that has bookings.
+- **`check`**: any condition on one row. No negative prices.
+- **`unique`**: no two rows alike. This one can do more than it seems.
+
+## A rule that holds sometimes
+
+A seat may have only one booking. But if that's cancelled, someone else may book it. A plain `unique (seat_id)` would forbid that. So say exactly what you mean:
+
+```sql
+create unique index one_booking_per_seat
+  on bookings (seat_id)
+  where cancelled_at is null;
+```
+
+Among the bookings that **aren't cancelled**, each seat shows up once. Old ones don't count. That's a **partial** unique index, and it's the most useful line in this whole chapter. The same trick gives you "one open cart per user" or "one main address per customer".
+
+Now watch what it does. Two people press "book" at the same moment. Both programs look, and both see a free seat. Both insert. One works, and the other gets an error from the database. No timing in the world gets two rows in there.
+
+<Callout kind="invariant">
+No seat ever has two bookings that aren't cancelled, whatever program wrote them, and in whatever order.
+</Callout>
+
+In your code, catch that error and turn it into an answer: "409, this seat has just been taken". It isn't a crash. It's the rule, doing its job.
+
+## Check in both places
+
+If the database checks everything, why check in the code? Because they do different jobs. The code gives a friendly message, early, for all fields at once. The database makes sure that it's **true**.
+
+If you can only do one, do the one in the database. A bad message is annoying. Wrong data stays for years, and every later program has to live with it.
+
+## What it can't do for you
+
+A constraint looks at one row, or at rows that are alike in some column. "No more than four bookings per person" needs counting, and two bookings at the same time can both count three. For that you need a lock. That comes in [Two writers at once](/learn/data-modelling/two-writers-at-once).
+
+And rules that change each week, such as "20% off on Tuesdays", belong in code. In the database, put what would be **wrong** if it broke, and not what would only be unusual.
+
+<Callout kind="trap">
+"We'll add the constraints later." By then there are rows that break them, and adding the constraint fails. Then you clean up first, and you have to guess what each broken row was meant to be.
+</Callout>
+
+<Takeaways>
+
+- Code checks what goes through it. The database checks everything.
+- `not null` is the habit, not the exception.
+- A partial unique index says "only one that is active".
+- Turn the error into an answer for the user.
+
+</Takeaways>
+
+<SelfTest question="A user may have many orders, but only one that's still open. How do you make sure of it?">
+
+With a unique index on the user, only for rows that are open: `create unique index on orders (user_id) where status = 'open'`. Then the database refuses a second one, even if two requests arrive together.
+
+</SelfTest>
+
+<SelfTest question="Your code already checks that a seat is free before it books. Why isn't that enough?">
+
+Between the check and the insert, somebody else can book. And other programs may not check at all. The unique index checks at the moment of writing, for everyone.
+
+</SelfTest>

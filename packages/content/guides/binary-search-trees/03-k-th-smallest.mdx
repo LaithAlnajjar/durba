@@ -1,0 +1,154 @@
+---
+title: k-th smallest
+summary: A search tree is a sorted list in disguise. Walk it in order, pause it, and stop early.
+minutes: 14
+status: draft
+---
+
+You have a search tree with a million values, and you want the 4th smallest.
+
+Where's the smallest? Go left until you can't. The second smallest is close by. So there should be no need to look at the other million.
+
+You know that visiting a search tree [in order](/learn/binary-search-trees/validation#or-use-the-sorted-order) gives its values sorted. So walk in order, count, and stop at `k`.
+
+## Stopping early
+
+With recursion, stopping is a bit awkward, because every waiting call has to be told that it's over. With your own stack, you simply return:
+
+<Visualizer algo="kth-smallest" />
+
+<Callout kind="invariant">
+The top of the stack is the smallest value that hasn't been taken. Everything taken so far is smaller.
+</Callout>
+
+**Why?** The nodes on the stack are those where you turned left. Each one is larger than everything below it on that side. So the lowest of them comes next.
+
+You walk down once, and then take `k` values. That's $O(h + k)$ time and $O(h)$ space. For a million values in a balanced tree and $k = 4$, that's about 24 steps.
+
+## A walk you can pause
+
+Interviewers turn this into a class: `next()` returns the next larger value, `has_next()` says whether there is one. And they want only $O(h)$ memory, so writing everything into a list first isn't allowed.
+
+You already have all the parts. Cut the loop open: what happens between two values becomes one call of `next()`.
+
+<CodePair>
+
+```python
+class SearchTreeIterator:
+    def __init__(self, root: TreeNode | None):
+        self.waiting = []
+        self._go_left(root)
+
+    def has_next(self) -> bool:
+        return bool(self.waiting)
+
+    def next(self) -> int:
+        node = self.waiting.pop()
+        self._go_left(node.right)
+        return node.val
+
+    def _go_left(self, node: TreeNode | None) -> None:
+        while node:
+            self.waiting.append(node)
+            node = node.left
+```
+
+```typescript
+class SearchTreeIterator {
+  private waiting: TreeNode[] = [];
+
+  constructor(root: TreeNode | null) {
+    this.goLeft(root);
+  }
+
+  hasNext(): boolean {
+    return this.waiting.length > 0;
+  }
+
+  next(): number {
+    const node = this.waiting.pop()!;
+    this.goLeft(node.right);
+    return node.val;
+  }
+
+  private goLeft(node: TreeNode | null): void {
+    for (; node; node = node.left) this.waiting.push(node);
+  }
+}
+```
+
+</CodePair>
+
+```python check
+walk = SearchTreeIterator(tree_from([8, 3, 12, 1, 6, None, 14]))
+seen = []
+while walk.has_next():
+    seen.append(walk.next())
+assert seen == [1, 3, 6, 8, 12, 14]
+assert not SearchTreeIterator(None).has_next()
+```
+
+```typescript check
+const walk = new SearchTreeIterator(treeFrom([8, 3, 12, 1, 6, null, 14]));
+const seen: number[] = [];
+while (walk.hasNext()) seen.push(walk.next());
+assert.deepEqual(seen, [1, 3, 6, 8, 12, 14]);
+assert.ok(!new SearchTreeIterator(null).hasNext());
+```
+
+What does one call of `next()` cost? Sometimes it walks down a long way, sometimes it does nothing. But over the whole walk every node goes onto the stack once and off once. So $n$ calls cost $O(n)$ together, which is $O(1)$ each **on average**. It's the same argument as for the [growing array](/learn/complexity/amortised-cost).
+
+Two of these iterators, side by side, let you treat two trees as two sorted lists. You can merge them, or look for a pair with a given sum.
+
+## If it's asked again and again
+
+What if the tree changes all the time, and you're asked for the k-th smallest after each change? Walking `k` steps each time may be too slow.
+
+Let every node know **how many nodes are in its subtree**. Then you can decide without walking:
+
+1. The left side has `size` nodes. If `k <= size`, the answer is on the left.
+2. If `k == size + 1`, it's this node.
+3. Otherwise go right, and look for number `k - size - 1` there.
+
+That's $O(h)$ per question. Inserting and deleting have to keep the counts right along the path they take, which costs nothing extra in order of growth. In an interview, describing this is usually enough.
+
+<Callout kind="interview">
+"What if it's modified often?" is the standard follow-up to this problem. The answer is the count in each node.
+</Callout>
+
+## Sorted, so use what you know
+
+Once you see the tree as a sorted list, old tools work:
+
+- **The smallest difference between two values.** In a sorted list it's always between neighbours. Walk in order, and compare each value with the one before.
+- **The most frequent value**, if equal values are allowed. Equal ones stand next to each other.
+- **The next larger value after p.** Take the last node where you turned left on the way to p, unless p has a right side. Then it's the leftmost node in there.
+
+## Mistakes people make
+
+- **Collecting all the values first**, and returning `values[k - 1]`. It's right, but it's $O(n)$ time and memory. Start with it if you like, and then say what's wasted.
+- **Counting from 0.** The smallest is number 1.
+- **Forgetting the right side** of a node you took. Its values come next, before anything on the stack.
+
+## Wrap-up
+
+<Takeaways>
+
+- In order means sorted, and with your own stack you can stop at any time.
+- $O(h + k)$ for the k-th smallest.
+- An iterator is the same loop, cut open between two values.
+- With a size in each node, the k-th smallest takes $O(h)$.
+
+</Takeaways>
+
+<SelfTest question="How would you find the k-th largest value?">
+Mirror the walk: go right as far as possible, take a node, then continue in its left side. The values come out from large to small.
+</SelfTest>
+
+<SelfTest question="Why is next() of the iterator O(1) on average, although it contains a loop?">
+Over the whole walk, every node is pushed once and popped once. So n calls share about 2n steps.
+</SelfTest>
+
+<SelfTest question="A node's left side has 5 nodes. You look for the 9th smallest. Where do you go, and what do you look for there?">
+To the right, for the 3rd smallest. The 5 on the left and the node itself are 6 smaller ones.
+</SelfTest>

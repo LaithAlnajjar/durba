@@ -1,0 +1,106 @@
+---
+title: Rough numbers
+summary: Two or three sums that tell you how big the problem is, done in your head.
+minutes: 10
+status: draft
+---
+
+Ten million people use the app every day. Is that a lot? Does it need one server or a thousand? Guessing is hard, and most people guess far too high. A sum that takes one minute tells you.
+
+You don't need it to be exact. You need to know whether it's 10, 1,000 or 100,000, because those are different systems.
+
+## From people to requests per second
+
+There are 86,400 seconds in a day. Call it **100,000**. Now the sum is easy:
+
+```text
+10,000,000 people × 10 requests each  =  100,000,000 a day
+100,000,000 ÷ 100,000                 =  1,000 a second
+```
+
+That's the average. But people sleep. They're not spread out evenly, and the evening is busier than the night. Multiply by something from 2 to 5 for the busy hour. So plan for about **3,000 a second**.
+
+That rule is worth remembering by itself: **a million a day is about 10 a second**, and perhaps 30 to 50 when it's busy.
+
+## Reads and writes
+
+Split them, because they're solved in different ways. If one in ten people uploads one photo a day:
+
+```text
+writes:  1,000,000 a day  ≈  10 a second
+reads:   100,000,000 a day  ≈  1,000 a second
+```
+
+A hundred reads for each write. So make reading cheap, even if writing gets a bit more work. That single sentence points you to copies and caches. If it were the other way round, as with sensors that only send, they wouldn't help at all.
+
+## Space
+
+How big is one thing, how many come in a day, and how long do you keep them?
+
+```text
+a million photos of 2 MB      2 TB a day    700 TB a year
+a million rows of 500 bytes   500 MB a day  180 GB a year
+```
+
+```python check
+day = 86_400
+assert round(100_000_000 / day) == 1157
+assert round(1_000_000 / day, 1) == 11.6
+assert 2e6 * 1e6 == 2e12 and 2 * 365 == 730
+assert 500 * 1_000_000 == 500e6 and round(0.5 * 365) == 182
+assert 60_000 / 0.05 * 1 == 1_200_000
+```
+
+Look at what that tells you. The rows fit in one ordinary database for years. The photos don't, so they go somewhere else, into **object storage**, which is made for big files. You've just decided something with two lines.
+
+## What's a big number?
+
+You need something to compare with. These are rough, and machines get better, but the order of size has held for a long time:
+
+| | Roughly |
+| --- | --- |
+| Read from memory | 100 nanoseconds |
+| Read from a fast disk (SSD) | 100 microseconds, a thousand times slower |
+| There and back inside one data centre | half a millisecond |
+| There and back from Europe to California | 150 milliseconds |
+| One database, simple reads by key | thousands to tens of thousands a second |
+| One database, small writes | thousands a second |
+| One app server, light work | hundreds to thousands of requests a second |
+
+Two things stand out. Distance is expensive, and no server can fix it: light needs that time. And **one good database goes a long way**. A thousand reads a second isn't a reason to split anything.
+
+<Callout kind="interview">
+Say the sum, then say what follows from it. "About 1,000 reads a second. One database can do that, so I'll start with one and add a copy for safety." If nothing follows, you didn't need the sum.
+</Callout>
+
+## Make it easy for yourself
+
+- Round hard. 86,400 becomes 100,000. 365 becomes 400. You're looking for the number of zeros.
+- Count the zeros. Millions times megabytes is terabytes: six zeros and six zeros.
+- A **byte** is 8 bits. Networks are sold in bits, files are counted in bytes. "One gigabit a second" moves about 100 megabytes a second.
+- Check with common sense. If your photo app needs more space than a video site, look again.
+
+<Callout kind="trap">
+Numbers that are too exact. "1,157.4 requests a second" sounds careful, but it rests on ten million people that you made up. Say "about a thousand". And don't spend ten minutes here, as it's a tool and not the topic.
+</Callout>
+
+<Takeaways>
+
+- A day has about 100,000 seconds. A million a day is about 10 a second.
+- Multiply by 2 to 5 for the busy hour.
+- Count reads and writes separately. Their share decides a lot.
+- Say what follows from a number, or leave it out.
+
+</Takeaways>
+
+<SelfTest question="Five million people open an app and each makes 20 requests a day. How many requests a second is that?">
+
+5 million × 20 = 100 million a day. Divided by 100,000 seconds, that's about 1,000 a second on average, and perhaps 3,000 when it's busy.
+
+</SelfTest>
+
+<SelfTest question="You store 2 million rows of 1 kB each day. How much is that after a year, and is it a problem?">
+
+2 GB a day, so about 700 GB a year. One database can hold that, but it's big enough to think about early: do you need the old rows, or can they move to cheaper storage after some months?
+
+</SelfTest>

@@ -1,0 +1,142 @@
+---
+title: Design the API
+summary: The calls you promise to the outside world, and how to not regret them.
+minutes: 13
+status: draft
+---
+
+You can rewrite your code whenever you like. You can't rewrite the apps on other people's phones. Once someone uses your API, it's a **promise**. So spend a few minutes on it first.
+
+It's also the quickest way to see whether you understand the problem. If you can't write down the calls, you don't know yet what you're building.
+
+## Things and verbs
+
+The usual style is **REST**: the address names a **thing**, and the HTTP method says **what to do** with it.
+
+```text
+GET    /events/42             show one event
+GET    /events?city=berlin    show some events
+POST   /bookings              make a booking
+DELETE /bookings/9            cancel one
+PATCH  /me                    change part of my profile
+```
+
+Not `/getEvent` or `/createBooking`. The verb is already there, and it means something to everything on the way. A browser may repeat a `GET` or keep its answer, because a `GET` promises to change nothing. If your `GET /logout` does something, sooner or later some program will open it to have a look.
+
+| Method | Does | Safe to repeat? |
+| --- | --- | --- |
+| GET | reads | yes, it changes nothing |
+| PUT | replaces all of it | yes, twice gives the same as once |
+| DELETE | removes it | yes, gone is gone |
+| PATCH | changes a part | depends on the change |
+| POST | makes something new | **no**, twice makes two |
+
+That last column will come back. When an answer gets lost, the client doesn't know whether it worked, and wants to try again. With `POST` that can mean two bookings. [Retries without harm](/learn/queues/retries-without-harm) solves it.
+
+Other styles exist. **gRPC** is quick and strict and popular between a company's own servers. **GraphQL** lets the client say which fields it wants. In an interview, REST is fine unless you have a reason.
+
+## Say what went wrong
+
+The status code tells a program what to do next:
+
+| Code | Means | The client should |
+| --- | --- | --- |
+| 200, 201 | done, or made | go on |
+| 400 | your request makes no sense | fix it, not repeat it |
+| 401, 403 | I don't know you, or you may not | sign in, or give up |
+| 404 | not there | give up |
+| 409 | clashes with how things are now | look again, then decide |
+| 429 | too many requests | wait, then try again |
+| 500, 503 | my fault | wait, then try again |
+
+The line between 4xx and 5xx matters most: **whose fault is it?** With 4xx, sending the same thing again is pointless. With 5xx it may work.
+
+## Long lists, page by page
+
+`GET /events` can't return a million events. So return 20 and a way to get the next ones. The obvious way is to count: `?page=3`, so skip 40 and give me 20.
+
+It has two faults. The database has to walk past everything it skips, so page 5,000 is slow. And the list **moves** while you read:
+
+```python
+def page(events: list[str], number: int, size: int) -> list[str]:
+    return events[(number - 1) * size : number * size]
+
+events = ["e5", "e4", "e3", "e2", "e1"]    # newest first
+first = page(events, 1, 2)                 # e5, e4
+events.insert(0, "e6")                     # someone adds one
+second = page(events, 2, 2)                # e4 again!
+```
+
+```python check
+assert first == ["e5", "e4"] and second == ["e4", "e3"]
+```
+
+Better: say **where you stopped**. The answer comes with a marker for the last thing you saw, and the next request says "after that one, please". This is a **cursor**.
+
+```python
+def after(events: list[str], last: str | None, size: int) -> list[str]:
+    older = [e for e in events if last is None or e < last]
+    return older[:size]
+```
+
+```python check
+now = ["e6", "e5", "e4", "e3", "e2", "e1"]
+assert after(now, None, 2) == ["e6", "e5"]
+assert after(now, "e4", 2) == ["e3", "e2"]
+```
+
+```text
+GET /events?limit=20
+  { "events": [ … ], "next": "2026-12-11T09:30_841" }
+
+GET /events?limit=20&after=2026-12-11T09:30_841
+```
+
+With an index, the database jumps right to that place, and page 5,000 is as quick as page 1. New events at the top don't push anything around. The cost: you can't jump to "page 12". Hardly anyone does.
+
+The marker has the time **and** the id, because two events can have the same time. Without the id you'd skip one, or see one twice.
+
+## Change it without breaking it
+
+Adding is safe: a new field in the answer, a new optional field in the request. Old apps don't look at it.
+
+Removing, renaming, or giving something a new meaning is not. Then you need a second version beside the first, until nobody uses the old one. That takes years, so:
+
+- Return only what's needed. A field you never gave can't be missed.
+- Give objects, not bare lists. `{ "events": [...] }` has room for `next` later, and `[...]` doesn't.
+- Don't show your table as it is. Otherwise your table is a promise too.
+
+<Callout kind="interview">
+Four or five calls are enough. For each, give the method, the path, the important fields, and the one error that's interesting. "409 if the seat has just been taken" shows that you've thought about it. A list of every status code doesn't.
+</Callout>
+
+<Callout kind="trap">
+Trusting the client. `POST /bookings { "user": 5, "price": 10 }` lets anybody book for anybody, at any price. Who it is comes from the session, and the price from your database. Only accept what the client is allowed to decide.
+</Callout>
+
+<Takeaways>
+
+- The path names a thing, the method says what happens.
+- 4xx: fix your request. 5xx: try again later.
+- Page with a cursor, not with a page number.
+- You can add later, but hardly ever remove.
+
+</Takeaways>
+
+<SelfTest question="While someone pages through a list, new entries appear at the top. What goes wrong with page numbers, and what helps?">
+
+Everything moves down, so entries from the end of page 1 show up again on page 2. With a cursor, the next request says "after this entry", so new ones at the top don't matter.
+
+</SelfTest>
+
+<SelfTest question="A client gets a 400 and one gets a 503. Which of them should try again?">
+
+The one with the 503. The server had a problem, and it may be over soon. A 400 means that the request itself is wrong, so it'll be wrong the next time too.
+
+</SelfTest>
+
+<SelfTest question="Why shouldn't the booking request contain the price?">
+
+Because the client could send any price. The server knows it, so it looks it up. A request should only carry what the client is allowed to choose.
+
+</SelfTest>

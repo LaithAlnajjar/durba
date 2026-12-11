@@ -1,0 +1,194 @@
+---
+title: Time and chance come from outside
+summary: How do you test something that happens tomorrow, or only sometimes?
+minutes: 11
+status: draft
+---
+
+A sign-in code is valid for ten minutes. You want to test that it isn't after that. Do you wait ten minutes?
+
+```typescript fragment
+class SignInCode {
+  readonly value = Math.random().toString().slice(2, 8);
+  readonly createdAt = Date.now();
+
+  isValid(): boolean {
+    return Date.now() - this.createdAt < 10 * 60_000;
+  }
+}
+```
+
+There are two hidden guests in this class: the **clock** and **chance**. `isValid()` takes no parameter, and yet it gives another answer each time. And the code is different in each run, so what would you compare it with?
+
+## Make them visible
+
+A function that always gives the same answer for the same input is called **pure**. Those are easy to test. `Date.now()` and `Math.random()` are inputs too. You just don't see them. So let them come in through the front door:
+
+```typescript
+class SignInCode {
+  readonly value: string;
+  readonly expiresAt: number;
+
+  constructor(value: string, now: number) {
+    this.value = value;
+    this.expiresAt = now + 10 * 60_000;
+  }
+
+  accepts(value: string, now: number): boolean {
+    return value === this.value && now < this.expiresAt;
+  }
+}
+
+const code = new SignInCode('482913', 0);
+code.accepts('482913', 599_999); // true
+code.accepts('482913', 600_000); // false: exactly ten minutes
+```
+
+```typescript check
+assert.equal(code.accepts('482913', 599_999), true);
+assert.equal(code.accepts('482913', 600_000), false);
+assert.equal(code.accepts('000000', 0), false);
+```
+
+No waiting, and you can test the **exact** edge. Is it still valid at ten minutes sharp? Before, you couldn't even ask that question.
+
+## Two ways to pass in the time
+
+**As a value**, like above: `now` is a parameter. It's the simplest, and best for a function that decides something.
+
+**As a clock**: a function that tells the time. You need it if an object has to look at the clock by itself, or several times:
+
+```typescript
+type Clock = () => number;
+
+class Cache<T> {
+  readonly #entries = new Map<string, { value: T; until: number }>();
+  readonly #ttl: number;
+  readonly #now: Clock;
+
+  constructor(ttl: number, now: Clock = Date.now) {
+    this.#ttl = ttl;
+    this.#now = now;
+  }
+
+  set(key: string, value: T): void {
+    this.#entries.set(key, { value, until: this.#now() + this.#ttl });
+  }
+
+  get(key: string): T | undefined {
+    const entry = this.#entries.get(key);
+    return entry && this.#now() < entry.until ? entry.value : undefined;
+  }
+}
+```
+
+In the program, you leave it out and get the real clock. In a test, you hold the clock in your hand:
+
+```typescript
+let time = 0;
+const cache = new Cache<string>(1000, () => time);
+cache.set('a', 'hello');
+time = 999;
+cache.get('a'); // 'hello'
+time = 1000;
+cache.get('a'); // undefined
+```
+
+```typescript check
+time = 999;
+assert.equal(cache.get('a'), 'hello');
+time = 1000;
+assert.equal(cache.get('a'), undefined);
+```
+
+A test that uses `sleep(1001)` is the other way. It's slow, and now and then it fails because the machine was busy. Then people run it again until it's green, and soon nobody believes the tests any more.
+
+## Chance
+
+The same for a shuffle. Pass in the random number:
+
+```typescript
+type Random = () => number; // from 0 up to, but not including, 1
+
+function shuffled<T>(items: readonly T[], random: Random = Math.random): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+}
+```
+
+```typescript check
+assert.deepEqual(shuffled([1, 2, 3, 4], () => 0.999), [1, 2, 3, 4]);
+assert.deepEqual(shuffled([1, 2, 3], () => 0), [2, 3, 1]);
+const once = shuffled([...Array(52).keys()]);
+assert.deepEqual(once.toSorted((a, b) => a - b), [...Array(52).keys()]);
+```
+
+What do you test now? Two different things:
+
+- **With fixed chance**: exactly this order comes out. With `() => 0.999`, each card changes places with itself, so nothing moves.
+- **With real chance**: not the order, but what's **always** true. All 52 cards are still there, and each only once.
+
+The second kind is strong. You check the [rule](/learn/objects/keep-the-rules-inside) and not an example.
+
+One more thing about chance: for sign-in codes and tokens, `Math.random()` isn't good enough, as it can be predicted. Use `crypto.randomInt` or `crypto.randomUUID`. For shuffling songs, it's fine.
+
+## Decide here, do there
+
+The same idea, one size larger. Split your code into a part that **decides** and a part that **does**:
+
+```typescript
+interface Loan {
+  id: string;
+  dueAt: number;
+  remindedAt?: number;
+}
+const DAY = 86_400_000;
+
+/** Decides. Knows nothing about databases or mail. */
+function needsReminder(loan: Loan, now: number): boolean {
+  const late = now - loan.dueAt >= 3 * DAY;
+  const recently = loan.remindedAt !== undefined && now - loan.remindedAt < 7 * DAY;
+  return late && !recently;
+}
+```
+
+```typescript check
+const loan = { id: 'a', dueAt: 0 };
+assert.equal(needsReminder(loan, 3 * DAY - 1), false);
+assert.equal(needsReminder(loan, 3 * DAY), true);
+assert.equal(needsReminder({ ...loan, remindedAt: 3 * DAY }, 9 * DAY), false);
+assert.equal(needsReminder({ ...loan, remindedAt: 3 * DAY }, 10 * DAY), true);
+```
+
+Around it there's a thin layer that loads the loans, asks this function and sends the mail. All the interesting cases are in the function, and you can test twenty of them in a millisecond. The layer around it has hardly an `if`, so one test is enough to see that it's connected.
+
+It's sometimes called **functional core, imperative shell**. If something is hard to test, it's nearly always because deciding and doing are mixed.
+
+<Callout kind="interview">
+Write `now` as a parameter from the start. It costs nothing, and when they ask "how would you test that?", the answer is already there.
+</Callout>
+
+<Takeaways>
+
+- The clock and chance are inputs. Let them in through the front door.
+- A value for a function, a clock for an object that has to look by itself.
+- With real chance, test what's always true.
+- Separate deciding from doing. Then the hard part is easy to test.
+
+</Takeaways>
+
+<SelfTest question="A test sleeps for two seconds to see whether an entry has run out. What's wrong with that, and what's better?">
+
+It's slow, and it can fail when the machine is busy. Pass in a clock, and the test just moves the time forward. Then you can also check the exact moment at which it runs out.
+
+</SelfTest>
+
+<SelfTest question="How do you test a shuffle?">
+
+With fixed random numbers, check that an exact order comes out. With real ones, check what must always hold: the same cards, each once, and the original list unchanged.
+
+</SelfTest>

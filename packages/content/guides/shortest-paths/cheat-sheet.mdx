@@ -1,0 +1,142 @@
+---
+status: draft
+patterns:
+  - clue: A step is either free or costs one fixed amount
+    approach: BFS with a deque, free steps to the front
+    invariant: The queue holds at most two different costs, in order
+    mistake: Marking a place when it's found
+  - clue: The shortest way with costs from 0 up
+    approach: Dijkstra with a heap
+    invariant: What comes out of the heap is final
+    mistake: Stopping when the goal is found, not when it comes out
+  - clue: Make the worst step of a way as small as possible
+    approach: Dijkstra with max instead of plus
+    invariant: Going on never makes a way better
+    mistake: Adding the steps up
+  - clue: The most likely way
+    approach: Dijkstra with multiplication, the largest first
+    invariant: Chances are at most 1, so going on never helps
+    mistake: A heap that gives the smallest first
+  - clue: At most k stops or steps
+    approach: k + 1 rounds over all edges, reading from a copy
+    invariant: After round k, prices use at most k flights
+    mistake: Leaving out the copy, or mixing up stops and flights
+  - clue: Some costs are negative
+    approach: Bellman-Ford, n - 1 rounds
+    invariant: After round k, all ways with k edges are taken into account
+    mistake: Using Dijkstra
+  - clue: Distances between all pairs, with up to a few hundred nodes
+    approach: Floyd-Warshall
+    invariant: After round via, only the nodes up to via are used as stops
+    mistake: The loop over via isn't the outer one
+---
+
+## Template: Dijkstra
+
+<CodePair>
+
+```python
+from heapq import heappush, heappop
+
+def dijkstra(graph, start):
+    """graph[node] is a list of (neighbour, cost)."""
+    best = {start: 0}
+    heap = [(0, start)]
+    while heap:
+        distance, node = heappop(heap)
+        if distance > best[node]:
+            continue
+        for other, cost in graph[node]:
+            new = distance + cost
+            if new < best.get(other, float("inf")):
+                best[other] = new
+                heappush(heap, (new, other))
+    return best
+```
+
+```typescript
+// graph.get(node) is a list of [neighbour, cost]
+function dijkstra(graph: Map<number, [number, number][]>, start: number): Map<number, number> {
+  const best = new Map([[start, 0]]);
+  const heap = new Heap<[number, number]>((a, b) => a[0] < b[0]);
+  heap.push([0, start]);
+  while (heap.size > 0) {
+    const [distance, node] = heap.pop()!;
+    if (distance > best.get(node)!) continue;
+    for (const [other, cost] of graph.get(node) ?? []) {
+      const next = distance + cost;
+      if (next >= (best.get(other) ?? Infinity)) continue;
+      best.set(other, next);
+      heap.push([next, other]);
+    }
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert dijkstra({0: [(1, 7), (2, 2)], 1: [], 2: [(1, 3)]}, 0) == {0: 0, 1: 5, 2: 2}
+```
+
+```typescript check
+assert.deepEqual([...dijkstra(new Map([[0, [[1, 7], [2, 2]]], [1, []], [2, [[1, 3]]]]), 0)], [[0, 0], [1, 5], [2, 2]]);
+```
+
+TypeScript has no heap of its own. [Here's a short one](/learn/language-toolkit/typescript#a-heap).
+
+## Template: limited steps
+
+<CodePair>
+
+```python
+def cheapest(n, edges, start, steps):
+    best = [float("inf")] * n
+    best[start] = 0
+    for _ in range(steps):
+        before = best[:]
+        for a, b, cost in edges:
+            best[b] = min(best[b], before[a] + cost)
+    return best
+```
+
+```typescript
+function cheapest(n: number, edges: number[][], start: number, steps: number): number[] {
+  const best: number[] = new Array(n).fill(Infinity);
+  best[start] = 0;
+  for (let i = 0; i < steps; i++) {
+    const before = [...best];
+    for (const [a, b, cost] of edges) best[b] = Math.min(best[b], before[a] + cost);
+  }
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest(3, [[0, 1, 1], [1, 2, 1], [0, 2, 5]], 0, 1) == [0, 1, 5]
+assert cheapest(3, [[0, 1, 1], [1, 2, 1], [0, 2, 5]], 0, 2) == [0, 1, 2]
+```
+
+```typescript check
+assert.deepEqual(cheapest(3, [[0, 1, 1], [1, 2, 1], [0, 2, 5]], 0, 1), [0, 1, 5]);
+assert.deepEqual(cheapest(3, [[0, 1, 1], [1, 2, 1], [0, 2, 5]], 0, 2), [0, 1, 2]);
+```
+
+## Which one?
+
+| Steps cost | Use | Time |
+|---|---|---|
+| all the same | BFS | $O(V + E)$ |
+| 0 or 1 | 0-1 BFS | $O(V + E)$ |
+| 0 and up | Dijkstra | $O(E \log V)$ |
+| anything, no loops | topological order | $O(V + E)$ |
+| some negative | Bellman-Ford | $O(V \cdot E)$ |
+| limited to `k` steps | `k` rounds | $O(k \cdot E)$ |
+| all pairs | Floyd-Warshall | $O(V^3)$ |
+
+## Ask first
+
+Can a cost be 0 or negative? Is there a direction? What do I return if there's no way? Do I need the length, or the way itself?

@@ -1,0 +1,164 @@
+---
+title: How a heap works
+summary: Always know the smallest item while others come and go. Why that needs less than sorting.
+minutes: 18
+status: draft
+---
+
+In a hospital's emergency room, the next patient isn't the one who came first. It's the one who needs help most. New people arrive all the time. Nobody needs a complete ranking of the whole waiting room. They only ask, again and again: **who's next?**
+
+What would you keep the patients in?
+
+| | Add one | Find the most urgent | Take them out |
+|---|---|---|---|
+| plain list | $O(1)$ | $O(n)$ | $O(n)$ |
+| sorted list | $O(n)$ | $O(1)$ | $O(1)$ |
+| **heap** | $O(\log n)$ | $O(1)$ | $O(\log n)$ |
+
+The plain list does too little work when adding, the sorted one too much. It keeps everyone in exact order, although you only care about the first. A **heap** lies in between: it's sorted just enough.
+
+## The rule
+
+A heap is a tree with one rule:
+
+> Every item is at most as large as the two below it.
+
+So the smallest of all is at the top. (That's a **min-heap**. With "at least" you get a **max-heap**, with the largest on top. Everything below works for both.)
+
+```text
+        1
+      /   \
+     5     2
+    / \   / \
+   9   7 8   4
+```
+
+Notice what the rule does **not** say. Nothing is promised about left and right: 5 stands before 2. A [search tree](/learn/binary-search-trees/the-ordering-rule) is sorted from left to right, a heap only from top to bottom. That's why a heap can't quickly tell you whether it contains a 7.
+
+The tree is also always **full**, level by level, with the last level filled from the left. So its height is never more than about $\log n$. There's no chain, whatever order the items arrive in.
+
+## A tree without nodes
+
+Because there are no gaps, you don't need nodes and links. Write the levels one after the other into a list: `[1, 5, 2, 9, 7, 8, 4]`. The places are fixed by arithmetic:
+
+- the children of position $i$ are at $2i + 1$ and $2i + 2$,
+- the parent of position $i$ is at $\lfloor (i - 1) / 2 \rfloor$.
+
+Check it with the 2 at position 2. Its children are at 5 and 6, which are 8 and 4.
+
+## Adding an item
+
+There's only one place where the tree may grow: the next free one at the end. Put the new item there. Now the rule may be broken, but only between the new item and its parent. If the new one is smaller, let them change places. Repeat until it isn't.
+
+<Visualizer algo="heap-push" />
+
+**Why doesn't a swap break anything on the other side?** Say 5 is on top of 9 and 7, and a 1 replaces the 9. After the swap, 1 is on top of 5 and 7. The 7 was at least as large as 5, so it's certainly at least as large as 1.
+
+It climbs at most the height of the tree: $O(\log n)$.
+
+## Taking the smallest
+
+The top is the answer. But now there's a gap at the top, and the tree may only shrink at the **end**. So move the last item to the top, and let it sink: compare it with the **smaller** of its two children, and swap if that's smaller.
+
+<Visualizer algo="heap-pop" />
+
+<Callout kind="trap">
+Swapping with any smaller child. It has to be the **smaller one of the two**, because it'll be the parent of the other. If 9 sits above 5 and 2 and you lift the 5, then 5 is above 2, and the rule is broken.
+</Callout>
+
+## From a list to a heap
+
+You have $n$ items at once. Adding them one by one costs $O(n \log n)$.
+
+There's a faster way. Take the list as it is, and let items sink, starting from the last one that has children and going back to the first. It looks like $n$ times $\log n$ as well. But half of the items are at the bottom and don't sink at all. A quarter can sink one level, an eighth two levels. Added up, that stays below $2n$ swaps. So turning a list into a heap costs $O(n)$.
+
+That's a favourite question: **"What does `heapify` cost?" $O(n)$**, not $O(n \log n)$.
+
+## Using one
+
+Writing a heap is rarely asked. Using one is asked all the time.
+
+<CodePair>
+
+```python
+import heapq
+
+patients = [(4, "Omar"), (1, "Ana"), (3, "Lin")]
+heapq.heapify(patients)                  # O(n)
+heapq.heappush(patients, (2, "Sam"))     # O(log n)
+most_urgent = patients[0]                # O(1), stays in
+first = heapq.heappop(patients)          # O(log n), taken out
+second = heapq.heappop(patients)
+```
+
+```typescript
+const patients = new Heap<[number, string]>((a, b) => a[0] < b[0]);
+for (const patient of [[4, 'Omar'], [1, 'Ana'], [3, 'Lin']] as [number, string][]) {
+  patients.push(patient);
+}
+patients.push([2, 'Sam']); // O(log n)
+const mostUrgent = patients.peek(); // O(1), stays in
+const first = patients.pop(); // O(log n), taken out
+const second = patients.pop();
+```
+
+</CodePair>
+
+```python check
+assert most_urgent == first == (1, "Ana")
+assert second == (2, "Sam")
+```
+
+```typescript check
+assert.deepEqual(mostUrgent, [1, 'Ana']);
+assert.deepEqual(first, [1, 'Ana']);
+assert.deepEqual(second, [2, 'Sam']);
+```
+
+<Callout kind="language">
+Python's `heapq` works on an ordinary list, and only has a min-heap. For the largest first, store negative numbers: push `-x`, and negate again when you take it out. JavaScript has no heap at all. The TypeScript in these guides uses [this small class](/learn/language-toolkit/typescript#a-heap), where you say which of two items goes first.
+</Callout>
+
+**Tuples are compared from left to right.** `(2, "Sam")` comes before `(3, "Lin")`, because 2 < 3. If the first parts are equal, the second decides. That's useful for ties, and it's also a trap: if the second part can't be compared, such as two nodes, Python stops with an error on the first tie. Put a number in between that's always different, such as a counter: `(priority, counter, node)`.
+
+### Removing something from the middle
+
+A heap can't find an item quickly, so it can't remove it quickly either. The usual trick is **lazy deletion**: leave the item in and only note that it's dead. When it comes to the top, throw it away and take the next.
+
+It's simple, and each item is pushed and popped at most once, so the cost doesn't grow.
+
+## When do you need one?
+
+Listen for **"again and again"**. The smallest once is a `min()`. All in order is a sort. But if you take the smallest, then new items come in, and you take the smallest again, it's a heap.
+
+Words that point to it: the k largest, the next to finish, the closest, the most frequent, the cheapest so far, merge.
+
+## Mistakes people make
+
+- **Expecting the list to be sorted.** Only position 0 is promised. `heap[1]` is not the second smallest for certain.
+- **Changing an item inside the heap.** It doesn't notice. Push a new one, and ignore the old.
+- **Forgetting the minus sign** when taking a value out of a negated heap.
+- **Writing the numbers into a sorted list** with an insertion each time, which is $O(n)$ per item.
+
+## Wrap-up
+
+<Takeaways>
+
+- Every item is at most as large as the two below it, so the smallest is on top.
+- Stored in a list: the children of $i$ are at $2i + 1$ and $2i + 2$.
+- Push: add at the end and climb. Pop: move the last to the top and let it sink. Both $O(\log n)$.
+- Looking at the top is $O(1)$, and building from a list is $O(n)$.
+
+</Takeaways>
+
+<SelfTest question="Where can the second smallest item of a min-heap be?">
+Directly below the top, so at position 1 or 2. Anywhere deeper, there would be at least two items above it that are no larger.
+</SelfTest>
+
+<SelfTest question="Why does pop move the last item to the top, and not simply lift the smaller child?">
+Lifting children all the way down leaves a gap somewhere on the last level. Then the list would have a hole, and the arithmetic for parents and children would fail.
+</SelfTest>
+
+<SelfTest question="Is a sorted list a heap?">
+Yes. Every item comes before its children in the list, so it's at most as large. The other way round isn't true.
+</SelfTest>

@@ -1,0 +1,179 @@
+---
+title: XOR
+summary: A switch that's pressed twice is back where it was. That finds whatever has no partner.
+minutes: 13
+status: draft
+---
+
+In a list, every number appears **twice**, except for one. Which one is it?
+
+A [set](/learn/hashing) does it: put each number in, and take it out when it comes again. One is left over. That takes $O(n)$ extra space. Can you do it with a **single variable**?
+
+## Numbers are rows of switches
+
+A computer stores every number as ones and zeros. Each place is worth twice as much as the one on its right:
+
+```text
+place     8  4  2  1
+13   =    1  1  0  1     8 + 4 + 1
+ 6   =    0  1  1  0     4 + 2
+```
+
+Think of each place as a light switch: 1 is on, 0 is off. One such place is called a **bit**.
+
+There are operators that work on two numbers place by place:
+
+| Operator | Name | The result is 1 if |
+|---|---|---|
+| `a & b` | AND | both are 1 |
+| `a \| b` | OR | at least one is 1 |
+| `a ^ b` | XOR | they're **different** |
+
+## Pressing switches
+
+XOR is the interesting one. Read `a ^ b` like this: start with the lights of `a`, and **press every switch where `b` has a 1**.
+
+What happens if you press the same switches twice? Everything is as before. From that, you get three rules:
+
+- `a ^ a` is 0. A number cancels itself.
+- `a ^ 0` is `a`. Pressing nothing changes nothing.
+- The order doesn't matter. Each place only counts how **often** it was pressed, and whether that's odd or even.
+
+So press the switches of all the numbers, one after the other. Each number that appears twice undoes itself, even if the two are far apart. What stays on is the one without a partner.
+
+<Visualizer algo="pairs-cancel" />
+
+$O(n)$ time, and a single number of space.
+
+<Callout kind="invariant">
+A place is on if an odd number of the numbers so far have a 1 there.
+</Callout>
+
+## The missing number
+
+A list holds the numbers from 0 to `n`, in any order, but **one is missing**. Which?
+
+That doesn't look like pairs. So make some! Add all the numbers from 0 to `n` to the list. Now each one is there twice, except for the missing one.
+
+<CodePair>
+
+```python
+def missing(nums: list[int]) -> int:
+    left = len(nums)
+    for i, n in enumerate(nums):
+        left ^= i ^ n
+    return left
+```
+
+```typescript
+function missing(nums: number[]): number {
+  let left = nums.length;
+  for (const [i, n] of nums.entries()) left ^= i ^ n;
+  return left;
+}
+```
+
+</CodePair>
+
+```python check
+assert missing([3, 0, 1]) == 2 and missing([0, 1]) == 2 and missing([1]) == 0
+```
+
+```typescript check
+assert.deepEqual([missing([3, 0, 1]), missing([0, 1]), missing([1])], [2, 2, 0]);
+```
+
+You could also add up everything and compare with the sum you expect. Both are fine. XOR has one small advantage: the numbers never get larger, so nothing can overflow.
+
+## Two without a partner
+
+Now **two** different numbers appear once, and all the others twice. If you XOR everything, you're left with `x ^ y`, the two mixed together. How do you get them apart?
+
+Look at that mixture. It isn't 0, since the two are different. So some place is a 1, and that means: **`x` and `y` differ here**. One has a 1 there and the other a 0.
+
+Use this place to split all the numbers into two groups: those with a 1 there, and those with a 0. Then `x` and `y` are in different groups. And each pair stays together, since equal numbers have equal places. So in each group, there's exactly **one** without a partner. You know how to solve that.
+
+<CodePair>
+
+```python
+def two_singles(nums: list[int]) -> list[int]:
+    both = 0
+    for n in nums:
+        both ^= n
+    place = both & -both  # its lowest 1
+    x = 0
+    for n in nums:
+        if n & place:
+            x ^= n
+    return sorted([x, both ^ x])
+```
+
+```typescript
+function twoSingles(nums: number[]): number[] {
+  let both = 0;
+  for (const n of nums) both ^= n;
+  const place = both & -both; // its lowest 1
+  let x = 0;
+  for (const n of nums) if (n & place) x ^= n;
+  return [x, both ^ x].toSorted((a, b) => a - b);
+}
+```
+
+</CodePair>
+
+```python check
+assert two_singles([1, 2, 1, 3, 2, 5]) == [3, 5]
+assert two_singles([-1, 0]) == [-1, 0]
+```
+
+```typescript check
+assert.deepEqual(twoSingles([1, 2, 1, 3, 2, 5]), [3, 5]);
+assert.deepEqual(twoSingles([-1, 0]), [-1, 0]);
+```
+
+`both & -both` keeps only the lowest 1. The [next chapter](/learn/bits/masks) explains why. Any place with a 1 would do.
+
+## When the others appear three times
+
+If every other number comes **three** times, XOR doesn't help: three presses aren't the same as none. But the idea survives. Look at each place on its own, and **count the ones**. The triples add a multiple of 3. If there's a remainder, it comes from the single number.
+
+That works for any number of repetitions. XOR is only the special case of 2, where you can count all the places at once.
+
+## How to recognise it
+
+- "Appears twice, except for one", together with "constant extra space".
+- Two collections that are equal, except for one thing.
+- Something is toggled, and only odd or even counts.
+
+<Callout kind="interview">
+Say the solution with the set first. It's correct, and takes ten seconds. If constant space is asked for, go on to XOR, and explain it with the switches. If you only write `^=`, it looks like something you learned by heart.
+</Callout>
+
+## Mistakes people make
+
+- **Using XOR when the others appear three times**, or a different number of times each.
+- **Thinking `^` means "to the power of".** That's `**` in both languages.
+- **Forgetting the brackets.** In TypeScript and JavaScript, `a ^ b === 0` first compares `b` with 0. Write `(a ^ b) === 0`.
+
+## Wrap-up
+
+<Takeaways>
+
+- XOR presses switches. Pressed twice, they're back where they were.
+- XOR over everything leaves what appears an odd number of times.
+- If there are no pairs, see if you can add them, as with the missing number.
+- A 1 in `x ^ y` marks a place where the two differ, and you can split by it.
+
+</Takeaways>
+
+<SelfTest question="Why does it not matter in which order the numbers are combined with XOR?">
+Each place only counts whether it was pressed an odd or an even number of times. That doesn't depend on the order.
+</SelfTest>
+
+<SelfTest question="Two numbers x and y have no partner. Why does a place with a 1 in x ^ y separate them?">
+A 1 there means that x and y differ in that place. So they end up in different groups, while equal numbers stay together.
+</SelfTest>
+
+<SelfTest question="How do you find the one missing number from 0 to n with XOR?">
+Combine all the numbers in the list with all the numbers from 0 to n. Everything appears twice, except for the missing one.
+</SelfTest>

@@ -1,0 +1,219 @@
+---
+title: Read and write pointers
+summary: Edit a list in place with one pointer that reads everything and one that writes only what stays.
+minutes: 14
+status: draft
+---
+
+Remove all repeated values from a sorted list, **in place**.
+
+The obvious way is to walk along and delete each repeat. But deleting from the middle moves everything after it, so it costs $O(n)$ each time and $O(n^2)$ in total. It's also easy to skip an item, because the list changes under your feet.
+
+Here's a different picture. Don't delete what goes. **Rewrite what stays.**
+
+## Two pointers, one direction
+
+Imagine you're copying the good values to a fresh list. One finger moves over the old list, reading each value. The other marks the next free line in the new list. Now notice that you never write more than you've read. So the new list fits **inside the front part of the old one**, where everything has already
+been read:
+
+<Visualizer algo="unique-sorted" />
+
+<Callout kind="invariant">
+Everything before `write` is finished and correct. Everything from `write` up to `read` is leftover that you may overwrite.
+</Callout>
+
+`read` visits every item once and `write` only ever moves forward. That's $O(n)$ time and $O(1)$ extra memory.
+
+In the end the answer is the first `write` items. What comes after them is garbage. Some questions ask you to return the length for exactly that reason.
+
+## One template, many problems
+
+Only one line changes between these problems: **the test that decides whether a value stays.**
+
+<CodePair>
+
+```python
+def keep_if(nums: list[int], stays) -> int:
+    write = 0
+    for n in nums:
+        if stays(n, nums, write):
+            nums[write] = n
+            write += 1
+    return write
+```
+
+```typescript
+function keepIf(
+  nums: number[],
+  stays: (n: number, nums: number[], write: number) => boolean,
+): number {
+  let write = 0;
+  for (const n of nums) {
+    if (stays(n, nums, write)) nums[write++] = n;
+  }
+  return write;
+}
+```
+
+</CodePair>
+
+```python check
+a = [3, 2, 2, 3]
+assert a[:keep_if(a, lambda n, nums, w: n != 3)] == [2, 2]
+b = [1, 1, 1, 2, 2, 3]
+assert b[:keep_if(b, lambda n, nums, w: w < 2 or n != nums[w - 2])] == [1, 1, 2, 2, 3]
+c = [1, 1, 2]
+assert c[:keep_if(c, lambda n, nums, w: w < 1 or n != nums[w - 1])] == [1, 2]
+```
+
+```typescript check
+const b = [1, 1, 1, 2, 2, 3];
+const kept = keepIf(b, (n, nums, w) => w < 2 || n !== nums[w - 2]);
+assert.deepEqual(b.slice(0, kept), [1, 1, 2, 2, 3]);
+const a = [3, 2, 2, 3];
+assert.deepEqual(a.slice(0, keepIf(a, (n) => n !== 3)), [2, 2]);
+```
+
+| Problem | A value stays if… |
+|---|---|
+| Remove every 3 | `n != 3` |
+| Keep one of each (sorted) | it differs from the last one kept: `nums[write - 1]` |
+| Keep at most two of each (sorted) | it differs from the one kept two places back: `nums[write - 2]` |
+
+In an interview, write the test straight into the loop. The function is only here to show what the problems share.
+
+**The "at most two" trick.** The kept values are sorted. If the value two places back in the kept part equals `n`, then so does the one between them, and we already have two copies. Compare with what you *kept*, and not with `nums[read - 2]`, which may have been overwritten.
+
+## Moving zeros to the end
+
+Move all zeros to the end and keep the order of the other numbers: `[0, 4, 0, 7, 2]` becomes `[4, 7, 2, 0, 0]`.
+
+It's the same pattern: every number that isn't 0 stays. Afterwards, fill the rest with zeros. Or do it in one pass by **swapping** and not copying. Then the zeros end up at the back by themselves:
+
+<CodePair>
+
+```python
+def move_zeroes(nums: list[int]) -> None:
+    write = 0
+    for read in range(len(nums)):
+        if nums[read] != 0:
+            nums[write], nums[read] = nums[read], nums[write]
+            write += 1
+```
+
+```typescript
+function moveZeroes(nums: number[]): void {
+  let write = 0;
+  for (let read = 0; read < nums.length; read++) {
+    if (nums[read] !== 0) {
+      [nums[write], nums[read]] = [nums[read], nums[write]];
+      write++;
+    }
+  }
+}
+```
+
+</CodePair>
+
+```python check
+z = [0, 4, 0, 7, 2]
+move_zeroes(z)
+assert z == [4, 7, 2, 0, 0]
+y = [1, 2]
+move_zeroes(y)
+assert y == [1, 2]
+```
+
+```typescript check
+const z = [0, 4, 0, 7, 2];
+moveZeroes(z);
+assert.deepEqual(z, [4, 7, 2, 0, 0]);
+```
+
+On `[0, 4, 0, 7, 2]`:
+
+| `read` | Value | Swap with place | List after |
+|---|---|---|---|
+| 0 | 0 | – | 0 4 0 7 2 |
+| 1 | 4 | 0 | 4 0 0 7 2 |
+| 2 | 0 | – | 4 0 0 7 2 |
+| 3 | 7 | 1 | 4 7 0 0 2 |
+| 4 | 2 | 2 | 4 7 2 0 0 |
+
+Swap if you need the removed values afterwards. Copy if you don't.
+
+## Two lists, one pointer each
+
+The same calm, forward-only walk works on two lists. Is "ace" a **subsequence** of "abcde", meaning you can get it by crossing out letters? Walk through the long text. Each time you see the letter you're waiting for, wait for the next one:
+
+<CodePair>
+
+```python
+def is_subsequence(small: str, big: str) -> bool:
+    waiting = 0
+    for letter in big:
+        if waiting < len(small) and letter == small[waiting]:
+            waiting += 1
+    return waiting == len(small)
+```
+
+```typescript
+function isSubsequence(small: string, big: string): boolean {
+  let waiting = 0;
+  for (const letter of big) {
+    if (letter === small[waiting]) waiting++;
+  }
+  return waiting === small.length;
+}
+```
+
+</CodePair>
+
+```python check
+assert is_subsequence("ace", "abcde") and not is_subsequence("aec", "abcde") and is_subsequence("", "x")
+```
+
+```typescript check
+assert.equal(isSubsequence('ace', 'abcde'), true);
+assert.equal(isSubsequence('aec', 'abcde'), false);
+assert.equal(isSubsequence('', 'x'), true);
+```
+
+**Why take the first match you see?** Taking it early leaves the most letters for the rest. If some other way works, then so does this one.
+
+## How to recognise it
+
+- The prompt says **in place**, **remove**, or **constant extra memory**.
+- The order of what stays must be kept.
+- You can decide whether a value stays by looking at it and at what you've kept so far.
+
+If the order *doesn't* matter, you can do with fewer writes: fill each hole with a value from the end. That's closer to the next chapter, [Partitioning](/learn/two-pointers/partitioning).
+
+## Mistakes people make
+
+- **Comparing with the wrong neighbour.** Compare with the last value you *kept*.
+- **Returning the last position and not the count.** `write` already is the number of items kept.
+- **Using a fixed check such as `nums[write - 1]` when nothing has been kept.** In Python, `nums[-1]` silently reads the last item, which gives a wrong answer without an error.
+
+## Wrap-up
+
+<Takeaways>
+
+- Don't delete. Copy what stays to the front.
+- `write` never overtakes `read`, so nothing unread is lost.
+- Between problems, only the test for staying changes.
+- Compare with what you kept and not with what you read.
+
+</Takeaways>
+
+<SelfTest question="Why does this method keep the order of the values that stay?">
+`read` meets them from left to right, and `write` places them from left to right. So the first one read is the first one written.
+</SelfTest>
+
+<SelfTest question="You must remove all spaces from a list of characters in place. What's the test, and what does the function return?">
+A character stays if it isn't a space. Return `write`, the new length, so the caller knows where the result ends.
+</SelfTest>
+
+<SelfTest question="Does removing repeats this way work on an unsorted list?">
+No. It only compares with the last value kept, so it finds repeats that stand next to each other. For an unsorted list, keep a set of the values seen. That needs $O(n)$ memory.
+</SelfTest>

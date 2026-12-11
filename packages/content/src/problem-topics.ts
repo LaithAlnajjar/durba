@@ -1,0 +1,43 @@
+/** Where a problem outside our own list belongs. Core Skills have no default. */
+export const topicOfPattern: Record<string, string> = {
+  'Arrays & Hashing': 'arrays-strings',
+  'Two Pointers': 'two-pointers',
+  'Sliding Window': 'sliding-window',
+  'Binary Search': 'binary-search',
+  Stack: 'stacks-queues',
+  'Linked List': 'linked-lists',
+  Intervals: 'intervals',
+  Trees: 'binary-trees',
+  Tries: 'tries',
+  'Heap / Priority Queue': 'heaps',
+  Backtracking: 'backtracking',
+  Graphs: 'graph-traversal',
+  'Advanced Graphs': 'shortest-paths',
+  Greedy: 'greedy',
+  '1-D Dynamic Programming': 'dp-foundations',
+  '2-D Dynamic Programming': 'dp-grids-strings',
+  'Bit Manipulation': 'bits',
+  'Math & Geometry': 'maths-geometry',
+};
+
+/** Topics that are a way of solving. The others show in the task itself, such as linked lists. */
+export const patternTopics = [
+  'hashing',
+  'two-pointers',
+  'sliding-window',
+  'prefix-sums',
+  'binary-search',
+  'stacks-queues',
+  'intervals',
+  'heaps',
+  'backtracking',
+  'graph-traversal',
+  'topological-sort',
+  'union-find',
+  'shortest-paths',
+  'greedy',
+  'dp-foundations',
+  'dp-grids-strings',
+  'dp-advanced',
+  'bits',
+];

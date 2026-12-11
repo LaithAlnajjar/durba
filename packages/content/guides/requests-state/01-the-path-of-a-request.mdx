@@ -1,0 +1,87 @@
+---
+title: The path of a request
+summary: What happens between a tap and an answer, and where the time goes.
+minutes: 11
+status: draft
+---
+
+You tap a link. Half a second later there's a page. In between, your request passed through six or seven machines. If you can tell that story, you know where every box in a design drawing belongs, because each one sits somewhere on this path.
+
+Let's follow one request for `https://shop.example/orders/17`.
+
+## Finding the address
+
+The browser only has a name, `shop.example`. The network needs an address made of numbers. So it asks **DNS**, the phone book of the internet. The answer may be kept for some time, the **TTL**, so most requests don't need to ask again.
+
+That memory has a price. If you change the address, some people still use the old one until their time is over. Remember it for the day when you want to move to another server quickly.
+
+## Getting connected
+
+Now the browser talks to that address. Before it can ask anything, the two have to agree that they're connected (**TCP**) and then on a secret key, so that nobody in between can read along (**TLS**, the "s" in https).
+
+<Diagram id="first-request" caption="Three trips there and back before the first byte of the answer. The next request on the same connection needs only one." />
+
+Each round is a trip there and back. If the server is 150 ms away, that's 450 ms, and your code hasn't done anything slow. You can't write faster code to fix that. You can only:
+
+- **Use the connection again.** Browsers keep it open, so the second request needs only one trip. Between your own servers, keep open connections in a **pool**.
+- **Come closer.** A **CDN** is a company's network of servers all over the world. The browser connects to the nearest one. Images and scripts are often stored there, so they never travel far.
+- **Ask for less, or for more at once.** One request for a page is better than thirty small ones after each other.
+
+## Through the front door
+
+<Diagram id="request-path" />
+
+The address usually belongs to a **load balancer**, which has one simple job: it passes each request to one of your app servers. It also asks them every few seconds whether they're alive, and stops sending requests to one that doesn't answer. That's how a server can die without anyone noticing.
+
+It gives you a second thing: you can update your servers one by one, and nobody sees a gap.
+
+## In the app
+
+The app server now does four things, nearly always in this order:
+
+1. **Who is this?** It checks the session or token. That's *authentication*.
+2. **May they?** Order 17 must belong to this person. That's *authorisation*. Forgetting it is one of the most common security holes, as everything looks fine until somebody changes the 17 to an 18.
+3. **Is the request sound?** Are all fields there, is the quantity above zero?
+4. **Do it.** Read or change data, and build the answer.
+
+Most of the time goes into step 4, and there mostly into **waiting** for the database. The app itself is rarely slow. While it waits, it can work on other requests, so one server can handle hundreds at once.
+
+## Where the time goes
+
+For someone in the same country, with an open connection, it might look like this:
+
+```text
+there and back over the network   30 ms
+load balancer                      1 ms
+app code                           3 ms
+three database queries, 2 ms each  6 ms
+                                  -----
+                                  40 ms
+```
+
+Now somebody writes a loop. The page shows 50 orders, and for each one the code asks for the customer. That's 1 query for the list, then 50 more. At 2 ms each, 100 ms are added, all spent on waiting. This is so common that it has a name: the **N+1 problem**. One query that joins, or one that asks for all 50 customers at once, fixes it.
+
+<Callout kind="interview">
+Use this path when you explain your drawing. "The request comes in here, the app checks who it is, reads the order by its key, and answers." It's easy to follow, and if a step is missing, you'll notice it yourself.
+</Callout>
+
+<Takeaways>
+
+- Name, connection, encryption, then the request. The first three cost trips, not computing.
+- Distance can't be made faster with code. Come closer, or use the connection again.
+- The load balancer hides broken servers.
+- An app mostly waits. Count its trips to the database.
+
+</Takeaways>
+
+<SelfTest question="Your server answers in 5 ms, but a user on another continent waits half a second. Why, and what helps?">
+
+The trips there and back. A new connection needs about three of them, at 150 ms each. It helps to use connections again, and to have a server near the user, such as a CDN.
+
+</SelfTest>
+
+<SelfTest question="A page with 100 orders got slow after somebody added the customer's name to each line. What do you look for?">
+
+N+1 queries: one query for the orders and then one for each customer. Ask for all customers in one query, or join them.
+
+</SelfTest>

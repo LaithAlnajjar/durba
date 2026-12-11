@@ -1,0 +1,149 @@
+---
+title: KMP
+summary: When a match fails, you already know the last few letters. So don't read them again.
+minutes: 16
+status: draft
+---
+
+Where does a pattern appear in a text? The obvious way: put the pattern at each place, and compare letter by letter. If one doesn't fit, move it by one and **start over**.
+
+Mostly, that's quick enough. But look at the text `aaaaaaaab` and the pattern `aaab`. At nearly every place, three letters fit, and then the fourth doesn't. You read the same letters again and again: $O(n \cdot m)$.
+
+The three letters had already been read, though. What do you know about them?
+
+## What a failed match tells you
+
+Say you're looking for `aabaaab`. The first six letters fit, so the text has just shown `aabaaa`. The seventh doesn't.
+
+Where could the pattern begin instead? You could move it by one and compare everything. But you **know** the last six letters of the text: they're the first six of the pattern. So the question is only about the pattern itself:
+
+> What's the longest **beginning** of the pattern that also stands at the **end** of what has just fitted?
+
+At the end of `aabaaa`, there's `aa`, and the pattern begins with `aa`. So two letters can be kept, and you go on comparing from the third. The text is never read twice.
+
+That depends on the pattern only, so it can be worked out **beforehand**, for every place.
+
+## The table of lengths
+
+`lengths[i]` is the length of the longest beginning that also ends at place `i`, without being the whole piece. For `aabaaab`:
+
+```text
+pattern   a  a  b  a  a  a  b
+lengths   0  1  0  1  2  2  3
+```
+
+The last one says: the piece ends with `aab`, and it also begins with `aab`.
+
+How do you fill it in? If the last place had `k` fitting letters, compare the new letter with place `k`:
+
+- **The same**: now there are `k + 1`.
+- **Different**: a shorter beginning has to do. Which is the next shorter one that still fits? It ends in the same place, and it's also the end of the beginning of length `k`. So it's in the table already: `lengths[k - 1]`. Try again with that.
+
+<Visualizer algo="prefix-lengths" />
+
+The second case is the difficult part. The walkthrough shows it at places 2 and 5. Go through them slowly, and look at which part stays lit.
+
+<Callout kind="invariant">
+`matched` is the length of the longest beginning of the pattern that ends exactly here.
+</Callout>
+
+## Searching
+
+Now go through the **text** in the same way. `matched` says how many letters of the pattern fit at the moment. If the next letter doesn't fit, go back in the pattern with the table. If all of them fit, you've found it.
+
+<Visualizer algo="find-pattern" />
+
+Look at `i`: it only ever moves forwards.
+
+**How expensive is it?** There's a loop within a loop, which looks like $O(n \cdot m)$. But `matched` grows by at most 1 per letter, so by at most `n` in all. Each time you go back, it gets smaller by at least 1. It can't fall more often than it has risen. So it's $O(n)$ for the search, and $O(m)$ for the table.
+
+(KMP stands for the three people who found it: Knuth, Morris and Pratt.)
+
+## The table is useful by itself
+
+Sometimes, no text is searched at all.
+
+**Is a text made of one piece, repeated?** For `abcabcabc`, the last entry is 6: the text begins and ends with the same 6 letters. So moved by 9 − 6 = 3, it fits onto itself. If that shift divides the length, the piece has exactly this length:
+
+<CodePair>
+
+```python
+def smallest_piece(text: str) -> str:
+    lengths = [0] * len(text)
+    matched = 0
+    for i in range(1, len(text)):
+        while matched and text[i] != text[matched]:
+            matched = lengths[matched - 1]
+        if text[i] == text[matched]:
+            matched += 1
+        lengths[i] = matched
+    shift = len(text) - lengths[-1]
+    return text[:shift] if len(text) % shift == 0 else text
+```
+
+```typescript
+function smallestPiece(text: string): string {
+  const lengths = new Array<number>(text.length).fill(0);
+  let matched = 0;
+  for (let i = 1; i < text.length; i++) {
+    while (matched > 0 && text[i] !== text[matched]) matched = lengths[matched - 1];
+    if (text[i] === text[matched]) matched++;
+    lengths[i] = matched;
+  }
+  const shift = text.length - lengths[text.length - 1];
+  return text.length % shift === 0 ? text.slice(0, shift) : text;
+}
+```
+
+</CodePair>
+
+```python check
+assert smallest_piece("abcabcabc") == "abc"
+assert smallest_piece("aaaa") == "a"
+assert smallest_piece("abab" "a") == "ababa"
+assert smallest_piece("x") == "x"
+```
+
+```typescript check
+assert.deepEqual(['abcabcabc', 'aaaa', 'ababa', 'x'].map(smallestPiece), ['abc', 'a', 'ababa', 'x']);
+```
+
+**What's the longest palindrome at the beginning?** Put the text, a separator that doesn't appear in it, and the reversed text together. The last entry of the table tells you. With that, you know how many letters you have to add at the front to make everything a palindrome.
+
+## In an interview
+
+For "find this text in that one", the simple version is nearly always accepted, or even the built-in function. KMP is the answer to the question "Can you guarantee $O(n + m)$?"
+
+<Callout kind="interview">
+Explain the idea first, before the code: "When something doesn't fit, I know the last letters. So I only need to know how much of the beginning stands there again." Anyone who can say that has understood it. The code is easy to mix up under pressure.
+</Callout>
+
+## Mistakes people make
+
+- **Counting the whole piece.** Each piece begins and ends with itself. That's why `i` starts at 1, and the first entry is 0.
+- **`if` instead of `while` when going back.** Sometimes, several steps are needed.
+- **Going back to 0 at once.** It's simple, but then you miss matches: the pattern `aab` in `aaab`.
+- **After a match, starting at 0 again**, though matches may overlap. Go on with `lengths[matched - 1]`.
+
+## Wrap-up
+
+<Takeaways>
+
+- After a failed match, you know the last letters. They're from the pattern.
+- The table says how much of the beginning ends at each place.
+- The text is read once from left to right.
+- The table also finds repeated pieces and palindromes at the beginning.
+
+</Takeaways>
+
+<SelfTest question="What does the table contain for the pattern abab?">
+0, 0, 1, 2. At the third place, it ends with a, which is also the beginning. At the fourth, it ends with ab.
+</SelfTest>
+
+<SelfTest question="Why is the search O(n), although there's a loop inside the loop?">
+The number of fitting letters grows by at most one per letter of the text, and each step back makes it smaller. So there are at most n steps back altogether.
+</SelfTest>
+
+<SelfTest question="A text has 12 letters, and the last entry of its table is 8. What does that tell you?">
+Moved by 4, the text fits onto itself. Since 4 divides 12, it consists of a piece of 4 letters, three times.
+</SelfTest>

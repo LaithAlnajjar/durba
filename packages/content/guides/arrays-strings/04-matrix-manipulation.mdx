@@ -1,0 +1,194 @@
+---
+title: Matrix manipulation
+summary: Rows, columns and walls. Turn, walk and edit a grid without getting lost in the indices.
+minutes: 18
+status: draft
+---
+
+Matrix questions contain almost no algorithm. They test whether you can keep your indices straight under pressure. The people who do well aren't cleverer. They
+give things names, draw a small example, and break the job into steps that are hard to get wrong.
+
+## The mental model
+
+A matrix is a list of rows, and each row is a list. So `matrix[r][c]` means: go to row `r`, then take column `c`. **Row first, then column.** Rows go down and columns go
+right.
+
+|  | c = 0 | c = 1 | c = 2 |
+|---|---|---|---|
+| **r = 0** | 0, 0 | 0, 1 | 0, 2 |
+| **r = 1** | 1, 0 | 1, 1 | 1, 2 |
+| **r = 2** | 2, 0 | 2, 1 | 2, 2 |
+
+Read the table and two patterns appear:
+
+- On the diagonal from top left to bottom right, **`r - c` stays the same**. On the main diagonal it's 0.
+- On the other diagonals, from top right to bottom left, **`r + c` stays the same**.
+
+These two facts settle every question about diagonals, including [placing queens](/learn/backtracking) on a chessboard.
+
+Use `r` and `c`, or `row` and `column`. With `i` and `j`, or worse `x` and `y`, you'll swap them sooner or later. And start with two lines: `rows = len(matrix)` and
+`columns = len(matrix[0])`. They're equal only in a square.
+
+## Turn it: two easy steps instead of one hard one
+
+Rotate a square a quarter turn to the right, in place.
+
+You can work out where each cell goes: `(r, c)` moves to `(c, n - 1 - r)`. Moving one cell overwrites another, which has to move too, and so on around a ring of four. It
+works, and it's easy to get wrong.
+
+Here's a calmer way. **Flip the square over its main diagonal**, so that rows become columns. That's called a **transpose**. Then **reverse every row**:
+
+<Visualizer algo="rotate-image" />
+
+**Why it works.** The flip sends `(r, c)` to `(c, r)`. Reversing a row sends column `r` to column `n - 1 - r`. Together, `(r, c)` goes to `(c, n - 1 - r)`, which is exactly the
+quarter turn.
+
+Look at the inner loop: `c` starts at `r + 1`, so only cells above the diagonal are visited. If it started at 0, each pair would be swapped twice, and the matrix would end up as it
+began.
+
+The cost is $O(n^2)$ for $n$ rows, which is one visit per cell. Nothing can be faster, because every cell has to move.
+
+To turn left instead, flip and then reverse every **column**, which means reversing the order of the rows.
+
+## Walk around it: four walls
+
+Read a matrix in a spiral: along the top, down the right side, back along the bottom, up the left side, then the next ring inside.
+
+You could count steps and change direction at the right moment. It's simpler to remember **what's left**. Keep four walls around the part you haven't read. Read along one wall, then
+move that wall in:
+
+<Visualizer algo="spiral-order" />
+
+<Callout kind="invariant">
+Everything inside the four walls is unread, and everything outside has been read once.
+</Callout>
+
+The two `if` lines in the middle of the loop are where most solutions break. After reading the top row and the right column, the walls may have crossed already. Try it with a single row:
+after the top is read, `top` passes `bottom`. Without the check, the code would read the same row again, backwards.
+
+## Edit it: don't let your changes confuse you
+
+If a cell is 0, set its whole row and column to 0.
+
+If you write zeros as you go, the new zeros look just like the original ones and soon the whole matrix is 0. So separate **finding** from **writing**. First note which rows and columns contain
+a 0. Then write:
+
+<CodePair>
+
+```python
+def set_zeroes(matrix: list[list[int]]) -> None:
+    rows = {r for r, row in enumerate(matrix) if 0 in row}
+    columns = {c for c in range(len(matrix[0])) if any(row[c] == 0 for row in matrix)}
+    for r, row in enumerate(matrix):
+        for c in range(len(row)):
+            if r in rows or c in columns:
+                row[c] = 0
+```
+
+```typescript
+function setZeroes(matrix: number[][]): void {
+  const rows = new Set<number>();
+  const columns = new Set<number>();
+  for (const [r, row] of matrix.entries()) {
+    for (const [c, value] of row.entries()) {
+      if (value === 0) {
+        rows.add(r);
+        columns.add(c);
+      }
+    }
+  }
+  for (const [r, row] of matrix.entries()) {
+    for (let c = 0; c < row.length; c++) {
+      if (rows.has(r) || columns.has(c)) row[c] = 0;
+    }
+  }
+}
+```
+
+</CodePair>
+
+```python check
+m = [[1, 2, 3], [4, 0, 6], [7, 8, 9]]
+set_zeroes(m)
+assert m == [[1, 0, 3], [0, 0, 0], [7, 0, 9]]
+```
+
+```typescript check
+const m = [[1, 2, 3], [4, 0, 6], [7, 8, 9]];
+setZeroes(m);
+assert.deepEqual(m, [[1, 0, 3], [0, 0, 0], [7, 0, 9]]);
+```
+
+This uses $O(\text{rows} + \text{columns})$ extra space. The usual follow-up is: can you do it with $O(1)$? Yes, by using the matrix as its own notebook, the same idea as in
+[Dynamic arrays](/learn/arrays-strings/dynamic-arrays#3-use-the-positions-as-a-notebook). Keep the notes in the first row and the first column: if `(r, c)` is 0, set `matrix[r][0]` and
+`matrix[0][c]` to 0. Before you start, remember in two variables whether the first row and the first column contained a 0 themselves, and deal with those two last.
+
+## Two small tools
+
+**Flatten.** A matrix with `columns` columns can be numbered 0, 1, 2 and so on, row by row. Cell `(r, c)` has number `r * columns + c`. To go back, `r = number // columns` and
+`c = number % columns`. This is useful when you need one number as a key, or want to search a sorted matrix as if it were one long list.
+
+**Neighbours.** To look in all four directions, put the steps in a list and don't write the same code four times:
+
+<CodePair>
+
+```python
+STEPS = [(0, 1), (1, 0), (0, -1), (-1, 0)]  # right, down, left, up
+
+def neighbours(r: int, c: int, rows: int, columns: int) -> list[tuple[int, int]]:
+    around = [(r + dr, c + dc) for dr, dc in STEPS]
+    return [(a, b) for a, b in around if 0 <= a < rows and 0 <= b < columns]
+```
+
+```typescript
+const STEPS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // right, down, left, up
+
+function neighbours(r: number, c: number, rows: number, columns: number): number[][] {
+  return STEPS.map(([dr, dc]) => [r + dr, c + dc]).filter(
+    ([a, b]) => a >= 0 && a < rows && b >= 0 && b < columns,
+  );
+}
+```
+
+</CodePair>
+
+```python check
+assert neighbours(0, 0, 2, 3) == [(0, 1), (1, 0)]
+assert len(neighbours(1, 1, 3, 3)) == 4
+```
+
+```typescript check
+assert.deepEqual(neighbours(0, 0, 2, 3), [[0, 1], [1, 0]]);
+```
+
+You will use this constantly once a grid turns into a map you can walk on, in [graph traversal](/learn/graph-traversal).
+
+## Mistakes people make
+
+- **Mixing up rows and columns** when the matrix isn't square. Always test a wide example such as 2 by 3, because a square hides the mistake.
+- **Building the grid with a repeated row**, so that all rows change together ([the grid trap](/learn/language-toolkit/python#the-grid-trap)).
+- **In the spiral, leaving out the two checks.** Test a single row and a single column.
+- **Reading values you've already overwritten.** Find first, then write.
+
+## Wrap-up
+
+<Takeaways>
+
+- `matrix[r][c]`: row first. `r - c` and `r + c` name the diagonals.
+- Split a hard move into easy ones: flip over the diagonal, then reverse the rows.
+- Track what's left with four walls, and check them again before the bottom and left sides.
+- Separate finding from writing.
+
+</Takeaways>
+
+<SelfTest question="How would you turn a square upside down, a half turn, using only flips and reversals?">
+Reverse the order of the rows, then reverse every row. Cell `(r, c)` goes to `(n - 1 - r, n - 1 - c)`. Doing the quarter turn twice gives the same result.
+</SelfTest>
+
+<SelfTest question="A 4 by 6 matrix is numbered row by row from 0. Which cell has number 15?">
+Row 2, column 3. 15 divided by 6 is 2, with remainder 3.
+</SelfTest>
+
+<SelfTest question="Why does rotating in place need a square matrix?">
+A 2 by 3 matrix becomes 3 by 2 after a quarter turn. The shape itself changes, so the result doesn't fit into the old rows. You need a new matrix.
+</SelfTest>

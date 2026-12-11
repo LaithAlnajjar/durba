@@ -1,0 +1,173 @@
+---
+title: Parking lot
+kind: low-level
+summary: The classic. Who decides on the space, who knows the price, and what stays true.
+prompt: Design a parking lot. Cars come in, get a space and a ticket, and pay when they leave.
+answers:
+  - ask: Are all spaces the same?
+    answer: No. There are small, medium and large ones, and a vehicle needs at least its own size.
+  - ask: May a small car take a large space?
+    answer: Only if nothing smaller is free.
+  - ask: How is the price worked out?
+    answer: Each hour that has begun costs something. The price depends on the size of the vehicle. It will surely change.
+  - ask: Is there more than one entrance?
+    answer: Yes, but they all use the same system. You may assume one server.
+  - ask: How does the payment itself work?
+    answer: Leave that out. Return how much there is to pay.
+uses: [objects, solid, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const lot = new ParkingLot(spaces, pricing);
+
+const ticket = lot.enter('B-XY 12', 'medium', at('10:00'));
+// or an error: no space left
+
+const due = lot.leave(ticket.id, at('12:15'));
+// the price for 3 hours, as the third has begun
+
+lot.leave(ticket.id, at('12:20'));
+// an error: already gone
+```
+
+I agreed on these with the interviewer: no reservations, no floors, no payment. A floor is only a label on a space, until someone asks for "nearest to the lift".
+
+## Objects and their rules
+
+- **`Space`** has a name and a size. It never changes.
+- **`Ticket`** says which vehicle is on which space, and since when. It's the connection, like a [loan](/learn/objects/find-the-objects).
+- **`ParkingLot`** decides who gets which space, and knows which are taken.
+- **`Pricing`** knows what it costs. It's just a function.
+
+I have **no class `Car`**. We only need its size and its number plate. And there's no `isFree` in the space: "taken" means that there's a ticket for it. If it stood in both places, the two could disagree.
+
+The rules, and all of them are kept by `ParkingLot`:
+
+- A space has at most one vehicle.
+- A vehicle is in the lot at most once.
+- A vehicle is never on a space that's too small.
+
+<Diagram id="parking-lot" />
+
+## Code
+
+```typescript
+const SIZES = ['small', 'medium', 'large'] as const;
+type Size = (typeof SIZES)[number];
+
+interface Space {
+  readonly id: string;
+  readonly size: Size;
+}
+
+interface Ticket {
+  readonly id: string;
+  readonly plate: string;
+  readonly size: Size;
+  readonly space: Space;
+  readonly since: number;
+}
+
+type Pricing = (size: Size, milliseconds: number) => number;
+
+class ParkingLot {
+  readonly #free: Record<Size, Space[]> = { small: [], medium: [], large: [] };
+  readonly #tickets = new Map<string, Ticket>();
+  readonly #plates = new Set<string>();
+  readonly #pricing: Pricing;
+  #nextId = 1;
+
+  constructor(spaces: readonly Space[], pricing: Pricing) {
+    for (const space of spaces) this.#free[space.size].push(space);
+    this.#pricing = pricing;
+  }
+
+  enter(plate: string, size: Size, now: number): Ticket {
+    if (this.#plates.has(plate)) throw new Error(`${plate} is already inside`);
+    const space = this.#takeSpaceFor(size);
+    if (!space) throw new Error('No space left for this size');
+    const ticket = { id: String(this.#nextId++), plate, size, space, since: now };
+    this.#tickets.set(ticket.id, ticket);
+    this.#plates.add(plate);
+    return ticket;
+  }
+
+  /** Frees the space and returns what there is to pay, in cents. */
+  leave(ticketId: string, now: number): number {
+    const ticket = this.#tickets.get(ticketId);
+    if (!ticket) throw new Error('This ticket is not in use');
+    const due = this.#pricing(ticket.size, now - ticket.since);
+    this.#tickets.delete(ticketId);
+    this.#plates.delete(ticket.plate);
+    this.#free[ticket.space.size].push(ticket.space);
+    return due;
+  }
+
+  /** The smallest size that fits and has room. */
+  #takeSpaceFor(size: Size): Space | undefined {
+    const fitting = SIZES.slice(SIZES.indexOf(size));
+    const best = fitting.find((s) => this.#free[s].length > 0);
+    return best && this.#free[best].pop();
+  }
+}
+```
+
+And the price, completely on its own:
+
+```typescript
+const HOUR = 60 * 60 * 1000;
+
+const perStartedHour =
+  (cents: Record<Size, number>): Pricing =>
+  (size, milliseconds) =>
+    Math.max(1, Math.ceil(milliseconds / HOUR)) * cents[size];
+```
+
+**Finding a space** takes the same time for 50 spaces as for 50,000, since the free ones are kept in lists by size. Going through all of them would also have been fine to start with. I'd say that, and then choose the list, because it's just as short.
+
+**The order in `leave`** matters: first work out the price, then free the space. If the pricing fails, the car is still inside, and nothing is half done.
+
+## Test
+
+```typescript
+const lot = new ParkingLot(
+  [
+    { id: 'S1', size: 'small' },
+    { id: 'L1', size: 'large' },
+  ],
+  perStartedHour({ small: 100, medium: 200, large: 400 }),
+);
+
+const first = lot.enter('A', 'small', 0); // gets S1
+const second = lot.enter('B', 'small', 0); // gets L1, nothing smaller is free
+lot.leave(first.id, HOUR); // 100: exactly one hour
+lot.leave(second.id, HOUR + 1); // 200: the second has begun
+```
+
+```typescript check
+assert.equal(first.space.id, 'S1');
+assert.equal(second.space.id, 'L1');
+assert.throws(() => lot.leave(first.id, 0), /not in use/);
+const t = lot.enter('C', 'large', 0);
+assert.throws(() => lot.enter('C', 'small', 0), /already inside/);
+assert.throws(() => lot.enter('D', 'medium', 0), /No space/);
+assert.equal(lot.leave(t.id, 0), 400);
+const price = perStartedHour({ small: 100, medium: 200, large: 400 });
+assert.equal(price('small', HOUR), 100);
+assert.equal(price('small', HOUR + 1), 200);
+assert.equal(price('medium', 2.25 * HOUR), 600);
+assert.equal(lot.enter('D', 'medium', 0).space.id, 'L1');
+```
+
+The time comes in from outside, so "exactly one hour" can be tested without waiting. Other edges worth a test: the lot is full for this size but not for others, the same plate twice, a ticket twice, and a space that can be used again after somebody leaves.
+
+## Change it
+
+**"At night it costs half."** A new pricing function that also needs the time of arrival. So `Pricing` would get the ticket and the time, and not the duration. That's one line in `leave` and one new function. Should I have seen that? Perhaps, but two parameters were enough for what was asked.
+
+**"Some spaces can charge electric cars."** Now a space has a size **and** something else, and lists by size aren't enough any more. I'd replace `#takeSpaceFor` with a rule that picks from the free ones: `choose(free, vehicle)`. It's a private method, so nobody outside notices.
+
+**"Two cars at two entrances at the same moment?"** In this code there's no `await`, so in one process, `enter` runs to the end before the next begins. With a database behind it, or several servers, there'd be a gap. Then the rule belongs into a unique index: only one open ticket for each space.

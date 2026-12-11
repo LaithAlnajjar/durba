@@ -1,0 +1,256 @@
+---
+title: The ordering rule
+summary: Smaller values left, larger values right. What that allows, and why the shape matters.
+minutes: 15
+status: draft
+---
+
+A sorted list is quick to search: look at the middle, and half of it is ruled out. But adding a value is slow, because everything after it has to move.
+
+A linked structure is quick to change, but slow to search. Can you have both?
+
+Build the middle into the structure. Put one value at the top, everything smaller on its left and everything larger on its right. Then do the same on each side.
+
+```text
+          8
+        /   \
+       3     12
+      / \      \
+     1   6      14
+        /
+       5
+```
+
+That's a **binary search tree**. The rule is:
+
+> For every node, **all** values in its left subtree are smaller, and **all** values in its right subtree are larger.
+
+"All" is the word that matters. It's not only about the two children. The 5 above is three levels down, and it still has to be smaller than 8.
+
+## Searching
+
+Is 5 in there? At 8, it can only be on the left. At 3, only on the right. At 6, only on the left. There it is. You looked at 4 of 7 nodes, and never at the right half.
+
+<CodePair>
+
+```python
+def find(node: TreeNode | None, value: int) -> bool:
+    while node and node.val != value:
+        node = node.left if value < node.val else node.right
+    return node is not None
+```
+
+```typescript
+function find(node: TreeNode | null, value: number): boolean {
+  while (node && node.val !== value) {
+    node = value < node.val ? node.left : node.right;
+  }
+  return node !== null;
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5])
+assert find(tree, 5) and not find(tree, 7) and not find(None, 1)
+```
+
+```typescript check
+const tree = treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5]);
+assert.ok(find(tree, 5));
+assert.ok(!find(tree, 7));
+assert.ok(!find(null, 1));
+```
+
+There's no recursion here, and none is needed. You only ever go to **one** side, so nothing has to be remembered for the way back.
+
+<Callout kind="invariant">
+If the value is in the tree, it's in the part below the current node. Everything else has been ruled out by a comparison.
+</Callout>
+
+It's [binary search](/learn/binary-search/the-classic-search), with the halving built into the data.
+
+## What it really costs
+
+Each step goes one level down, so a search costs $O(h)$, where $h$ is the height.
+
+Now add the values 1, 2, 3, 4, 5 to an empty tree in that order. Each one is larger than all before, so each goes to the right. The result is a chain, and searching it is no better than walking through a list.
+
+| Shape | Height | Searching a million values |
+|---|---|---|
+| balanced | about $\log n$ | about 20 steps |
+| chain | $n$ | up to a million |
+
+The libraries of many languages repair the shape after each change, with "red-black" or "AVL" trees. In interviews you're almost never asked to write those. You're expected to know that they exist, and to say **"$O(h)$, which is $O(\log n)$ if the tree is balanced"**.
+
+<Callout kind="language">
+Java has `TreeMap` and C++ has `map`. Python and JavaScript have no balanced tree built in. In Python, `bisect` on a sorted list is the usual replacement: finding is $O(\log n)$, but inserting shifts everything after it.
+</Callout>
+
+## Skipping whole sides
+
+The rule helps with more than searching. Whenever you can say "nothing on that side matters", you don't go there.
+
+**Add up all values from 4 to 12.** At a node that's too small, its whole left side is even smaller. At one that's too large, its right side is even larger.
+
+<CodePair>
+
+```python
+def range_sum(node: TreeNode | None, low: int, high: int) -> int:
+    if node is None:
+        return 0
+    if node.val < low:
+        return range_sum(node.right, low, high)
+    if node.val > high:
+        return range_sum(node.left, low, high)
+    return node.val + range_sum(node.left, low, high) + range_sum(node.right, low, high)
+```
+
+```typescript
+function rangeSum(node: TreeNode | null, low: number, high: number): number {
+  if (node === null) return 0;
+  if (node.val < low) return rangeSum(node.right, low, high);
+  if (node.val > high) return rangeSum(node.left, low, high);
+  return node.val + rangeSum(node.left, low, high) + rangeSum(node.right, low, high);
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5])
+assert range_sum(tree, 4, 12) == 8 + 6 + 5 + 12
+assert range_sum(None, 0, 9) == 0
+```
+
+```typescript check
+const sample = treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5]);
+assert.equal(rangeSum(sample, 4, 12), 8 + 6 + 5 + 12);
+assert.equal(rangeSum(null, 0, 9), 0);
+```
+
+The 1 is never visited. Node 3 is too small, so only its right side is worth a look.
+
+**Where do two values meet?** In an ordinary tree you [ask both sides](/learn/binary-trees/lowest-common-ancestor). Here the values tell you. While both are smaller than the node, go left. While both are larger, go right. As soon as they part, or one of them **is** the node, this is the lowest common ancestor.
+
+<CodePair>
+
+```python
+def meeting_point(node: TreeNode, p: int, q: int) -> TreeNode:
+    while True:
+        if p < node.val and q < node.val:
+            node = node.left
+        elif p > node.val and q > node.val:
+            node = node.right
+        else:
+            return node
+```
+
+```typescript
+function meetingPoint(node: TreeNode, p: number, q: number): TreeNode {
+  while (true) {
+    if (p < node.val && q < node.val) node = node.left!;
+    else if (p > node.val && q > node.val) node = node.right!;
+    else return node;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5])
+assert meeting_point(tree, 1, 5).val == 3
+assert meeting_point(tree, 5, 14).val == 8
+assert meeting_point(tree, 3, 5).val == 3
+```
+
+```typescript check
+const bst = treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5])!;
+assert.equal(meetingPoint(bst, 1, 5).val, 3);
+assert.equal(meetingPoint(bst, 5, 14).val, 8);
+assert.equal(meetingPoint(bst, 3, 5).val, 3);
+```
+
+## The nearest value
+
+Which value in the tree is the largest one that's **not above** 7? You can't just search for 7, since it isn't there. But every node you pass tells you something. Is it at most 7? Then it's a candidate, and a better one can only be to its right. Is it more? Then go left.
+
+This is [finding a boundary](/learn/binary-search/finding-boundaries) again: remember the best so far, and keep going until there's nowhere left to go. For 7 you pass 8 (too large), 3 (candidate), 6 (better candidate), and end there.
+
+## From a sorted list to a balanced tree
+
+Given a sorted list, build a tree that isn't a chain. Take the **middle** as the root. The left part becomes the left side, the right part the right side.
+
+<CodePair>
+
+```python
+def balanced(nums: list[int]) -> TreeNode | None:
+    def grow(low: int, high: int) -> TreeNode | None:
+        if low > high:
+            return None
+        middle = (low + high) // 2
+        return TreeNode(nums[middle], grow(low, middle - 1), grow(middle + 1, high))
+
+    return grow(0, len(nums) - 1)
+```
+
+```typescript
+function balanced(nums: number[]): TreeNode | null {
+  function grow(low: number, high: number): TreeNode | null {
+    if (low > high) return null;
+    const middle = Math.floor((low + high) / 2);
+    const node = new TreeNode(nums[middle]);
+    node.left = grow(low, middle - 1);
+    node.right = grow(middle + 1, high);
+    return node;
+  }
+
+  return grow(0, nums.length - 1);
+}
+```
+
+</CodePair>
+
+```python check
+assert tree_to_array(balanced([1, 3, 5, 6, 8, 12, 14])) == [6, 3, 12, 1, 5, 8, 14]
+assert balanced([]) is None
+```
+
+```typescript check
+assert.deepEqual(treeToArray(balanced([1, 3, 5, 6, 8, 12, 14])), [6, 3, 12, 1, 5, 8, 14]);
+assert.equal(balanced([]), null);
+```
+
+The two halves differ in size by at most one, at every node. So the tree is as low as it can be.
+
+## Mistakes people make
+
+- **Treating any binary tree as a search tree.** Read the problem. If it doesn't say "search tree", there's no order to use.
+- **Searching both sides.** The code works, and is $O(n)$. If you never use the order, the interviewer will ask why.
+- **Saying $O(\log n)$ without a word about balance.**
+- **Not asking about equal values.** The usual agreement is that there are none. If there are, you have to know on which side they go.
+
+## Wrap-up
+
+<Takeaways>
+
+- All smaller values are in the left subtree, all larger ones in the right.
+- One comparison rules out a whole side. A search costs $O(h)$.
+- $h$ is $\log n$ when balanced, and $n$ when the tree is a chain.
+- The middle of a sorted list as the root gives a balanced tree.
+
+</Takeaways>
+
+<SelfTest question="You insert 50, 25, 75 and then 60 into an empty search tree. Where does 60 end up?">
+It's more than 50, so right. It's less than 75, so it becomes the left child of 75.
+</SelfTest>
+
+<SelfTest question="Why does a search need no recursion and no stack, but adding up a range does?">
+A search goes to one side only and never comes back. A range can reach into both sides, so one of them has to wait.
+</SelfTest>
+
+<SelfTest question="In which order should you insert 1 to 7 to get a balanced tree?">
+The middle first: 4, then 2 and 6, then 1, 3, 5 and 7.
+</SelfTest>

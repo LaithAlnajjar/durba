@@ -1,0 +1,196 @@
+---
+title: Rate limiter, the class
+kind: low-level
+summary: A bucket that fills up again, a clock you can control, and memory that doesn't grow for ever.
+prompt: Write a rate limiter. Each user may make a certain number of requests in a certain time. If they make more, they're refused.
+answers:
+  - ask: Do all users have the same limit?
+    answer: Yes, for now. Say, 10 requests per second.
+  - ask: May someone use all ten at once, and then wait?
+    answer: Yes, a short burst is fine. But in the long run no more than ten a second.
+  - ask: What does the caller need to know?
+    answer: Whether it's allowed. If not, how long to wait.
+  - ask: How many users are there?
+    answer: Millions over time, and a few thousand at the same moment.
+  - ask: One server or many?
+    answer: One. We'll talk about several afterwards.
+uses: [objects, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const limiter = new RateLimiter({ burst: 10, perSecond: 10 });
+limiter.check('anna'); // { allowed: true }
+// … ten times at once, and then:
+limiter.check('anna'); // { allowed: false, retryAfter: 100 } in milliseconds
+limiter.check('ben');  // { allowed: true }, as Ben has his own
+```
+
+`retryAfter` is worth asking about. Without it, clients guess, and they guess too early.
+
+## Choose a way to count
+
+There are several, and they want to hear why you take one.
+
+**Count per second** (*fixed window*). A counter that starts at zero every second. It's simple. But ten requests at 0.95 and ten more at 1.05 are all fine, so that's **twenty within a tenth of a second**.
+
+**Remember each request** (*sliding log*). Keep the times of the last ten. It's exact. But with a limit of 10,000, you keep 10,000 times for each user.
+
+**A bucket** (*token bucket*). Each user has a bucket with ten tokens. A request takes one. Ten a second drip back in, until it's full. If it's empty, wait.
+
+I take the bucket. It allows short bursts, as agreed. It keeps the limit in the long run. And it needs **two numbers** for each user.
+
+## Objects and their rules
+
+- **`Bucket`** knows how many tokens there are, and takes one if it can.
+- **`RateLimiter`** has one bucket for each user, and throws away those that nobody needs.
+
+The rules: a bucket never holds fewer than zero tokens, and never more than the burst.
+
+And here's the trick that makes it simple: **nothing has to drip**. No timer, no background work. If someone asks, look at how much time has passed, and work out how many tokens would have come in.
+
+## Code
+
+```typescript
+interface Limit {
+  /** The most that can be used at once. */
+  burst: number;
+  perSecond: number;
+}
+
+type Answer = { allowed: true } | { allowed: false; retryAfter: number };
+
+class Bucket {
+  readonly #limit: Limit;
+  #tokens: number;
+  #updated: number;
+
+  constructor(limit: Limit, now: number) {
+    this.#limit = limit;
+    this.#tokens = limit.burst;
+    this.#updated = now;
+  }
+
+  take(now: number): Answer {
+    this.#tokens = this.#tokensAt(now);
+    this.#updated = now;
+    if (this.#tokens >= 1) {
+      this.#tokens -= 1;
+      return { allowed: true };
+    }
+    const missing = 1 - this.#tokens;
+    return { allowed: false, retryAfter: Math.ceil((missing / this.#limit.perSecond) * 1000) };
+  }
+
+  isFull(now: number): boolean {
+    return this.#tokensAt(now) === this.#limit.burst;
+  }
+
+  #tokensAt(now: number): number {
+    const seconds = (now - this.#updated) / 1000;
+    return Math.min(this.#limit.burst, this.#tokens + seconds * this.#limit.perSecond);
+  }
+}
+
+class RateLimiter {
+  readonly #buckets = new Map<string, Bucket>();
+  readonly #limit: Limit;
+  readonly #now: () => number;
+
+  constructor(limit: Limit, now: () => number = Date.now) {
+    this.#limit = limit;
+    this.#now = now;
+  }
+
+  check(user: string): Answer {
+    const now = this.#now();
+    let bucket = this.#buckets.get(user);
+    if (!bucket) {
+      bucket = new Bucket(this.#limit, now);
+      this.#buckets.set(user, bucket);
+    }
+    return bucket.take(now);
+  }
+
+  /** Call this now and then. A full bucket is the same as none. */
+  forgetIdle(): void {
+    const now = this.#now();
+    for (const [user, bucket] of this.#buckets) {
+      if (bucket.isFull(now)) this.#buckets.delete(user);
+    }
+  }
+
+  get size(): number {
+    return this.#buckets.size;
+  }
+}
+```
+
+**Why `forgetIdle`?** Millions of users over time, and each leaves a bucket behind. In a week, the memory is full. But a bucket that's full again behaves exactly like a new one. So it can go, and nobody can tell the difference. That's the part most people forget.
+
+## Test
+
+```typescript
+let time = 0;
+const limiter = new RateLimiter({ burst: 2, perSecond: 1 }, () => time);
+
+limiter.check('anna'); // allowed
+limiter.check('anna'); // allowed
+limiter.check('anna'); // refused, try again in 1000 ms
+limiter.check('ben'); // allowed, Ben has his own bucket
+
+time = 1000;
+limiter.check('anna'); // allowed, one token came back
+limiter.check('anna'); // refused
+```
+
+```typescript check
+time = 0;
+const l = new RateLimiter({ burst: 2, perSecond: 1 }, () => time);
+const ok = { allowed: true };
+assert.deepEqual([l.check('a'), l.check('a'), l.check('a'), l.check('b')], [ok, ok, { allowed: false, retryAfter: 1000 }, ok]);
+time = 999;
+assert.equal(l.check('a').allowed, false);
+time = 1000;
+assert.deepEqual(l.check('a'), ok);
+assert.equal(l.check('a').allowed, false);
+time = 1500;
+assert.deepEqual(l.check('a'), { allowed: false, retryAfter: 500 });
+time = 100_000;
+assert.deepEqual([l.check('a'), l.check('a'), l.check('a').allowed], [ok, ok, false]);
+assert.equal(l.size, 2);
+l.forgetIdle();
+assert.equal(l.size, 1);
+time = 200_000;
+l.forgetIdle();
+assert.equal(l.size, 0);
+// Never more than burst + rate × time, whatever the pattern.
+for (let round = 0; round < 50; round++) {
+  time = 0;
+  const x = new RateLimiter({ burst: 5, perSecond: 10 }, () => time);
+  let allowed = 0;
+  for (let i = 0; i < 300; i++) {
+    time += Math.random() * 60;
+    if (x.check('u').allowed) allowed++;
+    assert.ok(allowed <= 5 + 10 * (time / 1000) + 1e-6);
+  }
+}
+```
+
+With the clock in hand, the whole test takes no time at all. The edges worth checking:
+
+- After 999 ms it's still refused, and after 1000 ms it's allowed.
+- After a long break there are two tokens again, and not a hundred. The `min` takes care of that.
+- A refused request costs nothing. Otherwise somebody who keeps trying would never get back in.
+
+And one that holds for **any** pattern of requests: after `t` seconds, no more than `burst + t × perSecond` were allowed. That makes a good test with random times.
+
+## Change it
+
+**"Paying customers get more."** The limit is now chosen per user: `limitFor(user)` goes into the constructor in place of the fixed limit. `Bucket` stays the same.
+
+**"Some requests cost more."** `take(now, cost)`, and compare with the cost and not with 1. A cost above the burst can never be allowed, so refuse it with an error of its own. Otherwise the client waits for ever.
+
+**"Several servers."** Now each server has its own buckets. With five servers, a user gets five times as much. The class isn't wrong, but the state is in the wrong place. That's the [next problem](/design/rate-limiter-service).

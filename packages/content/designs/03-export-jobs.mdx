@@ -1,0 +1,144 @@
+---
+title: Export job service
+kind: high-level
+summary: Work that takes minutes. Jobs that survive a crash, and a file that isn't made twice.
+prompt: Customers of our product can export all their data as a file. For large customers that takes several minutes. Design how it works, from the button to the download.
+answers:
+  - ask: How many exports, and how long does one take?
+    answer: About 20,000 a day. Most take a few seconds, and the largest take 20 minutes.
+  - ask: How does the customer find out that it's ready?
+    answer: They see the progress on the page if they stay, and get an e-mail in any case.
+  - ask: How long do we keep the file?
+    answer: Seven days. It contains personal data, so not a day longer.
+  - ask: What if someone presses the button five times?
+    answer: One export is enough. Show them the one that's running.
+  - ask: Does the file have to match one exact moment?
+    answer: It would be nice. A few minutes of difference between the parts is acceptable, if you tell them.
+uses: [data-modelling, queues, operations]
+status: draft
+---
+
+## Scope and goals
+
+**It does:** start an export, show its progress, download the file, and send an e-mail when it's ready.
+
+**Left out:** choosing columns, regular exports, importing.
+
+**Goals:**
+
+- **Start:** answers within a second, however large the customer is.
+- **Never lost:** once we say "started", it ends with a file or with a clear "that didn't work".
+- **Private:** only people of this company can download it, and it's gone after seven days.
+- **How long:** small ones shouldn't wait for large ones.
+
+## Rough numbers
+
+```text
+20,000 a day            ≈ 1 every 4 seconds
+on Monday morning       ≈ 5 a second for a while
+average, say 30 s each  → 5 × 30 = 150 at once
+file, 20 MB on average  → 400 GB a day, 2.8 TB in 7 days
+```
+
+What follows: starting one is easy. The **work** is what counts. 150 at once is much for a Monday, and nobody minds waiting a few minutes. So we let them queue, and don't buy workers for the peak. The files belong in object storage.
+
+```python check
+assert round(86_400 / 20_000, 1) == 4.3
+assert 5 * 30 == 150 and 20_000 * 20 / 1000 == 400 and 400 * 7 == 2800
+```
+
+## API and data
+
+```text
+POST /exports
+  202 { "id": "…", "status": "queued" }
+  (the running one, if there's one already)
+
+GET /exports/{id}
+  200 { "status": "running", "done": 40, "of": 100 }
+
+GET /exports/{id}/file
+  302 to a signed address, valid for 5 minutes
+  410 if it's older than seven days
+```
+
+**202** says: "accepted, but not finished yet". The client then asks every few seconds how it's going. That's called **polling**, and it's enough here: 150 running exports and one question every 3 seconds is 50 small requests a second. A permanent connection would be nicer to look at, and more to run.
+
+```sql
+create table exports (
+  id           uuid primary key,
+  company_id   bigint not null,
+  requested_by bigint not null,
+  status       text not null default 'queued'
+               check (status in ('queued', 'running', 'done', 'failed')),
+  tries        integer not null default 0,
+  next_part    integer not null default 0,
+  locked_until timestamptz,
+  file_key     text,
+  created_at   timestamptz not null default now(),
+  expires_at   timestamptz
+);
+
+create unique index one_running_export
+  on exports (company_id)
+  where status in ('queued', 'running');
+```
+
+The last line is the answer to "presses five times". The second insert fails, and we return the one that's running. Even if both requests arrive at the same moment.
+
+## The whole path
+
+<Diagram id="export-jobs" caption="The app only writes a row. Everything that takes time happens on the right." />
+
+1. The app writes a row with `queued` and answers. That's all.
+2. A worker takes the oldest waiting row, sets it to `running`, and writes into `locked_until`: five minutes from now.
+3. It reads the data in parts of 10,000 rows and writes each as a piece of the file to object storage.
+4. At the end it puts the file together, sets `done`, and writes the e-mail into the outbox.
+5. The download checks whether the person belongs to this company, and gives out a signed address.
+
+**Why no separate queue?** One job every four seconds. A table can do that easily, we need the row for the status anyway, and there's no [gap between saving and sending](/learn/queues/saved-but-never-sent). At hundreds of jobs a second, I'd think about it again.
+
+Taking a job without two workers getting the same one:
+
+```sql
+update exports
+set status = 'running', tries = tries + 1, locked_until = now() + interval '5 minutes'
+where id = (
+  select id from exports
+  where status = 'queued' or (status = 'running' and locked_until < now())
+  order by created_at
+  limit 1
+  for update skip locked
+)
+returning *;
+```
+
+## Going deeper: the worker dies
+
+It's at part 80 of 100, and the server restarts. What happens?
+
+While it works, it moves `locked_until` forward every minute: "I'm still here". If it dies, that stops. After five minutes another worker may take the row. That's the second half of the `where` above.
+
+**Does it start from the beginning?** It doesn't have to. After each part, it saves `next_part`. The new one goes on at 80. And if the old one died after writing part 80 and before saving the number, then part 80 is written again, **under the same name**, with the same content. So it doesn't matter.
+
+**What if the old one isn't dead, only slow?** Then two work on the same export. That's why each worker, when it saves its progress, also checks that it still holds the job: `where id = … and tries = 2`. If no row changes, someone else has taken over, and it stops.
+
+**After three tries** it becomes `failed`, the customer gets a message, and we get an alarm. It's better to say that it didn't work than to show "running" for ever.
+
+## Going deeper: the large ones
+
+A customer with 20 minutes of work takes up a worker, and if eight of them come at once, a small customer waits behind them. So there are **two kinds of workers**: some take only small jobs (by the number of rows, which we know in advance), and some take any. Small ones always get through.
+
+Reading must not slow down the product for everyone else. So the workers read from a **replica**. And they go by id, "the next 10,000 after this one", and not by page number, because that gets [slower with each page](/learn/requests-state/design-the-api).
+
+**One exact moment?** A transaction that stays open for 20 minutes would give that. But it makes cleaning up hard for the database, and it's gone if the worker dies. I'd rather go without it, and write the start time into the file. They said that's acceptable.
+
+## Wrap up
+
+**What fails first?** The waiting time on Monday morning. We'd see it in the **age of the oldest waiting job**, and add workers.
+
+**What else do I watch?** The share of exports that end in `failed`, and whether the nightly clean-up has run. If it hasn't, we're keeping personal data for longer than we promised. I'd also give the storage itself a rule to delete after seven days. Then there are two nets.
+
+**Security:** the signed address lives for only five minutes, and the check happens before we give it out. The e-mail contains a link to **our** page and not to the file. Otherwise anyone the e-mail is forwarded to could download everything.
+
+**With more time:** tell them about progress without polling, and exports every week by themselves.

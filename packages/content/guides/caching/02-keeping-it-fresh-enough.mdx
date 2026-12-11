@@ -1,0 +1,113 @@
+---
+title: Keeping it fresh enough
+summary: A copy is wrong from the moment the original changes. So decide how wrong it may be.
+minutes: 12
+status: draft
+---
+
+The concert moves from 8 pm to 7 pm. You change it in the database. The cache still says 8 pm, and will go on saying so. Some people will miss the first hour.
+
+As soon as there are two copies, they can disagree. You can't prevent that. You can only decide **how long** and **who notices**.
+
+## Let it run out
+
+The simplest way: every entry lives for some time, then it's gone. With 60 seconds, nobody sees anything older than a minute.
+
+No code has to know what changed. Nothing can be forgotten. So ask first: **may this be a minute old?** For surprisingly many things the answer is yes. If one minute is too long, are five seconds fine? On a page with 500 visits a second, even five seconds turn 2,500 pieces of work into one.
+
+## Throw it away when something changes
+
+If it must be quicker, the code that changes the event also clears the entry. The next visitor gets a miss and builds it anew.
+
+```python
+def move_event(event_id: int, starts_at: str) -> None:
+    database.update(event_id, starts_at)
+    cache.delete(event_id)
+```
+
+```python check
+class Box(dict):
+    def update(self, k, v): self[k] = v
+    def delete(self, k): self.pop(k, None)
+database, cache = Box(), Box({1: "8 pm"})
+move_event(1, "7 pm")
+assert database[1] == "7 pm" and 1 not in cache
+```
+
+Two things are important here, and both look like details.
+
+**Delete it, don't write it.** Why not put the new value straight in? Because two people might change it at the same moment. The database ends up with B, but the messages to the cache arrive the other way round, and it ends up with A. If you delete, the order doesn't matter.
+
+**Database first, then the cache.** The other way round, somebody reads in between, gets a miss, loads the **old** value and puts it back. Then it stays there.
+
+Even in the right order, there's a small gap:
+
+<Diagram id="stale-fill" caption="Ben read before the change and wrote after the delete. The old value is back." />
+
+It's rare, since Ben must be slow at just the wrong moment. But with many visitors, rare things happen every day. That's why every entry still needs a **TTL**: it turns "wrong forever" into "wrong for a minute".
+
+<Callout kind="invariant">
+Whatever goes wrong, no entry is older than its TTL.
+</Callout>
+
+## Who else depends on it?
+
+The start time isn't only on the event page. It's also in the list for Berlin, in the search, and in "my bookings". Which entries have to go?
+
+This is the hard part, and there's a well-known joke that it's one of the two hard things in computing. It gets easier if you:
+
+- **Keep small things.** The event once, under its own key. The list for Berlin has only the ids. Then there's a single place that can be wrong.
+- **Keep few kinds.** Each kind of entry needs a list of what makes it wrong. If you can't write that list, use a short TTL.
+- **Change the key.** Put a version into it: `event:42:v8`. A new version is a new key. The old one is never asked for again and falls out by itself.
+
+## Other ways to write
+
+Cache-aside is the usual way, but you may hear of others:
+
+- **Write-through**: every write goes to the cache and the database together. The cache is always filled. Each write is a bit slower.
+- **Write-behind**: write to the cache, and to the database later. It's very quick. But if the cache dies before that, the data is gone. It's fine for counting views, and not for orders.
+
+## How consistent does it have to be?
+
+You can give your promise a name. From strict to loose:
+
+| Promise | What it means | Where |
+| --- | --- | --- |
+| **Strong** | after a write, everyone sees it | paying, the last seat |
+| **Read your own writes** | you see it at once, others soon | profile, comments |
+| **Eventual** | everyone sees it, some time | views, likes, search |
+
+Nearly every system needs all three, in different places. So the rule is the same as with [goals](/learn/design-goals/find-out-what-matters): decide for each action.
+
+And never **decide** something important based on a cache. Show "3 seats left" from it, sure. But when someone books, ask the database, where the rule is kept. Then an old entry costs a disappointed click, and not two people in one seat.
+
+<Callout kind="interview">
+They'll ask "what if the data changes?" Have three parts ready: "I delete the entry after writing. If that goes wrong, it runs out after a minute. And the booking itself never trusts the cache."
+</Callout>
+
+<Takeaways>
+
+- Ask how old it may be. A short TTL is often all you need.
+- Write to the database first, then delete the entry. Don't update it.
+- Keep a TTL anyway. It's the net under all your mistakes.
+- Show from the cache, decide from the database.
+
+</Takeaways>
+
+<SelfTest question="Why delete the entry after a change, when you could write the new value into it?">
+
+Two changes at once can reach the cache in another order than the database. Then the cache keeps the older one. Deleting works in any order, because the next reader loads what's in the database now.
+
+</SelfTest>
+
+<SelfTest question="You always delete the entry when something changes. Why does it still need a TTL?">
+
+Because something always slips through: the delete fails, a new piece of code forgets it, or a slow reader puts the old value back after the delete. With a TTL, such a mistake ends by itself.
+
+</SelfTest>
+
+<SelfTest question="The page says “3 seats left” from a cache that's 30 seconds old. Is that a bug?">
+
+No, if the booking itself checks in the database. The number is a hint. The worst that can happen is that someone clicks and is told that it's sold out.
+
+</SelfTest>

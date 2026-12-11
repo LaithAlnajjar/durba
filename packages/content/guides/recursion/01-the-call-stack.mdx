@@ -1,0 +1,231 @@
+---
+title: The call stack
+summary: What happens when a function calls itself, and three questions that help you write one.
+minutes: 17
+status: draft
+---
+
+You're in a cinema in the dark and want to know which row you sit in. You ask the person in front of you. They don't know either, so they ask the person in front of them, and so on. The person in the first row doesn't need to ask: "1". The one behind adds one and says "2". The answer comes back to you, row by row.
+
+Nobody knew the whole story. Each person did one small thing, and trusted the person in front.
+
+A function that works this way calls itself with a smaller question. That's **recursion**.
+
+## A number in binary
+
+Computers write numbers with the digits 0 and 1 only. 13 becomes `1101`. How do you find those digits?
+
+The **last** digit is easy: 0 for an even number and 1 for an odd one. And the digits before it? They're the digits of half the number, rounded down. 13 ends in 1, and what stands before it, `110`, is 6.
+
+So to write 13, write 6 and add a 1. To write 6, write 3 and add a 0. That's the same question with a smaller number. Step through it, and watch the pile of calls:
+
+<Visualizer algo="to-binary" />
+
+Two things are worth seeing here:
+
+- **Every call has its own `n`.** There's one function, but four calls of it are open at once, and each remembers its own number. A call that waits keeps its variables until it goes on.
+- **The pile grows, then shrinks.** The last call to start is the first to finish. That's a [stack](/learn/stacks-queues/stacks), and it's called the **call stack**.
+
+## Three questions
+
+You don't have to follow the whole pile in your head. In fact, that's the most common reason recursion feels hard. Answer three questions instead:
+
+1. **What does the function promise?** Say it in one sentence: "`to_binary(n)` returns the binary digits of `n` as text."
+2. **When is the answer obvious?** That's the **base case**. A number below 2 is its own digit.
+3. **If a smaller call keeps its promise, what's left to do?** Given the digits of half of `n`, add the last digit.
+
+In the third one you **trust** the smaller call. You don't look into it. You only use what it promises.
+
+<Callout kind="invariant">
+A recursive function is right if the base case is right, if each step is right **assuming the smaller calls are**, and if every call gets closer to a base case.
+</Callout>
+
+**Why is trust allowed?** Because it's only ever borrowed from something smaller. The call for 1 is right without any help. The call for 3 relies only on 1, so it's right. The call for 6 relies only on 3, and so on up. In mathematics this way of arguing is called induction.
+
+Let's use the three questions on something without numbers.
+
+### Boxes in boxes
+
+A list contains numbers, and also lists, which contain numbers and lists again. Add up all the numbers.
+
+```text
+[2, [5, [1, 4]], 3]   →   15
+```
+
+With a loop you'd need one loop per level, and you don't know how many levels there are.
+
+1. **Promise:** `total(items)` returns the sum of all numbers in `items`, however deep.
+2. **Obvious:** a list without lists inside. The loop handles it, and no further call is made.
+3. **Trust:** for an inner list, `total` gives its sum. Add that to the rest.
+
+<CodePair>
+
+```python
+def total(items: list) -> int:
+    result = 0
+    for item in items:
+        if isinstance(item, list):
+            result += total(item)
+        else:
+            result += item
+    return result
+```
+
+```typescript
+type Nested = (number | Nested)[];
+
+function total(items: Nested): number {
+  let result = 0;
+  for (const item of items) {
+    result += Array.isArray(item) ? total(item) : item;
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+assert total([2, [5, [1, 4]], 3]) == 15
+assert total([]) == 0
+assert total([[[]], [7]]) == 7
+```
+
+```typescript check
+assert.equal(total([2, [5, [1, 4]], 3]), 15);
+assert.equal(total([]), 0);
+assert.equal(total([[[]], [7]]), 7);
+```
+
+There's no `if` for the base case here, and yet there is one: a list with no lists in it simply makes no call.
+
+**This is how you recognise recursion:** the data is made of smaller copies of itself. A folder contains folders. A comment has replies, which are comments. A tree consists of a node and smaller trees, which is why [trees](/learn/binary-trees) are the next topic.
+
+## Before the call, after the call
+
+A line before the recursive call runs on the way down. A line after it runs on the way back. The order on the way back is reversed:
+
+<CodePair>
+
+```python
+def visit(n: int, log: list[str]) -> None:
+    if n == 0:
+        return
+    log.append(f"down {n}")
+    visit(n - 1, log)
+    log.append(f"up {n}")
+```
+
+```typescript
+function visit(n: number, log: string[]): void {
+  if (n === 0) return;
+  log.push(`down ${n}`);
+  visit(n - 1, log);
+  log.push(`up ${n}`);
+}
+```
+
+</CodePair>
+
+```python check
+log = []
+visit(3, log)
+assert log == ["down 3", "down 2", "down 1", "up 1", "up 2", "up 3"]
+```
+
+```typescript check
+const log: string[] = [];
+visit(3, log);
+assert.deepEqual(log, ['down 3', 'down 2', 'down 1', 'up 1', 'up 2', 'up 3']);
+```
+
+For 3 the log says: down 3, down 2, down 1, up 1, up 2, up 3.
+
+So ask where your work belongs. **Before** the call you only know what came from above. **After** it you also have the answer from below. `to_binary` has to add its digit after the call. Added before, the digits would come out backwards.
+
+## Two ways to give back an answer
+
+**Return it.** Each call hands its answer to the one that asked, which combines it. `to_binary` and `total` do this.
+
+**Collect it.** All calls write into one shared place, like `log` above. Nothing is returned.
+
+Both are fine. What goes wrong is mixing them: a function that returns something on one path and forgets to on another. Decide first, and put it into the promise.
+
+<Callout kind="trap">
+`total(item)` on a line of its own, without using what it returns. The call does all its work, and the answer is thrown away. If a recursive result is `None`, `undefined` or 0 for no reason, look for a missing `return` or `+=` first.
+</Callout>
+
+## Recursion or a loop?
+
+Every recursion can be written as a loop with your own stack, and some don't even need the stack:
+
+<CodePair>
+
+```python
+def to_binary(n: int) -> str:
+    digits = []
+    while n > 1:
+        digits.append(str(n % 2))
+        n //= 2
+    digits.append(str(n))
+    return "".join(reversed(digits))
+```
+
+```typescript
+function toBinary(n: number): string {
+  const digits: number[] = [];
+  while (n > 1) {
+    digits.push(n % 2);
+    n = Math.floor(n / 2);
+  }
+  digits.push(n);
+  return digits.reverse().join('');
+}
+```
+
+</CodePair>
+
+```python check
+assert [to_binary(n) for n in (0, 1, 2, 13)] == ["0", "1", "10", "1101"]
+```
+
+```typescript check
+assert.deepEqual([0, 1, 2, 13].map(toBinary), ['0', '1', '10', '1101']);
+```
+
+Use a loop when there's only one smaller question and the depth can be large. Python gives up after about 1,000 open calls, and a list of 100,000 items would be far past that. Use recursion when a call makes **several** smaller calls, as with trees. The loop would need its own stack, and is harder to read.
+
+In an interview, say the depth out loud: "This goes as deep as the list is nested. If that could be thousands, I'd use my own stack."
+
+## When it never stops
+
+Each of these ends in "maximum recursion depth exceeded" or "Maximum call stack size exceeded":
+
+- **No base case**, or one placed after the recursive call, where it's never reached.
+- **The question doesn't shrink.** `total(items)` in place of `total(item)` asks the same thing for ever.
+- **The base case can be jumped over.** A function that goes down by 2 and stops at `n == 0` runs past it for odd numbers. `n <= 0` is safer.
+
+To find the cause, print the arguments at the top of the function. Three lines of output usually show it.
+
+## Wrap-up
+
+<Takeaways>
+
+- Write the promise in one sentence, then the obvious case, then one step that trusts a smaller call.
+- Every open call keeps its own variables, and takes memory until it returns.
+- Work before the call happens on the way down, work after it on the way back.
+- Data made of smaller copies of itself asks for recursion.
+
+</Takeaways>
+
+<SelfTest question="What are the three questions to answer before writing a recursive function?">
+What does it promise? When is the answer obvious? And if a smaller call keeps its promise, what's left to do?
+</SelfTest>
+
+<SelfTest question="A function prints n and then calls itself with n - 1, until 0. How do you make it count upwards without changing the numbers?">
+Print after the call. Then the call for 1 prints first, and the largest number, which started first, prints last.
+</SelfTest>
+
+<SelfTest question="Why can you trust the recursive call without checking it?">
+It's for a smaller question. The smallest one is right by itself, and each larger one only relies on smaller ones that are already right. That only works if every call really gets smaller.
+</SelfTest>

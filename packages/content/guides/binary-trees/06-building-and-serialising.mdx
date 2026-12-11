@@ -1,0 +1,293 @@
+---
+title: Building and serialising
+summary: Turn a tree into a list and back, and know what a list has to contain for that.
+minutes: 19
+status: draft
+---
+
+You want to send a tree over the network, or save it in a file. Files hold text, one character after the other. So the tree has to become a list, and later the list has to become **the same** tree.
+
+What has to be in the list for that to work?
+
+## One order isn't enough
+
+Preorder 1, 2 could be either of these:
+
+```text
+    1          1
+   /            \
+  2              2
+```
+
+The values are there, but the shape is lost. Interview problems solve that in two ways: they give you **two orders**, or they write down the **gaps**.
+
+## From two orders
+
+Given preorder and inorder, with all values different. What does each tell you?
+
+- **Preorder** starts with the root. Which is the only thing you know for certain about it.
+- **Inorder** has the root somewhere in the middle. Everything left of it belongs to the left side, everything right of it to the right side.
+
+So take the root from the first and split the second. Then do the same for each side, which is a smaller question of the same kind.
+
+<Visualizer algo="build-tree" />
+
+**Why may you simply take the next value from preorder each time?** Preorder is: root, then the whole left side, then the whole right side. The code builds in that same order: root, left, right. So the next value is always the right one, as long as the left side is built **first**.
+
+<Callout kind="invariant">
+`low..high` are the inorder positions of the part being built, and the next unused value in preorder is its root.
+</Callout>
+
+The map of positions matters. Searching for the root in inorder every time would cost $O(n)$ per node and $O(n^2)$ on a thin tree. With the map it's $O(n)$ in total.
+
+### Inorder and postorder
+
+Postorder **ends** with the root, and before it comes the right side. So read it from the back, and build the **right** side first. Nothing else changes.
+
+### Preorder and postorder
+
+Those two aren't enough. Both tell you who the root is, and neither says where the left side ends. For 1 with one child 2, preorder is always 1, 2 and postorder 2, 1, whichever side the 2 is on. If every node has zero or two children, it works.
+
+## Writing down the gaps
+
+If you control the format, there's an easier way: write a mark for every **empty place**. Then one order is enough.
+
+```text
+      1
+     / \
+    2   3          →    1 2 # # 3 4 # # #
+       /
+      4
+```
+
+<CodePair>
+
+```python
+def serialise(root: TreeNode | None) -> str:
+    parts = []
+
+    def walk(node: TreeNode | None) -> None:
+        if node is None:
+            parts.append("#")
+            return
+        parts.append(str(node.val))
+        walk(node.left)
+        walk(node.right)
+
+    walk(root)
+    return " ".join(parts)
+
+def deserialise(text: str) -> TreeNode | None:
+    parts = iter(text.split())
+
+    def grow() -> TreeNode | None:
+        part = next(parts)
+        if part == "#":
+            return None
+        return TreeNode(int(part), grow(), grow())  # left first, then right
+
+    return grow()
+```
+
+```typescript
+function serialise(root: TreeNode | null): string {
+  if (root === null) return '#';
+  return `${root.val} ${serialise(root.left)} ${serialise(root.right)}`;
+}
+
+function deserialise(text: string): TreeNode | null {
+  const parts = text.split(' ');
+  let next = 0;
+
+  function grow(): TreeNode | null {
+    const part = parts[next++];
+    if (part === '#') return null;
+    const node = new TreeNode(Number(part));
+    node.left = grow(); // left first
+    node.right = grow();
+    return node;
+  }
+
+  return grow();
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([1, 2, 3, None, None, 4])
+assert serialise(tree) == "1 2 # # 3 4 # # #"
+assert tree_to_array(deserialise(serialise(tree))) == [1, 2, 3, None, None, 4]
+assert serialise(None) == "#" and deserialise("#") is None
+assert tree_to_array(deserialise(serialise(tree_from([-10, 20])))) == [-10, 20]
+```
+
+```typescript check
+const tree = treeFrom([1, 2, 3, null, null, 4]);
+assert.equal(serialise(tree), '1 2 # # 3 4 # # #');
+assert.deepEqual(treeToArray(deserialise(serialise(tree))), [1, 2, 3, null, null, 4]);
+assert.equal(deserialise('#'), null);
+assert.deepEqual(treeToArray(deserialise(serialise(treeFrom([-10, 20])))), [-10, 20]);
+```
+
+**Why is this enough?** Reading from the left, the function always knows what comes next. A value means: here's a node, now its left side follows, and after that its right side. A `#` means: this side is over. So it never has to guess where a side ends.
+
+The reader mirrors the writer. Whatever order you write in, read in the same one.
+
+It visits every node and every gap once. A tree with $n$ nodes has $n + 1$ gaps, so it's $O(n)$.
+
+<Callout kind="trap">
+Writing without a separator. "12" could be one node, or two. And with a comma or a space in between, negative numbers and long ones work by themselves.
+</Callout>
+
+<Callout kind="language">
+The TypeScript version builds the text with `${…}` from its sides. On a thin tree that copies the text again at every level, which is $O(n^2)$. It's short and fine for an interview if you mention it. The Python version collects the parts in a list and joins them once.
+</Callout>
+
+## A subtree as a key
+
+Once a tree can be turned into text, two trees are the same **exactly if** their texts are. So text can be the key of a map.
+
+Which subtrees appear more than once? Build the text of every subtree from the bottom up, and count them:
+
+<CodePair>
+
+```python
+from collections import Counter
+
+def repeated_subtrees(root: TreeNode | None) -> list[TreeNode]:
+    times, repeated = Counter(), []
+
+    def key(node: TreeNode | None) -> str:
+        if node is None:
+            return "#"
+        mine = f"{node.val} {key(node.left)} {key(node.right)}"
+        times[mine] += 1
+        if times[mine] == 2:
+            repeated.append(node)
+        return mine
+
+    key(root)
+    return repeated
+```
+
+```typescript
+function repeatedSubtrees(root: TreeNode | null): TreeNode[] {
+  const times = new Map<string, number>();
+  const repeated: TreeNode[] = [];
+
+  function key(node: TreeNode | null): string {
+    if (node === null) return '#';
+    const mine = `${node.val} ${key(node.left)} ${key(node.right)}`;
+    times.set(mine, (times.get(mine) ?? 0) + 1);
+    if (times.get(mine) === 2) repeated.push(node);
+    return mine;
+  }
+
+  key(root);
+  return repeated;
+}
+```
+
+</CodePair>
+
+```python check
+found = repeated_subtrees(tree_from([1, 2, 3, 4, None, 2, 4, None, None, 4]))
+assert sorted(tree_to_array(n) for n in found) == [[2, 4], [4]]
+```
+
+```typescript check
+const found = repeatedSubtrees(treeFrom([1, 2, 3, 4, null, 2, 4, null, null, 4]));
+assert.deepEqual(found.map((n) => treeToArray(n)).sort(), [[2, 4], [4]]);
+```
+
+`== 2`, not `>= 2`, so that a subtree that occurs five times is reported once.
+
+The gaps matter here too. Without them, a 2 with a left child 4 and a 2 with a right child 4 would get the same key.
+
+## Changing the shape in place
+
+To flatten a tree into a list that runs along the right children, in preorder, you change links while you walk. It's easy to cut off a part you still need.
+
+There's a general way out: **go in the order in which nothing is needed any more.** The list ends with the last node in preorder. So build it from the back: right side first, then left, then the node. Each node is put in front of what's already finished.
+
+<CodePair>
+
+```python
+def flatten(root: TreeNode | None) -> None:
+    rest = None
+
+    def walk(node: TreeNode | None) -> None:
+        nonlocal rest
+        if node is None:
+            return
+        walk(node.right)
+        walk(node.left)
+        node.left, node.right = None, rest
+        rest = node
+
+    walk(root)
+```
+
+```typescript
+function flatten(root: TreeNode | null): void {
+  let rest: TreeNode | null = null;
+
+  function walk(node: TreeNode | null): void {
+    if (node === null) return;
+    walk(node.right);
+    walk(node.left);
+    node.left = null;
+    node.right = rest;
+    rest = node;
+  }
+
+  walk(root);
+}
+```
+
+</CodePair>
+
+```python check
+tree = tree_from([1, 2, 5, 3, 4, None, 6])
+flatten(tree)
+assert tree_to_array(tree) == [1, None, 2, None, 3, None, 4, None, 5, None, 6]
+```
+
+```typescript check
+const flat = treeFrom([1, 2, 5, 3, 4, null, 6]);
+flatten(flat);
+assert.deepEqual(treeToArray(flat), [1, null, 2, null, 3, null, 4, null, 5, null, 6]);
+```
+
+When a node's links are changed, both its sides have been handled already, so nothing gets lost.
+
+## Mistakes people make
+
+- **Building the right side first** from preorder. The next value then belongs to the wrong side.
+- **Slicing the lists** for each call. It's simple to read, and costs $O(n^2)$ on a thin tree. Pass positions.
+- **Repeated values** with two orders. Then inorder doesn't say which one is the root. Ask whether they're unique.
+- **Trusting a format you haven't read back.** The best test is a round trip: write, read, write again, and compare.
+
+## Wrap-up
+
+<Takeaways>
+
+- One order without gaps loses the shape.
+- Preorder names the root, inorder splits the sides. Build left first.
+- With a mark for every gap, one order is enough, and the reader mirrors the writer.
+- The text of a subtree can serve as a key.
+
+</Takeaways>
+
+<SelfTest question="Preorder is 5, 2, 8 and inorder is 2, 5, 8. What does the tree look like?">
+5 is the root, because it comes first in preorder. In inorder, 2 is left of it and 8 right of it. So 5 has the left child 2 and the right child 8.
+</SelfTest>
+
+<SelfTest question="Why can't you rebuild a tree from preorder and postorder?">
+Both give the root, but nothing tells you where the left side ends. With a single child you can't even say which side it's on.
+</SelfTest>
+
+<SelfTest question="How many marks for empty places does a tree with n nodes need?">
+$n + 1$. Each node has two places for children, $2n$ in total, and $n - 1$ of them are filled, because every node except the root is somebody's child.
+</SelfTest>

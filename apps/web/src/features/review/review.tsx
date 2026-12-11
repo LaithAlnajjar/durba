@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { inDays } from '@/shared/dates';
 import { PracticeList, type PracticeRow } from '@/shared/problems/practice-list';
 import { resultNames } from '@/shared/problems/results';
 import { litSections, type WrittenChapter } from '@/shared/progress/chapters';
@@ -169,8 +170,6 @@ function Question({
     </div>
   );
 }
-
-const inDays = (days: number) => (days === 1 ? 'tomorrow' : `in ${days} days`);
 
 function lastTry(
   attempt: { at: string; result: keyof typeof resultNames } | undefined,

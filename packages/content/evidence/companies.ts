@@ -224,6 +224,12 @@ export const companies: Company[] = [
         source: 'A candidate',
         date: '2025-09',
       },
+      {
+        text: 'The design round was a rate limiter for at least two candidates, with questions about what happens when a part fails.',
+        url: post(7455878),
+        source: 'A candidate for software engineer 2, offer',
+        date: '2026-01',
+      },
     ],
   },
   {

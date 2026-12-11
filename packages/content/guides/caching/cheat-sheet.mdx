@@ -17,6 +17,10 @@ patterns:
     approach: Add a bit of chance to each TTL
     invariant: Entries that were filled together don't end together
     mistake: Adding machines for the peak
+  - clue: Everyone sees their own feed, made from many people's posts
+    approach: Put each post's id into the followers' lists when it's posted, and merge in the biggest accounts when somebody looks
+    invariant: The lists can be built again from the posts and follows
+    mistake: Writing to 50 million lists for one post
   - clue: Requests for things that don't exist reach the database
     approach: Remember “not there” for a short time
     invariant: A repeated question costs the database at most once per TTL

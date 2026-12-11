@@ -261,6 +261,24 @@ export const reports: Report[] = [
     ],
     reviewed: false,
   },
+  {
+    company: 'Meta',
+    url: discuss(7365169),
+    date: '2025-11',
+    role: 'E4, Bangalore, screening and four rounds',
+    level: 'mid',
+    asked: [
+      { slug: 'diagonal-traverse-ii', round: 'phone' },
+      { slug: 'next-permutation', round: 'phone' },
+      { slug: 'sum-root-to-leaf-numbers', round: 'onsite' },
+      {
+        slug: 'find-median-from-data-stream',
+        round: 'onsite',
+        variant: 'Similar, over the last k numbers of a stream',
+      },
+    ],
+    reviewed: false,
+  },
 
   // Amazon
   {
@@ -1350,6 +1368,36 @@ export const reports: Report[] = [
     level: 'senior',
     asked: [
       { slug: 'group-anagrams', round: 'onsite', variant: 'Similar, with added requirements' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'JPMorgan',
+    url: discuss(7359766),
+    date: '2025-11',
+    role: 'Software engineer 3, Bangalore, three rounds, offer one level lower',
+    level: 'senior',
+    asked: [
+      { slug: 'min-stack', round: 'onsite', variant: 'Without extra space' },
+      { slug: 'delete-node-in-a-linked-list', round: 'onsite' },
+      { slug: 'trapping-rain-water', round: 'onsite' },
+      { slug: 'two-sum', round: 'onsite' },
+      { slug: 'binary-tree-level-order-traversal', round: 'onsite' },
+    ],
+    reviewed: false,
+  },
+  {
+    company: 'JPMorgan',
+    url: discuss(8462953),
+    date: '2026-08',
+    role: 'Software engineer 2, four rounds',
+    level: 'mid',
+    asked: [
+      {
+        slug: 'maximum-subarray',
+        round: 'onsite',
+        variant: "Explain the idea behind Kadane's algorithm",
+      },
     ],
     reviewed: false,
   },

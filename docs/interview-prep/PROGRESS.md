@@ -20,8 +20,8 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Our own problem list.** Durba Core (112), Main (288) and Full (391), sorted by our topics. It is the
   default on the problems page and the roadmap. 77 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
-  the list. 107 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
-  and Airbnb, JPMorgan, TikTok, Nvidia and Databricks still only one or two.
+  the list. 110 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
+  and Airbnb, TikTok, Nvidia and Databricks still only one or two.
 - **Companies.** `/companies` lists 23 companies, beside the problem lists. Five of them (Stripe, Netflix,
   Jane Street, Citadel and Two Sigma) only have notes on how they interview, each with its source. A company page says
   what its interviews are like, what to practise next given what you've solved, and which problems it asked,
@@ -41,7 +41,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
-- **System design.** `/design` is a second track beside the algorithms. 11 topics with 36 chapters: the
+- **System design.** `/design` is a second track beside the algorithms. 11 topics with 38 chapters: the
   design interview, seven topics for whole systems (goals, requests, data,
   scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Seven
   problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications, and
@@ -69,10 +69,11 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Next
 
-1. System design has no chapter yet on live updates (polling, server-sent events, WebSockets) or on preparing a
-   feed in advance. Chats and feeds are common questions. Everything else has been read in full, every guide,
-   cheat sheet and design page, and needed only small fixes.
-2. More company research. Airbnb, JPMorgan, TikTok, Nvidia and Databricks have the fewest reports.
+The review of every guide, cheat sheet and design page is done. They were right and needed only small fixes. Two
+chapters were missing and are written: live updates (Requests, APIs and state) and feeds (Caching).
+
+1. More company research, once new reports appear. Airbnb, TikTok, Nvidia and Databricks have one or two each. Their
+   recent public posts were searched again in December 2026 and only name topics, not problems.
 
 Only one requirement in scope isn't built: importing NeetCode progress (R5). It needs a real export to build against.
 
@@ -113,7 +114,8 @@ Only one requirement in scope isn't built: importing NeetCode progress (R5). It 
   our own write-ups in `packages/content/problems/own`. Reports older than two years stop counting.
 - All three batches of the plan (§4.8) are read. Most problems are still on the list for what they teach,
   and the page says so. Public reports about Netflix, Stripe, Airbnb and Databricks rarely name a known
-  problem, so more searching won't help much there. Reddit can't be read by our tools. Posts that advertise a question website were left out. LeetCode Discuss posts were
+  problem, so more searching won't help much there. Reddit can't be read by our tools, and Glassdoor
+  refuses them, so nothing is taken from it, not even from search results. Posts that advertise a question website were left out. LeetCode Discuss posts were
   opened one at a time.
 
 - A problem's place on a company page comes from how often and how recently it was asked: a report loses two
@@ -141,6 +143,6 @@ Only one requirement in scope isn't built: importing NeetCode progress (R5). It 
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
-- Interview reports to approve: 107 in `packages/content/evidence/reports.ts`, each with its link. Set
+- Interview reports to approve: 110 in `packages/content/evidence/reports.ts`, each with its link. Set
   `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet". The notes
   on how each company interviews are in `companies.ts` beside it, also with links.

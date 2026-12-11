@@ -50,9 +50,9 @@ shared/              UI and helpers used in more than one place (features or pag
 Features don't import from each other, and `shared/` doesn't import from features or pages ✓. Shared code
 moves to `shared/` once a second feature needs it.
 
-A feature's styles live beside it in `<name>.css`, imported into the components layer by `globals.css`,
-which keeps the theme and the styles that several features use. Older feature styles are still in
-`globals.css`.
+A feature's styles live beside it in `<name>.css`, imported into the `features` layer by `globals.css`,
+which keeps the theme and the styles that several features use. Feature styles win over shared ones, and
+Tailwind's utilities win over both.
 
 Facts about topics, problems and lists live in `packages/content`, where tests check them, not in the web
 app.

@@ -10,7 +10,7 @@
       "env": ["AUTH_SECRET", "API_URL", "DATABASE_URL"]
     },
     "typecheck": { "dependsOn": ["^build", "transit"] },
-    "test": { "dependsOn": ["^build", "transit"] },
+    "test": { "dependsOn": ["^build", "transit"], "env": ["DATABASE_URL"] },
     "dev": { "cache": false, "persistent": true, "dependsOn": ["^build"] }
   }
 }

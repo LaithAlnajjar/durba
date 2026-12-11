@@ -14,8 +14,10 @@ import {
 } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
 import { Markdown } from '@/features/problems/markdown';
-import { MyProgress, StarButton } from '@/features/problems/my-progress';
+import { MyNotes, MyTries, StarButton } from '@/features/problems/my-progress';
 import { Reason } from '@/features/problems/reason';
+import { Task } from '@/features/problems/task';
+import { TaughtIn } from '@/features/problems/taught-in';
 import { LanguageSwitch } from '@/shared/language-switch';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
 import { Sign } from '@/shared/sign';
@@ -40,7 +42,7 @@ export default async function ProblemPage({ params }: Props) {
   if (!problem) notFound();
   const hints = getHints(slug);
   const article = getArticle(slug);
-  const { summary, example, visualizer, taughtIn } = getNotes(slug);
+  const { visualizer, taughtIn } = getNotes(slug);
   const topic = getTopicName(slug);
   const related = getProblemsInStudyOrder().filter((p) => getTopicName(p.slug) === topic);
   const position = related.indexOf(problem);
@@ -66,35 +68,7 @@ export default async function ProblemPage({ params }: Props) {
           .join(' · ')}
       </p>
 
-      <div className="prose mt-8">
-        {summary && example ? (
-          <>
-            <Markdown source={summary} />
-            <dl className="example">
-              <dt>Input</dt>
-              <dd>
-                <code>{example.input}</code>
-              </dd>
-              <dt>Output</dt>
-              <dd>
-                <code>{example.output}</code>
-              </dd>
-              {example.why && (
-                <>
-                  <dt>Why</dt>
-                  <dd>{example.why}</dd>
-                </>
-              )}
-            </dl>
-          </>
-        ) : (
-          <p>
-            {isCoreSkill
-              ? 'Build this from memory. The guide that teaches it has not been written yet.'
-              : 'Read the task on LeetCode, then come back for hints and solutions.'}
-          </p>
-        )}
-      </div>
+      <Task slug={slug} />
 
       <p className="mt-8 flex flex-wrap gap-3">
         {!isCoreSkill && (
@@ -114,24 +88,15 @@ export default async function ProblemPage({ params }: Props) {
         )}
       </p>
 
-      {taughtIn.length > 0 && (
-        <p className="mt-8">
-          <span className="text-muted">Taught in </span>
-          {taughtIn.map((t, i) => (
-            <span key={t.href}>
-              {i > 0 && ', '}
-              <Link href={t.href} className="text-accent underline underline-offset-4">
-                {t.title}
-              </Link>
-            </span>
-          ))}
-        </p>
-      )}
+      <div className="mt-8">
+        <TaughtIn guides={taughtIn} />
+      </div>
 
       <Reason slug={slug} {...getReason(slug)} />
 
-      <section className="mt-12" aria-label="My progress">
-        <MyProgress slug={slug} />
+      <section className="my-progress mt-12" aria-label="My progress">
+        <MyTries slug={slug} />
+        <MyNotes slug={slug} />
       </section>
 
       {hints && (

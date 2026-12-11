@@ -13,6 +13,7 @@ const SWITCHES = {
     pages: [
       { href: '/problems', name: 'Lists' },
       { href: '/companies', name: 'Companies' },
+      { href: '/problems/random', name: 'Random order' },
     ],
   },
 } as const;

@@ -27,6 +27,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   what its interviews are like, what to practise next given what you've solved, and which problems it asked,
   with filters for level, round and time and the reports behind each one. The problems page filters by
   company and shows who asked a problem. Companies are in the search too.
+- **Random order.** `/problems/random` goes through a list in random order. Only the name, the task and the
+  difficulty are shown; the topic, the solutions and your own notes open when you ask. Each list keeps its
+  own place, saved to the account. Core Skills are left out, because their names say what to build.
 - **Review and quizzes.** `/review` brings back problems you tried and questions from chapters you read,
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.

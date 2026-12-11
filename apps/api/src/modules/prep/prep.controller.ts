@@ -9,6 +9,7 @@ import {
   newAnswerSchema,
   newAttemptSchema,
   newDesignAttemptSchema,
+  type PracticeRun,
   type PrepProgress,
   type ProblemNotes,
   type ProblemProgress,
@@ -16,7 +17,10 @@ import {
   problemParamsSchema,
   type QuestionProgress,
   type ReadSections,
+  type Run,
   readSectionsSchema,
+  runParamsSchema,
+  runSchema,
 } from '@lt/shared';
 import {
   Body,
@@ -28,6 +32,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ZodPipe } from '../../platform/http/zod.pipe';
 import type { AuthUser } from '../auth/auth.types';
@@ -88,6 +93,15 @@ export class PrepController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.prep.removeDesignAttempt(user.id, id);
+  }
+
+  @Put('runs/:list')
+  saveRun(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodPipe(runParamsSchema)) { list }: { list: string },
+    @Body(new ZodPipe(runSchema)) body: Run,
+  ): Promise<PracticeRun> {
+    return this.prep.saveRun(user.id, list, body);
   }
 
   @Post('answers')

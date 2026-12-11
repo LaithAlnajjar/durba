@@ -4,16 +4,25 @@ import type {
   NewAnswer,
   NewAttempt,
   NewDesignAttempt,
+  PracticeRun,
   PrepProgress,
   ProblemNotes,
   ProblemProgress,
   QuestionProgress,
+  Run,
 } from '@lt/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
-import { answers, attempts, chapterReading, designAttempts, problemNotes } from './prep.schema';
+import {
+  answers,
+  attempts,
+  chapterReading,
+  designAttempts,
+  practiceRuns,
+  problemNotes,
+} from './prep.schema';
 import { summariseProblems } from './problem-progress';
 
 @Injectable()
@@ -21,7 +30,7 @@ export class PrepService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async progress(userId: string): Promise<PrepProgress> {
-    const [problems, chapters, questions, designs] = await Promise.all([
+    const [problems, chapters, questions, designs, runs] = await Promise.all([
       this.problems(userId),
       this.db.select().from(chapterReading).where(eq(chapterReading.userId, userId)),
       this.questions(userId),
@@ -30,12 +39,18 @@ export class PrepService {
         .from(designAttempts)
         .where(eq(designAttempts.userId, userId))
         .orderBy(desc(designAttempts.at)),
+      this.db
+        .select()
+        .from(practiceRuns)
+        .where(eq(practiceRuns.userId, userId))
+        .orderBy(desc(practiceRuns.updatedAt)),
     ]);
     return {
       problems,
       chapters: chapters.map(toChapterProgress),
       questions,
       designs: designs.map(toDesignAttempt),
+      runs: runs.map(toRun),
     };
   }
 
@@ -68,6 +83,19 @@ export class PrepService {
     await this.db
       .delete(designAttempts)
       .where(and(eq(designAttempts.userId, userId), eq(designAttempts.id, id)));
+  }
+
+  async saveRun(userId: string, list: string, run: Run): Promise<PracticeRun> {
+    const [row] = await this.db
+      .insert(practiceRuns)
+      .values({ userId, list, ...run })
+      .onConflictDoUpdate({
+        target: [practiceRuns.userId, practiceRuns.list],
+        set: { ...run, updatedAt: sql`now()` },
+      })
+      .returning();
+    if (!row) throw new Error('Saving the run returned nothing');
+    return toRun(row);
   }
 
   async saveNotes(userId: string, slug: string, change: ProblemNotes): Promise<ProblemProgress> {
@@ -156,6 +184,11 @@ export class PrepService {
 function toChapterProgress(row: typeof chapterReading.$inferSelect): ChapterProgress {
   const { topic, chapter, sections, lastReadAt } = row;
   return { topic, chapter, sections, lastReadAt: lastReadAt.toISOString() };
+}
+
+function toRun(row: typeof practiceRuns.$inferSelect): PracticeRun {
+  const { list, remaining, total, updatedAt } = row;
+  return { list, remaining, total, updatedAt: updatedAt.toISOString() };
 }
 
 function toDesignAttempt(row: typeof designAttempts.$inferSelect): DesignAttempt {

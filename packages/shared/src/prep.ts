@@ -42,6 +42,19 @@ export const newDesignAttemptSchema = z.object({
 });
 export type NewDesignAttempt = z.infer<typeof newDesignAttemptSchema>;
 
+export const runParamsSchema = z.object({ list: z.string().regex(/^[a-zA-Z0-9]{1,40}$/) });
+
+/** A problem list solved in random order. Saved whole after every step. */
+export const runSchema = z
+  .object({
+    /** Slugs still to solve. The first one is next. */
+    remaining: z.array(slug).max(1000),
+    /** How many there were at the start. */
+    total: z.number().int().min(1).max(1000),
+  })
+  .refine(({ remaining, total }) => remaining.length <= total);
+export type Run = z.infer<typeof runSchema>;
+
 export const readSectionsSchema = z.object({
   /** Heading ids. Empty when the chapter was only opened. */
   sections: z.array(z.string().min(1).max(200)).max(100),
@@ -85,10 +98,18 @@ export interface DesignAttempt extends NewDesignAttempt {
   at: string;
 }
 
+/** Where you are in a list in random order. There is one for each list. */
+export interface PracticeRun extends Run {
+  list: string;
+  updatedAt: string;
+}
+
 export interface PrepProgress {
   problems: ProblemProgress[];
   chapters: ChapterProgress[];
   questions: QuestionProgress[];
   /** Newest first. */
   designs: DesignAttempt[];
+  /** The one you worked on last comes first. */
+  runs: PracticeRun[];
 }

@@ -8,6 +8,7 @@ import { dueProblems, dueQuestions, dueText, type QuestionRef } from '@/shared/p
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
+import { SignInTo } from '@/shared/sign-in-link';
 import {
   type HomeChapter,
   type HomeProblem,
@@ -93,6 +94,7 @@ export function Home({
                   {state === 'offline' ? 'Progress can’t be loaded' : 'Nothing to review today'}
                 </h2>
               )}
+              {state === 'visitor' && <SignInTo>see your progress</SignInTo>}
               {state === 'offline' && <p>The lights are out, but the guides still work.</p>}
               {problem && (
                 <p>

@@ -4,8 +4,10 @@ import type { AskedProblem } from '@lt/content';
 import Link from 'next/link';
 import { type PlacedProblem, PracticeList } from '@/shared/problems/practice-list';
 import { timesAsked } from '@/shared/problems/report-list';
+import { SolvedCount } from '@/shared/problems/solved-count';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
+import { SignInTo } from '@/shared/sign-in-link';
 import { askedTopics, type PlanStep, planFor } from './plan-rules';
 
 /** What to practise for an interview here, given what you've already done. */
@@ -35,6 +37,7 @@ export function PrepPlan({
   return (
     // Your progress decides the order, so nothing is shown until it's known.
     <div className={state === 'loading' ? 'invisible' : undefined}>
+      {state === 'visitor' && <SignInTo>leave out what you have solved</SignInTo>}
       {plan.length > 0 ? (
         <PracticeList
           problems={plan.map(({ problem: { must, ...p }, why }) => ({
@@ -63,7 +66,7 @@ export function PrepPlan({
               {topicNames[topic]}
             </Link>
             <span className="text-muted">
-              {solved} of {theirs.length} solved
+              <SolvedCount solved={solved} total={theirs.length} />
             </span>
           </li>
         ))}

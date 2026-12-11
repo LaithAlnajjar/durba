@@ -22,7 +22,12 @@ export function MainNav() {
             ? pathname === '/'
             : pathname.startsWith(href) || (also !== undefined && pathname.startsWith(also));
         return (
-          <Link key={href} href={href} aria-current={here ? 'page' : undefined}>
+          <Link
+            key={href}
+            href={href}
+            aria-current={here ? 'page' : undefined}
+            className={href === '/' ? 'visitor:hidden' : undefined}
+          >
             {name}
           </Link>
         );

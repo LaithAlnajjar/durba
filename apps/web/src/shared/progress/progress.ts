@@ -14,11 +14,15 @@ import type {
   Run,
 } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
+import { isVisitor, markVisitor } from '../visitor';
 import { addPending, clearPending, type PendingRead, pendingReads } from './pending-reads';
 
 interface Progress {
-  /** `offline` means the API can't be reached. Pages still work, without saved progress. */
-  state: 'loading' | 'ready' | 'offline';
+  /**
+   * `visitor` means nobody is signed in, and `offline` that the API can't be reached. Pages still work,
+   * without saved progress.
+   */
+  state: 'loading' | 'ready' | 'visitor' | 'offline';
   problems: ReadonlyMap<string, ProblemProgress>;
   /** By `topic/chapter`. */
   chapters: ReadonlyMap<string, ChapterProgress>;
@@ -61,6 +65,7 @@ export function useProgress(): Progress {
 }
 
 async function load(): Promise<void> {
+  if (isVisitor()) return update({ state: 'visitor' });
   const waiting = pendingReads();
   for (const read of waiting) mergeChapter(read, new Date().toISOString());
   try {
@@ -74,14 +79,22 @@ async function load(): Promise<void> {
       runs: saved.runs,
     });
     await Promise.all(waiting.map(saveReading));
-  } catch {
+  } catch (error) {
+    if (error instanceof SignedOut) {
+      markVisitor();
+      return update({ ...EMPTY, state: 'visitor' });
+    }
     update({ state: 'offline' });
     loading = undefined;
   }
 }
 
-/** Marks sections as read. With none, it only records that the chapter was opened. */
+/**
+ * Marks sections as read. With none, it only records that the chapter was opened. Nothing is kept for
+ * visitors, not even in the browser.
+ */
 export async function readSections(read: PendingRead): Promise<void> {
+  if (isVisitor()) return;
   mergeChapter(read, new Date().toISOString());
   await saveReading(addPending(read));
 }
@@ -167,12 +180,16 @@ function update(change: Partial<Progress>): void {
   for (const listener of listeners) listener();
 }
 
+/** The session ended, for example by signing out everywhere. */
+class SignedOut extends Error {}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (response.status === 401) throw new SignedOut();
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }

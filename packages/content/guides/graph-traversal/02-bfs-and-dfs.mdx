@@ -120,6 +120,8 @@ function reachable(graph: number[][], start: number): Set<number> {
 assert reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3) == {3, 4}
 ```
 
+It finds the same nodes as the recursion, though not in the same order. When the order matters, mark a node when you **take it out**, not when you put it in, and skip it if it's been marked already.
+
 ```typescript check
 assert.deepEqual([...reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3)], [3, 4]);
 ```

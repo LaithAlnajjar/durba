@@ -236,6 +236,8 @@ understand it yet. [Heaps](/learn/heaps) builds it step by step.
 - **`Math.floor` rounds down and `Math.trunc` cuts off.** For `-7 / 2` they give `-4` and `-3`.
 - **`%` keeps the sign.** `-7 % 3` is `-1`, where Python gives `2`. To wrap around safely, write `((x % n) + n) % n`.
 - **Whole numbers are exact only up to $2^{53} - 1$**, about $9 \times 10^{15}$. Beyond that, use `BigInt`.
+- **`Math.max(...nums)` fails on very long arrays.** Every item becomes an argument, and somewhere above 100,000 there
+  are too many. Use a loop.
 - **Bit operators work on 32 bits.** `1 << 31` is negative. Write `>>> 0` to read a result as a positive number.
 
 ```typescript check

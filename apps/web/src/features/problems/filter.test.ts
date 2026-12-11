@@ -9,11 +9,18 @@ const problem = (p: Partial<ListedProblem>): ListedProblem => ({
   lists: [],
   leetcode: true,
   hasVisualizer: false,
+  askedAt: [],
   ...p,
 });
 const bank = [
   problem({ slug: 'two-sum', title: 'Two Sum', number: 1, lists: ['blind75', 'durbaMain'] }),
-  problem({ title: '3Sum', number: 15, difficulty: 'Medium', lists: ['durbaMain'] }),
+  problem({
+    title: '3Sum',
+    number: 15,
+    difficulty: 'Medium',
+    lists: ['durbaMain'],
+    askedAt: ['Meta'],
+  }),
   problem({ title: 'Sort Colors', number: 75, difficulty: 'Medium' }),
 ];
 const progress = new Map([['two-sum', { status: 'helped' as const, starred: true }]]);
@@ -36,4 +43,9 @@ it('filters by how it went', () => {
   expect(titles({ status: 'helped' })).toEqual(['Two Sum']);
   expect(titles({ status: 'starred' })).toEqual(['Two Sum']);
   expect(titles({ status: 'untried' })).toEqual(['3Sum']);
+});
+
+it('filters by who asked it', () => {
+  expect(titles({ company: 'Meta' })).toEqual(['3Sum']);
+  expect(titles({ company: 'Meta', search: 'two' })).toEqual([]);
 });

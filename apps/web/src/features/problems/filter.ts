@@ -1,4 +1,4 @@
-import type { ListId, Problem } from '@lt/content';
+import type { Problem } from '@lt/content';
 import { DEFAULT_LIST } from '@lt/content/lists';
 import type { AttemptResult, ProblemProgress } from '@lt/shared';
 import { type Day, problemDue } from '@/shared/progress/schedule';
@@ -8,7 +8,7 @@ type Saved = Pick<ProblemProgress, 'status' | 'starred' | 'attempts'>;
 export interface ListedProblem extends Pick<Problem, 'slug' | 'number' | 'title' | 'difficulty'> {
   /** The name of the topic it is sorted under. */
   topic: string;
-  lists: ListId[];
+  lists: string[];
   video?: string;
   leetcode: boolean;
   hasVisualizer: boolean;
@@ -17,7 +17,8 @@ export interface ListedProblem extends Pick<Problem, 'slug' | 'number' | 'title'
 }
 
 export interface Filters {
-  list: ListId | 'all';
+  /** A known list, one of your own, or 'all'. */
+  list: string;
   difficulty: Problem['difficulty'] | 'any';
   status: AttemptResult | 'untried' | 'due' | 'starred' | 'any';
   /** The name of a company, or 'any'. */

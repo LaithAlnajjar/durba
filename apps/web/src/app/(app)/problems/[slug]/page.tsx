@@ -12,6 +12,7 @@ import {
 } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
 import { Markdown } from '@/features/problems/markdown';
+import { MyLists } from '@/features/problems/my-lists';
 import { MyNotes, MyTries, StarButton } from '@/features/problems/my-progress';
 import { Reason } from '@/features/problems/reason';
 import { Solutions } from '@/features/problems/solutions';
@@ -93,6 +94,7 @@ export default async function ProblemPage({ params }: Props) {
       <section className="my-progress mt-12" aria-label="My progress">
         <MyTries slug={slug} />
         <MyNotes slug={slug} />
+        <MyLists slug={slug} />
       </section>
 
       {hints && (

@@ -9,7 +9,7 @@ type Size = OwnListEntry['size'];
  *
  * Change `updated` with every batch: it decides which interview reports are recent enough to count.
  */
-export const updated = '2026-12-10';
+export const updated = '2026-12-11';
 
 const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = {
   'solving-problems': [
@@ -70,6 +70,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['valid-palindrome', 'core'],
     ['valid-palindrome-ii', 'main', 'One mistake allowed means two possible paths'],
     ['two-sum-ii-input-array-is-sorted', 'core'],
+    ['shortest-word-distance-ii', 'full', 'Prepare once, then walk two sorted lists'],
     ['remove-duplicates-from-sorted-array', 'main'],
     ['remove-duplicates-from-sorted-array-ii', 'full'],
     ['move-zeroes', 'main'],
@@ -109,6 +110,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['range-sum-query-2d-immutable', 'main'],
     ['product-of-array-except-self', 'core'],
     ['subarray-sum-equals-k', 'core'],
+    ['maximum-good-subarray-sum', 'main', 'Remember the smallest prefix sum for each value'],
     ['contiguous-array', 'main'],
     ['subarray-sums-divisible-by-k', 'main'],
     ['continuous-subarray-sum', 'full'],
@@ -144,6 +146,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['valid-parentheses', 'core'],
     ['minimum-remove-to-make-valid-parentheses', 'main'],
     ['min-stack', 'core'],
+    ['max-stack', 'full', 'Two structures that share items, and lazy deletion'],
     ['implement-queue-using-stacks', 'main'],
     ['implement-stack-using-queues', 'full'],
     ['design-circular-queue', 'full'],
@@ -204,6 +207,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
   ],
   recursion: [
     ['powx-n', 'core'],
+    ['nested-list-weight-sum', 'main', 'Pass down what the inner call can’t know'],
     ['k-th-symbol-in-grammar', 'main'],
     ['different-ways-to-add-parentheses', 'main'],
     ['sort-list', 'main'],
@@ -254,6 +258,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
   heaps: [
     ['kth-largest-element-in-a-stream', 'core'],
     ['last-stone-weight', 'main'],
+    ['stock-price-fluctuation', 'main', 'Lazy deletion, with a map that knows the truth'],
     ['k-closest-points-to-origin', 'core'],
     ['kth-largest-element-in-an-array', 'core'],
     ['find-k-pairs-with-smallest-sums', 'main'],
@@ -449,6 +454,7 @@ const byTopic: Record<string, [slug: string, size: Size, teaches?: string][]> = 
     ['reverse-integer', 'main'],
     ['palindrome-number', 'full'],
     ['happy-number', 'main'],
+    ['bulb-switcher', 'full', 'Find the rule in small cases, then say why it holds'],
     ['plus-one', 'main'],
     ['multiply-strings', 'main'],
     ['roman-to-integer', 'main'],

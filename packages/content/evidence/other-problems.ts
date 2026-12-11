@@ -5,7 +5,6 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
   'add-strings': { title: 'Add Strings', difficulty: 'Easy' },
   'binary-tree-upside-down': { title: 'Binary Tree Upside Down', difficulty: 'Medium' },
   'buildings-with-an-ocean-view': { title: 'Buildings With an Ocean View', difficulty: 'Medium' },
-  'bulb-switcher': { title: 'Bulb Switcher', difficulty: 'Medium' },
   'check-if-all-characters-have-equal-number-of-occurrences': {
     title: 'Check if All Characters Have Equal Number of Occurrences',
     difficulty: 'Easy',
@@ -52,7 +51,6 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
   },
   'making-a-large-island': { title: 'Making A Large Island', difficulty: 'Hard' },
   'max-consecutive-ones': { title: 'Max Consecutive Ones', difficulty: 'Easy' },
-  'max-stack': { title: 'Max Stack', difficulty: 'Hard' },
   'maximize-distance-to-closest-person': {
     title: 'Maximize Distance to Closest Person',
     difficulty: 'Medium',
@@ -61,7 +59,6 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
     title: 'Maximum Candies You Can Get from Boxes',
     difficulty: 'Hard',
   },
-  'maximum-good-subarray-sum': { title: 'Maximum Good Subarray Sum', difficulty: 'Medium' },
   'maximum-units-on-a-truck': { title: 'Maximum Units on a Truck', difficulty: 'Easy' },
   'maximum-weight-in-two-bags': { title: 'Maximum Weight in Two Bags', difficulty: 'Medium' },
   'minimum-area-rectangle-ii': { title: 'Minimum Area Rectangle II', difficulty: 'Medium' },
@@ -73,7 +70,6 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
     title: 'Minimum Operations to Reduce an Integer to 0',
     difficulty: 'Medium',
   },
-  'nested-list-weight-sum': { title: 'Nested List Weight Sum', difficulty: 'Medium' },
   'optimal-account-balancing': { title: 'Optimal Account Balancing', difficulty: 'Hard' },
   'palindrome-partitioning-ii': { title: 'Palindrome Partitioning II', difficulty: 'Hard' },
   'put-marbles-in-bags': { title: 'Put Marbles in Bags', difficulty: 'Hard' },
@@ -85,9 +81,7 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
   'separate-squares-i': { title: 'Separate Squares I', difficulty: 'Medium' },
   'separate-squares-ii': { title: 'Separate Squares II', difficulty: 'Hard' },
   'shortest-way-to-form-string': { title: 'Shortest Way to Form String', difficulty: 'Medium' },
-  'shortest-word-distance-ii': { title: 'Shortest Word Distance II', difficulty: 'Medium' },
   'stepping-numbers': { title: 'Stepping Numbers', difficulty: 'Medium' },
-  'stock-price-fluctuation': { title: 'Stock Price Fluctuation', difficulty: 'Medium' },
   'substring-with-concatenation-of-all-words': {
     title: 'Substring with Concatenation of All Words',
     difficulty: 'Hard',

@@ -15,7 +15,11 @@ const NOTHING: PrepProgress = {
 
 /** Saves one of everything. */
 async function practise(visitor: Visitor, notes: string) {
-  await visitor.json('PATCH', '/prep/problems/two-sum', { starred: true, notes });
+  await visitor.json('PATCH', '/prep/problems/two-sum', {
+    starred: true,
+    notes,
+    lists: [notes],
+  });
   const problem = await visitor.json<ProblemProgress>('POST', '/prep/problems/two-sum/attempts', {
     result: 'solved',
     confidence: 4,
@@ -36,7 +40,16 @@ it('saves everything you do, and returns it', async () => {
   expect(await progressOf(visitor)).toEqual(NOTHING);
   await practise(visitor, 'mine');
   expect(await progressOf(visitor)).toMatchObject({
-    problems: [{ slug: 'two-sum', status: 'solved', confidence: 4, starred: true, notes: 'mine' }],
+    problems: [
+      {
+        slug: 'two-sum',
+        status: 'solved',
+        confidence: 4,
+        starred: true,
+        notes: 'mine',
+        lists: ['mine'],
+      },
+    ],
     chapters: [{ topic: 'hashing', chapter: 'counting', sections: ['mine'] }],
     questions: [{ question: 'hashing/counting/why', answers: [{ knew: true }] }],
     designs: [{ slug: 'parking-lot', scores: { goals: 2 }, notes: 'mine' }],
@@ -57,7 +70,9 @@ it('never shows or changes what belongs to someone else', async () => {
   expect(await progressOf(owner)).toEqual(before);
 
   const theirs = await progressOf(other);
-  expect(theirs.problems).toMatchObject([{ notes: 'theirs', attempts: [{ result: 'solved' }] }]);
+  expect(theirs.problems).toMatchObject([
+    { notes: 'theirs', lists: ['theirs'], attempts: [{ result: 'solved' }] },
+  ]);
   expect(theirs.problems[0]?.attempts).toHaveLength(1);
   expect(theirs.chapters).toMatchObject([{ sections: ['theirs'], completedAt: null }]);
   expect(theirs.questions[0]?.answers).toHaveLength(1);

@@ -10,19 +10,27 @@ interface Row {
  */
 export function summariseProblems(
   attempts: (Row & Attempt)[],
-  notes: (Row & Pick<ProblemProgress, 'starred' | 'notes'>)[],
+  notes: (Row & Pick<ProblemProgress, 'starred' | 'notes' | 'lists'>)[],
 ): ProblemProgress[] {
   const progress = new Map<string, ProblemProgress>();
   const of = (slug: string): ProblemProgress => {
     const known = progress.get(slug);
     if (known) return known;
-    const fresh = { slug, status: null, confidence: null, starred: false, notes: '', attempts: [] };
+    const fresh = {
+      slug,
+      status: null,
+      confidence: null,
+      starred: false,
+      notes: '',
+      lists: [],
+      attempts: [],
+    };
     progress.set(slug, fresh);
     return fresh;
   };
 
-  for (const { slug, starred, notes: text } of notes)
-    Object.assign(of(slug), { starred, notes: text });
+  for (const { slug, starred, notes: text, lists } of notes)
+    Object.assign(of(slug), { starred, notes: text, lists });
   const newestFirst = attempts.toSorted((a, b) => b.at.localeCompare(a.at));
   for (const { slug, ...attempt } of newestFirst) {
     const problem = of(slug);

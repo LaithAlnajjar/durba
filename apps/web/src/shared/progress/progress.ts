@@ -167,7 +167,7 @@ export async function removeDesignAttempt(id: string): Promise<void> {
 }
 
 export async function saveRun(list: string, run: Run): Promise<void> {
-  const saved = await request<PracticeRun>('PUT', `/prep/runs/${list}`, run);
+  const saved = await request<PracticeRun>('PUT', `/prep/runs/${encodeURIComponent(list)}`, run);
   update({ runs: [saved, ...progress.runs.filter((r) => r.list !== list)] });
 }
 

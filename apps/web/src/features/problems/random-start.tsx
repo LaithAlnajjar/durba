@@ -6,16 +6,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ListSelect } from '@/shared/problems/list-select';
+import { ownLists, withOwnLists } from '@/shared/problems/own-lists';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
 import { SignInTo } from '@/shared/sign-in-link';
 import { listName, startRun } from './random-rules';
 
 /** Carry on with a list in random order, or start one. */
-export function RandomStart({ problems }: { problems: { slug: string; lists: ListId[] }[] }) {
+export function RandomStart({ problems: all }: { problems: { slug: string; lists: ListId[] }[] }) {
   const router = useRouter();
   const { state, problems: progress, runs } = useProgress();
-  const [list, setList] = useState<ListId | 'all'>(DEFAULT_LIST);
+  const [list, setList] = useState<string>(DEFAULT_LIST);
   const [skipSolved, setSkipSolved] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -27,7 +28,8 @@ export function RandomStart({ problems }: { problems: { slug: string; lists: Lis
     return <p className="text-lg">{CANT_LOAD}</p>;
   }
 
-  const inList = (id: ListId | 'all') =>
+  const problems = withOwnLists(all, progress);
+  const inList = (id: string) =>
     problems.filter((p) => id === 'all' || p.lists.includes(id)).map((p) => p.slug);
   const chosen = inList(list).filter(
     (slug) => !skipSolved || progress.get(slug)?.status !== 'solved',
@@ -63,6 +65,7 @@ export function RandomStart({ problems }: { problems: { slug: string; lists: Lis
             value={list}
             onChange={setList}
             sizes={(id) => inList(id).length}
+            own={ownLists(progress)}
             extra={[['all', 'Everything']]}
           />
         </div>

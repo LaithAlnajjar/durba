@@ -24,7 +24,17 @@ it('keeps the best result and the latest confidence, newest attempt first', () =
 });
 
 it('includes problems that were only starred', () => {
-  expect(summariseProblems([], [{ slug: '3sum', starred: true, notes: '' }])).toEqual([
-    { slug: '3sum', status: null, confidence: null, starred: true, notes: '', attempts: [] },
+  expect(
+    summariseProblems([], [{ slug: '3sum', starred: true, notes: '', lists: ['Graphs'] }]),
+  ).toEqual([
+    {
+      slug: '3sum',
+      status: null,
+      confidence: null,
+      starred: true,
+      notes: '',
+      lists: ['Graphs'],
+      attempts: [],
+    },
   ]);
 });

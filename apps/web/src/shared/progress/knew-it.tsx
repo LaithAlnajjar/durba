@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { inDays } from '../dates';
 import { addAnswer, useProgress } from './progress';
 import { dayOf, questionDue } from './schedule';
 
@@ -26,7 +27,7 @@ export function KnewIt({ question, onSaved }: { question: string; onSaved?: () =
     const days = due === undefined ? 0 : due - dayOf(new Date());
     return (
       <p className="knew-it" role="status">
-        Saved. Review asks it again {days === 1 ? 'tomorrow' : `in ${days} days`}.
+        Saved. Review asks it again {inDays(days)}.
       </p>
     );
   }

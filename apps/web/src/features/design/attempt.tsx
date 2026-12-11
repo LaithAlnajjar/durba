@@ -12,6 +12,7 @@ import {
 import type { DesignAttempt, NewDesignAttempt } from '@lt/shared';
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { shortDate } from '@/shared/dates';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { addDesignAttempt, removeDesignAttempt, useProgress } from '@/shared/progress/progress';
 import { type Clock, clockText, elapsed, parseClock, pause, resume } from './clock-rules';
@@ -304,11 +305,7 @@ function Try({
   criteria: Criterion[];
   onRemove: () => void;
 }) {
-  const date = new Date(at).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const date = shortDate(at);
   const weak = criteria.filter((c) => scores[c.id] === 0).map((c) => c.title.toLowerCase());
   return (
     <li>

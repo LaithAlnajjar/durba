@@ -1,0 +1,104 @@
+/* Trying a design against the clock, and scoring it. */
+.design-clock {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  padding: 1.4rem 1.5rem 1.5rem;
+  border-radius: 0.25rem;
+  background: var(--raised);
+  & strong {
+    color: var(--heading);
+  }
+}
+
+.design-time {
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.design-phases > li > span {
+  display: block;
+}
+
+.design-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.5rem;
+  width: 100%;
+  font-size: 1rem;
+  line-height: 1.3;
+  & > li {
+    flex: var(--minutes) 1 5.5rem;
+    color: var(--ink);
+    &::before {
+      content: "";
+      display: block;
+      height: 0.5rem;
+      margin-bottom: 0.4rem;
+      border-radius: 0.25rem;
+      background: linear-gradient(
+        to right,
+        var(--read) calc(var(--done) * 100%),
+        var(--unread) calc(var(--done) * 100%)
+      );
+    }
+    &[aria-current] {
+      color: var(--heading);
+      font-weight: 700;
+    }
+  }
+}
+
+.design-choice {
+  & > legend {
+    margin-bottom: 0.25rem;
+    font-size: 1.375rem;
+  }
+  & > label {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.3rem 0;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  & input {
+    position: absolute;
+    opacity: 0;
+  }
+  & input:focus-visible + .design-points {
+    outline: 2px solid var(--here);
+    outline-offset: 2px;
+  }
+  & input:checked + .design-points {
+    background: var(--here);
+    color: var(--on-here);
+  }
+  & input:checked ~ span:last-child {
+    color: var(--heading);
+  }
+}
+
+.design-points {
+  display: grid;
+  place-items: center;
+  height: 2.25rem;
+  border-radius: 0.25rem;
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.design-tries > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.4;
+}

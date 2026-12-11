@@ -11,5 +11,6 @@ export * from './evidence';
 export * from './lists';
 export * from './own-list';
 export * from './practice';
+export * from './problem-topics';
 export * from './problems';
 export * from './questions';

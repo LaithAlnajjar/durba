@@ -12,8 +12,10 @@ import {
   type OwnProblem,
   type Problem,
   parseArticle,
+  patternTopics,
   practice,
   reports,
+  topicOfPattern,
 } from '@lt/content';
 import { getChapters } from '@/shared/guides';
 import type { PlacedProblem, PracticeRow } from '@/shared/problems/practice-list';
@@ -80,28 +82,6 @@ export function getNotes(slug: string) {
   };
 }
 
-/** Where a problem outside our own list belongs. Core Skills have no default. */
-const TOPIC_OF_PATTERN: Record<string, string> = {
-  'Arrays & Hashing': 'arrays-strings',
-  'Two Pointers': 'two-pointers',
-  'Sliding Window': 'sliding-window',
-  'Binary Search': 'binary-search',
-  Stack: 'stacks-queues',
-  'Linked List': 'linked-lists',
-  Intervals: 'intervals',
-  Trees: 'binary-trees',
-  Tries: 'tries',
-  'Heap / Priority Queue': 'heaps',
-  Backtracking: 'backtracking',
-  Graphs: 'graph-traversal',
-  'Advanced Graphs': 'shortest-paths',
-  Greedy: 'greedy',
-  '1-D Dynamic Programming': 'dp-foundations',
-  '2-D Dynamic Programming': 'dp-grids-strings',
-  'Bit Manipulation': 'bits',
-  'Math & Geometry': 'maths-geometry',
-};
-
 /**
  * Every problem under exactly one topic: first those from the practice lists, stage by stage, then
  * our own list, then the rest of the bank.
@@ -148,39 +128,17 @@ function placeProblems(): PlacedProblem[] {
   }
   for (const { slug, topic } of durbaList) place(slug, { topic }, { lesson: lessonOf(slug) });
   for (const { slug, pattern } of getProblems()) {
-    const topic = TOPIC_OF_PATTERN[pattern];
+    const topic = topicOfPattern[pattern];
     if (topic) place(slug, { topic });
   }
   return [...placed.values()];
 }
 
-/** Topics that are a way of solving. The others show in the task itself, such as linked lists. */
-const PATTERN_TOPICS = [
-  'hashing',
-  'two-pointers',
-  'sliding-window',
-  'prefix-sums',
-  'binary-search',
-  'stacks-queues',
-  'intervals',
-  'heaps',
-  'backtracking',
-  'graph-traversal',
-  'topological-sort',
-  'union-find',
-  'shortest-paths',
-  'greedy',
-  'dp-foundations',
-  'dp-grids-strings',
-  'dp-advanced',
-  'bits',
-];
-
 /** Problems we describe ourselves, for guessing the pattern from the task. */
 export function getDescribedProblems() {
   return getPlacedProblems().flatMap(({ slug, title, topic }) => {
     const { summary } = getNotes(slug);
-    if (!summary || !PATTERN_TOPICS.includes(topic)) return [];
+    if (!summary || !patternTopics.includes(topic)) return [];
     return [{ slug, title, topic, summary, lesson: lessonOf(slug) }];
   });
 }

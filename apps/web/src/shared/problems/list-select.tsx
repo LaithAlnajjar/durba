@@ -1,9 +1,4 @@
-import { type ListId, listNames } from '@lt/content/lists';
-
-const groups: [string, ListId[]][] = [
-  ['Our own list', ['durbaCore', 'durbaMain', 'durbaFull']],
-  ['Known lists', ['neetcode150', 'neetcode250', 'blind75']],
-];
+import { type ListId, listGroups, listNames } from '@lt/content/lists';
 
 /** Chooses the problem list to work through. `sizes` fills in the number where the name lacks it. */
 export function ListSelect<L extends ListId | 'all'>({
@@ -27,8 +22,8 @@ export function ListSelect<L extends ListId | 'all'>({
     <label>
       <span className="sr-only">Problem list</span>
       <select value={value} onChange={(event) => onChange(event.target.value as L)}>
-        {groups.map(([group, lists]) => (
-          <optgroup key={group} label={group}>
+        {listGroups.map(({ name, lists }) => (
+          <optgroup key={name} label={name}>
             {lists.map((id) => option(id as L, listNames[id]))}
           </optgroup>
         ))}

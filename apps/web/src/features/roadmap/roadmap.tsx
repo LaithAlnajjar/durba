@@ -1,10 +1,10 @@
 'use client';
 
 import type { Topic } from '@lt/content';
-import { listNames } from '@lt/content/lists';
+import { listNames, type RoadList } from '@lt/content/lists';
 import Link from 'next/link';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { type RoadList, usePreference } from '@/shared/preferences';
+import { usePreference } from '@/shared/preferences';
 import { ListSelect } from '@/shared/problems/list-select';
 import type { PlacedProblem } from '@/shared/problems/practice-list';
 import type { WrittenChapter } from '@/shared/progress/chapters';

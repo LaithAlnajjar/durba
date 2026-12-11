@@ -573,6 +573,28 @@
       }
     }
   }
+  /* On phones, the rest of a row goes below the title, so the title has room. */
+  .practice-row {
+    @media (width < 40rem) {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+      padding: 0.6rem 0;
+      & > a:first-of-type {
+        grid-column: 2 / 4;
+        padding: 0;
+      }
+      & > :nth-last-child(1) {
+        grid-area: 1 / 4;
+      }
+      & > .practice-must,
+      & > .problem-difficulty {
+        grid-area: 2 / 2;
+      }
+      & > .practice-must + .problem-difficulty {
+        grid-area: 2 / 3;
+      }
+    }
+  }
   .practice-lesson {
     display: block;
     margin-top: 0.15rem;

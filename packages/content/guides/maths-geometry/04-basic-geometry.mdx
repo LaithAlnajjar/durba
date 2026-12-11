@@ -163,7 +163,7 @@ In a search for shapes, ask how few points already fix the shape. Try only those
 - **Dividing to compare slopes.** Use the shortened pair, or multiply crosswise: $a/b = c/d$ if $a \cdot d = b \cdot c$.
 - **Vertical lines.** `dx` is 0.
 - **Do boxes that only touch overlap?** Usually not. It decides between `<` and `<=`, so ask.
-- **Forgetting that points can appear twice.**
+- **Forgetting that points can appear twice.** Between two equal points there's no direction, and the code above would divide by 0. If it can happen, count the equal points on their own.
 
 ## Wrap-up
 

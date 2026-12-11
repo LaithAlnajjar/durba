@@ -10,6 +10,7 @@ export * from './design';
 export * from './design-interview';
 export * from './diagram';
 export * from './evidence';
+export * from './glossary';
 export * from './lists';
 export * from './own-list';
 export * from './practice';

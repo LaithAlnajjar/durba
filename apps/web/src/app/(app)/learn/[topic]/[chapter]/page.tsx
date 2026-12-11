@@ -90,7 +90,7 @@ export default async function ChapterPage({ params }: Props) {
           </div>
           <div className="mx-auto w-full min-w-0 max-w-[42.5rem]">
             <article id={START} className="prose">
-              <ChapterBody source={current.body} />
+              <ChapterBody source={current.body} href={current.href} />
             </article>
             <Completed
               topic={current.topic}

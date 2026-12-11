@@ -8,11 +8,13 @@ import { resultNames } from '@/shared/problems/results';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
 import { dayOf, problemDue } from '@/shared/progress/schedule';
+import { SignInTo } from '@/shared/sign-in-link';
 
 const CONFIDENCE = ['Lost', 'Shaky', 'Okay', 'Good', 'Could teach it'];
 
 export function StarButton({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
+  if (state === 'visitor') return null;
   const starred = problems.get(slug)?.starred ?? false;
   return (
     <button
@@ -33,6 +35,7 @@ export function StarButton({ slug }: { slug: string }) {
 export function MyTries({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
   const [problem, setProblem] = useState<string>();
+  if (state === 'visitor') return <SignInTo />;
   if (state === 'offline') {
     return <p className="text-muted">{CANT_LOAD}</p>;
   }

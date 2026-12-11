@@ -11,6 +11,7 @@ import { KnewIt } from '@/shared/progress/knew-it';
 import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf, problemDue, questionDue } from '@/shared/progress/schedule';
+import { SignInTo } from '@/shared/sign-in-link';
 import type { ReviewCard } from './questions';
 import { type DescribedProblem, WhichPattern } from './which-pattern';
 
@@ -52,18 +53,28 @@ export function Review({
     ...[...questions.values()].map((q) => questionDue(q.answers)),
   ].filter((day) => day !== undefined && day > today) as Day[];
   const known = new Set(
-    chapters.filter((c) => litSections(c, read).length > 0).map((c) => c.topic),
+    chapters
+      .filter((c) => state === 'visitor' || litSections(c, read).length > 0)
+      .map((c) => c.topic),
   );
 
   return (
     <>
-      <p className="mt-3 text-xl text-muted" aria-live="polite">
-        {dueText(questionsDue.length, problemsDue.length)
-          ? `${dueText(questionsDue.length, problemsDue.length)} to bring back today.`
-          : upcoming.length > 0
-            ? `Nothing is due today. The next one comes back ${inDays(Math.min(...upcoming) - today)}.`
-            : 'Nothing to review yet. Read a chapter or solve a problem, and it comes back here.'}
-      </p>
+      {state === 'visitor' ? (
+        <div className="mt-5">
+          <SignInTo>
+            be asked again about what you have read and solved, before you forget it
+          </SignInTo>
+        </div>
+      ) : (
+        <p className="mt-3 text-xl text-muted" aria-live="polite">
+          {dueText(questionsDue.length, problemsDue.length)
+            ? `${dueText(questionsDue.length, problemsDue.length)} to bring back today.`
+            : upcoming.length > 0
+              ? `Nothing is due today. The next one comes back ${inDays(Math.min(...upcoming) - today)}.`
+              : 'Nothing to review yet. Read a chapter or solve a problem, and it comes back here.'}
+        </p>
+      )}
 
       {(card || answered > 0) && (
         <section className="mt-12">

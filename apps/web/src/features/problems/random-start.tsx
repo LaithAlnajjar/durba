@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ListSelect } from '@/shared/problems/list-select';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
+import { SignInTo } from '@/shared/sign-in-link';
 import { listName, startRun } from './random-rules';
 
 /** Carry on with a list in random order, or start one. */
@@ -19,6 +20,9 @@ export function RandomStart({ problems }: { problems: { slug: string; lists: Lis
   const [failed, setFailed] = useState(false);
 
   if (state === 'loading') return null;
+  if (state === 'visitor') {
+    return <SignInTo>start. Your place in each list is saved to your account</SignInTo>;
+  }
   if (state === 'offline') {
     return <p className="text-lg">{CANT_LOAD}</p>;
   }

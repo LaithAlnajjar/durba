@@ -9,6 +9,7 @@ import { type KeyboardEvent, useEffect, useState } from 'react';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
 import { ListSelect } from '@/shared/problems/list-select';
 import { resultNames } from '@/shared/problems/results';
+import { SolvedCount } from '@/shared/problems/solved-count';
 import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
 import { Sign } from '@/shared/sign';
@@ -73,7 +74,7 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
             ))}
           </select>
         </label>
-        <label>
+        <label className="visitor:hidden">
           <span className="sr-only">Progress</span>
           <select
             value={filters.status}
@@ -105,7 +106,7 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
         </label>
       </div>
       <p className="mt-4 text-muted" aria-live="polite">
-        {solved(shown)} of {shown.length} solved.
+        <SolvedCount solved={solved(shown)} total={shown.length} />.
         <span className="hidden sm:inline"> Press j and k to move, Enter to open.</span>
       </p>
       {shown.length === 0 && (
@@ -136,7 +137,7 @@ export function ProblemList({ problems }: { problems: ListedProblem[] }) {
           <h2 className="mb-2 flex items-baseline gap-4 text-2xl">
             <Sign>{topic}</Sign>
             <span className="text-lg text-muted">
-              {solved(group)} of {group.length} solved
+              <SolvedCount solved={solved(group)} total={group.length} />
             </span>
           </h2>
           <ul className="divide-y divide-line">

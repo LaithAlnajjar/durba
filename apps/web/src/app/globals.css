@@ -14,6 +14,9 @@
 @import "../features/roadmap/roadmap.css" layer(features);
 @import "../features/search/search.css" layer(features);
 
+/* For what only visitors see, or never see. `shared/visitor.ts` says who is one. */
+@custom-variant visitor (:root[data-visitor] &);
+
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;

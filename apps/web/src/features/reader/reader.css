@@ -256,3 +256,62 @@
     }
   }
 }
+
+/* Words you marked yourself. */
+::highlight(mine) {
+  background-color: color-mix(in oklab, var(--tone-invariant) 30%, transparent);
+}
+
+.my-quote {
+  display: block;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--tone-invariant);
+  color: var(--muted);
+  white-space: pre-line;
+  &:is(a):hover {
+    color: var(--heading);
+  }
+}
+
+.note-box {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  & textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--page);
+    color: var(--ink);
+    resize: vertical;
+  }
+}
+
+.text-button {
+  min-height: 2.75rem;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Above the navigation on phones. */
+.selection-bar {
+  position: fixed;
+  inset: auto 1rem 4.75rem;
+  z-index: 25;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--raised);
+  @media (width >= 40rem) {
+    inset: auto auto 2rem 50%;
+    width: max-content;
+    max-width: 32rem;
+    translate: -50%;
+    &:has(form) {
+      width: 32rem;
+    }
+  }
+}

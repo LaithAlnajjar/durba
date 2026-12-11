@@ -21,7 +21,14 @@ export default function GuidesPage() {
         <Link href="/learn/glossary" className="text-accent underline underline-offset-4">
           glossary
         </Link>
-        .
+        .{' '}
+        <span className="visitor:hidden">
+          What you highlight and write is in{' '}
+          <Link href="/learn/notes" className="text-accent underline underline-offset-4">
+            your notes
+          </Link>
+          .
+        </span>
       </p>
       <TopicList parts={curriculum} />
     </main>

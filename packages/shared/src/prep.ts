@@ -66,6 +66,27 @@ export const readSectionsSchema = z.object({
 });
 export type ReadSections = z.infer<typeof readSectionsSchema>;
 
+const marginNote = z.string().max(20_000);
+
+/** A passage of a guide that you marked, a note of your own, or both. */
+export const newMarginNoteSchema = z
+  .object({
+    topic: slug,
+    chapter: slug,
+    /** The id of the heading it is under. */
+    section: z.string().min(1).max(200),
+    /** The marked words. Empty for a note about the whole guide. */
+    quote: z.string().max(5000),
+    /** A few words in front of the quote, to find the right place if the quote comes up twice. */
+    before: z.string().max(100),
+    note: marginNote,
+  })
+  .refine(({ quote, note }) => quote.trim() !== '' || note.trim() !== '');
+export type NewMarginNote = z.infer<typeof newMarginNoteSchema>;
+
+export const marginNoteChangeSchema = z.object({ note: marginNote });
+export type MarginNoteChange = z.infer<typeof marginNoteChangeSchema>;
+
 export const completionSchema = z.object({ completed: z.boolean() });
 export type Completion = z.infer<typeof completionSchema>;
 
@@ -98,6 +119,11 @@ export interface ChapterProgress {
   completedAt: string | null;
 }
 
+export interface MarginNote extends NewMarginNote {
+  id: string;
+  at: string;
+}
+
 export interface QuestionProgress {
   question: string;
   /** Newest first. */
@@ -125,4 +151,6 @@ export interface PrepProgress {
   designs: DesignAttempt[];
   /** The one you worked on last comes first. */
   runs: PracticeRun[];
+  /** Oldest first. */
+  marginNotes: MarginNote[];
 }

@@ -53,6 +53,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
   stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
   algorithms or system design. The town is gone.
+- **Offline.** A page you have opened can be read again without a connection, and Durba can be added to a phone's
+  home screen. `public/sw.js` answers from what `keep-offline.tsx` kept. Nothing personal is kept. What you read
+  is saved later, but tries, notes and answers need a connection and say so.
 - **Reading without an account** (§4.10). Every page is open. Where something would be saved, one line says
   "Sign in to save your progress", and signing in brings you back to the same page. Nothing is kept for
   visitors except their choice of colours, code language and list.

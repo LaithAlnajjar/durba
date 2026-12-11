@@ -14,6 +14,7 @@ import { practice } from '../practice';
 import { allChapters, allCheatSheets } from './chapters';
 import { topics } from './curriculum';
 import { allDesigns } from './design';
+import { glossary } from './glossary';
 import { codeUnits } from './guide-code';
 import { loadProblems } from './problems';
 import { questionId, selfTestsIn } from './questions';
@@ -120,3 +121,16 @@ function headingIds(body: string): Set<string> {
     ),
   );
 }
+
+it('explains every word of the glossary in a guide, in alphabetical order', () => {
+  for (const { word, also = [], href } of glossary) {
+    const body = chapters.find((c) => c.href === href)?.body.toLowerCase() ?? '';
+    const ways = [word, ...also].map((w) => w.toLowerCase());
+    expect(
+      ways.some((w) => body.includes(w)),
+      `${word}: ${href}`,
+    ).toBe(true);
+  }
+  const words = glossary.map((t) => t.word);
+  expect(words).toEqual(words.toSorted((a, b) => a.localeCompare(b)));
+});

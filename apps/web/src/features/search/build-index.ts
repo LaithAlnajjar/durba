@@ -6,6 +6,7 @@ import {
   type Design,
   findTopic,
   type Problem,
+  type Term,
   topics,
 } from '@lt/content';
 import { splitSections } from '@/shared/sections';
@@ -24,6 +25,7 @@ export function buildSearchDocs(
   problems: Problem[],
   designs: Design[],
   companies: Company[],
+  glossary: Term[],
 ): SearchDoc[] {
   const topicDocs = topics.map((t) => ({
     id: `/learn/${t.slug}`,
@@ -72,6 +74,13 @@ export function buildSearchDocs(
     context: 'Company',
     text: 'interview questions asked',
   }));
+  const termDocs = glossary.map(({ word, meaning, href }) => ({
+    id: `glossary:${word}`,
+    href,
+    title: word,
+    context: 'Glossary',
+    text: meaning,
+  }));
   return [
     ...topicDocs,
     ...sectionDocs,
@@ -79,5 +88,6 @@ export function buildSearchDocs(
     ...problemDocs,
     ...designDocs,
     ...companyDocs,
+    ...termDocs,
   ];
 }

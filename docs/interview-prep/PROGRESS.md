@@ -53,6 +53,8 @@ Where the build stands. Updated with each finished piece; details are in the git
   walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
   stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
   algorithms or system design. The town is gone.
+- **Glossary.** `packages/content/src/glossary.ts` has the words that come back in many guides. The first use of one
+  in a chapter is underlined and explains itself. All of them are at `/learn/glossary` and in the search.
 - **Offline.** A page you have opened can be read again without a connection, and Durba can be added to a phone's
   home screen. `public/sw.js` answers from what `keep-offline.tsx` kept. Nothing personal is kept. What you read
   is saved later, but tries, notes and answers need a connection and say so.

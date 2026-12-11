@@ -1,0 +1,1 @@
+ALTER TABLE "prep"."chapter_reading" ADD COLUMN "completed_at" timestamp with time zone;

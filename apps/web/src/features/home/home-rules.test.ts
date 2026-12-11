@@ -16,7 +16,7 @@ const reading = (entries: Record<string, [sections: string[], day: number]>) =>
   new Map(
     Object.entries(entries).map(([key, [sections, day]]) => [
       key,
-      { sections, lastReadAt: `2026-12-0${day}` },
+      { sections, lastReadAt: `2026-12-0${day}`, completedAt: null },
     ]),
   );
 

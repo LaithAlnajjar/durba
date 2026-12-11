@@ -69,9 +69,9 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Next
 
-1. A review pass over every guide, cheat sheet and design page, in the order of the curriculum. Read in full so far:
-   everything from Solving problems to Binary search trees. They were right, and needed three small additions.
-   Go on with Heaps.
+1. System design has no chapter yet on live updates (polling, server-sent events, WebSockets) or on preparing a
+   feed in advance. Chats and feeds are common questions. Everything else has been read in full, every guide,
+   cheat sheet and design page, and needed only small fixes.
 2. More company research. Airbnb, JPMorgan, TikTok, Nvidia and Databricks have the fewest reports.
 
 Only one requirement in scope isn't built: importing NeetCode progress (R5). It needs a real export to build against.

@@ -1,4 +1,6 @@
 export { diagrams } from '../diagrams';
+export { companies } from '../evidence/companies';
+export { otherProblems } from '../evidence/other-problems';
 export { reports } from '../evidence/reports';
 export { practice } from '../practice';
 export { durbaList, updated as durbaUpdated } from '../problems/durba';

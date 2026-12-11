@@ -4,6 +4,7 @@
 @import "../features/landing/landing.css" layer(components);
 @import "../features/home/home.css" layer(components);
 @import "../features/auth/auth.css" layer(components);
+@import "../features/companies/companies.css" layer(components);
 
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;
@@ -1040,8 +1041,8 @@
     border-top: 1px solid var(--line);
   }
 
-  /* Guides come in two tracks. */
-  .track-switch {
+  /* Links between pages that share one place in the main navigation. */
+  .page-switch {
     display: flex;
     gap: 1.75rem;
     margin-top: 1.25rem;

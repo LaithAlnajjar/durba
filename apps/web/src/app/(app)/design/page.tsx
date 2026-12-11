@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LastTry } from '@/features/design/last-try';
 import { TopicList } from '@/features/reader/topic-list';
-import { TrackSwitch } from '@/features/reader/track-switch';
 import { kindNames } from '@/shared/design/kinds';
 import { getDesigns } from '@/shared/designs';
+import { PageSwitch } from '@/shared/page-switch';
 import { Sign } from '@/shared/sign';
 
 export const metadata: Metadata = { title: 'System design' };
@@ -14,7 +14,7 @@ export default function SystemDesignPage() {
   return (
     <main id="main" className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
       <h1 className="text-6xl font-bold">Guides</h1>
-      <TrackSwitch here="/design" />
+      <PageSwitch of="guides" here="/design" />
       <p className="mt-6 text-lg text-muted">
         Read a topic, then try a design against the clock. Start with{' '}
         <Link href="/learn/design-interview" className="text-accent underline underline-offset-4">

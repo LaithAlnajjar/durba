@@ -12,10 +12,9 @@ import {
 import type { DesignAttempt, NewDesignAttempt } from '@lt/shared';
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { CANT_SAVE } from '@/shared/progress/messages';
 import { addDesignAttempt, removeDesignAttempt, useProgress } from '@/shared/progress/progress';
 import { type Clock, clockText, elapsed, parseClock, pause, resume } from './clock-rules';
-
-const CANT_SAVE = 'That was not saved. Check that the API is running, then try again.';
 
 /** The clock, then the worked design, then your own scores for the same try. */
 export function Attempt({

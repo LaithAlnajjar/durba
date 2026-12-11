@@ -7,6 +7,7 @@ import { resultNames } from '@/shared/problems/results';
 import { litSections, type WrittenChapter } from '@/shared/progress/chapters';
 import { dueProblems, dueQuestions, dueText } from '@/shared/progress/due';
 import { KnewIt } from '@/shared/progress/knew-it';
+import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf, problemDue, questionDue } from '@/shared/progress/schedule';
 import type { ReviewCard } from './questions';
@@ -35,7 +36,7 @@ export function Review({
   const [limit, setLimit] = useState(QUESTIONS_PER_SITTING);
   if (state === 'loading') return <p className="text-muted">Looking up what is due…</p>;
   if (state === 'offline') {
-    return <p className="text-muted">Your progress can’t be loaded right now.</p>;
+    return <p className="text-muted">{CANT_LOAD}</p>;
   }
 
   const today = dayOf(new Date());

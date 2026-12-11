@@ -6,10 +6,12 @@ import type {
   NewAnswer,
   NewAttempt,
   NewDesignAttempt,
+  PracticeRun,
   PrepProgress,
   ProblemNotes,
   ProblemProgress,
   QuestionProgress,
+  Run,
 } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { addPending, clearPending, type PendingRead, pendingReads } from './pending-reads';
@@ -24,6 +26,8 @@ interface Progress {
   questions: ReadonlyMap<string, QuestionProgress>;
   /** Tries at system design problems, newest first. */
   designs: readonly DesignAttempt[];
+  /** Lists you solve in random order, the one you worked on last first. */
+  runs: readonly PracticeRun[];
 }
 
 const EMPTY: Progress = {
@@ -32,6 +36,7 @@ const EMPTY: Progress = {
   chapters: new Map(),
   questions: new Map(),
   designs: [],
+  runs: [],
 };
 
 let progress = EMPTY;
@@ -66,6 +71,7 @@ async function load(): Promise<void> {
       chapters: new Map(saved.chapters.map((c) => [chapterKey(c), c])),
       questions: new Map(saved.questions.map((q) => [q.question, q])),
       designs: saved.designs,
+      runs: saved.runs,
     });
     await Promise.all(waiting.map(saveReading));
   } catch {
@@ -129,6 +135,11 @@ export async function addDesignAttempt(slug: string, attempt: NewDesignAttempt):
 export async function removeDesignAttempt(id: string): Promise<void> {
   await request('DELETE', `/prep/design-attempts/${id}`);
   update({ designs: progress.designs.filter((d) => d.id !== id) });
+}
+
+export async function saveRun(list: string, run: Run): Promise<void> {
+  const saved = await request<PracticeRun>('PUT', `/prep/runs/${list}`, run);
+  update({ runs: [saved, ...progress.runs.filter((r) => r.list !== list)] });
 }
 
 function setProblem(problem: ProblemProgress): void {

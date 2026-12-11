@@ -75,6 +75,19 @@ export const answers = prep.table(
   (t) => [index('answers_user_id_question_idx').on(t.userId, t.question)],
 );
 
+/** A problem list being solved in random order: what is left of it, next one first. */
+export const practiceRuns = prep.table(
+  'practice_runs',
+  {
+    userId: userId(),
+    list: text('list').notNull(),
+    remaining: text('remaining').array().notNull(),
+    total: smallint('total').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.list] })],
+);
+
 export const chapterReading = prep.table(
   'chapter_reading',
   {

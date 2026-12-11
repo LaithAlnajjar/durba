@@ -1,0 +1,127 @@
+---
+title: When the server has news
+summary: A browser asks and a server answers. So how does a message reach somebody who didn't ask?
+minutes: 12
+status: draft
+---
+
+Anna writes "I'm here" to Ben. Her message reaches your server in 50 ms. Ben is looking at the chat. How does he get it?
+
+His browser hasn't asked for anything, and a server can only **answer**. It can't call Ben. That's the problem behind every chat, live score, delivery map and "somebody is typing".
+
+There are four ways to solve it. Start with the first, and only go on if it isn't enough.
+
+## Ask again and again
+
+Ben's browser asks every few seconds: "anything new?" That's **polling**. It's an ordinary request, any server can answer it, and if one gets lost, the next one makes up for it.
+
+You pay with two things: he waits up to a few seconds, and nearly every answer is "no". Work out how many there are:
+
+```text
+5,000 people, every 5 seconds        1,000 a second, no problem
+1,000,000 people, every 3 seconds    over 300,000 a second, nearly all for nothing
+```
+
+For "is my export ready?", polling is the right answer. For a chat with a million people online, it isn't.
+
+## Let the question wait
+
+The browser asks, and the server **doesn't answer until there's something to say**, or until half a minute is over. Then the browser asks again at once. That's **long polling**.
+
+Now news arrives right away, and there are far fewer empty answers. But each waiting question holds a connection open. It's a good way out if something between you and the user doesn't let the next two through.
+
+## Keep the line open
+
+**Server-sent events** (SSE): the browser asks once, and the answer never ends. The server writes another line into it whenever something happens. It only goes in **one direction**. The browser connects again by itself if the line breaks, and it says what it saw last.
+
+**WebSocket**: the connection begins as a request and then turns into a line on which **both** sides can speak at any time. You have to take care of connecting again yourself.
+
+| | Direction | Good for |
+| --- | --- | --- |
+| Polling | the browser asks | a status that changes now and then |
+| Long polling | the browser asks, the server waits | a fallback |
+| Server-sent events | server to browser | scores, notifications, progress, a feed |
+| WebSocket | both | chat, games, editing together |
+
+Ask yourself how much the browser has to **say**. If it's little, SSE is enough, because it can still send ordinary requests.
+
+<Callout kind="trap">
+"It has to be live, so I'd use WebSockets." Ask first how late it may be. If five seconds are fine, then polling saves you everything in the rest of this chapter.
+</Callout>
+
+## Which server has Ben?
+
+An open line belongs to **one** server. Anna is connected to A, and Ben to B. The message arrives at A, and A doesn't know Ben.
+
+<Diagram id="push-path" caption="First (1) save it. Then (2) let the servers tell each other." />
+
+So the servers need something between them. Each server says which chats its people are looking at, and gets only the messages for those. It's called **publish and subscribe**, or pub/sub, and Redis can do it, for example.
+
+[App servers keep nothing that matters](/learn/requests-state/where-state-lives), and that's still true. The open line is state, but it's one you may lose: if B dies, Ben's browser connects to another server and goes on.
+
+Be careful when a server with 50,000 open lines stops. All 50,000 come back at the same moment. Let them wait for a [random time](/learn/queues/retries-without-harm) first, and don't replace all the servers at once.
+
+## What if Ben wasn't there?
+
+His train is in a tunnel for a minute. Three messages are sent to a line that nobody's holding. They're gone.
+
+That's why the order in the drawing matters: **first save, then tell**. The truth is in the database. What goes over the line is only a quick way to hear about it.
+
+Give the messages of each chat a number that goes up. When Ben is back, he says what he has, and gets the rest:
+
+```python
+def missed(chat: list[tuple[int, str]], last_seen: int) -> list[str]:
+    """Messages are (number, text), in order."""
+    return [text for number, text in chat if number > last_seen]
+```
+
+```python check
+chat = [(1, "Hi"), (2, "I'm here"), (3, "Where are you?")]
+assert missed(chat, 1) == ["I'm here", "Where are you?"]
+assert missed(chat, 3) == []
+```
+
+It's the [cursor](/learn/requests-state/design-the-api) from before. And the same number helps with two other things: if a message arrives twice, Ben's phone already has that number. If 5 comes after 3, it knows that one is missing, and asks.
+
+<Callout kind="invariant">
+Every message is saved before anyone is told about it. So whoever was away can ask for what they missed.
+</Callout>
+
+If the app isn't open at all, there's no line. Then Apple's or Google's **push service** wakes up the phone. It may be late or not arrive, so it only says "there's something new", and the app asks you for it.
+
+## How many lines?
+
+An open line that says nothing costs a bit of memory, and hardly any work. One server can often hold tens of thousands. So a million people online need perhaps 20 to 50 servers, and you count them by **open lines**, not by requests per second.
+
+How do you know that somebody has gone? A phone without a signal doesn't say goodbye. So both sides send a tiny message every half a minute or so, a **heartbeat**. If a few are missing, close the line. "Online" in a chat means just that: a heartbeat came in not long ago.
+
+<Callout kind="interview">
+Go through one message: "Anna's request saves it and gives it number 842. Her server publishes it. Ben's server has his line open and passes it on. If he's offline, he asks for everything after 841 when he's back." That covers speed, several servers and lost messages in four sentences.
+</Callout>
+
+<Takeaways>
+
+- Ask how late it may be. Polling is enough more often than you'd think.
+- Server to browser: server-sent events. Both ways: WebSocket.
+- An open line belongs to one server, so the servers must tell each other.
+- Save first, then tell. Numbers show what somebody missed.
+
+</Takeaways>
+
+<SelfTest question="Two people in a chat are connected to different servers. How does a message get from one to the other?">
+
+The first server saves it and publishes it to the chat's channel. The other server has subscribed to that channel because one of its people is in the chat, and it passes the message on over the open connection.
+
+</SelfTest>
+
+<SelfTest question="A phone loses its signal for a minute while messages are sent. How does it get them?">
+
+They were saved before they were sent out, and each has a number. When the phone connects again, it says the last number it has, and gets everything after it.
+
+</SelfTest>
+
+<SelfTest question="A page shows whether a report is ready, which takes a few minutes. Which way would you choose?">
+
+Polling every few seconds. Nobody minds a short delay, few people are waiting at once, and it needs nothing new. A permanent connection would be more to run without any gain.
+
+</SelfTest>

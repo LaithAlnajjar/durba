@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LogoutButton } from '@/features/auth/logout-button';
 import { SearchDialog } from '@/features/search/search-dialog';
+import { KeepOffline } from '@/shared/keep-offline';
 import { MainNav } from '@/shared/main-nav';
 import { SignInLink } from '@/shared/sign-in-link';
 import { ThemeToggle } from '@/shared/theme-toggle';
@@ -31,6 +32,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       {children}
+      <KeepOffline />
     </>
   );
 }

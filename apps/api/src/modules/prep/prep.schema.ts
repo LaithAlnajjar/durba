@@ -96,6 +96,7 @@ export const chapterReading = prep.table(
     chapter: text('chapter').notNull(),
     sections: text('sections').array().notNull().default(sql`'{}'`),
     lastReadAt: timestamp('last_read_at', { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.topic, t.chapter] })],
 );

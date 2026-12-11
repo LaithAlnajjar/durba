@@ -42,7 +42,12 @@ it('asks new questions only from chapters you have read', () => {
       questions,
       answers,
       chapters,
-      new Map(read.map((c) => [`hashing/${c}`, { sections: ['start'], lastReadAt: at(1) }])),
+      new Map(
+        read.map((c) => [
+          `hashing/${c}`,
+          { sections: ['start'], lastReadAt: at(1), completedAt: null },
+        ]),
+      ),
       today,
     ).map((q) => q.key.replace('hashing/', ''));
 

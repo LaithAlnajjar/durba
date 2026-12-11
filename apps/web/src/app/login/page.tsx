@@ -1,15 +1,9 @@
 import type { Metadata } from 'next';
-import { LoginForm } from '@/features/auth/login-form';
+import { Doorway } from '@/features/auth/doorway';
+import { safeNext } from '@/features/auth/safe-next';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default function LoginPage() {
-  return (
-    <main className="grid min-h-dvh place-items-center px-5">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-8 text-6xl font-bold">Durba</h1>
-        <LoginForm />
-      </div>
-    </main>
-  );
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  return <Doorway mode="sign-in" next={safeNext((await searchParams).next)} />;
 }

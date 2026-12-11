@@ -36,7 +36,9 @@ const NAMED: { slug: string; name?: string }[] = [
 
 /** What visitors see first. The whole page follows one problem: the rain between the roofs. */
 export function Landing() {
-  const start = getChapters()[0]?.href ?? '/learn';
+  const first = getChapters()[0]?.href ?? '/learn';
+  // Reading needs an account for now (REQUIREMENTS.md §4.10).
+  const start = `/register?next=${encodeURIComponent(first)}`;
   return (
     <>
       <header className="landing-header">

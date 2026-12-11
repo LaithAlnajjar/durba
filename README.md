@@ -11,9 +11,11 @@ Needs Node 24, pnpm 10 and Docker.
 pnpm install
 pnpm setup:env                                  # writes local .env files with a fresh secret
 pnpm db:up && pnpm db:migrate
-pnpm user:create -- --email you@example.com     # asks for a password; run again to reset it
 pnpm dev                                        # web: http://localhost:3100
 ```
+
+Create your account at `/register`. If you forget the password, `pnpm user:create -- --email you@example.com`
+sets a new one.
 
 | Port | Service                                             |
 | ---- | --------------------------------------------------- |

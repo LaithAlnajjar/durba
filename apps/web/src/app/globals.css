@@ -3,6 +3,7 @@
 @import "../shared/diagram/diagram.css" layer(components);
 @import "../features/landing/landing.css" layer(components);
 @import "../features/home/home.css" layer(components);
+@import "../features/auth/auth.css" layer(components);
 
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", sans-serif;

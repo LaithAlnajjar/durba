@@ -6,6 +6,7 @@
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
+import { PASSWORD_MIN } from '@lt/shared';
 import { z } from 'zod';
 import { users } from '../modules/auth/auth.schema';
 import { hashPassword } from '../modules/auth/passwords';
@@ -34,8 +35,11 @@ async function main(): Promise<void> {
     allowPositionals: true,
   });
   const email = z.email().trim().toLowerCase().parse(values.email);
-  const password = process.env.LT_PASSWORD ?? (await promptHidden('Password (min 12 chars): '));
-  if (password.length < 12) throw new Error('Password must be at least 12 characters');
+  const password =
+    process.env.LT_PASSWORD ?? (await promptHidden(`Password (min ${PASSWORD_MIN} chars): `));
+  if (password.length < PASSWORD_MIN) {
+    throw new Error(`Password must be at least ${PASSWORD_MIN} characters`);
+  }
 
   const { db, pool } = createDatabase(loadEnv().DATABASE_URL);
   const passwordHash = await hashPassword(password);

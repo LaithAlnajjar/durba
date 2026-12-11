@@ -1,6 +1,14 @@
-import { type LoginRequest, loginRequestSchema, type MeResponse, SESSION_COOKIE } from '@lt/shared';
+import {
+  type LoginRequest,
+  loginRequestSchema,
+  type MeResponse,
+  type RegisterRequest,
+  registerRequestSchema,
+  SESSION_COOKIE,
+} from '@lt/shared';
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -14,7 +22,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { ENV, type Env } from '../../platform/config/env';
 import { ZodPipe } from '../../platform/http/zod.pipe';
-import { AuthService } from './auth.service';
+import { AuthService, type IssuedSession } from './auth.service';
 import type { AuthenticatedRequest, AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
 import { Public } from './public.decorator';
@@ -28,6 +36,19 @@ export class AuthController {
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('register')
+  async register(
+    @Body(new ZodPipe(registerRequestSchema)) body: RegisterRequest,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<MeResponse> {
+    const session = await this.auth.register(body.email, body.password, req.get('user-agent'));
+    if (!session) throw new ConflictException('This email already has an account');
+    return this.signIn(res, session);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
   async login(
@@ -37,11 +58,7 @@ export class AuthController {
   ): Promise<MeResponse> {
     const session = await this.auth.login(body.email, body.password, req.get('user-agent'));
     if (!session) throw new UnauthorizedException('Email or password is incorrect');
-    res.cookie(SESSION_COOKIE, session.token, {
-      ...this.cookieOptions(),
-      expires: session.expiresAt,
-    });
-    return session.user;
+    return this.signIn(res, session);
   }
 
   @Post('logout')
@@ -57,6 +74,14 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): MeResponse {
     return user;
+  }
+
+  private signIn(res: Response, session: IssuedSession): AuthUser {
+    res.cookie(SESSION_COOKIE, session.token, {
+      ...this.cookieOptions(),
+      expires: session.expiresAt,
+    });
+    return session.user;
   }
 
   private cookieOptions(): CookieOptions {

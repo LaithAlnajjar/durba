@@ -6,7 +6,9 @@ import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
 import { sessions, users } from './auth.schema';
 import type { AuthUser } from './auth.types';
-import { verifyPassword } from './passwords';
+import { hashPassword, verifyPassword } from './passwords';
+
+type User = typeof users.$inferSelect;
 
 export interface IssuedSession {
   token: string;
@@ -21,12 +23,30 @@ export class AuthService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
+  /** Creates an account and signs it in, or returns null when the email already has one. */
+  async register(
+    email: string,
+    password: string,
+    userAgent?: string,
+  ): Promise<IssuedSession | null> {
+    const passwordHash = await hashPassword(password);
+    // The unique email decides, so two requests at once can't both succeed.
+    const [user] = await this.db
+      .insert(users)
+      .values({ email, passwordHash })
+      .onConflictDoNothing({ target: users.email })
+      .returning();
+    return user ? this.startSession(user, userAgent) : null;
+  }
+
   /** Returns a new session for valid credentials, or null. */
   async login(email: string, password: string, userAgent?: string): Promise<IssuedSession | null> {
     const [user] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
     const valid = await verifyPassword(user?.passwordHash ?? null, password);
-    if (!user || !valid) return null;
+    return user && valid ? this.startSession(user, userAgent) : null;
+  }
 
+  private async startSession(user: User, userAgent?: string): Promise<IssuedSession> {
     const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
     const [session] = await this.db
       .insert(sessions)
@@ -66,6 +86,6 @@ export class AuthService {
   }
 }
 
-function toAuthUser(user: typeof users.$inferSelect): AuthUser {
+function toAuthUser(user: User): AuthUser {
   return { id: user.id, email: user.email, displayName: user.displayName };
 }

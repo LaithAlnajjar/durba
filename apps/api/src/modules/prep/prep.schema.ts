@@ -89,6 +89,23 @@ export const practiceRuns = prep.table(
   (t) => [primaryKey({ columns: [t.userId, t.list] })],
 );
 
+/** Passages marked in the guides, and notes on them. */
+export const marginNotes = prep.table(
+  'margin_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    topic: text('topic').notNull(),
+    chapter: text('chapter').notNull(),
+    section: text('section').notNull(),
+    quote: text('quote').notNull(),
+    before: text('before').notNull(),
+    note: text('note').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('margin_notes_user_id_at_idx').on(t.userId, t.at)],
+);
+
 export const chapterReading = prep.table(
   'chapter_reading',
   {

@@ -5,12 +5,17 @@ import {
   completionSchema,
   type DesignAttempt,
   designParamsSchema,
+  type MarginNote,
+  type MarginNoteChange,
+  marginNoteChangeSchema,
   type NewAnswer,
   type NewAttempt,
   type NewDesignAttempt,
+  type NewMarginNote,
   newAnswerSchema,
   newAttemptSchema,
   newDesignAttemptSchema,
+  newMarginNoteSchema,
   type PracticeRun,
   type PrepProgress,
   type ProblemNotes,
@@ -112,6 +117,32 @@ export class PrepController {
     @Body(new ZodPipe(newAnswerSchema)) body: NewAnswer,
   ): Promise<QuestionProgress> {
     return this.prep.addAnswer(user.id, body);
+  }
+
+  @Post('margin-notes')
+  addMarginNote(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(newMarginNoteSchema)) body: NewMarginNote,
+  ): Promise<MarginNote> {
+    return this.prep.addMarginNote(user.id, body);
+  }
+
+  @Patch('margin-notes/:id')
+  changeMarginNote(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(marginNoteChangeSchema)) body: MarginNoteChange,
+  ): Promise<MarginNote> {
+    return this.prep.changeMarginNote(user.id, id, body.note);
+  }
+
+  @Delete('margin-notes/:id')
+  @HttpCode(204)
+  removeMarginNote(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.prep.removeMarginNote(user.id, id);
   }
 
   @Post('chapters/:topic/:chapter/read')

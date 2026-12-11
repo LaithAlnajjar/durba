@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
 import { ChapterKeys } from '@/features/reader/chapter-keys';
 import { Completed } from '@/features/reader/completed';
+import { MarginNotes } from '@/features/reader/margin-notes';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
 import { Street } from '@/features/reader/street';
@@ -92,6 +93,7 @@ export default async function ChapterPage({ params }: Props) {
             <article id={START} className="prose">
               <ChapterBody source={current.body} href={current.href} />
             </article>
+            <MarginNotes topic={current.topic} chapter={current.slug} />
             <Completed
               topic={current.topic}
               chapter={current.slug}

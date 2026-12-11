@@ -30,7 +30,7 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
 - Software engineer with real production experience (Node.js, NestJS, PostgreSQL, Docker, microservices, some AWS), targeting junior/mid backend, full-stack, and general SWE roles, FAANG included.
 - Prefers **reading** over video (video may come later).
 - Learns in **Python first, then TypeScript**, and wants both side by side. **Java** is an optional third language (off by default). No other languages.
-- One account, mine. Anyone can read without one (§4.10). No social features.
+- Anyone can register, and anyone can read without an account (§4.10). No social features.
 
 **Success criteria:** For any topic, I can open the app and (1) learn it from first principles, (2) watch the key algorithms step by step, (3) find and track the right practice problems, (4) read solutions with visualizations, and (5) revise quickly from a cheat sheet. Solving happens on LeetCode, one click away. Pages must load instantly no matter how long the content is.
 
@@ -156,7 +156,7 @@ Rule of thumb: **MIT/CC-BY content can be imported with attribution. Anything el
 
 ### Non-goals (for now)
 
-- More accounts, sign-up, social features, discussions, versus mode.
+- Social features, discussions, versus mode.
 - Video courses (revisit later).
 - **A code editor, test runner or judge.** Every problem links to LeetCode, and that's where solving and submitting happen.
 - AI chat inside the app (possible later; see §8).
@@ -362,7 +362,7 @@ Today every page sends you to the login. Instead, visitors can do everything tha
 - A3. **Nothing is stored for visitors,** so nothing is promised that could get lost.
 - A4. **The API stays closed.** Every endpoint with personal data still needs a session, with tests that
   prove it. Public pages make no calls that fail for visitors.
-- A5. Registration isn't part of this. There is one account.
+- A5. Registration is separate and comes first: an email and a password of 12 characters or more.
 - A6. Before the app is put online: attribution on every page that uses imported content (C4), and the checks
   in the [identity](../brand/identity.md#before-opening-it-to-other-people).
 
@@ -478,7 +478,7 @@ Topic close: recognition cheat-sheet table (_clue → approach → invariant →
 - N1. **Speed:** content pages are statically generated. First load under 1s on a normal connection, with no lag regardless of guide length (chapters are split into pages, and visualizers hydrate lazily). Content must render even if the API is down.
 - N2. **Reading comfort:** dark-first with a light mode, roughly 70-character line length, good type scale, readable on phones.
 - N3. **Offline:** PWA. Visited content and progress work offline and sync later. (P1)
-- N4. **One account (me), open reading.** Personal data is only ever sent to its owner (§4.10). Runs locally from day one, and the same setup deploys to a server unchanged.
+- N4. **Own account, open reading.** Personal data is only ever sent to its owner (§4.10). Runs locally from day one, and the same setup deploys to a server unchanged.
 - N5. **Data safety:** nightly Postgres backups. Progress is exportable as JSON.
 - N6. **Accessibility:** keyboard-operable visualizers, `prefers-reduced-motion` honoured, colour plus label (never colour alone) in legends.
 - N7. **Extensibility:** adding a new life-area module must not touch the interview-prep module. Modules talk only through the shared platform (auth, user, review engine, search, notifications).
@@ -511,7 +511,7 @@ Topic close: recognition cheat-sheet table (_clue → approach → invariant →
 | API                  | **NestJS**                                                                                                    | You know it. Its module system matches "one module per life area". Guards for auth and DI for testing. Serves a future mobile app too. |
 | DB                   | **PostgreSQL + Drizzle**                                                                                      | You know both. One schema per module (`prep.*`, later `habits.*`) keeps domains apart.                                                 |
 | Contracts            | zod + OpenAPI → generated client (e.g. orval)                                                                 | End-to-end types without coupling web to Nest internals                                                                                |
-| Auth                 | Single-user session auth in Nest (one seeded account, httpOnly cookie, rate-limited login; passkey later)     | About half a day of work. The same code works locally and deployed.                                                                    |
+| Auth                 | Session auth in Nest (open registration, httpOnly cookie, rate-limited login and registration; passkey later) | About half a day of work. The same code works locally and deployed.                                                                    |
 | Content              | MDX in `packages/content`, compiled by Next (Shiki, KaTeX, rehype)                                            | Version-controlled and editable in VS Code. No DB needed to read.                                                                      |
 | Search               | Pagefind (static) for content + Postgres FTS for my notes                                                     |                                                                                                                                        |
 | Jobs (later)         | BullMQ + Redis in `apps/worker`                                                                               | Company-tag research runs, review reminders                                                                                            |
@@ -548,7 +548,7 @@ The order of work right now is in [PROGRESS.md](PROGRESS.md).
 
 | Question                      | Decision                                                                                                                |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Hosting & auth                | Local first, with single-user auth built in from the start so deploying later needs no rework.                          |
+| Hosting & auth                | Local first, with auth built in from the start so deploying later needs no rework.                                      |
 | Stack                         | Monorepo: Next.js web + NestJS API + Postgres/Drizzle (§7).                                                             |
 | Languages                     | Python + TypeScript; Java optional; nothing else.                                                                       |
 | NeetCode 250 / Core Skills    | Collect list membership (names only) from the logged-in NeetCode pages. Rebuild every free-visible feature our own way. |

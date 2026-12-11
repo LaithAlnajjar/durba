@@ -38,6 +38,12 @@ Where the build stands. Updated with each finished piece; details are in the git
   stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
   algorithms or system design. The town is gone.
 
+## In progress
+
+- **Sign in and register.** The API can create accounts (`POST /auth/register`). Three directions for both
+  pages are on the [canvas](https://claude.ai/artifact/LKupm7i8j93qQntoxt32Cb#page-auth). Waiting for a choice,
+  then the pages get built.
+
 ## Next
 
 The planned list is finished. What comes next is your choice: a review pass over the drafts, or one of the
@@ -52,6 +58,9 @@ In scope, but not part of the list above. Start each one only when you ask for i
 - **Reading without an account** ([§4.10](REQUIREMENTS.md#410-reading-without-an-account-p1-its-own-piece-of-work)).
 
 ## Decisions
+
+- Registering takes an email and a password, nothing else, and signs you in. Emails are not confirmed and a
+  forgotten password can't be reset by email, because the app sends no email yet. `pnpm user:create` resets one.
 
 - Visitors get the landing page at `/` through a rewrite in `proxy.ts` (the page is `/welcome`), so both
   versions of home stay static. Its other links still lead to the sign-in page until §4.10 is built.

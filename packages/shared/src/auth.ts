@@ -9,6 +9,14 @@ export const loginRequestSchema = z.object({
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
+/** Long enough that no rules about symbols are needed. */
+export const PASSWORD_MIN = 12;
+
+export const registerRequestSchema = loginRequestSchema.extend({
+  password: z.string().min(PASSWORD_MIN).max(1024),
+});
+export type RegisterRequest = z.infer<typeof registerRequestSchema>;
+
 export const meResponseSchema = z.object({
   id: z.uuid(),
   email: z.email(),

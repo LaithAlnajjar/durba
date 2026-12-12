@@ -11,7 +11,7 @@ const PLACES = [
   { href: '/problems', name: 'Problems', also: '/companies' },
 ];
 
-/** In the header on wide screens, and within reach of a thumb at the bottom on phones. */
+/** In the middle of the bar on wide screens, and a tab bar at the bottom on narrower ones. */
 export function MainNav() {
   const pathname = usePathname();
   return (
@@ -28,10 +28,21 @@ export function MainNav() {
             aria-current={here ? 'page' : undefined}
             className={href === '/' ? 'visitor:hidden' : undefined}
           >
+            <WindowIcon />
             {name}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+/** A window for each tab. The one you're on is lit. */
+function WindowIcon() {
+  return (
+    <svg viewBox="0 0 22 28" aria-hidden="true">
+      <path d="M2 27V12a9 9 0 0 1 18 0v15z" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M11 3v24M2 17h18" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
   );
 }

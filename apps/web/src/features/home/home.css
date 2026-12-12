@@ -1,8 +1,3 @@
-[data-theme="light"] .night-only,
-[data-theme="dark"] .day-only {
-  display: none;
-}
-
 .home {
   display: grid;
   background: var(--sky);
@@ -14,7 +9,7 @@
   }
   @media (width >= 64rem) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 43rem);
-    min-height: calc(100svh - 3.5rem);
+    min-height: calc(100svh - 4rem);
     padding-left: max(3rem, (100vw - 85rem) / 2 + 3rem);
   }
 }
@@ -65,45 +60,95 @@
 }
 
 .home-house {
+  --pad: 1.25rem;
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 3.75rem 1.25rem 0;
-  border-top: 1.1rem solid var(--wall-1);
-  background: var(--wall-1);
-  background-clip: padding-box;
-  box-shadow: inset 0 1.1rem 0 var(--wall-shade);
+  padding: 0 var(--pad);
+  border-top: 0.6rem solid var(--trim);
+  background:
+    radial-gradient(circle, var(--speck) 0.07rem, transparent 0.09rem) 0 0 / 1.45rem 1.2rem,
+    radial-gradient(circle, var(--speck) 0.06rem, transparent 0.08rem) 0.6rem 0.5rem / 1.05rem
+    1.85rem,
+    var(--wall-1);
+  box-shadow: inset 0 -0.9rem 0 var(--trim-dark);
   @media (width >= 40rem) {
-    padding-inline: 4rem;
+    --pad: 4rem;
   }
   @media (width >= 64rem) {
-    margin-top: 2rem;
+    margin-top: 5rem;
   }
   & ol {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 1.9rem clamp(0.4rem, 1.4vw, 1.15rem);
+    gap: 2.4rem clamp(0.7rem, 1.6vw, 1.3rem);
     &[data-few] {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1.9rem 2rem;
+      gap: 2.4rem 2.25rem;
       & a {
         height: 6.25rem;
       }
     }
   }
+  & li {
+    position: relative;
+  }
+  /* A stone frame, keystone and sill around each window, with glazing bars in it. Lit windows
+     glow at night. */
   & li a {
+    --bar: var(--wall-1);
     position: relative;
     display: block;
     height: 4.9rem;
     border-radius: 99rem 99rem 0 0;
-    background: linear-gradient(to top, var(--read) var(--lit), var(--window-dark) var(--lit));
-    box-shadow: 0 0.5rem 0 var(--wall-shade);
+    background:
+      linear-gradient(
+        to right,
+        transparent calc(50% - 1px),
+        var(--bar) 0 calc(50% + 1px),
+        transparent 0
+      ),
+      linear-gradient(to bottom, transparent 38%, var(--bar) 0 calc(38% + 2px), transparent 0),
+      linear-gradient(to top, var(--read) var(--lit), var(--window-dark) var(--lit));
+    box-shadow:
+      0 0 0 0.12rem var(--wall-shade),
+      0 0 0 0.32rem var(--trim),
+      0 0 1.75rem 0.6rem rgb(var(--glow) / calc(var(--share) * var(--glow-strength)));
+    &::before {
+      content: "";
+      position: absolute;
+      top: -0.55rem;
+      left: 50%;
+      width: 0.65rem;
+      height: 0.75rem;
+      background: var(--trim-dark);
+      clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+      translate: -50% 0;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: -0.6rem;
+      right: -0.6rem;
+      height: 0.4rem;
+      background: var(--trim-dark);
+    }
     &[data-here] {
-      background: var(--here);
+      background:
+        linear-gradient(
+          to right,
+          transparent calc(50% - 1px),
+          var(--bar) 0 calc(50% + 1px),
+          transparent 0
+        ),
+        linear-gradient(to bottom, transparent 38%, var(--bar) 0 calc(38% + 2px), transparent 0),
+        var(--here);
     }
     /* The topic's name, on pointing at its window. */
     & > span {
       position: absolute;
-      bottom: calc(100% + 0.4rem);
+      bottom: calc(100% + 0.8rem);
       left: 50%;
       z-index: 2;
       padding: 0.2rem 0.6rem 0.3rem;
@@ -122,6 +167,48 @@
       visibility: visible;
     }
   }
+  /* By day, an unread window has its shutters closed. */
+  [data-theme="light"] & li a[data-dark] {
+    background:
+      linear-gradient(
+        to right,
+        transparent calc(50% - 1px),
+        rgb(0 0 0 / 0.2) 0 calc(50% + 1px),
+        transparent 0
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 0.3rem,
+        rgb(0 0 0 / 0.14) 0.3rem calc(0.3rem + 1px)
+      ),
+      var(--window-dark);
+  }
+}
+.home-box {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 50%;
+  width: calc(100% + 0.8rem);
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-roof {
+  position: absolute;
+  bottom: calc(100% + 0.6rem);
+  left: 0;
+  width: 100%;
+  height: 4.5rem;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-frieze {
+  display: block;
+  width: calc(100% + var(--pad) * 2);
+  height: 1.6rem;
+  margin: 0 calc(var(--pad) * -1) 3.5rem;
+  border-bottom: 0.35rem solid var(--trim-dark);
+  box-shadow: 0 0.45rem 0 var(--shade-soft);
 }
 
 .home-ground {
@@ -130,7 +217,7 @@
   justify-content: space-between;
   gap: 2rem;
   margin-top: auto;
-  padding-top: 2.5rem;
+  padding-top: 3rem;
   & p {
     max-width: 20rem;
     padding-bottom: 2.25rem;
@@ -139,6 +226,8 @@
   }
   & svg {
     flex: none;
-    width: clamp(5.5rem, 10vw, 8.75rem);
+    width: clamp(12rem, 24vw, 20rem);
+    margin-right: calc(var(--pad) * -0.5);
+    overflow: visible;
   }
 }

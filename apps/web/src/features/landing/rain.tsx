@@ -1,6 +1,17 @@
 'use client';
 
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import {
+  ArchedWindow,
+  Door,
+  FarRooftops,
+  FlowerBox,
+  Glow,
+  type RoofKind,
+  RoofProp,
+  Screen,
+  StreetLamp,
+} from '@/shared/town';
 import { HEIGHTS, VISITS, waterAfter } from './roofs';
 
 const PAUSE = 1800;
@@ -40,6 +51,7 @@ export function Rain({ children }: { children: ReactNode }) {
         role="img"
         aria-label={`Seven houses, ${HEIGHTS.join(', ')} high`}
       >
+        <Town />
         {HEIGHTS.map((height, house) => (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: houses never move
@@ -57,6 +69,9 @@ export function Rain({ children }: { children: ReactNode }) {
             <House height={height} house={house} />
           </div>
         ))}
+        <svg viewBox="-50 -10 140 170" className="rain-lamp" aria-hidden="true">
+          <StreetLamp x={0} ground={160} h={140} />
+        </svg>
       </div>
       <div className="rain-steps">
         <p className="rain-total">
@@ -87,23 +102,96 @@ export function Rain({ children }: { children: ReactNode }) {
 
 const LIT = new Set(['0-0-1', '0-2-0', '2-1-0', '4-0-0', '4-2-1', '4-3-0', '5-0-0', '6-0-1']);
 
+/** What each house has besides windows. Floors count from the top. */
+const DETAIL: Record<
+  number,
+  { door?: boolean; roof?: RoofKind; boxes?: string[]; screen?: string; balcony?: number }
+> = {
+  0: { door: true, roof: 'tank', boxes: ['1-0'] },
+  2: { screen: '0-1', boxes: ['1-0'] },
+  3: { boxes: ['0-0', '0-1'] },
+  4: { door: true, roof: 'pergola', screen: '1-0', balcony: 2 },
+  5: { boxes: ['0-1'] },
+  6: { door: true, roof: 'line' },
+};
+
 function House({ height, house }: { height: number; house: number }) {
   if (height === 0) return null;
+  const detail = DETAIL[house] ?? {};
   return (
     <span className="rain-house">
-      {Array.from({ length: height }, (_, floor) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: floors never move
-        <span key={floor}>
-          {[0, 1].map((side) => (
-            <span
-              key={side}
-              className="arch"
-              data-lit={LIT.has(`${house}-${floor}-${side}`) || undefined}
-            />
-          ))}
-        </span>
-      ))}
+      {detail.roof && (
+        <svg viewBox="0 -64 194 64" className="rain-roof" aria-hidden="true">
+          <RoofProp kind={detail.roof} x={0} w={194} top={0} wall="var(--wall)" seed={house * 13} />
+        </svg>
+      )}
+      {Array.from({ length: height }, (_, floor) => {
+        const ground = detail.door && floor === height - 1;
+        return (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: floors never move
+            key={floor}
+            className={ground ? 'ground' : undefined}
+            data-balcony={detail.balcony === floor || undefined}
+          >
+            {ground && <RainDoor lit={house !== 6} />}
+            {[0, 1].map((side) =>
+              ground && side === 0 ? null : (
+                <RainWindow
+                  key={side}
+                  lit={LIT.has(`${house}-${floor}-${side}`)}
+                  box={detail.boxes?.includes(`${floor}-${side}`)}
+                  screen={detail.screen === `${floor}-${side}`}
+                />
+              ),
+            )}
+          </span>
+        );
+      })}
     </span>
+  );
+}
+
+function RainWindow({ lit, box, screen }: { lit: boolean; box?: boolean; screen?: boolean }) {
+  return (
+    <svg viewBox="-8 -8 42 56" className="win" aria-hidden="true">
+      {screen ? (
+        <Screen x={-4} y={-1} w={34} h={44} lit={lit} />
+      ) : (
+        <ArchedWindow x={0} sill={42} w={26} h={42} lit={lit} wall="var(--wall)" />
+      )}
+      {box && <FlowerBox x={-5} y={47} w={36} seed={lit ? 3 : 5} />}
+    </svg>
+  );
+}
+
+function RainDoor({ lit }: { lit: boolean }) {
+  return (
+    <svg viewBox="-16 -14 92 80" className="door" aria-hidden="true">
+      <Door x={0} ground={66} w={40} h={64} colour="var(--wood)" lit={lit} lantern="right" />
+    </svg>
+  );
+}
+
+/** The town behind the seven houses, and the moon over it at night. */
+function Town() {
+  return (
+    <>
+      <svg
+        viewBox="0 0 1360 300"
+        preserveAspectRatio="xMidYMax slice"
+        className="rain-far"
+        aria-hidden="true"
+      >
+        <FarRooftops width={1360} ground={300} height={290} seed={21} near={false} />
+        <FarRooftops width={1360} ground={300} height={215} seed={8} near />
+      </svg>
+      <svg viewBox="-60 -60 120 120" className="rain-moon night-only" aria-hidden="true">
+        <Glow cx={0} cy={0} r={58} strength={0.6} />
+        <circle r="17" fill="#e6ede4" />
+        <circle cx="7" cy="-4" r="14.5" fill="var(--sky)" />
+      </svg>
+    </>
   );
 }
 

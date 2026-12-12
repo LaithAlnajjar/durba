@@ -9,6 +9,7 @@ import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
 import { SignInTo } from '@/shared/sign-in-link';
+import { Door, FlowerBox, Plant, RoofProp, star, Vine } from '@/shared/town';
 import {
   type HomeChapter,
   type HomeProblem,
@@ -110,6 +111,30 @@ export function Home({
   );
 }
 
+/** A band of tiles under the cornice. */
+function Frieze() {
+  const tiles = Array.from({ length: 24 }, (_, i) => i * 25 + 12.5);
+  return (
+    <svg
+      viewBox="0 0 600 25"
+      preserveAspectRatio="xMidYMid slice"
+      className="home-frieze"
+      aria-hidden="true"
+    >
+      <rect width="600" height="25" fill="var(--wall-shade)" />
+      <path d={tiles.map((x) => star(x, 12.5, 8)).join('')} fill="var(--trim)" />
+      <path
+        d={tiles.map((x) => `M${x + 12.5} 0v25`).join('')}
+        stroke="var(--trim-dark)"
+        strokeWidth="1"
+      />
+      {tiles.map((x) => (
+        <circle key={x} cx={x} cy="12.5" r="2.4" fill="var(--wall-1)" />
+      ))}
+    </svg>
+  );
+}
+
 function whereYouAre({ begun, heading, minutesLeft }: NextChapter): string {
   const time = minutesLeft === 1 ? 'one minute' : `${minutesLeft} minutes`;
   if (!begun) return `About ${time}.`;
@@ -137,8 +162,18 @@ function House({
   const lit = windows.filter((w) => w.share === 1).length;
   return (
     <section className="home-house" aria-label="Your topics">
+      <svg
+        viewBox="0 -60 600 60"
+        preserveAspectRatio="xMidYMax meet"
+        className="home-roof"
+        aria-hidden="true"
+      >
+        <RoofProp kind="tank" x={-40} w={160} top={0} wall="var(--wall-1)" seed={4} />
+        <RoofProp kind="pergola" x={380} w={200} top={0} wall="var(--wall-1)" seed={9} />
+      </svg>
+      <Frieze />
       <ol data-few={windows.length < 16 || undefined}>
-        {windows.map(({ slug, title, short, share }) => {
+        {windows.map(({ slug, title, short, share }, i) => {
           const percent = Math.round(share * 100);
           const name = short ?? title;
           return (
@@ -147,10 +182,16 @@ function House({
                 href={`/learn/${slug}`}
                 aria-label={`${name}, ${percent}% read${slug === here ? ', you are here' : ''}`}
                 data-here={slug === here || undefined}
-                style={{ '--lit': `${percent}%` } as CSSProperties}
+                data-dark={share === 0 || undefined}
+                style={{ '--lit': `${percent}%`, '--share': share } as CSSProperties}
               >
                 <span aria-hidden>{name}</span>
               </Link>
+              {i % 3 === 1 && (
+                <svg viewBox="-2 -12 44 22" className="home-box" aria-hidden="true">
+                  <FlowerBox x={0} y={0} w={40} seed={i} />
+                </svg>
+              )}
             </li>
           );
         })}
@@ -167,15 +208,21 @@ function House({
           )}{' '}
           <Link href={track.map.href}>{track.map.name}</Link>
         </p>
-        <svg viewBox="0 0 140 190" aria-hidden="true">
-          <path d="M0 190V70a70 70 0 0 1 140 0v120z" fill="var(--wall-shade)" />
-          <path d="M12 190V70a58 58 0 0 1 116 0v120z" fill="#b0573d" />
-          <path
-            d="M70 190V12M26 168V104h32v64zM82 168V104h32v64z"
-            fill="none"
-            stroke="rgb(0 0 0 / 0.28)"
-            strokeWidth="3"
+        <svg viewBox="-80 -6 300 196" aria-hidden="true">
+          <Plant x={-50} ground={190} kind="olive" size={1.15} seed={2} />
+          <Vine x={-12} ground={190} w={130} h={170} seed={6} />
+          <Door
+            x={0}
+            ground={190}
+            w={100}
+            h={150}
+            colour="var(--wood)"
+            lit={lit > 0 || here !== undefined}
+            lantern="both"
+            inlay
           />
+          <Plant x={168} ground={190} kind="flowers" size={1.2} seed={8} />
+          <Plant x={198} ground={190} size={0.9} seed={3} />
         </svg>
       </div>
     </section>

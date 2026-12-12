@@ -318,3 +318,182 @@
     }
   }
 }
+
+/* Small pieces of the town around the guides. None of them stand in the reading column. */
+:root {
+  --lot: var(--raised);
+  --kerb-iron: var(--trim);
+}
+:root[data-theme="light"] {
+  --lot: var(--sky);
+  --kerb-iron: var(--iron);
+}
+
+/* A topic in a list: its house on a lot of its own, then its name, summary and count. */
+.topic-row {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  align-items: center;
+  gap: 0.15rem 1.1rem;
+  padding: 0.9rem 0;
+  & > :not(.topic-lot) {
+    grid-column: 2;
+  }
+  @media (width >= 40rem) {
+    grid-template-columns: 3.25rem minmax(0, 15rem) 1fr auto;
+    gap: 0 1.5rem;
+    & > :not(.topic-lot) {
+      grid-column: auto;
+    }
+  }
+}
+.topic-lot {
+  grid-row: span 3;
+  align-self: start;
+  padding: 0.4rem 0.35rem 0;
+  border-bottom: 0.3rem solid var(--pavement);
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--lot);
+  @media (width >= 40rem) {
+    grid-row: auto;
+    align-self: center;
+  }
+}
+.topic-house {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  & .pane {
+    transition: fill 0.4s ease;
+  }
+}
+
+/* The edge of a street under a title. Children stand on the pavement at the right. */
+.kerb {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  margin-top: 2.5rem;
+  border-bottom: 0.7rem solid var(--pavement);
+  & > svg {
+    display: block;
+    width: 100%;
+    height: clamp(3.5rem, 7.5vw, 5.5rem);
+  }
+}
+.kerb-house {
+  display: block;
+  width: auto;
+  height: clamp(5.5rem, 16vw, 8rem);
+  & .pane {
+    transition: fill 0.4s ease;
+  }
+}
+.kerb-stands {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem 0;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--lot);
+}
+
+/* A place sign hung on two short chains from an iron bar. */
+.hanging {
+  --chain: linear-gradient(var(--kerb-iron), var(--kerb-iron));
+  position: relative;
+  display: inline-block;
+  margin-top: 0.85rem;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.85rem -0.5rem auto;
+    height: 0.85rem;
+    background:
+      var(--chain) 0 0 / 100% 3px no-repeat,
+      var(--chain) 1.4rem 0 / 2px 100% no-repeat,
+      var(--chain) calc(100% - 1.4rem) 0 / 2px 100% no-repeat;
+  }
+}
+
+/* What isn't written yet: a window with its shutters closed. */
+.shuttered li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  &::before {
+    content: "";
+    flex: none;
+    width: 0.75rem;
+    height: 1rem;
+    border-radius: 0.375rem 0.375rem 0 0;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.2) 2px 3px),
+      var(--unread);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.topic-house, .kerb-house) .pane {
+    transition: none;
+  }
+}
+
+/* The guides on this street, beside the page. */
+.siblings a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.sibling-window {
+  flex: none;
+  width: 0.6rem;
+  height: 0.85rem;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--unread);
+  transition: background-color 0.4s ease;
+  &[data-state="read"] {
+    background: var(--read);
+  }
+  &[data-state="here"] {
+    background: var(--here);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sibling-window {
+    transition: none;
+  }
+}
+
+/* The end of a guide's street, between the last words and what comes after. */
+.last-lamp {
+  margin-top: 5rem;
+  border-bottom: 0.5rem solid var(--pavement);
+  & > svg {
+    display: block;
+    width: 100%;
+    max-width: 17rem;
+    margin: 0 auto;
+    overflow: visible;
+  }
+}
+
+/* A page with nothing on it yet. */
+.empty-lot {
+  width: 100%;
+  max-width: 15rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1rem 0;
+  border-bottom: 0.6rem solid var(--pavement);
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: var(--lot);
+  & > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+}

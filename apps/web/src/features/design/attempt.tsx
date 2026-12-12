@@ -18,6 +18,7 @@ import { addDesignAttempt, removeDesignAttempt, useProgress } from '@/shared/pro
 import { SignInTo } from '@/shared/sign-in-link';
 import { isVisitor } from '@/shared/visitor';
 import { type Clock, clockText, elapsed, parseClock, pause, resume } from './clock-rules';
+import { ClockTower } from './clock-tower';
 
 /** The clock, then the worked design, then your own scores for the same try. */
 export function Attempt({
@@ -84,6 +85,7 @@ function ClockPanel({
   if (!clock) {
     return (
       <div className="design-clock">
+        <ClockTower plan={plan} minutes={0} />
         <p>
           {totalMinutes(plan)} minutes, with paper or an empty page. Talk out loud, as you would in
           the interview.
@@ -104,6 +106,7 @@ function ClockPanel({
   const phase = at === 'over' ? undefined : plan[at];
   return (
     <div className="design-clock" data-running={running || undefined}>
+      <ClockTower plan={plan} minutes={time / 60_000} />
       <div className="flex items-baseline gap-4">
         <span className="design-time" role="timer">
           {clockText(time)}

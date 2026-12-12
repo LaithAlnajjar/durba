@@ -1,5 +1,6 @@
 /* Trying a design against the clock, and scoring it. */
 .design-clock {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: 1.25rem;
@@ -101,4 +102,50 @@
   padding: 0.6rem 0;
   border-top: 1px solid var(--line);
   line-height: 1.4;
+}
+
+/* The clock tower stands behind the panel, its dial above the panel's top edge. */
+:root {
+  --clock-face: #e9e4d6;
+  --clock-hand: var(--iron);
+}
+:root[data-theme="light"] {
+  --clock-face: #fbfaf6;
+}
+.clock-tower {
+  position: absolute;
+  top: -2.75rem;
+  right: 1rem;
+  width: 3rem;
+  pointer-events: none;
+  @media (width >= 36rem) {
+    top: -3.25rem;
+    right: 1.5rem;
+    width: 4.25rem;
+  }
+  /* On phones only the first line makes room for it. */
+  & + * {
+    padding-right: 3.5rem;
+  }
+}
+.design-clock:has(.clock-tower) {
+  @media (width >= 36rem) {
+    padding-right: 7rem;
+    & .clock-tower + * {
+      padding-right: 0;
+    }
+  }
+}
+
+/* A design problem you've tried has its window lit. */
+.tried-window {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.85rem;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--unread);
+  &[data-lit] {
+    background: var(--read);
+  }
 }

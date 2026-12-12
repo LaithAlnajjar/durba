@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
+import { Kerb } from '@/features/reader/kerb';
 import { PatternTable } from '@/features/reader/pattern-table';
-import { getChapters, getCheatSheets } from '@/shared/guides';
+import { TopicHouse } from '@/features/reader/topic-house';
+import { getChapters, getCheatSheets, getWrittenChapters } from '@/shared/guides';
 import { PracticeList } from '@/shared/problems/practice-list';
 import { ChapterLights } from '@/shared/progress/chapter-lights';
 import { mainSections } from '@/shared/sections';
@@ -38,9 +40,18 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
         {trackOf(topic.slug) === 'design' ? 'System design' : 'All guides'}
       </Link>
       <h1 className="mt-4 text-4xl sm:text-5xl">
-        <Sign arabic={topic.arabic && `درب ${topic.arabic}`}>{topic.title}</Sign>
+        <span className="hanging">
+          <Sign arabic={topic.arabic && `درب ${topic.arabic}`}>{topic.title}</Sign>
+        </span>
       </h1>
       <p className="mt-5 text-xl text-ink">{topic.summary}</p>
+      <Kerb seed={topics.indexOf(topic) + 31} plants={[{ x: 40, kind: 'flowers' }]}>
+        <TopicHouse
+          chapters={getWrittenChapters().filter((c) => c.topic === topic.slug)}
+          index={topics.indexOf(topic)}
+          className="kerb-house"
+        />
+      </Kerb>
       {chapters.length > 0 && (
         <ol className="mt-10 divide-y divide-line">
           {chapters.map((c) => (
@@ -65,7 +76,7 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
       {planned.length > 0 && (
         <section className="mt-10">
           <h2 className="text-2xl">Not written yet</h2>
-          <ul className="mt-2 space-y-1.5 text-muted">
+          <ul className="shuttered mt-3 space-y-2 text-muted">
             {planned.map((title) => (
               <li key={title}>{title}</li>
             ))}

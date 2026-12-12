@@ -86,10 +86,11 @@ function typecheck(files: { path: string; name: string }[]): string[] {
       typeRoots: [join(import.meta.dirname, '../node_modules/@types')],
     },
   );
-  const names = new Map(files.map((f) => [f.path, f.name]));
+  // Keyed by source file, not path: TypeScript reports paths with forward slashes even on Windows.
+  const names = new Map(files.map((f) => [program.getSourceFile(f.path), f.name]));
   return ts.getPreEmitDiagnostics(program).map((d) => {
     const line = d.file ? d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1 : 0;
-    const name = (d.file && names.get(d.file.fileName)) ?? d.file?.fileName ?? 'TypeScript';
+    const name = (d.file && names.get(d.file)) ?? d.file?.fileName ?? 'TypeScript';
     return `${name}, code line ${line}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`;
   });
 }

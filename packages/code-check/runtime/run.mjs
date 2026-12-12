@@ -7,10 +7,13 @@ const failures = [];
 console.log = () => {};
 for (const { path, name } of units) {
   console.error(name); // names the culprit if a unit never ends
+  const href = pathToFileURL(path).href;
   try {
-    await import(pathToFileURL(path).href);
+    await import(href);
   } catch (error) {
-    const line = new RegExp(`${path}:(\\d+)`).exec(error.stack ?? '')?.[1] ?? '?';
+    // Stack frames name the module by its file URL, which has no backslashes even on Windows.
+    const escaped = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const line = new RegExp(`${escaped}:(\\d+)`).exec(error.stack ?? '')?.[1] ?? '?';
     failures.push(`${name}, code line ${line}: ${error.message}`);
   }
 }

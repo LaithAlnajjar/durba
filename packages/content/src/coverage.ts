@@ -673,12 +673,17 @@ export const coverage: Record<string, Concept[]> = {
   ],
   'requests-state': [
     taught('DNS, TCP and TLS on the way', 'common', 'the-path-of-a-request#Getting connected'),
-    thin(
-      'Load balancers',
+    taught(
+      'Load balancers: picking a server',
       'core',
-      'the-path-of-a-request#Through the front door',
-      'What it does and health checks, but not how it picks a server, sticky sessions, or L4 against L7.',
+      'the-path-of-a-request#How it picks a server',
     ),
+    taught(
+      'Layer 4 and layer 7, API gateways',
+      'common',
+      'the-path-of-a-request#Layer 4 or layer 7',
+    ),
+    taught('Health checks and draining', 'common', 'the-path-of-a-request#Through the front door'),
     taught('API design: resources and verbs', 'core', 'design-the-api#Things and verbs'),
     taught('Errors and status codes', 'common', 'design-the-api#Say what went wrong'),
     taught('Pagination', 'core', 'design-the-api#Long lists, page by page'),
@@ -820,12 +825,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Circuit breakers', 'common', "when-a-part-is-slow#Don't ask what won't answer"),
     taught('Bulkheads', 'common', "when-a-part-is-slow#Don't let one use up everything"),
     taught('Load shedding', 'common', 'when-a-part-is-slow#Say no early'),
-    thin(
-      'Rate limiting algorithms',
-      'core',
-      'when-a-part-is-slow#Say no early',
-      'Token bucket and sliding windows are only in the worked rate-limiter designs, not in a guide.',
-    ),
+    taught('Rate limiting algorithms', 'core', 'when-a-part-is-slow#Limits for each caller'),
     taught(
       'Redundancy across zones',
       'common',
@@ -843,11 +843,25 @@ export const coverage: Record<string, Concept[]> = {
       'core',
       'build-from-parts#Why inheritance ties so tightly',
     ),
-    thin(
-      'Common design patterns',
+    taught('Strategy and decorator', 'core', 'build-from-parts#Behaviour as a part'),
+    taught('Observer', 'core', 'common-patterns#Observer: tell whoever is listening'),
+    taught('Factory', 'core', 'common-patterns#Factory: one place that decides which class'),
+    taught(
+      'Builder, or an options object',
+      'common',
+      'common-patterns#Builder: many settings, most of them optional',
+    ),
+    taught(
+      'State pattern',
       'core',
-      'build-from-parts#Behaviour as a part',
-      'Strategy and decorator appear by name. Observer, factory, builder, state and singleton are not taught.',
+      "common-patterns#State: what's allowed depends on where you are",
+    ),
+    taught('Adapter', 'common', 'common-patterns#Adapter: make a foreign shape fit'),
+    taught('Command and undo', 'common', 'common-patterns#Command: an action as an object'),
+    taught(
+      'Singleton, and passing one in instead',
+      'common',
+      'common-patterns#Singleton: exactly one, and why to be careful',
     ),
   ],
   solid: [

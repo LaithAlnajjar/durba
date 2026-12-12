@@ -398,7 +398,7 @@ export const systemDesign: Part[] = [
         'objects',
         'Responsibilities and invariants',
         'Who knows what, and what must stay true.',
-        ['Find the objects', 'Keep the rules inside', 'Build from parts'],
+        ['Find the objects', 'Keep the rules inside', 'Build from parts', 'Common patterns'],
       ),
       topic('solid', 'SOLID, one change at a time', 'Five rules, each seen through a change.', [
         'One reason to change',

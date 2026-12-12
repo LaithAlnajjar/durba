@@ -7,7 +7,6 @@ import { CodeBlock } from '@/shared/code-block';
 import { CodePair } from '@/shared/code-pair';
 import { CompiledText } from '@/shared/compile-mdx';
 import { getChapters } from '@/shared/guides';
-import { ThemeToggle } from '@/shared/theme-toggle';
 import { Rain } from './rain';
 import { WAITS } from './roofs';
 
@@ -39,20 +38,6 @@ export function Landing() {
   const start = getChapters()[0]?.href ?? '/learn';
   return (
     <>
-      <header className="landing-header">
-        <Link href="/" className="font-bold text-3xl text-heading">
-          Durba
-        </Link>
-        <nav aria-label="Main">
-          <Link href="/learn">Guides</Link>
-          <Link href="/roadmap">Roadmap</Link>
-          <Link href="/problems">Problems</Link>
-        </nav>
-        <div className="ml-auto flex items-center gap-3">
-          <ThemeToggle />
-          <Link href="/login">Sign in</Link>
-        </div>
-      </header>
       <main id="main" className="landing">
         <Rain>
           <h1>How much rain stays on the roofs?</h1>

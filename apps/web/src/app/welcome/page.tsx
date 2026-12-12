@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import { LogoutButton } from '@/features/auth/logout-button';
 import { Landing } from '@/features/landing/landing';
+import { SearchDialog } from '@/features/search/search-dialog';
+import { SiteHeader } from '@/shared/site-header';
 
 export const metadata: Metadata = {
   title: { absolute: 'Durba: the patterns behind coding interviews' },
@@ -9,5 +12,13 @@ export const metadata: Metadata = {
 
 /** The home page for visitors. `proxy.ts` shows it at `/` when nobody is signed in. */
 export default function WelcomePage() {
-  return <Landing />;
+  return (
+    <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <SiteHeader search={<SearchDialog />} signOut={<LogoutButton />} />
+      <Landing />
+    </>
+  );
 }

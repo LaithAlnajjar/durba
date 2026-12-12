@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
+import { RoundWindows } from './review-town';
 import {
   newRound,
   type PatternProblem,
@@ -28,14 +29,15 @@ export function WhichPattern({
   const [round, setRound] = useState<PatternQuestion<DescribedProblem>[]>([]);
   const [position, setPosition] = useState(0);
   const [chosen, setChosen] = useState<string>();
-  const [right, setRight] = useState(0);
+  const [results, setResults] = useState<boolean[]>([]);
+  const right = results.filter(Boolean).length;
   const patterns = new Set(problems.map((p) => p.topic).filter((t) => known.has(t)));
 
   function start() {
     setRound(newRound(problems, known));
     setPosition(0);
     setChosen(undefined);
-    setRight(0);
+    setResults([]);
   }
 
   if (patterns.size < TOPICS_NEEDED) {
@@ -66,7 +68,12 @@ export function WhichPattern({
   const { problem, options } = current;
   return (
     <div className="review-card">
-      <p className="text-muted">
+      <p className="review-count text-muted">
+        <RoundWindows
+          total={round.length}
+          lit={(i) => results[i] === true}
+          here={chosen === undefined ? position : undefined}
+        />
         {position + 1} of {round.length}
       </p>
       <div className="prose prose-small">{problem.description}</div>
@@ -89,7 +96,7 @@ export function WhichPattern({
             }
             onClick={() => {
               setChosen(topic);
-              if (topic === problem.topic) setRight(right + 1);
+              setResults([...results, topic === problem.topic]);
             }}
           >
             {topicNames[topic]}

@@ -11,7 +11,6 @@ export const metadata: Metadata = { title: 'Review' };
 export default function ReviewPage() {
   return (
     <main id="main" className="mx-auto max-w-[42.5rem] px-5 py-14 sm:py-20">
-      <h1 className="text-6xl font-bold">Review</h1>
       <Review
         cards={getReviewCards()}
         chapters={getWrittenChapters()}

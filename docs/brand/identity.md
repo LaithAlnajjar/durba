@@ -66,7 +66,7 @@ the open door of a house. While you choose a password, each character lights a w
 The platform is **Durba**. Modules are named "Durba" plus one plain word. **Durba Prep** (interview
 prep) is the first. Later areas are undecided; "Durba Habits" and "Durba Money" are only examples.
 
-The repo and package names stay `life-tracker` and `@lt/*` for now.
+The repository is `durba`. Package names stay `@lt/*` and the database stays `life_tracker` for now.
 
 ## Before opening it to other people
 

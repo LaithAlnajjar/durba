@@ -1,6 +1,6 @@
 # Interview Prep Module — Requirements
 
-> Repo: **life-tracker**. The platform is named **Durba** ([identity](../brand/identity.md)). This doc covers its first module, interview prep.
+> Repo: **durba**. The platform is named **Durba** ([identity](../brand/identity.md)). This doc covers its first module, interview prep.
 > Status: v0.4, 2026-12-12. v0.1 was built from a review of NeetCode (logged-in account), the
 > "Leetcode Revision" and "System Design" projects in ChatGPT, and the licences of candidate sources.
 > v0.2 adds your answers: the platform framing, the stack, Java, a restructured curriculum, and company-tag research.
@@ -24,7 +24,7 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
 | Today                                                | Problem                                                                                                                                                                                |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ChatGPT "Leetcode Revision" project (23 guide chats) | Excellent content, but trapped in chats. Long chats lag from the amount of markdown. Chapters are split across "continue" turns. No index, no search, and hard to jump between topics. |
-| NeetCode (problem lists, progress, solutions)        | Works well, but the step-through visualizations, many solutions, company tags, and courses are behind Pro ($119/yr or $297 lifetime). Not connected to the guides.                     |
+| NeetCode (problem lists, progress, solutions)        | Works well, but it isn’t connected to the guides, and several features worth having need a paid plan.                                                                                  |
 | Scattered sources (docs, blogs, YouTube)             | Context switching. The goal is one place to read.                                                                                                                                      |
 
 **User profile** (drives the content defaults):
@@ -62,7 +62,7 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
    - **Time & space complexity**
 3. **Common Pitfalls**: named mistakes, each with a wrong/correct code snippet.
 
-**Visualizer anatomy** (the paid feature to rebuild):
+**Visualizer anatomy** (to build our own way):
 
 - Header: title, "Step k / N", fullscreen, debug, and edit-input buttons.
 - Controls: previous · play/pause · next, a speed toggle (0.5x / 1x / 2x), and a scrubber with tick marks.
@@ -71,9 +71,9 @@ The module is one personal place to **learn and revise** coding-interview DSA (a
 - A one-sentence **caption per step** ("Initialize empty hash map to store value→index mappings").
 - Steps per approach in Two Sum: 5–13.
 
-**Pro feature list:** 200+ videos, 300+ problems in an in-browser editor, written guides, solutions in 8+ languages, NeetBot assistant (with "visual walkthroughs"), AI hints and debugging, company-tagged problems (100+ companies), cloud sync.
+**Also offered:** 200+ videos, 300+ problems in an in-browser editor, written guides, solutions in 8+ languages, NeetBot assistant (with "visual walkthroughs"), AI hints and debugging, company-tagged problems (100+ companies), cloud sync.
 
-**Your progress there:** NeetCode 150 roadmap shows 67/150, with partial progress across Arrays, Two Pointers, Linked List, Trees, Tries, Graphs, Backtracking, Heap, and 1-D DP. → **Import this** (see §4.4).
+**Your progress there:** partly through the NeetCode 150 roadmap. → **Import this** (see §4.4).
 
 **Roadmap page (looked at again on 2026-12-10, signed out):** 18 topics in a tree, read from top to
 bottom, joined by lines. Each box has a thin progress bar. A switch picks the list (150, 250…), and a

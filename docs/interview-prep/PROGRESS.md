@@ -20,7 +20,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Our own problem list.** Durba Core (112), Main (288) and Full (391), sorted by our topics. It is the
   default on the problems page and the roadmap. 77 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
-  the list. 113 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
+  the list. 119 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
   and Airbnb, TikTok, Nvidia and Databricks still only one or two.
 - **Companies.** `/companies` lists 23 companies, beside the problem lists. Five of them (Stripe, Netflix,
   Jane Street, Citadel and Two Sigma) only have notes on how they interview, each with its source. A company page says
@@ -116,7 +116,8 @@ Only one requirement in scope isn't built: importing NeetCode progress (R5). It 
   and the page says so. Public reports about Netflix, Stripe, Airbnb and Databricks rarely name a known
   problem, so more searching won't help much there. Reddit can't be read by our tools, and Glassdoor
   refuses them, so nothing is taken from it, not even from search results. Posts that advertise a question website were left out. LeetCode Discuss posts were
-  opened one at a time.
+  opened one at a time. The newest posts were found by scrolling the Discuss feed by hand; its search and
+  company filter don't work for reading, and calling its API directly was refused, which fits these rules.
 
 - A problem's place on a company page comes from how often and how recently it was asked: a report loses two
   thirds of its weight in 18 months, and stops counting after two years. The plan mixes two asked problems
@@ -143,6 +144,6 @@ Only one requirement in scope isn't built: importing NeetCode progress (R5). It 
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
-- Interview reports to approve: 113 in `packages/content/evidence/reports.ts`, each with its link. Set
+- Interview reports to approve: 119 in `packages/content/evidence/reports.ts`, each with its link. Set
   `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet". The notes
   on how each company interviews are in `companies.ts` beside it, also with links.

@@ -2,9 +2,9 @@
 
 import { ChevronRight, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { useShownPath } from './shown-path';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { usePreference } from './preferences';
+import { useShownPath } from './shown-path';
 import { SignInLink } from './sign-in-link';
 
 const MORE = [

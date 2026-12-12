@@ -6,7 +6,7 @@ import {
   slugsWithVisualizer,
 } from '@/features/problems/bank';
 import { ProblemList } from '@/features/problems/problem-list';
-import { PageSwitch } from '@/shared/page-switch';
+import { ProblemsHead } from '@/features/problems/town-bits';
 
 export const metadata: Metadata = { title: 'Problems' };
 
@@ -21,8 +21,7 @@ export default function ProblemsPage() {
   }));
   return (
     <main id="main" className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
-      <h1 className="text-6xl font-bold">Problems</h1>
-      <PageSwitch of="problems" here="/problems" />
+      <ProblemsHead here="/problems" />
       <div className="mt-8">
         <ProblemList problems={problems} />
       </div>

@@ -33,3 +33,65 @@
     font-size: 1rem;
   }
 }
+
+/* The company's name stands on a pavement beside its office, lit as you solve what it asked. */
+.company-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  border-bottom: 0.4rem solid var(--pavement);
+  & h1 {
+    min-width: 0;
+    padding-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+.company-house {
+  flex: none;
+  width: 4.5rem;
+  margin-right: 0.25rem;
+  overflow: visible;
+  @media (width >= 40rem) {
+    width: 6rem;
+    margin-right: 1rem;
+  }
+}
+
+/* A small window that fills from the sill as you solve, as on the roadmap. */
+.company-window {
+  flex: none;
+  width: 1rem;
+  height: 1.35rem;
+  border-radius: 99rem 99rem 0 0;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.75px),
+      var(--trim) 0 calc(50% + 0.75px),
+      transparent 0
+    ),
+    linear-gradient(to top, var(--read) var(--lit), var(--window-dark) var(--lit));
+  box-shadow:
+    0 0 0 0.12rem var(--trim),
+    0 0.22rem 0 -0.02rem var(--trim-dark);
+}
+
+/* A potted plant beside an empty state. */
+.company-empty {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.9rem;
+  & > svg {
+    flex: none;
+    width: 1.75rem;
+    height: 2.35rem;
+    overflow: visible;
+  }
+}
+
+/* At night an unlit lantern's glass is amber too; here unlit has to read as not yet. */
+.company-house {
+  --glass: var(--window-dark);
+}

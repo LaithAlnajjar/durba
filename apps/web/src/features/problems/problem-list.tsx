@@ -15,6 +15,7 @@ import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
+import { FillWindow, WithPlant } from './town-bits';
 
 const DIFFICULTIES: Filters['difficulty'][] = ['any', 'Easy', 'Medium', 'Hard'];
 
@@ -113,16 +114,20 @@ export function ProblemList({ problems: all }: { problems: ListedProblem[] }) {
         <span className="hidden sm:inline"> Press j and k to move, Enter to open.</span>
       </p>
       {shown.length === 0 && (
-        <p className="mt-8 text-lg">
-          No problem matches all of this.{' '}
-          <button
-            type="button"
-            className="text-accent underline underline-offset-4"
-            onClick={() => setFilters(noFilters)}
-          >
-            Clear the filters
-          </button>
-        </p>
+        <div className="mt-8">
+          <WithPlant>
+            <p className="text-lg">
+              No problem matches all of this.{' '}
+              <button
+                type="button"
+                className="text-accent underline underline-offset-4"
+                onClick={() => setFilters(noFilters)}
+              >
+                Clear the filters
+              </button>
+            </p>
+          </WithPlant>
+        </div>
       )}
       {filters.company !== 'any' && (
         <p className="mt-2">
@@ -137,9 +142,10 @@ export function ProblemList({ problems: all }: { problems: ListedProblem[] }) {
 
       {groups.map(([topic, group]) => (
         <section key={topic} className="mt-12">
-          <h2 className="mb-2 flex items-baseline gap-4 text-2xl">
+          <h2 className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-2xl">
             <Sign>{topic}</Sign>
-            <span className="text-lg text-muted">
+            <span className="flex items-center gap-2.5 whitespace-nowrap text-lg text-muted">
+              <FillWindow share={solved(group) / group.length} />
               <SolvedCount solved={solved(group)} total={group.length} />
             </span>
           </h2>

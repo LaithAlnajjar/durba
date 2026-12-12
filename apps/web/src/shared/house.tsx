@@ -1,3 +1,15 @@
+import {
+  ArchedWindow,
+  Cornice,
+  Door,
+  FlowerBox,
+  Parapet,
+  Plant,
+  Railing,
+  RoofProp,
+  seeded,
+} from './town';
+
 const WIDTH = 190;
 const HEIGHT = 440;
 const GROUND_FLOOR = 118;
@@ -27,6 +39,8 @@ export function House({
   const wall = `var(--wall-${(i % 5) + 1})`;
   const floors = Math.floor((height - GROUND_FLOOR - 14) / FLOOR);
   const doorFill = state === 'here' ? 'var(--door-here)' : pick(DOORS, i);
+  const roof = pick(ROOFS, i);
+  const read = state === 'read';
 
   return (
     <svg
@@ -35,47 +49,42 @@ export function House({
       className="house"
       aria-hidden="true"
     >
-      <Roof kind={pick(ROOFS, i)} top={top} wall={wall} />
+      <RoofProp kind={roof} x={0} w={WIDTH} top={top} wall={wall} seed={number * 7} />
       <path d={`M0 ${top}h${WIDTH}v${height}H0z`} fill={wall} />
-      <path d={`M0 ${top}h${WIDTH}v9H0z`} fill="var(--wall-shade)" />
+      {roof === 'plain' && <Parapet x={0} y={top} w={WIDTH} />}
+      <Speckle top={top} height={height} seed={number} />
+      <Cornice x={0} y={top + 2} w={WIDTH} />
       {Array.from({ length: floors }, (_, floor) => {
         const sill = HEIGHT - GROUND_FLOOR - 12 - floor * FLOOR;
         return (
           <g key={sill}>
             {[0, 1, 2].map((column) => {
               const x = Math.round(((column + 0.5) * WIDTH) / 3 - 14);
-              const lit = state === 'read' && (floor * 3 + column + i) % 5 !== 4;
+              const lit = read && (floor * 3 + column + i) % 5 !== 4;
               return (
-                <g key={column}>
-                  <path
-                    className="pane"
-                    d={`M${x} ${sill}v-32a14 14 0 0 1 28 0v32z`}
-                    fill={lit ? 'var(--read)' : 'var(--window-dark)'}
-                  />
-                  <path
-                    d={`M${x + 14} ${sill}v-45M${x} ${sill - 24}h28`}
-                    stroke={wall}
-                    strokeWidth="2.5"
-                  />
-                </g>
+                <ArchedWindow key={column} x={x} sill={sill} w={28} h={45} lit={lit} wall={wall} />
               );
             })}
             {(floor + i) % 2 === 0 ? (
-              <path d={`M15 ${sill + 1}h160v5H15z`} fill="var(--wall-shade)" />
+              <FlowerBox x={WIDTH / 2 - 21} y={sill + 5} w={42} seed={number * 11 + floor} />
             ) : (
-              <path d={railing(sill)} stroke="var(--railing)" strokeWidth="2" fill="none" />
+              <Railing x={14} y={sill + 3} w={162} h={14} />
             )}
           </g>
         );
       })}
-      <path d="M52 440v-66a33 33 0 0 1 66 0v66z" fill="var(--wall-shade)" />
-      <path className="door" d="M57 440v-64a28 28 0 0 1 56 0v64z" fill={doorFill} />
-      <path
-        d="M85 440v-92M64 430v-44h14v44zM92 430v-44h14v44z"
-        fill="none"
-        stroke="rgb(0 0 0 / 0.28)"
-        strokeWidth="2"
+      <rect x="0" y={HEIGHT - 14} width={WIDTH} height="14" fill="var(--trim-dark)" />
+      <Door
+        x={57}
+        ground={HEIGHT}
+        w={56}
+        h={92}
+        colour={doorFill}
+        lit={read}
+        lantern={i % 2 === 0 ? 'left' : undefined}
+        className="door"
       />
+      {i % 2 === 1 && <Plant x={26} ground={HEIGHT - 5} size={1.1} kind="flowers" seed={number} />}
       {plaque && (
         <>
           <rect
@@ -105,56 +114,16 @@ export function House({
   );
 }
 
-function Roof({ kind, top, wall }: { kind: (typeof ROOFS)[number]; top: number; wall: string }) {
-  switch (kind) {
-    case 'tank':
-      return (
-        <path
-          d={`M120 ${top - 34}h36v24h-36zM124 ${top - 10}v12M152 ${top - 10}v12`}
-          fill={wall}
-          stroke={wall}
-          strokeWidth="4"
-        />
-      );
-    case 'dish':
-      return (
-        <>
-          <circle cx="53" cy={top - 24} r="13" fill={wall} />
-          <path d={`M57 ${top}v-20`} stroke={wall} strokeWidth="4" />
-        </>
-      );
-    case 'dome':
-      return (
-        <path
-          d={`M42 ${top + 1}a53 49 0 0 1 106 0zM95 ${top - 49}v-14`}
-          fill={wall}
-          stroke={wall}
-          strokeWidth="4"
-        />
-      );
-    case 'line':
-      return (
-        <>
-          <path
-            d={`M14 ${top - 30}Q95 ${top - 16} 176 ${top - 30}M14 ${top}v-34M176 ${top}v-34`}
-            fill="none"
-            stroke={wall}
-            strokeWidth="3"
-          />
-          <path
-            d={`M44 ${top - 25}h20v18h-20zM72 ${top - 22}h14v15h-14zM100 ${top - 22}h24v14h-24z`}
-            fill={wall}
-          />
-        </>
-      );
-    case 'plain':
-      return null;
-  }
-}
-
-function railing(sill: number): string {
-  const posts = Array.from({ length: 19 }, (_, n) => `M${14 + n * 9} ${sill - 13}v15`);
-  return `M14 ${sill - 13}h162M14 ${sill + 2}h162${posts.join('')}`;
+/** A few specks in the plaster. */
+function Speckle({ top, height, seed }: { top: number; height: number; seed: number }) {
+  const random = seeded(seed);
+  const specks = Array.from({ length: Math.round((WIDTH * height) / 900) }, () => [
+    Math.round(random() * WIDTH),
+    Math.round(top + random() * height),
+  ]);
+  return (
+    <path d={specks.map(([x, y]) => `M${x} ${y}h1.5v1.5h-1.5z`).join('')} fill="var(--speck)" />
+  );
 }
 
 function pick<T>(list: readonly T[], i: number): T {

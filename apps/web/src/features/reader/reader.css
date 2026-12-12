@@ -4,6 +4,9 @@
   inset: 3.5rem 0 auto;
   z-index: 20;
   height: 3px;
+  @media (width >= 56rem) {
+    top: 4rem;
+  }
   background: var(--lamp);
   transform: scaleX(0);
   transform-origin: left;

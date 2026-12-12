@@ -84,6 +84,32 @@
   --block: #17373e;
   --nav: #0b2026;
   --nav-muted: #93b0b3;
+  --nav-ink: #f4f8f7;
+  --nav-edge: #1f3d44;
+
+  /* Detail on the houses: stone frames, iron, plants and the town behind. */
+  --trim: #3a6469;
+  --trim-dark: #163a41;
+  --iron: #09191d;
+  --plant: #2a5446;
+  --plant-light: #3a6c58;
+  --bloom: #8a4d66;
+  --pot: #70432e;
+  --wood: #8e4632;
+  --wood-dark: #5c2b1e;
+  --read-deep: #dfa94f;
+  --speck: rgb(255 255 255 / 0.055);
+  --shade-soft: rgb(0 0 0 / 0.12);
+  --far: #16373e;
+  --farther: #12313a;
+  --far-window: #c99f55;
+  --glass: var(--read);
+  --water-light: #74b2d1;
+  --cloth-1: #55767b;
+  --cloth-2: #6f4656;
+  --cloth-3: #3d6580;
+  --glow: 242 196 109;
+  --glow-strength: 0.3;
 
   --on-here: #14333a;
   --on-window: #b4c9cb;
@@ -139,6 +165,30 @@
   --block: #2b8377;
   --nav: #12323a;
   --nav-muted: #b4c9cb;
+  --nav-ink: #ffffff;
+  --nav-edge: #0b2228;
+
+  --trim: #ddd3bf;
+  --trim-dark: #c9bda3;
+  --iron: #3c585c;
+  --plant: #5a8a55;
+  --plant-light: #79a86a;
+  --bloom: #c96d8c;
+  --pot: #b8694a;
+  --wood: #b0573d;
+  --wood-dark: #83402c;
+  --read-deep: #de9d33;
+  --speck: rgb(18 50 58 / 0.06);
+  --shade-soft: rgb(18 50 58 / 0.07);
+  --far: #a2c6d0;
+  --farther: #acd0d9;
+  --far-window: #8fb9c4;
+  --glass: #d9e4e0;
+  --water-light: #8cc4df;
+  --cloth-1: #ffffff;
+  --cloth-2: #e8b9c8;
+  --cloth-3: #a3c8dc;
+  --glow-strength: 0;
 
   --on-here: #ffffff;
   --on-window: #ffffff;
@@ -198,44 +248,255 @@
     }
   }
 
-  .main-nav {
+  /* The bar at the top: a band of its own, dark in both themes. Links sit in the middle on wide
+     screens; on narrower ones they move to a tab bar at the bottom, within reach of a thumb. */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--nav);
+    border-bottom: 1px solid var(--nav-edge);
+    box-shadow: 0 0.3rem 0 rgb(0 0 0 / 0.12);
+    color: var(--nav-ink);
+  }
+  .site-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    max-width: 85rem;
+    height: 3.5rem;
+    margin: 0 auto;
+    padding: 0 0.5rem 0 1.25rem;
+    @media (width >= 40rem) {
+      padding-inline: 3rem 2.5rem;
+    }
+    @media (width >= 56rem) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 1.5rem;
+      height: 4rem;
+      padding-inline: 3rem;
+    }
+  }
+  .logo {
+    justify-self: start;
     display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: inherit;
     font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 600;
-    & a {
-      display: flex;
-      align-items: center;
-      min-height: 2.75rem;
-      padding: 0 0.75rem;
-      color: var(--muted);
-      &:hover,
-      &[aria-current] {
-        color: var(--heading);
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    & svg {
+      flex: none;
+      width: 1.3rem;
+      height: auto;
+    }
+    @media (width >= 56rem) {
+      gap: 0.75rem;
+      font-size: 1.875rem;
+      & svg {
+        width: 1.5rem;
       }
     }
-    @media (width < 40rem) {
-      position: fixed;
-      inset: auto 0 0;
-      z-index: 20;
-      justify-content: space-around;
-      padding: 0.15rem 0.5rem max(0.4rem, env(safe-area-inset-bottom));
-      background: var(--nav);
+  }
+  .site-actions {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    & .icon-button {
+      color: var(--nav-muted);
+      &:hover {
+        color: var(--nav-ink);
+        background: rgb(255 255 255 / 0.07);
+      }
+    }
+  }
+  .site-wide {
+    display: none;
+    @media (width >= 56rem) {
+      display: block;
+    }
+  }
+  .site-sign-in {
+    align-items: center;
+    height: 2.25rem;
+    margin-left: 0.25rem;
+    padding: 0 0.875rem;
+    border: 1.5px solid var(--nav-ink);
+    border-radius: 0.375rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    &:hover {
+      background: var(--nav-ink);
+      color: var(--nav);
+    }
+    @media (width >= 56rem) {
+      height: 2.5rem;
+      margin-left: 0.5rem;
+      padding: 0 1rem;
+    }
+  }
+  :focus-visible:where(.site-header *, .main-nav *) {
+    outline-color: var(--lamp);
+  }
+
+  .main-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 0.25rem max(0.5rem, env(safe-area-inset-bottom));
+    background: var(--nav);
+    border-top: 1px solid var(--nav-edge);
+    font-family: var(--font-display);
+    font-weight: 600;
+    & a {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      min-width: 3.75rem;
+      padding-top: 0.6rem;
+      color: var(--nav-muted);
+      font-size: 0.8125rem;
+      line-height: 1;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      &:hover {
+        color: var(--nav-ink);
+      }
+      & svg {
+        width: 1rem;
+        height: 1.3rem;
+      }
+      &[aria-current] {
+        color: var(--nav-ink);
+        & svg path:first-child {
+          fill: var(--lamp);
+        }
+        /* A lit doorstep under where you are. */
+        &::before {
+          content: "";
+          position: absolute;
+          top: -1px;
+          left: 0.9rem;
+          right: 0.9rem;
+          height: 3px;
+          border-radius: 0 0 2px 2px;
+          background: var(--lamp);
+        }
+      }
+    }
+    @media (width >= 56rem) {
+      position: static;
+      grid-column: 2;
+      height: 4rem;
+      padding: 0;
+      border: 0;
       & a {
-        padding: 0 0.4rem;
-        color: var(--nav-muted);
-        &:hover,
-        &[aria-current] {
-          color: #ffffff;
+        flex-direction: row;
+        height: 4rem;
+        padding: 0 1.1rem;
+        font-size: 1.0625rem;
+        letter-spacing: 0.09em;
+        & svg {
+          display: none;
+        }
+        &[aria-current]::before {
+          top: auto;
+          bottom: 0;
+          left: 1.1rem;
+          right: 1.1rem;
+          border-radius: 2px 2px 0 0;
         }
       }
     }
   }
-  /* Room for the phone's bottom bar. */
+  /* Room for the phone's tab bar. */
   body:has(.main-nav) {
-    @media (width < 40rem) {
-      padding-bottom: 3.75rem;
+    @media (width < 56rem) {
+      padding-bottom: 4rem;
     }
+  }
+
+  /* On phones, the places that don't fit in the tab bar, and the theme. */
+  .phone-menu {
+    @media (width >= 56rem) {
+      display: none;
+    }
+    & > .icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
+      color: var(--nav-ink);
+    }
+  }
+  .phone-sheet {
+    position: fixed;
+    inset: 3.5rem 0 auto;
+    z-index: 19;
+    padding: 0.5rem 1.25rem 1.25rem;
+    background: var(--nav);
+    border-bottom: 1px solid var(--nav-edge);
+    box-shadow: 0 0.75rem 0 rgb(0 0 0 / 0.18);
+    color: var(--nav-ink);
+    &[hidden] {
+      display: none;
+    }
+    & li a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 3.375rem;
+      border-bottom: 1px solid var(--nav-edge);
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      font-weight: 600;
+      & svg {
+        color: var(--nav-muted);
+      }
+      &[aria-current] {
+        color: var(--lamp);
+      }
+    }
+    & .icon-button {
+      color: var(--nav-muted);
+    }
+  }
+  .theme-choice {
+    display: flex;
+    flex: 1;
+    padding: 3px;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 0.05);
+    & button {
+      flex: 1;
+      min-height: 2.5rem;
+      border-radius: 0.375rem;
+      color: var(--nav-muted);
+      font-family: var(--font-display);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      &[aria-pressed="true"] {
+        background: var(--nav-ink);
+        color: var(--nav);
+      }
+    }
+  }
+
+  /* Parts of a drawing, or words, that belong to one theme. */
+  [data-theme="light"] .night-only,
+  [data-theme="dark"] .day-only {
+    display: none;
   }
 
   .chapter-lights {
@@ -255,7 +516,7 @@
 
   @media print {
     .main-nav,
-    body > header,
+    .site-header,
     .no-print {
       display: none;
     }

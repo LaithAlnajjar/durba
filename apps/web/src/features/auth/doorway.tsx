@@ -3,6 +3,7 @@
 import { PASSWORD_MIN } from '@lt/shared';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { Logo } from '@/shared/logo';
 import { ThemeToggle } from '@/shared/theme-toggle';
 
 type Mode = 'sign-in' | 'register';
@@ -80,7 +81,7 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
   return (
     <div className="facade">
       <header>
-        <Link href="/">Durba</Link>
+        <Logo />
         <ThemeToggle />
       </header>
       <main id="main">

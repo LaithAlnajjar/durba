@@ -1,41 +1,3 @@
-.landing-header {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 1.75rem;
-  max-width: 85rem;
-  min-height: 4.5rem;
-  margin: 0 auto;
-  padding: 0 1.25rem;
-  color: var(--heading);
-  font-family: var(--font-display);
-  font-size: 1.375rem;
-  font-weight: 600;
-  & nav {
-    display: none;
-    gap: 1.75rem;
-  }
-  & a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    &:hover {
-      color: var(--accent);
-    }
-  }
-  & .icon-button {
-    color: inherit;
-  }
-  @media (width >= 40rem) {
-    padding-inline: 3rem;
-    & nav {
-      display: flex;
-    }
-  }
-}
-
 .landing {
   & h2 {
     font-size: clamp(2.625rem, 4.4vw, 3.75rem);
@@ -136,7 +98,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 1.25rem;
-  padding: 5.5rem 1.25rem 1.5rem;
+  padding: 3rem 1.25rem 1.5rem;
   & h1 {
     max-width: 6em;
     font-size: clamp(3.75rem, 7.7vw, 6.5rem);
@@ -155,7 +117,7 @@
     }
   }
   @media (width >= 40rem) {
-    padding: 6rem var(--edge) 1rem;
+    padding: 4.5rem var(--edge) 1rem;
   }
 }
 
@@ -175,7 +137,7 @@
   @media (width >= 64rem) {
     grid-column: 2;
     grid-row: 1;
-    padding: 6rem var(--edge) 0 0;
+    padding: 4.5rem var(--edge) 0 0;
     background: none;
   }
 }
@@ -222,6 +184,7 @@
   display: flex;
   align-items: flex-end;
   height: calc(var(--unit) * 4 + 2.25rem);
+  position: relative;
   border-bottom: 1.25rem solid var(--pavement);
   @media (width >= 64rem) {
     grid-column: 1 / -1;
@@ -253,36 +216,98 @@
 .rain-water {
   height: calc(var(--water) * var(--unit));
   background: var(--water-colour);
+  box-shadow: inset 0 3px 0 var(--water-light);
   @media (prefers-reduced-motion: no-preference) {
     transition: height 0.7s ease-out;
   }
 }
 
+/* Plaster with a few specks, a moulded top and a stone base. */
 .rain-house {
-  background: var(--wall);
-  box-shadow: inset 0 0.5rem 0 var(--wall-shade);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle, var(--speck) 0.07rem, transparent 0.09rem) 0 0 / 1.45rem 1.2rem,
+    radial-gradient(circle, var(--speck) 0.06rem, transparent 0.08rem) 0.6rem 0.5rem / 1.05rem
+    1.85rem,
+    var(--wall);
+  box-shadow:
+    inset 0 0.3rem 0 var(--trim),
+    inset 0 0.5rem 0 var(--trim-dark),
+    inset 0 0.85rem 0 var(--shade-soft),
+    inset 0 -0.6rem 0 var(--trim-dark);
   & > span {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 18%;
+    justify-content: space-evenly;
     height: var(--unit);
   }
-  & .arch {
-    width: 0.9rem;
-    height: 50%;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--window-dark);
-    &[data-lit] {
-      background: var(--read);
+  & > .ground {
+    align-items: flex-end;
+    padding-bottom: 0.6rem;
+  }
+  & .win {
+    height: 60%;
+    width: auto;
+    overflow: visible;
+  }
+  & .door {
+    height: 80%;
+    width: auto;
+    overflow: visible;
+  }
+  /* An iron balcony along the floor. */
+  & > [data-balcony]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10% 12%;
+    height: 22%;
+    border-block: 2px solid var(--iron);
+    background: repeating-linear-gradient(to right, var(--iron) 0 1.5px, transparent 1.5px 0.4rem);
+  }
+  @media (width < 48rem) {
+    & > .ground .win,
+    & .shutters {
+      display: none;
     }
   }
-  @media (width >= 48rem) {
-    & .arch {
-      width: 2.1rem;
-      border-radius: 1.05rem 1.05rem 0 0;
-    }
+}
+.rain-roof {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(var(--unit) * 0.7);
+  overflow: visible;
+}
+
+/* The town behind, the moon and a lamp post: depth, and light at night. */
+.rain-far {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(var(--unit) * 4.6);
+  pointer-events: none;
+}
+.rain-moon {
+  position: absolute;
+  right: 6%;
+  bottom: calc(var(--unit) * 4.4 + 1rem);
+  width: 6rem;
+  overflow: visible;
+  @media (width < 64rem) {
+    display: none;
   }
+}
+.rain-lamp {
+  position: absolute;
+  right: 0.5%;
+  bottom: 0;
+  height: calc(var(--unit) * 1.9);
+  overflow: visible;
+  pointer-events: none;
 }
 
 .one-roof {

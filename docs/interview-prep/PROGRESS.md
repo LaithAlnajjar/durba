@@ -13,7 +13,8 @@ Where the build stands. Updated with each finished piece; details are in the git
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
 - **Progress.** Attempts, confidence, stars, notes and sections read are saved to the account.
 - **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
-  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written.
+  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written. Dynamic programming now teaches top-down (recursion with a memo) and bottom-up side by side, with when to pick which.
+- **Coverage check.** `packages/content/src/coverage.ts` lists what each of the 43 topics must teach and the heading that teaches it. `pnpm test` fails if a heading disappears. Gaps are in [COVERAGE.md](COVERAGE.md).
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
@@ -71,6 +72,8 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 The review of every guide, cheat sheet and design page is done. They were right and needed only small fixes. Two
 chapters were missing and are written: live updates (Requests, APIs and state) and feeds (Caching).
+
+The coverage check found 12 missing and 11 thin concepts. No core concept is missing, and three are thin. [COVERAGE.md](COVERAGE.md) ranks them. Pick which to write.
 
 1. More company research, once new reports appear. Airbnb, TikTok, Nvidia and Databricks have one or two each. Their
    recent public posts were searched again in December 2026 and only name topics, not problems.

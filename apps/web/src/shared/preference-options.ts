@@ -1,6 +1,6 @@
 import { DEFAULT_LIST, listGroups, type RoadList } from '@lt/content/lists';
 
-export type CodeLanguage = 'python' | 'typescript' | 'both' | 'java';
+export type CodeLanguage = 'python' | 'typescript' | 'java';
 
 export interface Preferences {
   theme: 'dark' | 'light';
@@ -18,6 +18,6 @@ export const preferenceDefaults: Preferences = {
 /** Every value that can be saved. Anything else in the browser's storage is ignored. */
 export const preferenceOptions: { [K in keyof Preferences]: Preferences[K][] } = {
   theme: ['dark', 'light'],
-  code: ['python', 'typescript', 'both', 'java'],
+  code: ['python', 'typescript', 'java'],
   list: listGroups.flatMap((group) => group.lists),
 };

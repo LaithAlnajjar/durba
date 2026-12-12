@@ -3,12 +3,11 @@
 import type { Topic } from '@lt/content';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import type { WrittenChapter } from '@/shared/progress/chapters';
+import { type ChaptersRead, litSections, type WrittenChapter } from '@/shared/progress/chapters';
 import { dueProblems, dueQuestions, dueText, type QuestionRef } from '@/shared/progress/due';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { Sign } from '@/shared/sign';
-import { SignInTo } from '@/shared/sign-in-link';
 import { Door, FlowerBox, Plant, RoofProp, star, Vine } from '@/shared/town';
 import {
   type HomeChapter,
@@ -18,6 +17,7 @@ import {
   problemToTry,
   shareRead,
 } from './home-rules';
+import { Street } from './street';
 
 type HomeTopic = Pick<Topic, 'slug' | 'title' | 'short'>;
 
@@ -50,12 +50,13 @@ export function Home({
   const track =
     tracks.find((t) => t.topics.some(({ slug }) => slug === next?.chapter.topic)) ?? tracks[0];
   const topic = track?.topics.find((t) => t.slug === next?.chapter.topic);
+  const parts = next ? partsOf(next.chapter, read) : [];
 
   return (
-    <main id="main" className="home">
-      <div className="home-words" aria-busy={loading}>
-        {!loading && (
-          <>
+    <>
+      <main id="main" className="home">
+        <div className="home-words" aria-busy={loading}>
+          {!loading && (
             <section className="home-next">
               {next ? (
                 <>
@@ -65,49 +66,82 @@ export function Home({
                     </Link>
                   )}
                   <h1>{next.chapter.title}</h1>
-                  <p>{whereYouAre(next)}</p>
-                  <Link href={next.href} className="main-button">
-                    {next.begun ? 'Keep reading' : 'Start reading'}
-                  </Link>
+                  <Parts parts={parts} />
+                  <p>{whereYouAre(next, parts)}</p>
+                  <div className="home-actions">
+                    <Link href={next.href} className="main-button">
+                      {next.begun ? 'Keep reading' : 'Start reading'}
+                    </Link>
+                    {toAnswer + toSolve > 0 && (
+                      <a href="#today">{dueText(toAnswer, toSolve)} due</a>
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
                   <h1>Every chapter is read</h1>
                   <p>What’s left is practice.</p>
-                  <Link href="/problems" className="main-button">
-                    Choose a problem
-                  </Link>
+                  <div className="home-actions">
+                    <Link href="/problems" className="main-button">
+                      Choose a problem
+                    </Link>
+                  </div>
                 </>
               )}
-            </section>
-            <section className="home-due">
-              {toAnswer + toSolve > 0 ? (
-                <>
-                  <h2>
-                    {dueText(toAnswer, toSolve)} {toAnswer + toSolve === 1 ? 'is' : 'are'} due
-                  </h2>
-                  <p>
-                    <Link href="/review">Review now</Link>
-                  </p>
-                </>
-              ) : (
-                <h2>
-                  {state === 'offline' ? 'Progress can’t be loaded' : 'Nothing to review today'}
-                </h2>
-              )}
-              {state === 'visitor' && <SignInTo>see your progress</SignInTo>}
-              {state === 'offline' && <p>The lights are out, but the guides still work.</p>}
-              {problem && (
-                <p>
-                  Or try a problem: <Link href={`/problems/${problem.slug}`}>{problem.title}</Link>
-                </p>
+              {state === 'offline' && (
+                <p>Progress can’t be loaded. The lights are out, but the guides still work.</p>
               )}
             </section>
-          </>
-        )}
-      </div>
-      {track && <House track={track} chapters={chapters} here={topic?.slug} />}
-    </main>
+          )}
+        </div>
+        {track && <House track={track} chapters={chapters} here={topic?.slug} />}
+      </main>
+      {!loading && (
+        <Street
+          toAnswer={toAnswer}
+          toSolve={toSolve}
+          problem={problem}
+          problemTopic={tracks[0]?.topics.find((t) => t.slug === problem?.topic)}
+          design={tracks[1]}
+          chapters={chapters}
+        />
+      )}
+    </>
+  );
+}
+
+interface Part {
+  id: string;
+  heading: string;
+  lit: boolean;
+}
+
+function partsOf(chapter: HomeChapter, read: ChaptersRead): Part[] {
+  const lit = litSections(chapter, read);
+  return chapter.sections.map((id, i) => ({
+    id,
+    heading: chapter.headings[i] || 'Start',
+    lit: lit.includes(id),
+  }));
+}
+
+/** One small arched window for each part of the chapter: lit once read, the strongest for the next. */
+function Parts({ parts }: { parts: Part[] }) {
+  const stop = parts.findIndex((p) => !p.lit);
+  return (
+    <ol
+      className="home-parts"
+      aria-label={`${parts.filter((p) => p.lit).length} of ${parts.length} parts read`}
+    >
+      {parts.map((p, i) => (
+        <li
+          key={p.id}
+          data-lit={p.lit || undefined}
+          data-here={i === stop || undefined}
+          title={p.heading}
+        />
+      ))}
+    </ol>
   );
 }
 
@@ -135,10 +169,12 @@ function Frieze() {
   );
 }
 
-function whereYouAre({ begun, heading, minutesLeft }: NextChapter): string {
+function whereYouAre({ begun, heading, minutesLeft }: NextChapter, parts: Part[]): string {
   const time = minutesLeft === 1 ? 'one minute' : `${minutesLeft} minutes`;
   if (!begun) return `About ${time}.`;
-  return heading ? `Next part: “${heading}”. About ${time} left.` : `About ${time} left.`;
+  const at = parts.findIndex((p) => !p.lit) + 1;
+  const where = heading ? `Part ${at} of ${parts.length}: “${heading}”. ` : '';
+  return `${where}About ${time} left.`;
 }
 
 /** One window for each topic. It fills with light as you read. */

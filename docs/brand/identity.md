@@ -1,6 +1,7 @@
 # Durba identity
 
-Name and look chosen on 2026-12-10. Logo, navbar and the richer houses chosen on 2026-12-12.
+Name and look chosen on 2026-12-10. Logo, navbar and the richer houses chosen on 2026-12-12. The
+street below home, the quiet roadmap and the landing sections chosen on 2026-12-13.
 
 ## Name
 
@@ -69,11 +70,25 @@ button.
 
 - **Visitors** see one interview question, how much rain stays on the roofs. The houses are the input,
   the water is the answer, and the rest of the page follows that one problem. The town stands behind
-  the seven houses, with a moon at night and a lamp post at the end of the street.
+  the seven houses, with a moon at night and a lamp post at the end of the street. Below it, every
+  section is drawn from the same kit: the one roof between its two walls with the heights marked, the
+  first hint pinned to the code like a note, a house for each return that lights one more window
+  until it's yours, topics as blue street signs, and a footer at the end of the street with lamps,
+  plants and the name.
 - **Signed in**, home is one house with a window for each topic. It fills with light as you read, and
-  your topic has the strongest contrast. What to do now stands beside it. It is the grandest house in
-  town: a tiled frieze under the cornice, a studded door with two lanterns, an olive tree and a vine.
+  your topic has the strongest contrast. What to do now stands beside it: the chapter, its parts as
+  small windows and one button. It is the grandest house in town: a tiled frieze under the cornice, a
+  studded door with two lanterns, an olive tree and a vine. The words and the house share the page's
+  margins on both sides.
+- **The street below** (chosen on 2026-12-13): under the house, review, practice and system design
+  each get a building on its own patch of sky and pavement, with a sign, a line and a link.
 - The map of all topics is the roadmap's job.
+
+**Roadmap** (chosen on 2026-12-13, "Quiet map"): every topic is one window on a map seen from above,
+filling from the sill as you read and solve, with its name under it. Lanes join a topic to what it
+builds on and light once that topic is done; they're measured from the windows on screen, so they
+always meet them. Only "You are here" and a small badge for problems due sit on the map; the counts
+are in the panel that opens on a topic. On phones it is one path in study order.
 
 **Signing in and registering** (chosen on 2026-12-11, canvas page "Sign in and register"): the form stands in
 the open door of a house. While you choose a password, each character lights a window.

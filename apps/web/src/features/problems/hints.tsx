@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
+import { HintLanterns } from './town-bits';
 
 /** One hint at a time, so you only take as much help as you need. */
 export function Hints({ complexity, hints }: { complexity?: ReactNode; hints: ReactNode[] }) {
@@ -18,12 +19,15 @@ export function Hints({ complexity, hints }: { complexity?: ReactNode; hints: Re
           {body}
         </section>
       ))}
-      {shown < steps.length && (
-        <button type="button" className="quiet-button" onClick={() => setShown(shown + 1)}>
-          Show {steps[shown]?.title.replace(/^./, (c) => c.toLowerCase())}
-          {shown === 0 ? '' : ` of ${hints.length}`}
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-4">
+        {shown < steps.length && (
+          <button type="button" className="quiet-button" onClick={() => setShown(shown + 1)}>
+            Show {steps[shown]?.title.replace(/^./, (c) => c.toLowerCase())}
+            {shown === 0 ? '' : ` of ${hints.length}`}
+          </button>
+        )}
+        {steps.length > 1 && <HintLanterns shown={shown} total={steps.length} />}
+      </div>
     </div>
   );
 }

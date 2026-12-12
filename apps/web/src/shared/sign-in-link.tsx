@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { useShownPath } from './shown-path';
 
 /** Goes to the sign-in page, and back here afterwards. */
 export function SignInLink({ className, children }: { className?: string; children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = useShownPath();
   return (
     <Link href={`/login?${new URLSearchParams({ next: pathname })}`} className={className}>
       {children}

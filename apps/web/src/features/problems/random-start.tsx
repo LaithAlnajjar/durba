@@ -11,6 +11,7 @@ import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
 import { SignInTo } from '@/shared/sign-in-link';
 import { listName, startRun } from './random-rules';
+import { FillWindow, WithPlant } from './town-bits';
 
 /** Carry on with a list in random order, or start one. */
 export function RandomStart({ problems: all }: { problems: { slug: string; lists: ListId[] }[] }) {
@@ -83,7 +84,9 @@ export function RandomStart({ problems: all }: { problems: { slug: string; lists
             Start with {chosen.length === 1 ? '1 problem' : `${chosen.length} problems`}
           </button>
         ) : (
-          <p className="text-lg">You have solved every problem in this list.</p>
+          <WithPlant>
+            <p className="text-lg">You have solved every problem in this list.</p>
+          </WithPlant>
         )}
         {started && chosen.length > 0 && (
           <p className="mt-3 text-muted">This replaces where you are in this list now.</p>
@@ -102,10 +105,13 @@ function RunRow({ run: { list, remaining, total } }: { run: PracticeRun }) {
   const next = remaining[0];
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5">
-      <span className="grid">
-        <span className="font-display text-2xl font-semibold text-heading">{listName(list)}</span>
-        <span className="text-muted">
-          {next ? `${total - remaining.length} of ${total} done` : `All ${total} done`}
+      <span className="flex items-center gap-4">
+        <FillWindow share={(total - remaining.length) / total} />
+        <span className="grid">
+          <span className="font-display text-2xl font-semibold text-heading">{listName(list)}</span>
+          <span className="text-muted">
+            {next ? `${total - remaining.length} of ${total} done` : `All ${total} done`}
+          </span>
         </span>
       </span>
       {next && (

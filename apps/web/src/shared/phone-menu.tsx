@@ -2,9 +2,9 @@
 
 import { ChevronRight, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { usePreference } from './preferences';
+import { useShownPath } from './shown-path';
 import { SignInLink } from './sign-in-link';
 
 const MORE = [
@@ -19,7 +19,7 @@ const MORE = [
 export function PhoneMenu({ signOut }: { signOut: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = usePreference('theme');
-  const pathname = usePathname();
+  const pathname = useShownPath();
   const id = useId();
 
   useEffect(() => {

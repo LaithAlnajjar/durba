@@ -95,11 +95,80 @@
   }
 }
 
-.doorway {
-  --leaf: 0.625rem;
+/* The doorstep, with a lantern on the wall and a pot on the pavement each side of the door. */
+.stoop {
+  position: relative;
   width: 100%;
   max-width: 35rem;
   margin-top: auto;
+  padding-bottom: 0.45rem;
+  &::after {
+    content: "";
+    position: absolute;
+    right: -0.5rem;
+    bottom: 0;
+    left: -0.5rem;
+    height: 0.45rem;
+    background: var(--trim-dark);
+  }
+  @media (width >= 68rem) {
+    grid-row: 1 / -1;
+    grid-column: 3;
+    align-self: end;
+  }
+}
+.door-lantern {
+  position: absolute;
+  top: 3rem;
+  left: 0;
+  z-index: 1;
+  width: 1.9rem;
+  overflow: visible;
+  &[data-side="right"] {
+    right: 0;
+    left: auto;
+    scale: -1 1;
+  }
+  & rect {
+    transition: fill 0.35s ease-out;
+  }
+  @media (width >= 40rem) {
+    top: 6.5rem;
+    left: -3.25rem;
+    width: 2.4rem;
+    &[data-side="right"] {
+      right: -3.25rem;
+    }
+  }
+}
+.door-plant {
+  position: absolute;
+  bottom: 0.2rem;
+  left: -1.15rem;
+  z-index: 1;
+  width: 2.4rem;
+  &[data-side="right"] {
+    right: -1.15rem;
+    left: auto;
+  }
+  @media (width >= 40rem) {
+    left: -4rem;
+    width: 3.25rem;
+    &[data-side="right"] {
+      right: -4rem;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .facade li,
+  .door-lantern rect {
+    transition: none;
+  }
+}
+
+.doorway {
+  --leaf: 0.625rem;
+  width: 100%;
   padding: 0 var(--leaf);
   overflow: hidden;
   border: 0.625rem solid transparent;
@@ -193,10 +262,5 @@
     & h1 {
       font-size: 3.25rem;
     }
-  }
-  @media (width >= 68rem) {
-    grid-row: 1 / -1;
-    grid-column: 3;
-    align-self: end;
   }
 }

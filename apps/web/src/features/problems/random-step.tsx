@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
 import { finishNext, listName, postponeNext } from './random-rules';
+import { FillWindow } from './town-bits';
 
 const START = '/problems/random';
 
@@ -23,7 +24,8 @@ export function RandomPlace({ slug }: { slug: string }) {
         Random order
       </Link>
       {run && (
-        <span>
+        <span className="flex items-center gap-2.5">
+          <FillWindow share={(run.total - run.remaining.length) / run.total} />
           {listName(run.list)}, {run.total - run.remaining.length + 1} of {run.total}
         </span>
       )}

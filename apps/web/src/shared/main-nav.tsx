@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useShownPath } from './shown-path';
 
 const PLACES = [
   { href: '/', name: 'Today' },
@@ -13,7 +13,7 @@ const PLACES = [
 
 /** In the middle of the bar on wide screens, and a tab bar at the bottom on narrower ones. */
 export function MainNav() {
-  const pathname = usePathname();
+  const pathname = useShownPath();
   return (
     <nav aria-label="Main" className="main-nav">
       {PLACES.map(({ href, name, also }) => {

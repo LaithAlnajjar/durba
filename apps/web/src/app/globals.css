@@ -103,7 +103,7 @@
   --far: #16373e;
   --farther: #12313a;
   --far-window: #c99f55;
-  --glass: var(--read);
+  --glass: var(--window-dark); /* unlit lantern glass; lit glass is --read */
   --water-light: #74b2d1;
   --cloth-1: #55767b;
   --cloth-2: #6f4656;

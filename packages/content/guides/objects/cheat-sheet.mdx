@@ -25,4 +25,20 @@ patterns:
     approach: Wrap an object in another of the same shape
     invariant: Each extra is written once and works with every kind
     mistake: Inheriting in order to share code
+  - clue: Several parts must react when something happens
+    approach: Observer. The thing publishes an event, and the others subscribe
+    invariant: The publisher doesn't know who listens
+    mistake: Listeners that are never removed
+  - clue: Which class to create depends on the input
+    approach: Factory. One function decides, and callers only see the interface
+    invariant: The decision is written in one place
+    mistake: The same `if` before every `new`
+  - clue: What's allowed depends on the current state
+    approach: State. A table of moves from each state, and refuse the rest
+    invariant: The object is always in one of the listed states
+    mistake: Flags checked in every method
+  - clue: A library's methods don't fit your code
+    approach: Adapter. Your own interface, and one class that translates
+    invariant: Only the adapter knows the library
+    mistake: Calling the library from everywhere
 ---

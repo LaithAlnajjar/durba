@@ -20,13 +20,17 @@ What it can't tell you: whether a chapter teaches a concept **well**. It only sh
 
 Top-down dynamic programming was the gap that started this. It's fixed: [Recursion to table](../../packages/content/guides/dp-foundations/01-recursion-to-table.mdx) now teaches top-down and bottom-up under their own headings, and every later DP chapter shows both or says why not.
 
-Everything else on the lists is taught somewhere. What's left is below. Nothing that's asked often is missing outright. The gaps worth your time, in this order:
+The three core gaps the first run found are fixed too:
 
-1. **Common design patterns** (classes). Observer, factory, builder and state come up in most class-design rounds and aren't taught. One new chapter.
-2. **Rate limiting algorithms** (operations). Token bucket and sliding windows are only in the worked designs. A section in "When a part is slow" would fix it.
-3. **Load balancers** (requests). How a server is picked, sticky sessions, L4 against L7. One section.
-4. **Partition labels** (greedy) and **intersection of two lists** (linked lists). Both are well-known problems with a pattern of their own. A short section each.
-5. **Geospatial indexes** (data modelling). Needed for "design Uber" or "nearby places". One section.
+- **Design patterns**: a new chapter, [Common patterns](../../packages/content/guides/objects/04-common-patterns.mdx), covers observer, factory, builder, state, adapter, command and singleton.
+- **Rate limiting**: "Limits for each caller" in [When a part is slow](../../packages/content/guides/operations/02-when-a-part-is-slow.mdx) compares the four ways to count, with a sliding window counter.
+- **Load balancers**: [The path of a request](../../packages/content/guides/requests-state/01-the-path-of-a-request.mdx) now says how a server is picked, layer 4 against layer 7, and what happens if the load balancer dies.
+
+No core concept is missing or thin now. The gaps worth your time next, in this order:
+
+1. **Partition labels** (greedy) and **intersection of two lists** (linked lists). Both are well-known problems with a pattern of their own. A short section each.
+2. **Geospatial indexes** (data modelling). Needed for "design Uber" or "nearby places". One section.
+3. **Unique IDs across shards** and **full-text search** (data modelling). One section each.
 
 The rest is rare in interviews, or already good enough for most rounds.
 
@@ -34,15 +38,12 @@ The rest is rare in interviews, or already good enough for most rounds.
 
 <!-- coverage:start -->
 
-354 concepts in 43 topics: 331 taught, 11 thin, 12 missing.
+363 concepts in 43 topics: 343 taught, 8 thin, 12 missing.
 
 ### Gaps, most important first
 
 | Importance | Topic                                         | Concept                                                                             | Gap     | What is missing                                                                                           |
 | ---------- | --------------------------------------------- | ----------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| core       | Requests, APIs and state                      | Load balancers (the-path-of-a-request › Through the front door)                     | thin    | What it does and health checks, but not how it picks a server, sticky sessions, or L4 against L7.         |
-| core       | Operations and failure                        | Rate limiting algorithms (when-a-part-is-slow › Say no early)                       | thin    | Token bucket and sliding windows are only in the worked rate-limiter designs, not in a guide.             |
-| core       | Responsibilities and invariants               | Common design patterns (build-from-parts › Behaviour as a part)                     | thin    | Strategy and decorator appear by name. Observer, factory, builder, state and singleton are not taught.    |
 | common     | Linked lists                                  | Intersection of two lists                                                           | missing | Where two lists join: walk both, then switch heads.                                                       |
 | common     | Greedy                                        | Partition labels                                                                    | missing | Cut a text where every letter has reached its last place. NeetCode 150.                                   |
 | common     | Data modelling                                | Geospatial indexes                                                                  | missing | Geohash, quadtrees or R-trees for "what is near me" (ride sharing, Yelp).                                 |
@@ -102,13 +103,13 @@ The rest is rare in interviews, or already good enough for most rounds.
 | Advanced graph algorithms                     | 3      | 0    | 0       |
 | The design interview                          | 6      | 0    | 0       |
 | Requirements and goals                        | 7      | 0    | 0       |
-| Requests, APIs and state                      | 9      | 1    | 0       |
+| Requests, APIs and state                      | 12     | 0    | 0       |
 | Data modelling                                | 7      | 2    | 1       |
 | Capacity and scaling                          | 8      | 0    | 1       |
 | Caching and consistency                       | 9      | 0    | 1       |
 | Queues, retries and idempotency               | 8      | 1    | 0       |
-| Operations and failure                        | 8      | 1    | 0       |
-| Responsibilities and invariants               | 5      | 1    | 0       |
+| Operations and failure                        | 9      | 0    | 0       |
+| Responsibilities and invariants               | 13     | 0    | 0       |
 | SOLID, one change at a time                   | 5      | 0    | 0       |
 | Designs you can test                          | 2      | 1    | 0       |
 

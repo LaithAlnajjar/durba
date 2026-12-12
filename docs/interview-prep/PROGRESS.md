@@ -73,7 +73,7 @@ Where the build stands. Updated with each finished piece; details are in the git
 The review of every guide, cheat sheet and design page is done. They were right and needed only small fixes. Two
 chapters were missing and are written: live updates (Requests, APIs and state) and feeds (Caching).
 
-The coverage check found 12 missing and 11 thin concepts. No core concept is missing, and three are thin. [COVERAGE.md](COVERAGE.md) ranks them. Pick which to write.
+The coverage check found 12 missing and 11 thin concepts. The three core ones are fixed: a chapter on common design patterns, rate limiting in Operations, and how load balancers pick a server. 12 missing and 8 thin are left, none of them core. [COVERAGE.md](COVERAGE.md) ranks them. Pick which to write.
 
 1. More company research, once new reports appear. Airbnb, TikTok, Nvidia and Databricks have one or two each. Their
    recent public posts were searched again in December 2026 and only name topics, not problems.

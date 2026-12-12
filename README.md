@@ -1,7 +1,9 @@
-# life-tracker
+# Durba
 
-A personal platform for learning and life improvement. The first module is **interview prep**: guides,
-a problem bank with step-through visualizations, spaced review and company tags.
+Durba (دربة) is Arabic for habit, and the skill that comes from practice. It is a personal platform for
+learning and life improvement, built on the idea that you get good at something by returning to it. The
+first module is **Durba Prep**, for interviews: guides, a problem bank with step-through visualizations,
+spaced review and company tags.
 
 ## Run it
 
@@ -60,3 +62,12 @@ A finished topic also has:
 - [Architecture](docs/architecture.md)
 - [Interview prep progress](docs/interview-prep/PROGRESS.md)
 - [Interview prep requirements](docs/interview-prep/REQUIREMENTS.md)
+
+## Licence
+
+[MIT](LICENSE). The problem data, hints and solution write-ups from neetcode-gh/leetcode keep their own
+MIT notice, in [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+---
+
+Built by [Laith Alnajjar](https://github.com/LaithAlnajjar).

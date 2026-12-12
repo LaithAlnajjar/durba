@@ -1,11 +1,13 @@
 # Interview Prep Module — Requirements
 
 > Repo: **life-tracker**. The platform is named **Durba** ([identity](../brand/identity.md)). This doc covers its first module, interview prep.
-> Status: v0.3, 2026-12-10. v0.1 was built from a review of NeetCode (logged-in account), the
+> Status: v0.4, 2026-12-12. v0.1 was built from a review of NeetCode (logged-in account), the
 > "Leetcode Revision" and "System Design" projects in ChatGPT, and the licences of candidate sources.
 > v0.2 adds your answers: the platform framing, the stack, Java, a restructured curriculum, and company-tag research.
 > v0.3 adds our own problem list (§4.2), a roadmap (§4.9), reading without an account (§4.10) and a new
 > home page (§4.11), and drops the in-app code editor.
+> v0.4 brings the doc in line with what was built and decided (review schedule, no streaks, stack layout),
+> and moves the NeetCode import after deployment.
 
 ---
 
@@ -146,7 +148,7 @@ Rule of thumb: **MIT/CC-BY content can be imported with attribution. Anything el
 1. **Guide library** in the format of §2.2, fast to read, with chapters, a TOC, and search.
 2. **Problem bank** with our own, larger list, built from what companies really ask (§4.2), next to Blind 75 / NeetCode 150 / NeetCode 250 / Core Skills. Each problem has hints, solutions, and **visualizations**.
 3. **Visualizer engine** reusable in both guides and solutions.
-4. **Progress and revision**: status, stars, notes, spaced review, streaks.
+4. **Progress and revision**: status, stars, notes, spaced review, an activity view (no streaks).
 5. **System design track** (HLD + LLD), built on the ChatGPT research plan.
 6. **Company tags from our own research**: every tag backed by dated, linked public evidence (§4.8). The aim is to be _better_ than NeetCode's tags (recency and sources visible), not a copy of them.
 7. **The free NeetCode features worth having**, rebuilt our own way: lists, cheat sheets, quizzes, hints, solutions, visualizations, and progress. List membership (which problems are in which list) is collected from NeetCode's pages; problem names are facts, not content.
@@ -243,8 +245,8 @@ goal. We add a list of our own, bigger than NeetCode 250 and chosen for what lar
 - R1. Per problem: status _(not started / attempted / solved / solved with help)_, star, confidence 1–5, notes, solve history (date + time taken).
 - R2. Per guide chapter: unread / reading / done. Self-test answers logged.
 - R3. Solved counts by difficulty and an activity heatmap. Progress per topic is the roadmap's job (§4.9), and "continue" belongs on the home page (§4.11).
-- R4. (P1) **Spaced repetition:** problems and self-test questions resurface on a schedule (SM-2 or FSRS) based on confidence. Shows a daily "Review today" queue.
-- R5. (P0) **Import from NeetCode:** one-time import of my solved/starred state. Exact source TBD: a manual CSV or a browser-console export from the logged-in page. I'll run that myself.
+- R4. (P1) **Spaced repetition:** problems and self-test questions resurface on a schedule based on confidence. Built as our own small schedule, not SM-2 or FSRS (see PROGRESS, Decisions). Shows a daily "Review today" queue.
+- R5. (P1, after deployment, decided 2026-12-12) **Import from NeetCode:** one-time import of my solved/starred state. Exact source TBD: a manual CSV or a browser-console export from the logged-in page. I'll run that myself.
 - R6. (P1) **Roadmap:** see §4.9.
 
 ### 4.5 Search and navigation (P0)
@@ -259,7 +261,7 @@ goal. We add a list of our own, bigger than NeetCode 250 and chosen for what lar
 - SD2. Seed curriculum from the ChatGPT research plan: requirements & service goals → request path/API/state → data model, constraints, indexes → capacity & scaling → caching & consistency → queues, retries, idempotency → operations & failure diagnosis → (later) deeper distribution. LLD covers responsibilities, invariants, SOLID through concrete changes, composition, testing, and TypeScript implementations.
 - SD3. Practice problems in order: URL shortener → deck of cards (LLD) → export job service → parking lot (LLD) → email notifications → rate limiter (LLD → HLD). Each has a timed attempt, then a reveal of a worked design.
 - SD4. **Interview framework** page (the 40-minute time-boxed HLD and 35-minute LLD outlines) and the **0/1/2 self-assessment rubric** as an interactive scorecard saved per attempt.
-- SD5. Diagrams: embedded Excalidraw/SVG. (P2) my own attempt diagrams saved alongside the reference.
+- SD5. Diagrams: SVG drawn from data in `packages/content/diagrams`. (P2) my own attempt diagrams saved alongside the reference.
 
 ### 4.7 Content pipeline (P0)
 
@@ -504,16 +506,22 @@ Topic close: recognition cheat-sheet table (_clue → approach → invariant →
   infra/        docker-compose (postgres, api, web; caddy for prod)
 ```
 
+**As built (2026-12-12):** `apps/web`, `apps/api`; `packages/shared` (request zod schemas and response
+types, in place of `contracts`), `packages/viz`, `packages/content`, and `packages/code-check` (runs the
+code in the guides). There is no `ui` or `config` package: UI lives in `apps/web/src/shared`, presets at
+the root. No worker yet. `infra/` has only `compose.dev.yml` (Postgres); production hosting is still
+open (§9). See [architecture](../architecture.md).
+
 | Concern              | Choice                                                                                                        | Why                                                                                                                                    |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Monorepo             | pnpm workspaces + Turborepo                                                                                   | Shared packages and cached builds. Each module stays isolated.                                                                         |
 | Web                  | **Next.js**                                                                                                   | Static generation keeps reading instant (N1). React for visualizers. Server components for app screens.                                |
 | API                  | **NestJS**                                                                                                    | You know it. Its module system matches "one module per life area". Guards for auth and DI for testing. Serves a future mobile app too. |
 | DB                   | **PostgreSQL + Drizzle**                                                                                      | You know both. One schema per module (`prep.*`, later `habits.*`) keeps domains apart.                                                 |
-| Contracts            | zod + OpenAPI → generated client (e.g. orval)                                                                 | End-to-end types without coupling web to Nest internals                                                                                |
+| Contracts            | zod requests and plain response types in `packages/shared` (built; no generated client)                       | End-to-end types without coupling web to Nest internals                                                                                |
 | Auth                 | Session auth in Nest (open registration, httpOnly cookie, rate-limited login and registration; passkey later) | About half a day of work. The same code works locally and deployed.                                                                    |
 | Content              | MDX in `packages/content`, compiled by Next (Shiki, KaTeX, rehype)                                            | Version-controlled and editable in VS Code. No DB needed to read.                                                                      |
-| Search               | Pagefind (static) for content + Postgres FTS for my notes                                                     |                                                                                                                                        |
+| Search               | Our own static index, built at compile time (`features/search/build-index.ts`)                                |                                                                                                                                        |
 | Jobs (later)         | BullMQ + Redis in `apps/worker`                                                                               | Company-tag research runs, review reminders                                                                                            |
 | Local run            | `docker compose up`                                                                                           |                                                                                                                                        |
 | Deploy (when wanted) | The same compose file on a small VPS (e.g. Hetzner, about €5/month) behind Caddy (auto-HTTPS), or Railway/Fly | Phone access = PWA install over HTTPS. A native app (Expo) can reuse the API later.                                                    |
@@ -564,7 +572,8 @@ The order of work right now is in [PROGRESS.md](PROGRESS.md).
 
 ### Still open
 
-Nothing at the moment.
+- **Hosting (2026-12-12):** where to deploy, at low cost, with HTTPS for the PWA. Being researched.
+- **Repository:** a new name, and whether to make it public after a check for secrets and licences.
 
 ---
 

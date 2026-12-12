@@ -1,7 +1,9 @@
-# life-tracker
+# Durba
 
-A personal platform for learning and life improvement. The first module is **interview prep**: guides,
-a problem bank with step-through visualizations, spaced review and company tags.
+Durba (دربة) is Arabic for habit, and the skill that comes from practice. It is a personal platform for
+learning and life improvement, built on the idea that you get good at something by returning to it. The
+first module is **Durba Prep**, for interviews: guides, a problem bank with step-through visualizations,
+spaced review and company tags.
 
 ## Run it
 
@@ -11,10 +13,10 @@ Needs Node 24, pnpm 10 and Docker.
 pnpm install
 pnpm setup:env                                  # writes local .env files with a fresh secret
 pnpm db:up && pnpm db:migrate
-pnpm dev                                        # web: http://localhost:3100
+pnpm dev                                        # web: http://127.0.0.1:3100
 ```
 
-Create your account at `/register`. If you forget the password, `pnpm user:create -- --email you@example.com`
+Open http://127.0.0.1:3100, not localhost: Next listens on IPv4 only. Create your account at `/register`. If you forget the password, `pnpm user:create -- --email you@example.com`
 sets a new one.
 
 | Port | Service                                             |
@@ -60,3 +62,12 @@ A finished topic also has:
 - [Architecture](docs/architecture.md)
 - [Interview prep progress](docs/interview-prep/PROGRESS.md)
 - [Interview prep requirements](docs/interview-prep/REQUIREMENTS.md)
+
+## Licence
+
+[MIT](LICENSE). The problem data, hints and solution write-ups from neetcode-gh/leetcode keep their own
+MIT notice, in [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+---
+
+Built by [Laith Alnajjar](https://github.com/LaithAlnajjar).

@@ -3,8 +3,13 @@ import type { Problem } from '../src/problems';
 /** Problems that companies asked and our bank doesn't have. Their names only; they link to LeetCode. */
 export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>> = {
   'add-strings': { title: 'Add Strings', difficulty: 'Easy' },
+  'amount-of-time-for-binary-tree-to-be-infected': {
+    title: 'Amount of Time for Binary Tree to Be Infected',
+    difficulty: 'Medium',
+  },
   'binary-tree-upside-down': { title: 'Binary Tree Upside Down', difficulty: 'Medium' },
   'buildings-with-an-ocean-view': { title: 'Buildings With an Ocean View', difficulty: 'Medium' },
+  'calculate-amount-paid-in-taxes': { title: 'Calculate Amount Paid in Taxes', difficulty: 'Easy' },
   'check-if-all-characters-have-equal-number-of-occurrences': {
     title: 'Check if All Characters Have Equal Number of Occurrences',
     difficulty: 'Easy',
@@ -36,6 +41,10 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
     title: 'Find the Winner of the Circular Game',
     difficulty: 'Medium',
   },
+  'first-unique-character-in-a-string': {
+    title: 'First Unique Character in a String',
+    difficulty: 'Easy',
+  },
   'first-unique-number': { title: 'First Unique Number', difficulty: 'Medium' },
   'implement-rand10-using-rand7': {
     title: 'Implement Rand10() Using Rand7()',
@@ -46,6 +55,7 @@ export const otherProblems: Record<string, Pick<Problem, 'title' | 'difficulty'>
     title: 'Leftmost Column with at Least a One',
     difficulty: 'Medium',
   },
+  'logger-rate-limiter': { title: 'Logger Rate Limiter', difficulty: 'Easy' },
   'longest-mountain-in-array': { title: 'Longest Mountain in Array', difficulty: 'Medium' },
   'longest-substring-with-at-most-k-distinct-characters': {
     title: 'Longest Substring with At Most K Distinct Characters',

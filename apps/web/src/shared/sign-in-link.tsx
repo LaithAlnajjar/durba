@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useShownPath } from './shown-path';
 import type { ReactNode } from 'react';
+import { useShownPath } from './shown-path';
 
 /** Goes to the sign-in page, and back here afterwards. */
 export function SignInLink({ className, children }: { className?: string; children: ReactNode }) {

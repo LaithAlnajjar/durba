@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { Logo } from '@/shared/logo';
 import { ThemeToggle } from '@/shared/theme-toggle';
+import { DoorLantern, DoorPlant } from './stoop';
 
 type Mode = 'sign-in' | 'register';
 
@@ -34,7 +35,8 @@ const COPY = {
 
 /**
  * The front of a house, with the form in its open door. While you choose a password, each character
- * lights a window, and the house has as many windows as a password needs characters.
+ * lights a window, and the house has as many windows as a password needs characters. Once it is
+ * long enough, the lanterns by the door light too.
  */
 export function Doorway({ mode, next }: { mode: Mode; next: string }) {
   const [password, setPassword] = useState('');
@@ -90,52 +92,58 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
             <li key={i} data-lit={i < lit || undefined} />
           ))}
         </ol>
-        <div className="doorway">
-          <form onSubmit={submit} onChange={() => setProblem(null)}>
-            <div>
-              <h1>{copy.title}</h1>
-              <p>{copy.intro}</p>
-            </div>
-            <div>
-              <label htmlFor="email">Email</label>
-              <input id="email" name="email" type="email" autoComplete="username" required />
-              <ProblemText problem={problem} field="email" />
-            </div>
-            <div>
-              <label htmlFor="password">Password</label>
-              <div className="password">
-                <input
-                  id="password"
-                  type={visible ? 'text' : 'password'}
-                  autoComplete={registering ? 'new-password' : 'current-password'}
-                  aria-describedby={registering ? 'password-hint' : undefined}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <button
-                  type="button"
-                  aria-label={visible ? 'Hide password' : 'Show password'}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? 'Hide' : 'Show'}
-                </button>
+        <div className="stoop">
+          <DoorLantern side="left" lit={lit >= PASSWORD_MIN} />
+          <DoorLantern side="right" lit={lit >= PASSWORD_MIN} />
+          <DoorPlant side="left" />
+          <DoorPlant side="right" />
+          <div className="doorway">
+            <form onSubmit={submit} onChange={() => setProblem(null)}>
+              <div>
+                <h1>{copy.title}</h1>
+                <p>{copy.intro}</p>
               </div>
-              {registering && problem?.field !== 'password' && (
-                <p id="password-hint">{hintFor(password.length)}</p>
-              )}
-              <ProblemText problem={problem} field="password" />
-            </div>
-            <button type="submit" disabled={pending} className="main-button">
-              {pending ? copy.busy : copy.button}
-            </button>
-            <p>
-              {registering ? 'Already have an account?' : 'New here?'}{' '}
-              <Link href={pathWithNext(registering ? '/login' : '/register', next)}>
-                {registering ? 'Sign in' : 'Create an account'}
-              </Link>
-            </p>
-          </form>
+              <div>
+                <label htmlFor="email">Email</label>
+                <input id="email" name="email" type="email" autoComplete="username" required />
+                <ProblemText problem={problem} field="email" />
+              </div>
+              <div>
+                <label htmlFor="password">Password</label>
+                <div className="password">
+                  <input
+                    id="password"
+                    type={visible ? 'text' : 'password'}
+                    autoComplete={registering ? 'new-password' : 'current-password'}
+                    aria-describedby={registering ? 'password-hint' : undefined}
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={visible ? 'Hide password' : 'Show password'}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                {registering && problem?.field !== 'password' && (
+                  <p id="password-hint">{hintFor(password.length)}</p>
+                )}
+                <ProblemText problem={problem} field="password" />
+              </div>
+              <button type="submit" disabled={pending} className="main-button">
+                {pending ? copy.busy : copy.button}
+              </button>
+              <p>
+                {registering ? 'Already have an account?' : 'New here?'}{' '}
+                <Link href={pathWithNext(registering ? '/login' : '/register', next)}>
+                  {registering ? 'Sign in' : 'Create an account'}
+                </Link>
+              </p>
+            </form>
+          </div>
         </div>
       </main>
     </div>

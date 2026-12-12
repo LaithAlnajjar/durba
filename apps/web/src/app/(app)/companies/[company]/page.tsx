@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AskedProblems, type NamedProblem } from '@/features/companies/asked-problems';
 import { PrepPlan } from '@/features/companies/prep-plan';
+import { CompanyHouse } from '@/features/companies/town-bits';
 import { getPlacedProblems, getProblems } from '@/features/problems/bank';
 import { monthYear } from '@/shared/dates';
 
@@ -45,7 +46,10 @@ export default async function CompanyPage({ params }: Props) {
       <Link href="/companies" className="text-accent underline underline-offset-4">
         All companies
       </Link>
-      <h1 className="mt-4 text-5xl font-bold sm:text-6xl">{name}</h1>
+      <div className="company-head">
+        <h1 className="text-5xl font-bold sm:text-6xl">{name}</h1>
+        <CompanyHouse asked={[...askedSlugs]} />
+      </div>
       <p className="mt-3 text-muted">
         {mine.length === 0 ? (
           <>

@@ -9,6 +9,7 @@ import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
 import { askedTopics, type PlanStep, planFor } from './plan-rules';
+import { FillWindow, WithPlant } from './town-bits';
 
 /** What to practise for an interview here, given what you've already done. */
 export function PrepPlan({
@@ -46,13 +47,15 @@ export function PrepPlan({
           }))}
         />
       ) : (
-        <p className="text-lg">
-          You have solved everything we know they asked.{' '}
-          <Link href="/review" className="text-accent underline underline-offset-4">
-            Review
-          </Link>{' '}
-          will bring problems back before you forget them.
-        </p>
+        <WithPlant>
+          <p className="text-lg">
+            You have solved everything we know they asked.{' '}
+            <Link href="/review" className="text-accent underline underline-offset-4">
+              Review
+            </Link>{' '}
+            will bring problems back before you forget them.
+          </p>
+        </WithPlant>
       )}
 
       <h3 className="mt-10 mb-2 text-2xl">What they ask about most</h3>
@@ -65,7 +68,8 @@ export function PrepPlan({
             >
               {topicNames[topic]}
             </Link>
-            <span className="text-muted">
+            <span className="flex flex-none items-center gap-2.5 whitespace-nowrap text-muted">
+              <FillWindow share={theirs.length ? solved / theirs.length : 0} />
               <SolvedCount solved={solved} total={theirs.length} />
             </span>
           </li>

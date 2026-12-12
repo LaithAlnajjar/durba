@@ -1,6 +1,5 @@
 import { namesOfLists } from '@lt/content/lists';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   getHints,
@@ -12,6 +11,7 @@ import {
 } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
 import { Markdown } from '@/features/problems/markdown';
+import { MoreInTopic } from '@/features/problems/more-in-topic';
 import { MyLists } from '@/features/problems/my-lists';
 import { MyNotes, MyTries, StarButton } from '@/features/problems/my-progress';
 import { Reason } from '@/features/problems/reason';
@@ -109,23 +109,13 @@ export default async function ProblemPage({ params }: Props) {
 
       <Solutions slug={slug} />
 
-      <nav aria-label={`More ${topic}`} className="mt-20">
-        <h2 className="mb-2 text-2xl">More {topic}</h2>
-        <ul className="divide-y divide-line">
-          {related.slice(Math.max(0, position - 2), position + 5).map((p) => (
-            <li key={p.slug}>
-              <Link
-                href={`/problems/${p.slug}`}
-                aria-current={p === problem ? 'page' : undefined}
-                className="flex justify-between gap-4 py-2.5 font-display text-xl font-semibold text-muted hover:text-heading aria-[current=page]:text-heading"
-              >
-                {p.title}
-                <span className="font-normal">{p.difficulty}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <MoreInTopic
+        topic={topic}
+        here={slug}
+        problems={related
+          .slice(Math.max(0, position - 2), position + 5)
+          .map(({ slug, title, difficulty }) => ({ slug, title, difficulty }))}
+      />
     </main>
   );
 }

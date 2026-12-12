@@ -2,13 +2,14 @@ import { findTopic } from '@lt/content';
 import { readMarkers } from '@lt/viz';
 import { algorithms } from '@lt/viz/algorithms';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import { CodeBlock } from '@/shared/code-block';
 import { CodePair } from '@/shared/code-pair';
 import { CompiledText } from '@/shared/compile-mdx';
 import { getChapters } from '@/shared/guides';
+import { Sign } from '@/shared/sign';
 import { Rain } from './rain';
 import { WAITS } from './roofs';
+import { Hint, LandingFooter, OneRoof, Visit } from './scenes';
 
 /** Topics named on the page, some by a plainer name. Not all of them: the roadmap has the rest. */
 const NAMED: { slug: string; name?: string }[] = [
@@ -70,7 +71,10 @@ export function Landing() {
               time, and afterwards a solution in Python or TypeScript.
             </p>
           </div>
-          <Solution />
+          <div className="landing-solution">
+            <Solution />
+            <Hint />
+          </div>
         </section>
 
         <section>
@@ -80,33 +84,39 @@ export function Landing() {
             longer.
           </p>
           <ol className="landing-waits">
-            <Visit wait={WAITS[0]} when="Today" what="You solve it." />
-            <Visit wait={WAITS[1]} when={`${WAITS[0]} days later`} what="You still know it." />
-            <Visit wait={WAITS[2]} when={`${WAITS[1]} days after that`} what="Again." />
-            <Visit when={`${WAITS[2]} days after that`} what="It’s yours." />
+            <Visit wait={WAITS[0]} lit={1} when="Today" what="You solve it." />
+            <Visit
+              wait={WAITS[1]}
+              lit={2}
+              when={`${WAITS[0]} days later`}
+              what="You still know it."
+            />
+            <Visit wait={WAITS[2]} lit={3} when={`${WAITS[1]} days after that`} what="Again." />
+            <Visit lit={4} when={`${WAITS[2]} days after that`} what="It’s yours." />
           </ol>
         </section>
 
         <section>
           <h2 className="landing-also">That was two pointers. There’s also</h2>
-          <p className="landing-topics">
+          <ul className="landing-topics">
             {NAMED.map((topic) => (
               <TopicName key={topic.slug} {...topic} />
             ))}
-            <Link href="/design">System design</Link>.
+            <li>
+              <Link href="/design">
+                <Sign>System design</Sign>
+              </Link>
+            </li>
+          </ul>
+          <p className="landing-more">
+            And more on <Link href="/roadmap">the roadmap</Link>, each with problems to practise.
           </p>
           <Link href={start} className="main-button">
             Start learning
           </Link>
         </section>
       </main>
-      <footer className="landing-footer">
-        Durba, from the Arabic{' '}
-        <span lang="ar" dir="rtl">
-          دُرْبَة
-        </span>
-        : skill that comes from doing something again and again.
-      </footer>
+      <LandingFooter start={start} />
     </>
   );
 }
@@ -115,25 +125,11 @@ function TopicName({ slug, name }: { slug: string; name?: string }) {
   const topic = findTopic(slug);
   if (!topic) throw new Error(`The landing page names "${slug}", which isn't a topic`);
   return (
-    <>
-      <Link href={`/learn/${slug}`}>{name ?? topic.short ?? topic.title}</Link>,{' '}
-    </>
-  );
-}
-
-function OneRoof() {
-  return (
-    <div
-      className="one-roof"
-      role="img"
-      aria-label="A roof of height 1, between walls of height 3 and 4, holds 2 units of water"
-    >
-      <span style={{ '--height': 3, '--wall': 'var(--wall-4)' } as CSSProperties}>3</span>
-      <span style={{ '--height': 1, '--wall': 'var(--wall-5)' } as CSSProperties}>
-        <b>2</b>1
-      </span>
-      <span style={{ '--height': 4, '--wall': 'var(--wall-2)' } as CSSProperties}>4</span>
-    </div>
+    <li>
+      <Link href={`/learn/${slug}`}>
+        <Sign>{name ?? topic.short ?? topic.title}</Sign>
+      </Link>
+    </li>
   );
 }
 
@@ -154,21 +150,5 @@ function Solution() {
         components={{ pre: CodeBlock }}
       />
     </CodePair>
-  );
-}
-
-/** A lit window. The space after it grows with the wait. */
-function Visit({ when, what, wait = 0 }: { when: string; what: string; wait?: number }) {
-  return (
-    <li style={{ '--wait': wait } as CSSProperties}>
-      <svg viewBox="0 0 26 36" aria-hidden="true">
-        <path d="M0 36V13a13 13 0 0 1 26 0v23z" fill="var(--read)" />
-        <path d="M13 36V0M0 13.5h26" stroke="var(--page)" strokeWidth="1.2" />
-      </svg>
-      <div>
-        <strong>{when}</strong>
-        <span>{what}</span>
-      </div>
-    </li>
   );
 }

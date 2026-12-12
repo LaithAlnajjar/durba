@@ -28,9 +28,69 @@ Each row only looks at the row above it. There are `n` things and `R + 1` sizes,
 $O(n \cdot R)$ sounds harmless, but `R` is a **number from the input**, not a count of things. If the bag holds $10^9$, the table has a billion columns. So look at the limits: small numbers point to this method, huge ones rule it out.
 </Callout>
 
+### Top-down first
+
+The sentence turns straight into a function of `i` and `r`. Write this first, then make it a table:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def best_bag(weight: list[int], value: list[int], room: int) -> int:
+    @cache
+    def best(i: int, r: int) -> int:
+        """The highest value from the first i things, with room r."""
+        if i == 0:
+            return 0
+        w, v = weight[i - 1], value[i - 1]
+        out = best(i - 1, r)
+        return max(out, best(i - 1, r - w) + v) if w <= r else out
+
+    return best(len(weight), room)
+```
+
+```typescript
+function bestBag(weight: number[], value: number[], room: number): number {
+  const known = new Map<number, number>();
+
+  // the highest value from the first i things, with room r
+  function best(i: number, r: number): number {
+    if (i === 0) return 0;
+    const key = i * (room + 1) + r;
+    if (!known.has(key)) {
+      const w = weight[i - 1];
+      const out = best(i - 1, r);
+      known.set(key, w <= r ? Math.max(out, best(i - 1, r - w) + value[i - 1]) : out);
+    }
+    return known.get(key)!;
+  }
+
+  return best(weight.length, room);
+}
+```
+
+</CodePair>
+
+```python check
+assert best_bag([3, 2, 4], [5, 3, 7], 6) == 10
+assert best_bag([5], [9], 3) == 0
+assert best_bag([1, 1, 2], [1, 4, 4], 3) == 8
+```
+
+```typescript check
+assert.equal(bestBag([3, 2, 4], [5, 3, 7], 6), 10);
+assert.equal(bestBag([5], [9], 3), 0);
+assert.equal(bestBag([1, 1, 2], [1, 4, 4], 3), 8);
+```
+
+The depth is the number of things, which is usually small. And top-down has one more advantage here: it only visits the amounts of room that can really be left over. With a few heavy things and a huge bag, that's far fewer than `R + 1`.
+
+For **as often as you like**, change one call. After taking a thing, stay at `i` instead of moving to `i - 1`: `best(i, r - w) + v`. Then it may be taken again. The depth now grows with the room as well, so for a large bag, use the table.
+
 ## One row, filled backwards
 
-Since each row only needs the one above, one row is enough. But be careful with the direction.
+Since each row only needs the one above, one row is enough. But be careful with the direction. This trick only exists bottom-up: top-down can't throw a row away, because it doesn't know when a row is finished.
 
 `best[r - w]` has to be the value from **before** this thing was considered. If you go from left to right, the smaller sizes have been changed already, and they may contain this thing. Then it would go in **twice**.
 
@@ -226,6 +286,8 @@ assert.deepEqual([combinations([1, 2, 5], 5), orders([1, 2, 3], 4)], [4, 7]);
 ```
 
 The same two lines, swapped, answer two different questions. Say out loud which one you need.
+
+Top-down shows the difference in the state. For orders, `ways(amount)` is enough: any coin can be the last. For combinations, it has to be `ways(i, amount)`: "using only the first `i` kinds of coin". Without `i`, the recursion can't stop `2 + 1` from being counted next to `1 + 2`.
 
 ## All the choices at a glance
 

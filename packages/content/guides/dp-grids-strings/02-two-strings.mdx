@@ -55,6 +55,65 @@ Take the smallest, plus 1.
 
 Look at the first row and the first column. From an empty text to 3 letters, you need 3 insertions. Here, the edges aren't 0.
 
+Top-down, the table above becomes a function of `i` and `j`, and the edges become its stopping cases. This is often the quickest way to get it right in an interview:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def fewest_edits(a: str, b: str) -> int:
+    @cache
+    def edits(i: int, j: int) -> int:
+        """Edits that turn the first i letters of a into the first j of b."""
+        if i == 0:
+            return j  # insert all of them
+        if j == 0:
+            return i  # delete all of them
+        if a[i - 1] == b[j - 1]:
+            return edits(i - 1, j - 1)
+        return 1 + min(edits(i - 1, j - 1), edits(i - 1, j), edits(i, j - 1))
+
+    return edits(len(a), len(b))
+```
+
+```typescript
+function fewestEdits(a: string, b: string): number {
+  const known = new Map<number, number>();
+
+  // edits that turn the first i letters of a into the first j of b
+  function edits(i: number, j: number): number {
+    if (i === 0) return j; // insert all of them
+    if (j === 0) return i; // delete all of them
+    const key = i * (b.length + 1) + j;
+    if (!known.has(key)) {
+      known.set(key, a[i - 1] === b[j - 1]
+        ? edits(i - 1, j - 1)
+        : 1 + Math.min(edits(i - 1, j - 1), edits(i - 1, j), edits(i, j - 1)));
+    }
+    return known.get(key)!;
+  }
+
+  return edits(a.length, b.length);
+}
+```
+
+</CodePair>
+
+```python check
+assert fewest_edits("cart", "heat") == 3
+assert fewest_edits("horse", "ros") == 3
+assert fewest_edits("", "abc") == 3 and fewest_edits("abc", "") == 3
+```
+
+```typescript check
+assert.equal(fewestEdits('cart', 'heat'), 3);
+assert.equal(fewestEdits('horse', 'ros'), 3);
+assert.deepEqual([fewestEdits('', 'abc'), fewestEdits('abc', '')], [3, 3]);
+```
+
+Each call makes `i` or `j` smaller, so the depth is at most `m + n`. For two texts of 500 letters, that's fine. If they can be 5,000 long, write the table, and keep one row.
+
 <Callout kind="interview">
 Draw the table for two texts of three letters, and fill in the edges first. If you can explain what `best[0][j]` and `best[i][0]` mean, the rest follows. It also shows the interviewer that you know what the table stands for.
 </Callout>
@@ -132,6 +191,8 @@ The star is the only difficult part. If the pattern ends with `x*`, there are tw
 - It stands for **at least one** letter. Then the last letter of the text must fit `x`. Take that letter away, and **keep the star**, because it may stand for more: `works[i − 1][j]`.
 
 With `or` between them, every number of repetitions is covered, and you never need a loop for "how often".
+
+This one is easiest to write [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo), as `works(i, j)` with exactly these cases. The edges of the table are the tricky part here (an empty text can still match `a*b*`), and as stopping cases they're easier to get right.
 
 ## How to recognise it
 

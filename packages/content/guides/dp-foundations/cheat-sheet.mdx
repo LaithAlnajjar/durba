@@ -1,6 +1,10 @@
 ---
 status: draft
 patterns:
+  - clue: A recursion asks the same question with the same arguments again and again
+    approach: Top-down. Keep the recursion, and add a memo keyed by the arguments
+    invariant: Each state is worked out once
+    mistake: A chain of calls 1,000 deep or more. Then write the table
   - clue: Climb, walk or pay in steps, and the last step has a few possibilities
     approach: Table over the position, try each last step
     invariant: Every place that's looked up has been filled in before
@@ -44,6 +48,21 @@ patterns:
 5. **Answer**: the last place, or the best of all?
 
 Cost = number of states × work for one of them.
+
+## Top-down or bottom-up?
+
+| | Top-down: recursion with a memo | Bottom-up: a table |
+|---|---|---|
+| Start at | the question you were asked | the smallest questions |
+| Order | found by the recursion | your loops |
+| Visits | only the states that are needed | every state |
+| Depth | up to the longest chain of states | none |
+| Save space | no | keep only the last rows |
+| Pick it when | the order is awkward, the state is a pair or a set, many states are never reached | the chain is 1,000 deep or more, you want less space, or you're asked |
+
+Depth limits: Python about 1,000 calls, and fewer through `@cache`. TypeScript in Node, a few thousand to about 10,000.
+
+Convert: arguments ↔ position, stopping cases ↔ first values, calls ↔ look-ups, first call ↔ where the answer is.
 
 ## Combining
 

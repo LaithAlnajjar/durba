@@ -58,6 +58,58 @@ assert.equal(countPaths(3, 2), 3);
 
 Going row by row from the top, the square above and the one on the left are always done before you need them. The time is $O(m \cdot n)$.
 
+### The same, top-down
+
+Ask about the goal, and let the recursion find the order. The state is now a pair, so the notebook's key is a pair too:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def count_paths(rows: int, columns: int) -> int:
+    @cache
+    def ways(r: int, c: int) -> int:
+        if r == 0 or c == 0:
+            return 1  # the first row or column: only one way
+        return ways(r - 1, c) + ways(r, c - 1)
+
+    return ways(rows - 1, columns - 1)
+```
+
+```typescript
+function countPaths(rows: number, columns: number): number {
+  const known = new Map<string, number>();
+
+  function ways(r: number, c: number): number {
+    if (r === 0 || c === 0) return 1; // the first row or column: only one way
+    const key = `${r},${c}`;
+    if (!known.has(key)) known.set(key, ways(r - 1, c) + ways(r, c - 1));
+    return known.get(key)!;
+  }
+
+  return ways(rows - 1, columns - 1);
+}
+```
+
+</CodePair>
+
+```python check
+assert count_paths(3, 7) == 28
+assert count_paths(1, 5) == 1
+assert count_paths(3, 2) == 3
+```
+
+```typescript check
+assert.equal(countPaths(3, 7), 28);
+assert.equal(countPaths(1, 5), 1);
+assert.equal(countPaths(3, 2), 3);
+```
+
+The deepest chain of calls goes from the goal back to an edge, so at most `rows + columns` calls. For a grid of 100 by 100, that's fine. For 1,000 by 1,000, write the table.
+
+In TypeScript, a key like `"3,4"` costs a new piece of text on every call. A number such as `r * columns + c` is faster, and works just as well.
+
 ## The cheapest way
 
 Now each square costs something, and you want the cheapest way. The last step is the same. Only the combining changes: take the **smaller** of the two, and add the cost of this square.
@@ -172,6 +224,8 @@ assert.deepEqual([largestSquare([[0]]), largestSquare([[1]])], [0, 1]);
 
 If you add up all the sides instead, you get the **number** of squares of every size, since a corner with side 3 ends a square of size 1, one of size 2 and one of size 3.
 
+Here the table is the better choice. The answer is the largest value **anywhere**, so a top-down version would have to be called for every square anyway.
+
 ## When you have to start at the goal
 
 A knight walks through rooms. Some cost him strength, some give him some, and he dies if it falls to 0. With how much strength must he start, at least?
@@ -181,6 +235,66 @@ Going forwards, you'd need to know two things about each way: how much is left, 
 Go **backwards**. `need[r][c]` is the strength he must have when he enters this room, so that he makes it from here to the end. That depends only on the two rooms that come **next**. One number is enough.
 
 You've seen this with the [exam questions](/learn/dp-foundations/one-dimensional-problems): when the condition is about what still lies ahead, begin at the end.
+
+Top-down, you don't have to think about the direction. Ask about the first room, and let each call ask about the rooms that come next:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def least_strength(rooms: list[list[int]]) -> int:
+    last_r, last_c = len(rooms) - 1, len(rooms[0]) - 1
+
+    @cache
+    def need(r: int, c: int) -> float:
+        """The strength he must have when he enters room (r, c)."""
+        if r > last_r or c > last_c:
+            return float("inf")  # outside: never the better way
+        if r == last_r and c == last_c:
+            after = 1  # he must still be alive when he leaves the last room
+        else:
+            after = min(need(r + 1, c), need(r, c + 1))
+        return max(1, after - rooms[r][c])
+
+    return int(need(0, 0))
+```
+
+```typescript
+function leastStrength(rooms: number[][]): number {
+  const lastR = rooms.length - 1, lastC = rooms[0].length - 1;
+  const known = new Map<number, number>();
+
+  // the strength he must have when he enters room (r, c)
+  function need(r: number, c: number): number {
+    if (r > lastR || c > lastC) return Infinity; // outside: never the better way
+    const key = r * (lastC + 1) + c;
+    if (!known.has(key)) {
+      const after = r === lastR && c === lastC ? 1 : Math.min(need(r + 1, c), need(r, c + 1));
+      known.set(key, Math.max(1, after - rooms[r][c]));
+    }
+    return known.get(key)!;
+  }
+
+  return need(0, 0);
+}
+```
+
+</CodePair>
+
+```python check
+assert least_strength([[-2, -3, 3], [-5, -10, 1], [10, 30, -5]]) == 7
+assert least_strength([[0]]) == 1
+assert least_strength([[5]]) == 1 and least_strength([[-5]]) == 6
+```
+
+```typescript check
+assert.equal(leastStrength([[-2, -3, 3], [-5, -10, 1], [10, 30, -5]]), 7);
+assert.equal(leastStrength([[0]]), 1);
+assert.deepEqual([leastStrength([[5]]), leastStrength([[-5]])], [1, 6]);
+```
+
+The `max(1, …)` is the important part. A room full of potions can't let him enter with 0 or less.
 
 ## Mistakes people make
 

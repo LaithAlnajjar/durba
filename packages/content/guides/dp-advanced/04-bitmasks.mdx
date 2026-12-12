@@ -125,9 +125,73 @@ If every step costs the same, use [BFS](/learn/graph-traversal) with the same st
 - **A game in which each number may be used only once.** The state is the set of used numbers.
 - **Doors and keys.** The state is the place, and the set of keys.
 
-## Memory instead of a table
+## Top-down: memory instead of a table
 
 With the recursion, a mask is an excellent key for the notebook: it's a single number. And you only visit the sets that can really occur. If many can't, that's faster than the table.
+
+Here are the jobs again, top-down. The question is now about what's **still to do**: the cheapest way to finish, if the jobs in `taken` are gone already.
+
+<CodePair>
+
+```python
+from functools import cache
+
+def cheapest_jobs(price: list[list[int]]) -> int:
+    """price[p][j] is what person p asks for job j."""
+    n = len(price)
+
+    @cache
+    def best(taken: int) -> int:
+        person = taken.bit_count()  # how many have had their turn
+        if person == n:
+            return 0
+        return min(
+            price[person][job] + best(taken | (1 << job))
+            for job in range(n)
+            if not taken & (1 << job)
+        )
+
+    return best(0)
+```
+
+```typescript
+// price[p][j] is what person p asks for job j
+function cheapestJobs(price: number[][]): number {
+  const n = price.length;
+  const known = new Map<number, number>();
+
+  function best(taken: number, person: number): number {
+    if (person === n) return 0;
+    if (!known.has(taken)) {
+      let cheapest = Infinity;
+      for (let job = 0; job < n; job++) {
+        if (taken & (1 << job)) continue;
+        cheapest = Math.min(cheapest, price[person][job] + best(taken | (1 << job), person + 1));
+      }
+      known.set(taken, cheapest);
+    }
+    return known.get(taken)!;
+  }
+
+  return best(0, 0);
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest_jobs([[3, 4, 8], [2, 6, 7], [5, 9, 6]]) == 12
+assert cheapest_jobs([[5]]) == 5
+```
+
+```typescript check
+assert.equal(cheapestJobs([[3, 4, 8], [2, 6, 7], [5, 9, 6]]), 12);
+assert.equal(cheapestJobs([[5]]), 5);
+```
+
+TypeScript has no quick way to count the 1s in a number, so the person is passed along. It still isn't part of the key, because it follows from `taken`.
+
+The depth is only `n`, at most about 20. So with bitmasks, top-down never runs out of stack, and it's often the easiest to write.
 
 ## Mistakes people make
 

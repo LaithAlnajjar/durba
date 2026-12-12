@@ -23,6 +23,78 @@ The answer is the largest value in the table, not the last one. In the example, 
 
 There are `n` questions, and each looks at everything before it: $O(n^2)$. That's fine for up to about 5,000 numbers.
 
+Here it is [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo) and as a table. Both are the same sentence:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def longest_rising(nums: list[int]) -> int:
+    @cache
+    def ending_at(i: int) -> int:
+        """The longest rising row that ends with nums[i]."""
+        return 1 + max((ending_at(j) for j in range(i) if nums[j] < nums[i]), default=0)
+
+    return max((ending_at(i) for i in range(len(nums))), default=0)
+
+def longest_rising_table(nums: list[int]) -> int:
+    best = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                best[i] = max(best[i], best[j] + 1)
+    return max(best, default=0)
+```
+
+```typescript
+function longestRising(nums: number[]): number {
+  const known = new Map<number, number>();
+
+  // the longest rising row that ends with nums[i]
+  function endingAt(i: number): number {
+    if (!known.has(i)) {
+      let longest = 1;
+      for (let j = 0; j < i; j++) {
+        if (nums[j] < nums[i]) longest = Math.max(longest, endingAt(j) + 1);
+      }
+      known.set(i, longest);
+    }
+    return known.get(i)!;
+  }
+
+  return Math.max(0, ...nums.map((_, i) => endingAt(i)));
+}
+
+function longestRisingTable(nums: number[]): number {
+  const best = nums.map(() => 1);
+  for (let i = 0; i < nums.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (nums[j] < nums[i]) best[i] = Math.max(best[i], best[j] + 1);
+    }
+  }
+  return Math.max(0, ...best);
+}
+```
+
+</CodePair>
+
+```python check
+for f in (longest_rising, longest_rising_table):
+    assert f([4, 6, 2, 5, 8, 3, 7]) == 3
+    assert f([2, 2]) == 1 and f([]) == 0
+    assert f([0, 1, 0, 3, 2, 3]) == 4
+```
+
+```typescript check
+for (const f of [longestRising, longestRisingTable]) {
+  assert.equal(f([4, 6, 2, 5, 8, 3, 7]), 3);
+  assert.deepEqual([f([2, 2]), f([]), f([0, 1, 0, 3, 2, 3])], [1, 0, 4]);
+}
+```
+
+The answer is the best over every end, so the top-down version calls `ending_at` once for each place. Its depth can reach `n`, when the numbers rise all the way. For a few thousand numbers, prefer the table.
+
 If you want the row itself, remember for each number **which one came before it**. Then start at the end of the longest one, and go back.
 
 ## Faster: which ends are worth keeping?
@@ -47,6 +119,8 @@ When a new number `n` comes, there are two cases:
 **Why does the list always rise?** Take a row of length 5, and drop its last number. You have a row of length 4 that ends with something smaller. So the smallest end for 4 is smaller than the one for 5.
 
 And because it rises, you can use [binary search](/learn/binary-search) to find the place. That makes it $O(n \log n)$.
+
+This version has no top-down form. It isn't a recursion over questions any more, but one pass that keeps a clever list up to date.
 
 <Callout kind="trap">
 The list `ends` is **not** a rising row from the input. In the walkthrough, it ends up as `2 3 7`, which happens to be one. But after `1 5 2` it's `1 2`, and if a 0 comes next, it becomes `0 2`, though the 0 comes after the 2. Only the **length** is right.

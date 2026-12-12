@@ -41,6 +41,58 @@ The first 0 letters always work, because nothing is left to cut. It looks strang
 
 The cost: for each of the `n` ends, try every word, and compare its letters. With words of up to `L` letters, that's $O(n \cdot \text{words} \cdot L)$. You can also go over the starting points instead and look the piece up in a set. Take that if there are many words, and none of them is long.
 
+Top-down, it's the same sentence as a function. Ask about the first `i` letters, and try each word as the last one:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def can_cut(text: str, words: list[str]) -> bool:
+    @cache
+    def works(i: int) -> bool:
+        """Can the first i letters be cut into words?"""
+        if i == 0:
+            return True
+        return any(text.endswith(w, 0, i) and works(i - len(w)) for w in words)
+
+    return works(len(text))
+```
+
+```typescript
+function canCut(text: string, words: string[]): boolean {
+  const known = new Map<number, boolean>();
+
+  // can the first i letters be cut into words?
+  function works(i: number): boolean {
+    if (i === 0) return true;
+    if (!known.has(i)) {
+      const prefix = text.slice(0, i);
+      known.set(i, words.some((w) => prefix.endsWith(w) && works(i - w.length)));
+    }
+    return known.get(i)!;
+  }
+
+  return works(text.length);
+}
+```
+
+</CodePair>
+
+```python check
+assert can_cut("teatime", ["tea", "time", "eat"])
+assert not can_cut("teatim", ["tea", "time"])
+assert can_cut("", ["a"])
+```
+
+```typescript check
+assert.ok(canCut('teatime', ['tea', 'time', 'eat']));
+assert.ok(!canCut('teatim', ['tea', 'time']));
+assert.ok(canCut('', ['a']));
+```
+
+`any` and `some` stop at the first word that works, so top-down may skip work that the table does anyway.
+
 ## Counting instead of choosing
 
 Letters have been turned into numbers: A is 1, B is 2, up to Z, which is 26. In how many ways can `226` be read?
@@ -98,6 +150,8 @@ The three readings of `226` are `2 2 6`, `22 6` and `2 26`.
 
 The 0 is what this problem is really about. It's no letter on its own. So `10` has one reading and `30` has none. Test with both.
 
+This is the version with two variables, because each answer only needs the two before it. Written top-down, `count(i)` for the first `i` digits has the same two cases, and `count(0)` is 1. Start with that if the loop doesn't come to you at once.
+
 | What's asked | How to combine | "Impossible" is |
 |---|---|---|
 | the fewest, the cheapest | min | infinity |
@@ -151,6 +205,8 @@ assert.equal(bestProduct([-2]), -2);
 
 That's the rule from the last chapter: if the next step needs more than the best value, **put more into the state**.
 
+There's no top-down version here worth writing. Each answer needs only the one just before it, so a loop is the natural form. A recursion would add depth and nothing else.
+
 ## Backwards is sometimes easier
 
 In an exam, each question gives points. If you answer it, you have to skip the next few, and how many depends on the question. How many points can you get?
@@ -161,6 +217,58 @@ From the front, it's awkward: when you get to question 5, you'd need to know whe
 - answer it: its points, plus `best[i + 1 + skipped]`
 
 When a choice blocks the **future**, work from the end. When it depends on the **past**, work from the beginning. The recursion does both without your having to think about it.
+
+Top-down, "from `i` to the end" is simply a function that starts at question 0 and calls forwards:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def most_points(questions: list[tuple[int, int]]) -> int:
+    """Each question is (points, how many to skip after it)."""
+    @cache
+    def best(i: int) -> int:
+        if i >= len(questions):
+            return 0
+        points, skip = questions[i]
+        return max(best(i + 1), points + best(i + 1 + skip))
+
+    return best(0)
+```
+
+```typescript
+// each question is [points, how many to skip after it]
+function mostPoints(questions: [number, number][]): number {
+  const known = new Map<number, number>();
+
+  function best(i: number): number {
+    if (i >= questions.length) return 0;
+    if (!known.has(i)) {
+      const [points, skip] = questions[i];
+      known.set(i, Math.max(best(i + 1), points + best(i + 1 + skip)));
+    }
+    return known.get(i)!;
+  }
+
+  return best(0);
+}
+```
+
+</CodePair>
+
+```python check
+assert most_points([(3, 2), (4, 3), (4, 4), (2, 5)]) == 5
+assert most_points([(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)]) == 7
+assert most_points([]) == 0
+```
+
+```typescript check
+assert.equal(mostPoints([[3, 2], [4, 3], [4, 4], [2, 5]]), 5);
+assert.equal(mostPoints([[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]), 7);
+```
+
+The table version fills `best` from the last question down to the first. The recursion finds that order by itself.
 
 ## Mistakes people make
 

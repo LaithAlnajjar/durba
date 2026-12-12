@@ -1,7 +1,7 @@
 ---
 title: When a part is slow
 summary: A dead service is easy. A slow one takes everyone else down with it.
-minutes: 12
+minutes: 16
 status: draft
 ---
 
@@ -94,6 +94,69 @@ So let in only as many as you can serve, and tell the others at once: "429, try 
 
 Throw out what matters least first: the statistics before the page, the page before the payment.
 
+## Limits for each caller
+
+Load shedding protects you when **everyone together** is too much. A **rate limit** protects you from **one** caller: a script that asks a thousand times a second, a customer whose code loops by mistake, someone guessing passwords. Each caller gets their own allowance, such as 100 requests a minute.
+
+First decide who "a caller" is. The user or the API key, when you know it. Otherwise the IP address, though a whole office may share one.
+
+Then decide how to count. There are four common ways:
+
+| Way | How it counts | Good | Bad |
+| --- | --- | --- | --- |
+| Fixed window | one counter per minute, back to 0 at the full minute | one number | 100 at 0:59 and 100 at 1:00 is twice the limit in two seconds |
+| Sliding log | the time of every request in the last minute | exact | memory grows with the limit |
+| Sliding window counter | this minute's count, plus the part of last minute's that's still inside the window | two numbers, nearly exact | an estimate |
+| Token bucket | tokens drip in at the allowed rate, each request takes one | allows short bursts, two numbers | two settings: the rate and the burst |
+
+A fifth name you may hear is the **leaky bucket**: requests wait in a queue that empties at a steady pace. It smooths what goes out, for a service that wants an even flow.
+
+Here's the sliding window counter. It guesses that last minute's requests were spread evenly, so if a quarter of the window is still in last minute, a quarter of its count is added:
+
+```python
+class SlidingWindow:
+    """Allows about `limit` requests in any `window` seconds, with two counts per caller."""
+
+    def __init__(self, limit: int, window: float, now) -> None:
+        self.limit, self.window, self.now = limit, window, now
+        self.counts: dict[str, tuple[int, int, int]] = {}  # caller: (window, this, last)
+
+    def allow(self, caller: str) -> bool:
+        t = self.now()
+        window = int(t // self.window)
+        start, this, last = self.counts.get(caller, (window, 0, 0))
+        if start != window:  # a new window has begun
+            last = this if start == window - 1 else 0
+            start, this = window, 0
+        share = 1 - (t % self.window) / self.window  # how much of the last window is still inside
+        if this + last * share >= self.limit:
+            self.counts[caller] = (start, this, last)
+            return False
+        self.counts[caller] = (start, this + 1, last)
+        return True
+```
+
+```python check
+t = [0.0]
+limiter = SlidingWindow(limit=10, window=60, now=lambda: t[0])
+assert [limiter.allow("anna") for _ in range(11)] == [True] * 10 + [False]
+assert limiter.allow("ben")  # each caller counts alone
+t[0] = 60  # a new window, but the last one is still fully inside
+assert not limiter.allow("anna")
+t[0] = 90  # half of the last window is still inside: 5 of its 10 count
+assert [limiter.allow("anna") for _ in range(6)] == [True] * 5 + [False]
+t[0] = 200  # a quiet window in between: nothing from the past counts
+assert all(limiter.allow("anna") for _ in range(10))
+```
+
+The token bucket is built step by step in [the rate limiter class](/design/rate-limiter). It's the usual choice when short bursts are fine.
+
+**Tell the caller.** Answer `429 Too Many Requests` at once, with a `Retry-After` header that says when to come back. Many APIs also send how much of the allowance is left, so that good clients slow down by themselves.
+
+**Where does it run?** As far forward as possible, in the load balancer or the API gateway, before any real work is done.
+
+**With many servers**, each one counting alone lets a caller through once per server. So the counts go into a store that all of them share, and each check changes them in one step that can't be interrupted. [The rate limiter service](/design/rate-limiter-service) works through that, and what to do when the store is down.
+
 ## Two of everything, in different places
 
 The rest is old-fashioned: for each box in your drawing, ask **what happens if it's gone?** If the answer is "everything stops", that's a **single point of failure**. Put a second one beside it, and not in the same building.
@@ -109,6 +172,7 @@ Take your own drawing, and cross out one box after the other. "Without the cache
 - Slow is worse than dead, because waiting holds on to things.
 - A timeout, a breaker, a small pool for each service, and an answer for when it's missing.
 - When it's too much, turn some away early, so that the others are served.
+- Give each caller a limit. A sliding window counter or a token bucket needs two numbers each, and answers 429.
 - Most outages come from changes. Go in small steps, and be able to go back.
 
 </Takeaways>
@@ -116,6 +180,12 @@ Take your own drawing, and cross out one box after the other. "Without the cache
 <SelfTest question="Why can a slow service do more harm than one that's down?">
 
 A dead one fails at once. With a slow one, every request waits and holds a connection and memory. They pile up until the caller is full and can't do anything else either.
+
+</SelfTest>
+
+<SelfTest question="A limit of 100 a minute is counted per full minute. How can a caller send 200 within two seconds, and what fixes it?">
+
+100 at the end of one minute and 100 at the start of the next. Each minute's counter allows them. A sliding window counter, which still counts part of the last minute, or a token bucket, which refills slowly, stops it.
 
 </SelfTest>
 

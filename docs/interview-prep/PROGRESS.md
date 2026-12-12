@@ -13,7 +13,8 @@ Where the build stands. Updated with each finished piece; details are in the git
   Skills, with lists, filters, search, staged hints and solutions you open one at a time.
 - **Progress.** Attempts, confidence, stars, notes and sections read are saved to the account.
 - **Guides.** All are drafts until you have read them. Finished topics: How to solve interview problems, Complexity analysis, Language toolkit, Arrays and strings, Hashing, Two pointers, Sliding window, Prefix sums, Binary search,
-  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written.
+  Stacks and queues, Linked lists, Intervals (Parts 0 and 1), Recursion, Binary trees, Binary search trees, Heaps, Tries, Backtracking (Part 2), Graph traversal, Topological sort, Union-Find, Shortest paths, Spanning trees and Euler paths (Part 3), Greedy, Dynamic programming: foundations, Dynamic programming: grids, strings, knapsack, Dynamic programming: advanced states (Part 4), Bit manipulation, Maths and geometry, Segment and Fenwick trees, String algorithms, Advanced graph algorithms (Part 5 and Advanced). Every planned topic is written. Dynamic programming now teaches top-down (recursion with a memo) and bottom-up side by side, with when to pick which.
+- **Coverage check.** `packages/content/src/coverage.ts` lists what each of the 43 topics must teach and the heading that teaches it. `pnpm test` fails if a heading disappears. Gaps are in [COVERAGE.md](COVERAGE.md).
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
@@ -76,8 +77,10 @@ Started on 2026-12-12, each in its own session:
 
 1. **Deployment.** Pick a cheap host with HTTPS, so the app is usable online and installs on a phone. Then a
    production compose file, Caddy and nightly backups.
-2. **Guide coverage.** Top-down DP gets its own clear place in DP foundations, and a check per topic lists the
-   ideas a guide must teach, so gaps show without reading every guide.
+2. **Guide coverage.** Done: top-down DP has its own place in DP foundations, and a check per topic lists the
+   ideas a guide must teach. It found 12 missing and 11 thin concepts. The three core ones are fixed: common
+   design patterns, rate limiting and load balancers. The rest, none of them core, are ranked in
+   [COVERAGE.md](COVERAGE.md). Pick which to write.
 3. **Design.** More detail in the houses and the home page, and a navbar that is clearly a bar, with a logo mark
    and aligned items. Directions on the canvas first.
 4. **Repository.** A new name, a check for secrets and licences, then public if it's safe.

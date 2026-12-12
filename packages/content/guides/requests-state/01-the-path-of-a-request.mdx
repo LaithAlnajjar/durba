@@ -1,7 +1,7 @@
 ---
 title: The path of a request
 summary: What happens between a tap and an answer, and where the time goes.
-minutes: 11
+minutes: 14
 status: draft
 ---
 
@@ -33,7 +33,23 @@ Each round is a trip there and back. If the server is 150 ms away, that's 450 ms
 
 The address usually belongs to a **load balancer**, which has one simple job: it passes each request to one of your app servers. It also asks them every few seconds whether they're alive, and stops sending requests to one that doesn't answer. That's how a server can die without anyone noticing.
 
-It gives you a second thing: you can update your servers one by one, and nobody sees a gap.
+It gives you a second thing: you can update your servers one by one, and nobody sees a gap. Before a server is taken out, the load balancer stops sending it new requests and lets the running ones finish. That's called **draining**.
+
+### How it picks a server
+
+- **Round robin.** The next server in turn. Fine when requests cost about the same. If some servers are larger, give them a **weight**, so they get more turns.
+- **Least connections.** The server with the fewest requests still running. Better when some requests take far longer than others, such as a report next to a page. A cheap version: pick two servers at random, and take the less busy one.
+- **By a key.** The same user, or the same key, always goes to the same server. You need this when a server holds something for that key, such as an open connection for [live updates](/learn/requests-state/when-the-server-has-news) or a cache. Use [consistent hashing](/learn/scaling/splitting-the-data#from-the-key-to-the-shard), so that a new server only takes over a few keys. Doing it with a cookie is called sticky sessions, and [where state lives](/learn/requests-state/where-state-lives) says why to avoid it for sessions.
+
+### Layer 4 or layer 7
+
+A **layer 4** load balancer only sees addresses and ports. It passes on whole connections, without reading them. That's very fast, but it can't tell one request from another.
+
+A **layer 7** load balancer reads each HTTP request. So it can send `/api` to one group of servers and `/images` to another, handle the TLS so the servers don't have to, and try another server when one fails. Most web designs use this kind. An **API gateway** is a layer 7 load balancer that also checks keys and [limits callers](/learn/operations/when-a-part-is-slow#limits-for-each-caller).
+
+### And if it dies?
+
+The load balancer is a box too, and every request passes through it. So there are always at least two, sharing one address that moves to whichever is healthy. Cloud providers do this for you. For users all over the world, DNS sends each one to the nearest region that's up.
 
 ## In the app
 
@@ -69,7 +85,7 @@ Use this path when you explain your drawing. "The request comes in here, the app
 
 - Name, connection, encryption, then the request. The first three cost trips, not computing.
 - Distance can't be made faster with code. Come closer, or use the connection again.
-- The load balancer hides broken servers.
+- The load balancer hides broken servers. It picks the next one in turn, the least busy one, or the one for a key.
 - An app mostly waits. Count its trips to the database.
 
 </Takeaways>
@@ -83,5 +99,11 @@ The trips there and back. A new connection needs about three of them, at 150 ms 
 <SelfTest question="A page with 100 orders got slow after somebody added the customer's name to each line. What do you look for?">
 
 N+1 queries: one query for the orders and then one for each customer. Ask for all customers in one query, or join them.
+
+</SelfTest>
+
+<SelfTest question="Some requests take 10 ms and others 10 seconds. Should the load balancer send them round robin, or to the server with the fewest running?">
+
+To the one with the fewest running. Round robin keeps sending requests to a server that's stuck with several slow ones, while others sit idle.
 
 </SelfTest>

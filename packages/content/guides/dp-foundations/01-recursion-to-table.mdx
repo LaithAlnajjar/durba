@@ -1,13 +1,18 @@
 ---
 title: Recursion to table
-summary: Dynamic programming is recursion that doesn't repeat itself. Write it top-down first, then turn it round.
-minutes: 16
+summary: Dynamic programming is recursion that doesn't repeat itself. Write it top-down first, then turn it round into a table, bottom-up.
+minutes: 22
 status: draft
 ---
 
 "Dynamic programming" sounds like a difficult new technique. You already know it. In the [last chapter on recursion](/learn/recursion/from-recursion-to-memoisation), you wrote a function that calls itself, saw that it asks the same question many times, and gave it a notebook.
 
-That's dynamic programming. The rest is practice in finding the right question.
+That's dynamic programming. There are two ways to write it, and you'll learn both here:
+
+- **Top-down**: the recursion with a notebook. You start at the question you were asked, and go down to smaller ones.
+- **Bottom-up**: a table. You start at the smallest questions, and build up to the one you were asked.
+
+The rest is practice in finding the right question.
 
 ## A staircase with prices
 
@@ -28,6 +33,10 @@ cheapest(top) = the smaller of
 ```
 
 You don't know those two values yet. But they're **the same question for a lower step**. That's all recursion needs, plus a place to stop: steps 0 and 1 cost nothing to stand on.
+
+## Top-down: recursion with a memo
+
+Write that sentence as a function, exactly as it stands. Then give it a notebook, so that no step is worked out twice:
 
 <CodePair>
 
@@ -78,46 +87,131 @@ assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
 assert.equal(cheapestClimb([10, 15, 20]), 15);
 ```
 
+This is called **top-down** dynamic programming. The first call is about the top step, the one you were asked about. It goes down to smaller steps only when it needs them, and stores each answer on the way back up.
+
+The notebook is the **memoisation** you know from recursion. The two words are often used for the same thing. Strictly, memoisation is the trick (store what a call returned), and top-down is the way of writing dynamic programming that uses it.
+
 Without the notebook, this takes about $1.6^n$ calls. With it, each step is worked out once: $O(n)$.
 
-## Turn it round
+<Callout kind="invariant">
+Top-down: every question is worked out at most once. The second time it's asked, the answer comes from the notebook.
+</Callout>
+
+## Bottom-up: turn it round
 
 The recursion starts at the top, goes all the way down, and collects the answers on the way back. You could also skip the way down, and **begin at the bottom**: first steps 0 and 1, then 2, then 3. When you get to a step, the two below it are done.
 
-Then no function has to call itself. The notebook becomes a plain list, and you fill it from left to right. That's called the **table**, or bottom-up.
+Then no function has to call itself. The notebook becomes a plain list, and you fill it from left to right. That's called the **table**, **bottom-up**, or **tabulation**.
 
 <Visualizer algo="cheapest-climb" />
 
+<CodePair>
+
+```python
+def cheapest_climb(cost: list[int]) -> int:
+    n = len(cost)
+    cheapest = [0] * (n + 1)  # steps 0 and 1 cost nothing
+    for step in range(2, n + 1):
+        cheapest[step] = min(
+            cheapest[step - 1] + cost[step - 1],
+            cheapest[step - 2] + cost[step - 2],
+        )
+    return cheapest[n]
+```
+
+```typescript
+function cheapestClimb(cost: number[]): number {
+  const n = cost.length;
+  const cheapest = new Array<number>(n + 1).fill(0); // steps 0 and 1 cost nothing
+  for (let step = 2; step <= n; step++) {
+    cheapest[step] = Math.min(
+      cheapest[step - 1] + cost[step - 1],
+      cheapest[step - 2] + cost[step - 2],
+    );
+  }
+  return cheapest[n];
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
+assert cheapest_climb([10, 15, 20]) == 15
+assert cheapest_climb([7]) == 0
+```
+
+```typescript check
+assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
+assert.equal(cheapestClimb([10, 15, 20]), 15);
+assert.equal(cheapestClimb([7]), 0);
+```
+
 <Callout kind="invariant">
-When you fill in a place, everything it needs to look up has been filled in already.
+Bottom-up: when you fill in a place, everything it needs to look up has been filled in already.
 </Callout>
 
-That's the only thing to watch out for, and it decides the **order**. If an answer needs smaller ones, go up. If it needs larger ones, go down. It's a [topological order](/learn/topological-sort/dynamic-programming-on-dags) of the questions.
+That's the only thing to watch out for, and it decides the **order**. If an answer needs smaller ones, go up. If it needs larger ones, go down. It's a [topological order](/learn/topological-sort/dynamic-programming-on-dags) of the questions. Top-down never has to think about this: the recursion finds the order by itself.
 
 ## From one to the other
 
-You can do it nearly without thinking:
+You can turn one into the other nearly without thinking:
 
-| Recursion | Table |
+| Top-down | Bottom-up |
 |---|---|
 | what the function is given | the position in the table |
 | what it returns | the value at that position |
 | the case where it stops | what you fill in at the start |
-| the call `cheapest(step - 1)` | reading `best[step - 1]` |
+| the call `cheapest(step - 1)` | reading `cheapest[step - 1]` |
 | the first call | the place where the answer is |
+| the recursion finds the order | your loops give the order |
 
-## Which one should you write?
+**Top-down to bottom-up.** Make a table with one place for every value the arguments can take. Fill in the stopping cases. Then look at the calls: which arguments does a call need? Make the loops run so that those come first. Copy the body of the function into the loop, with calls turned into look-ups.
 
-**Recursion with memory first.** It follows your thinking: ask the question, look at the last move, done. You don't have to worry about the order.
+**Bottom-up to top-down.** Read the line inside the loop. It says how one place is built from others. Write a function that takes the position and returns that line, with look-ups turned into calls. The values you filled in before the loop become the stopping cases. Add the notebook.
 
-The table is worth it when:
+With two arguments, it's the same. The table gets two axes, and the order has to work for both. You'll see that in the [grid](/learn/dp-grids-strings/grids) chapter.
 
-- the recursion would go **too deep**. Python stops at about 1,000 calls.
-- you want to **save memory**, as in the next section.
+## Top-down or bottom-up?
+
+Both do the same work and give the same answer. They differ in what you have to think about, and in what can go wrong.
+
+| | Top-down | Bottom-up |
+|---|---|---|
+| Order of the questions | found by the recursion | you choose it |
+| Questions worked out | only those that are needed | every place in the table |
+| Depth of the calls | up to the number of states in a row | none |
+| Speed | a little slower: calls and a map | a little faster: a loop and a list |
+| Saving space | hard | often easy, see below |
+| How it reads | like the sentence you said | like a recipe |
+
+**Write top-down first** when:
+
+- the order is awkward to find, as with [ranges](/learn/dp-advanced/intervals) or a game.
+- many states are never reached, as with [sets of things](/learn/dp-advanced/bitmasks) or large amounts that only a few coins can make.
+- the state isn't a simple number, but a pair, a set or a piece of text.
+- you're unsure. It follows your thinking: ask the question, look at the last move, done.
+
+**Write bottom-up** when:
+
+- the recursion would go **too deep**. See the next section.
+- you want to **save memory**, as in the section after it.
+- the problem is a [knapsack](/learn/dp-grids-strings/knapsack) with one row. The direction of the loop is the whole trick there.
 - somebody asks for it. Some interviewers do.
 
-<Callout kind="interview">
-A good order: say the brute force in one sentence, write the recursion, point out that questions repeat, add the memory, give the cost. Then offer: "I can turn this into a table, if you like." By then, the problem is solved.
+### How deep can the recursion go?
+
+Top-down saves calls, but not depth. `cheapest(n)` calls `cheapest(n - 1)`, which calls `cheapest(n - 2)`, and so on. All of them wait on the call stack until step 1 answers. So the depth is about `n`.
+
+- **Python** stops at about **1,000** calls by default, with a `RecursionError`. A call through `@cache` also uses the machine's own stack, and that can run out sooner: after a few hundred calls on some systems.
+- **TypeScript** in Node stops after a few thousand to about ten thousand calls, depending on how much each call stores. You get `Maximum call stack size exceeded`.
+
+`sys.setrecursionlimit` raises Python's limit. That helps a hand-written memo in recent versions of Python, but it can't make the machine's stack larger, and nothing like it exists in TypeScript.
+
+So look at the limits in the task. If the depth can reach about 1,000 or more, **write it bottom-up**. If it's a few hundred, as with two strings of 500 letters, top-down is fine.
+
+<Callout kind="trap">
+A test with 10 steps passes, and the real input with 100,000 crashes. Top-down code that works on small examples can still fail on depth. Work out the deepest chain of calls before you choose.
 </Callout>
 
 ## Keep only what you need
@@ -158,13 +252,84 @@ assert.equal(cheapestClimb([10, 15, 20]), 15);
 
 From $O(n)$ to $O(1)$ space. Do this **last**, and only when the version with the table works.
 
+This only works **bottom-up**. You can throw an answer away because you know the order, and you know nobody will ask for it again. The top-down notebook can't know that. It keeps every answer until the end.
+
+## Top-down in an interview
+
+A good order, said out loud as you go:
+
+1. Say the brute force in one sentence: "I'd try every way, which is exponential."
+2. Say the state: "`cheapest(step)` is the least I pay to stand on `step`."
+3. Look at the last move, and write the recursion with its stopping cases.
+4. Point out that questions repeat, and add the notebook.
+5. Give the cost: the number of states times the work for each.
+6. Mention the depth, and offer: "I can turn this into a table, and then keep only two values."
+
+By step 5, the problem is solved. Steps 6 and on are extra credit.
+
+In Python, `@cache` is fine in most interviews. Say what it does: "This stores each answer, keyed by the arguments." Some interviewers want to see the notebook, so be able to write it by hand:
+
+<CodePair>
+
+```python
+def cheapest_climb(cost: list[int]) -> int:
+    known: dict[int, int] = {}
+
+    def cheapest(step: int) -> int:
+        if step < 2:
+            return 0
+        if step not in known:
+            known[step] = min(
+                cheapest(step - 1) + cost[step - 1],
+                cheapest(step - 2) + cost[step - 2],
+            )
+        return known[step]
+
+    return cheapest(len(cost))
+```
+
+```typescript
+function cheapestClimb(cost: number[]): number {
+  const known: number[] = []; // a list works too, when the state is a small number
+
+  function cheapest(step: number): number {
+    if (step < 2) return 0;
+    known[step] ??= Math.min(
+      cheapest(step - 1) + cost[step - 1],
+      cheapest(step - 2) + cost[step - 2],
+    );
+    return known[step];
+  }
+
+  return cheapest(cost.length);
+}
+```
+
+</CodePair>
+
+```python check
+assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
+assert cheapest_climb([10, 15, 20]) == 15
+```
+
+```typescript check
+assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
+assert.equal(cheapestClimb([10, 15, 20]), 15);
+```
+
+<Callout kind="interview">
+If you're asked "can you do it without recursion?", that's the bottom-up table. If you're asked "can you use less memory?", that's the table with only the last rows kept. Have both ready as a next step, not as the first thing you write.
+</Callout>
+
 ## What does it cost?
 
-It's always the same little calculation:
+It's always the same little calculation, top-down or bottom-up:
 
 $$\text{time} = \text{number of different questions} \times \text{work for one of them}$$
 
 Here: `n` questions, with two look-ups each, so $O(n)$. Count the questions, and you know the cost before you write a line. If there are $10^5$ positions and $10^5$ possible amounts, that's $10^{10}$ questions, and you need another idea.
+
+The space is the size of the notebook or table. Top-down adds the depth of the calls on top.
 
 ## When does it work?
 
@@ -179,6 +344,8 @@ Two conditions:
 - **The table is one too short.** For `n` steps there are `n + 1` places to stand.
 - **A missing stopping case.** Test with 0 and 1 items.
 - **Mixing up the price of a step with the cheapest way to it.** Name the lists so that nobody can confuse them.
+- **Top-down on a deep chain.** It passes the examples and crashes on the large input.
+- **A notebook that lives outside the function.** It keeps answers from the last test case.
 
 ## Wrap-up
 
@@ -186,7 +353,9 @@ Two conditions:
 
 - Dynamic programming is recursion in which no question is asked twice.
 - Look at the last move. What's left is the same question, smaller.
-- Write the recursion with memory first. The table is the same thing in the opposite direction.
+- Top-down is the recursion with a memo. It starts at the question you were asked.
+- Bottom-up is the table. It starts at the smallest questions, in an order you choose.
+- Write top-down first. Go bottom-up when the recursion is too deep or you want to save space.
 - The cost is the number of questions times the work for each.
 
 </Takeaways>
@@ -195,10 +364,18 @@ Two conditions:
 There are only a few possibilities for it. And what's left before it is the same question for something smaller.
 </SelfTest>
 
+<SelfTest question="What's the difference between top-down and bottom-up?">
+Top-down is a recursion that starts at the question you were asked and stores each answer. Bottom-up fills a table from the smallest questions upwards, in an order you choose. They do the same work.
+</SelfTest>
+
+<SelfTest question="Your top-down solution is right, but crashes on an input of 50,000. Why, and what do you do?">
+The calls go 50,000 deep, which is far beyond the stack in Python or TypeScript. Write it bottom-up: the same state and rule, as a loop over a table.
+</SelfTest>
+
 <SelfTest question="How do you work out the cost of a solution with dynamic programming?">
 Count the different questions, and multiply by the work that one of them takes when the smaller answers are known.
 </SelfTest>
 
 <SelfTest question="When can you replace the table with a few variables?">
-When each answer only looks at a fixed number of answers just before it. Then the older ones are never needed again.
+When each answer only looks at a fixed number of answers just before it. Then the older ones are never needed again. That only works bottom-up, where you know the order.
 </SelfTest>

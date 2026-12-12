@@ -125,6 +125,14 @@ answer[child] = answer[node] − size[child] + (n − size[child])
 
 So walk through the tree twice. The first time from the bottom up, to count the nodes in each subtree and find the answer for the root. The second time from the top down, where each child gets its answer from its parent. It's called **rerooting**, and it's $O(n)$.
 
+## Top-down or bottom-up on a tree?
+
+Both at once, in a way. The calls go **down** from the root, and the answers come back **up** from the leaves. There's no notebook, because no subtree is asked about twice. The order is given by the tree.
+
+A table version is possible, but rarely needed: visit the nodes in an order where children come before parents, for example the reverse of a [level order](/learn/binary-trees/level-order). Do it when the tree can be very deep, such as a line of 100,000 nodes. Then the recursion would go 100,000 calls deep, and crash.
+
+Don't confuse this with "top-down and bottom-up" in [binary trees](/learn/binary-trees/top-down-and-bottom-up). There, it means whether values are passed down to the children or returned up to the parent. Tree DP returns them up.
+
 ## Mistakes people make
 
 - **Returning only one number**, though the parent needs to know more.

@@ -89,13 +89,52 @@ function knapsack(things: number[][], room: number): number {
 
 </CodePair>
 
+Top-down, the same two strings, with a pair of positions as the key:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def longest_common_top_down(a, b):
+    @cache
+    def best(i, j):
+        if i == 0 or j == 0:
+            return 0
+        if a[i - 1] == b[j - 1]:
+            return best(i - 1, j - 1) + 1
+        return max(best(i - 1, j), best(i, j - 1))
+    return best(len(a), len(b))
+```
+
+```typescript
+function longestCommonTopDown(a: string, b: string): number {
+  const known = new Map<number, number>();
+  function best(i: number, j: number): number {
+    if (i === 0 || j === 0) return 0;
+    const key = i * (b.length + 1) + j;
+    if (!known.has(key)) {
+      known.set(key, a[i - 1] === b[j - 1]
+        ? best(i - 1, j - 1) + 1
+        : Math.max(best(i - 1, j), best(i, j - 1)));
+    }
+    return known.get(key)!;
+  }
+  return best(a.length, b.length);
+}
+```
+
+</CodePair>
+
 ```python check
 assert longest_common("stone", "tonic") == 3
+assert longest_common_top_down("stone", "tonic") == 3 and longest_common_top_down("", "a") == 0
 assert knapsack([(3, 5), (2, 3), (4, 7)], 6) == 10 and knapsack([(2, 3)], 7, once=False) == 9
 ```
 
 ```typescript check
 assert.equal(longestCommon('stone', 'tonic'), 3);
+assert.equal(longestCommonTopDown('stone', 'tonic'), 3);
 assert.equal(knapsack([[3, 5], [2, 3], [4, 7]], 6), 10);
 ```
 

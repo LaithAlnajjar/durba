@@ -181,6 +181,12 @@ export const glossary: Term[] = [
     href: '/learn/dp-foundations/longest-increasing-subsequence',
   },
   {
+    word: 'tabulation',
+    meaning:
+      'Dynamic programming with a table, filled from the smallest questions up. Also called bottom-up.',
+    href: '/learn/dp-foundations/recursion-to-table',
+  },
+  {
     word: 'transaction',
     also: ['transactions'],
     meaning: 'Several changes to a database that happen together, or not at all.',

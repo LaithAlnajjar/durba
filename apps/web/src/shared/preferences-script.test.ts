@@ -20,6 +20,10 @@ it('starts with the defaults, also when something unknown is saved', () => {
   expect(run({ 'lt:theme': 'pink', 'lt:list': 'coreSkills' })).toEqual(defaults);
 });
 
+it('shows Python to browsers that still have the old "both" saved', () => {
+  expect(run({ 'lt:code': 'both' }).code).toBe('python');
+});
+
 it('brings back every choice you can make', () => {
   for (const [key, options] of Object.entries(preferenceOptions)) {
     for (const option of options) expect(run({ [`lt:${key}`]: option })[key]).toBe(option);

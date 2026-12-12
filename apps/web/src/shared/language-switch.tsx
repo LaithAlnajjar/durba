@@ -6,7 +6,6 @@ import { usePreference } from './preferences';
 const OPTIONS: { value: CodeLanguage; label: string }[] = [
   { value: 'python', label: 'Python' },
   { value: 'typescript', label: 'TypeScript' },
-  { value: 'both', label: 'Both' },
 ];
 const JAVA = { value: 'java', label: 'Java' } as const;
 

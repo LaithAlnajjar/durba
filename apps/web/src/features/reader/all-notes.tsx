@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { SignInTo } from '@/shared/sign-in-link';
+import { EmptyLot } from './empty-lot';
 import { NoteList } from './margin-notes';
 
 /** Your notes from every guide, in the order of the guides. */
@@ -14,9 +15,12 @@ export function AllNotes({ chapters }: { chapters: { href: string; title: string
   if (state === 'offline') return <p className="text-lg text-muted">{CANT_LOAD}</p>;
   if (marginNotes.length === 0) {
     return (
-      <p className="text-lg text-muted">
-        Nothing yet. Select some words in a guide to highlight them or write a note.
-      </p>
+      <>
+        <EmptyLot />
+        <p className="text-lg text-muted">
+          Nothing yet. Select some words in a guide to highlight them or write a note.
+        </p>
+      </>
     );
   }
   const byGuide = Map.groupBy(marginNotes, (n) => `/learn/${n.topic}/${n.chapter}`);

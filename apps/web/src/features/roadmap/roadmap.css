@@ -249,10 +249,12 @@
   }
   @media (width >= 64rem) {
     --laned: 1;
-    height: calc(var(--rows) * 6rem);
+    /* Rows are 6rem apart, and the box reaches below the last row's names, so nothing hangs out
+       of the map and its lanes are measured over all of it. */
+    height: calc(var(--rows) * 6rem + 1.5rem);
     & li {
       position: absolute;
-      top: calc((var(--y) + 0.25) / var(--rows) * 100%);
+      top: calc((var(--y) + 0.25) * 6rem);
       left: calc(var(--x) / var(--columns) * 100%);
       translate: -50% 0;
     }

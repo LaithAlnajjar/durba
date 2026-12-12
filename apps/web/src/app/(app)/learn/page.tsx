@@ -1,6 +1,7 @@
 import { curriculum } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Kerb } from '@/features/reader/kerb';
 import { TopicList } from '@/features/reader/topic-list';
 import { PageSwitch } from '@/shared/page-switch';
 
@@ -30,6 +31,7 @@ export default function GuidesPage() {
           .
         </span>
       </p>
+      <Kerb seed={11} lamp plants={[{ x: 120, kind: 'flowers' }]} />
       <TopicList parts={curriculum} />
     </main>
   );

@@ -2,6 +2,8 @@ import { phases, systemDesign, totalMinutes } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LastTry } from '@/features/design/last-try';
+import { TriedWindow } from '@/features/design/tried-window';
+import { Kerb } from '@/features/reader/kerb';
 import { TopicList } from '@/features/reader/topic-list';
 import { kindNames } from '@/shared/design/kinds';
 import { getDesigns } from '@/shared/designs';
@@ -22,6 +24,7 @@ export default function SystemDesignPage() {
         </Link>
         , so you know what you are practising for.
       </p>
+      <Kerb seed={23} lamp plants={[{ x: 120, kind: 'olive' }]} />
       <section className="mt-16">
         <h2 className="mb-3 text-2xl">
           <Sign>Practice</Sign>
@@ -33,7 +36,8 @@ export default function SystemDesignPage() {
                 href={href}
                 className="group grid items-baseline gap-x-6 gap-y-0.5 py-3.5 sm:grid-cols-[minmax(0,17rem)_1fr_auto]"
               >
-                <span className="font-display text-[1.375rem]/tight font-semibold text-heading group-hover:text-accent">
+                <span className="flex items-baseline gap-2.5 font-display text-[1.375rem]/tight font-semibold text-heading group-hover:text-accent">
+                  <TriedWindow slug={slug} />
                   {title}
                 </span>
                 <span className="text-muted">

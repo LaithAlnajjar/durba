@@ -2,6 +2,7 @@ import { findTopic } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Kerb } from '@/features/reader/kerb';
 import { PlainBody } from '@/features/reader/mdx';
 import { PatternTable } from '@/features/reader/pattern-table';
 import { getCheatSheets } from '@/shared/guides';
@@ -26,12 +27,13 @@ export default async function CheatSheetPage({ params }: Props) {
   if (!topic || !sheet) notFound();
   return (
     <main id="main" className="mx-auto max-w-5xl px-5 py-12 sm:py-16">
-      <Link href={`/learn/${slug}`} className="text-xl hover:brightness-110">
+      <Link href={`/learn/${slug}`} className="hanging text-xl hover:brightness-110">
         <Sign>{topic.title}</Sign>
       </Link>
       <h1 className="mt-4 text-5xl font-bold">Cheat sheet</h1>
       {sheet.status === 'draft' && <p className="mt-2 text-muted">Draft.</p>}
-      <div className="prose prose-small cheat-sheet mt-8">
+      <Kerb seed={slug.length + 41} plants={[{ x: 40 }, { x: 70, kind: 'flowers' }]} />
+      <div className="prose prose-small cheat-sheet mt-10">
         <PatternTable patterns={sheet.patterns} />
         <PlainBody source={sheet.body} />
       </div>

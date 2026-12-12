@@ -18,8 +18,8 @@ Where the build stands. Updated with each finished piece; details are in the git
 - **Roadmap.** `/roadmap` shows every topic, what it builds on, chapters read, problems solved in the
   chosen list, and the next step. A topic opens beside the map with its chapters and staged problems.
 
-- **Our own problem list.** Durba Core (112), Main (288) and Full (391), sorted by our topics. It is the
-  default on the problems page and the roadmap. 77 problems that the import lacks have hints, solutions
+- **Our own problem list.** Durba Core (112), Main (291) and Full (397), sorted by our topics. It is the
+  default on the problems page and the roadmap. 83 problems that the import lacks have hints, solutions
   and mistakes written by us, with code that `pnpm test` runs. A problem page says why the problem is on
   the list. 119 interview reports cover 18 companies: Amazon, Google and Meta have 11 or more each,
   and Airbnb, TikTok, Nvidia and Databricks still only one or two.
@@ -73,12 +73,23 @@ Where the build stands. Updated with each finished piece; details are in the git
 The review of every guide, cheat sheet and design page is done. They were right and needed only small fixes. Two
 chapters were missing and are written: live updates (Requests, APIs and state) and feeds (Caching).
 
-The coverage check found 12 missing and 11 thin concepts. The three core ones are fixed: a chapter on common design patterns, rate limiting in Operations, and how load balancers pick a server. 12 missing and 8 thin are left, none of them core. [COVERAGE.md](COVERAGE.md) ranks them. Pick which to write.
+Started on 2026-12-12, each in its own session:
 
-1. More company research, once new reports appear. Airbnb, TikTok, Nvidia and Databricks have one or two each. Their
-   recent public posts were searched again in December 2026 and only name topics, not problems.
+1. **Deployment.** Pick a cheap host with HTTPS, so the app is usable online and installs on a phone. Then a
+   production compose file, Caddy and nightly backups.
+2. **Guide coverage.** Done: top-down DP has its own place in DP foundations, and a check per topic lists the
+   ideas a guide must teach. It found 12 missing and 11 thin concepts. The three core ones are fixed: common
+   design patterns, rate limiting and load balancers. The rest, none of them core, are ranked in
+   [COVERAGE.md](COVERAGE.md). Pick which to write.
+3. **Design.** More detail in the houses and the home page, and a navbar that is clearly a bar, with a logo mark
+   and aligned items. Directions on the canvas first.
+4. **Repository.** A new name, a check for secrets and licences, then public if it's safe.
 
-Only one requirement in scope isn't built: importing NeetCode progress (R5). It needs a real export to build against.
+After deployment: importing NeetCode progress (R5), the only requirement in scope that isn't built. It needs a
+real export to build against.
+
+Later: more company research, once new reports appear. Airbnb, TikTok, Nvidia and Databricks have one or two
+each. Their recent public posts were searched again in December 2026 and only name topics, not problems.
 
 ## Decisions
 
@@ -146,7 +157,9 @@ Only one requirement in scope isn't built: importing NeetCode progress (R5). It 
 - Read the draft guides and tell me what is unclear. A guide is marked ready by changing `status` at
   the top of its file.
 - Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
-- Your solved problems on NeetCode: an export from your logged-in account, if you want them imported.
+- Your solved problems on NeetCode: an export from your logged-in account, once the app is deployed.
+- A host and a domain: choose from the deployment research, then create the accounts and pay yourself.
+- Before opening it to other people: the unchecked list in the [identity](../brand/identity.md).
 - Interview reports to approve: 119 in `packages/content/evidence/reports.ts`, each with its link. Set
   `reviewed: true` on the ones you agree with. Until then they are labelled "Not reviewed yet". The notes
   on how each company interviews are in `companies.ts` beside it, also with links.

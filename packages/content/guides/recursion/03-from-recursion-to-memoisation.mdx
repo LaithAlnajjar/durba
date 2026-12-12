@@ -222,7 +222,9 @@ To find out quickly, draw the first three levels of calls by hand. If the same a
 
 Memoisation saves calls, but not depth. `count_ways(5000)` still goes 5,000 calls deep before the first answer arrives, and Python stops long before that.
 
-You can see in the drawing that the answers are completed from the small to the large: 1, 2, 3, and so on. So you could start there and fill a table with a loop, without recursion. That's the second way to write the same idea, and it's where [dynamic programming](/learn/dp-foundations) goes on.
+You can see in the drawing that the answers are completed from the small to the large: 1, 2, 3, and so on. So you could start there and fill a table with a loop, without recursion.
+
+In [dynamic programming](/learn/dp-foundations/recursion-to-table), these are the two ways to write the same idea. The recursion with a memo is called **top-down**, since it starts at the question you were asked. The table is called **bottom-up**. That chapter shows how to turn one into the other, and when to pick which.
 
 ## Wrap-up
 

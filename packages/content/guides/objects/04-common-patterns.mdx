@@ -1,0 +1,299 @@
+---
+title: Common patterns
+summary: Eight names that come up in class design, each with the small version you'd write in TypeScript.
+minutes: 16
+status: draft
+---
+
+In a class-design round, the interviewer may ask "which pattern is this?" or expect you to say a name. A **design pattern** is a name for a solution that keeps coming back. The name is the useful part: one word replaces a paragraph of explanation.
+
+You've met two already, in [build from parts](/learn/objects/build-from-parts): the **decorator** (wrap something in something of the same shape) and the **strategy** (pass in how something is done). This chapter adds six more. For each one: the problem that calls for it, and the small version. Most books show the large version, written for Java twenty years ago. In TypeScript, it's often a function or an object.
+
+## Observer: tell whoever is listening
+
+A seat in the ticket shop is released. The waiting list wants to know, so does the e-mail service, and next month the statistics will too. If the `Seat` class calls all of them, it has to change every time somebody new wants to know.
+
+Turn it round. The seat **announces** that it was released, and doesn't care who listens:
+
+```typescript
+type Listener<T> = (event: T) => void;
+
+class Topic<T> {
+  readonly #listeners = new Set<Listener<T>>();
+
+  /** Returns the function that stops listening. */
+  subscribe(listener: Listener<T>): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  publish(event: T): void {
+    for (const listener of this.#listeners) listener(event);
+  }
+}
+```
+
+```typescript check
+const released = new Topic<{ seat: string }>();
+const seen: string[] = [];
+const stop = released.subscribe((e) => seen.push(`mail ${e.seat}`));
+released.subscribe((e) => seen.push(`queue ${e.seat}`));
+released.publish({ seat: 'A1' });
+stop();
+released.publish({ seat: 'B2' });
+assert.deepEqual(seen, ['mail A1', 'queue A1', 'queue B2']);
+```
+
+A new listener is one new `subscribe` call. The seat stays as it is.
+
+Three things to say about it:
+
+- **Stop listening.** A listener that's never removed keeps its object alive. That's how this pattern leaks memory.
+- **It runs inside the publisher.** A slow listener makes `publish` slow, and one that throws stops the ones after it.
+- **Across servers, it becomes a queue.** When the listeners live in other services, the topic is a [message queue](/learn/queues/work-that-can-wait). Same idea, bigger.
+
+## Factory: one place that decides which class
+
+Messages go out by e-mail or by text, depending on what each customer chose. If every caller writes `channel === 'sms' ? new Sms(160) : new Email()`, adding push messages means finding all of them.
+
+Put the decision in **one** function:
+
+```typescript
+type Channel = 'email' | 'sms';
+
+interface Sender {
+  send(to: string, text: string): string;
+}
+
+class Email implements Sender {
+  send(to: string, text: string): string {
+    return `mail to ${to}: ${text}`;
+  }
+}
+
+class Sms implements Sender {
+  readonly #limit: number;
+
+  constructor(limit: number) {
+    this.#limit = limit;
+  }
+
+  send(to: string, text: string): string {
+    return `text to ${to}: ${text.slice(0, this.#limit)}`;
+  }
+}
+
+function makeSender(channel: Channel): Sender {
+  switch (channel) {
+    case 'email':
+      return new Email();
+    case 'sms':
+      return new Sms(160);
+  }
+}
+```
+
+```typescript check
+assert.equal(makeSender('email').send('anna', 'hi'), 'mail to anna: hi');
+assert.equal(makeSender('sms').send('ben', 'x'.repeat(200)).length, 'text to ben: '.length + 160);
+```
+
+Callers only know `Sender` and `makeSender`. And because `Channel` is a union, adding `'push'` makes TypeScript complain about the `switch` until you handle it.
+
+Books distinguish a *factory method* and an *abstract factory*. In an interview, a function like this is the factory, and that's enough.
+
+## Builder: many settings, most of them optional
+
+A sales report has a start and an end, and then a format, a currency, whether refunds count, how to group, and more. A constructor with eight arguments is unreadable: `new Report(a, b, 'csv', null, true, false, …)`.
+
+Java needs a **builder** for this: `Report.builder().from(a).to(b).format("pdf").build()`. TypeScript and Python have a shorter way: **one object with names**, and defaults for what's left out.
+
+```typescript
+interface ReportOptions {
+  from: string;
+  to: string;
+  format?: 'csv' | 'pdf';
+  includeRefunds?: boolean;
+}
+
+function describeReport({ from, to, format = 'csv', includeRefunds = false }: ReportOptions): string {
+  const refunds = includeRefunds ? 'with' : 'without';
+  return `${format} from ${from} to ${to}, ${refunds} refunds`;
+}
+```
+
+```typescript check
+assert.equal(describeReport({ from: 'May', to: 'June' }), 'csv from May to June, without refunds');
+assert.equal(
+  describeReport({ from: 'May', to: 'June', format: 'pdf', includeRefunds: true }),
+  'pdf from May to June, with refunds',
+);
+```
+
+A real builder earns its place when the thing is put together **step by step**, or when the parts can only be checked together at the end ("a PDF needs a title"). Then `build()` is the one place that checks.
+
+## State: what's allowed depends on where you are
+
+An order can be paid, shipped or cancelled, but not in any order. You can't ship what isn't paid, or pay for what's cancelled. The same goes for a vending machine, a lift or a ticket: favourite interview questions, because they are all this pattern.
+
+Write the rules down as a **table of moves**. Then every rule is in one place, and you can read all of them at once:
+
+```typescript
+type OrderState = 'open' | 'paid' | 'shipped' | 'cancelled';
+type Action = 'pay' | 'ship' | 'cancel';
+
+const MOVES: Record<OrderState, Partial<Record<Action, OrderState>>> = {
+  open: { pay: 'paid', cancel: 'cancelled' },
+  paid: { ship: 'shipped', cancel: 'cancelled' },
+  shipped: {},
+  cancelled: {},
+};
+
+class Order {
+  #state: OrderState = 'open';
+
+  get state(): OrderState {
+    return this.#state;
+  }
+
+  apply(action: Action): void {
+    const next = MOVES[this.#state][action];
+    if (!next) throw new Error(`can't ${action} an order that is ${this.#state}`);
+    this.#state = next;
+  }
+}
+```
+
+```typescript check
+const order = new Order();
+order.apply('pay');
+order.apply('ship');
+assert.equal(order.state, 'shipped');
+assert.throws(() => order.apply('cancel'), /can't cancel an order that is shipped/);
+const other = new Order();
+assert.throws(() => other.apply('ship'));
+other.apply('cancel');
+assert.equal(other.state, 'cancelled');
+```
+
+The book version gives each state its **own class**, with a method for each action. Choose that when the states don't only decide what's allowed, but **do** very different work. If they only allow and forbid, the table is shorter.
+
+When each state also carries its own data (only a paid order has a receipt), give it its own type, as in [states that can't exist](/learn/objects/keep-the-rules-inside#states-that-cant-exist).
+
+## Adapter: make a foreign shape fit
+
+You charge cards through a payment company's library. Its method is called `createCharge`, it wants an object with `amount` and `currency`, and it returns something with an `id`. You can't change it. Your shop shouldn't have to know it either.
+
+So write the interface **your** code wants, and one class that translates:
+
+```typescript
+/** What the shop needs. Returns the receipt's id. */
+interface Payments {
+  charge(customer: string, cents: number): Promise<string>;
+}
+
+/** The provider's library. Not ours, so it can't change. */
+class ProviderClient {
+  async createCharge(request: { amount: number; currency: string; source: string }) {
+    return { id: `ch_${request.source}_${request.amount}`, status: 'succeeded' };
+  }
+}
+
+class ProviderPayments implements Payments {
+  readonly #client: ProviderClient;
+
+  constructor(client: ProviderClient) {
+    this.#client = client;
+  }
+
+  async charge(customer: string, cents: number): Promise<string> {
+    const result = await this.#client.createCharge({
+      amount: cents,
+      currency: 'eur',
+      source: customer,
+    });
+    return result.id;
+  }
+}
+```
+
+```typescript check
+assert.equal(await new ProviderPayments(new ProviderClient()).charge('anna', 500), 'ch_anna_500');
+```
+
+That's an **adapter**. Switching to another payment company is now one new class. And in tests, you pass in a fake `Payments` that charges nobody.
+
+## Command: an action as an object
+
+A text editor needs **undo**. If every change is a method call, it's gone once it's done. Make each change an **object** with two methods, `do` and `undo`, and keep a stack of the ones that were done. Undo takes the last one off and calls its `undo`.
+
+The same idea fits a queue of jobs to run later, or a list of actions to replay. Whenever you need to store, delay or reverse an action, make it an object.
+
+## Singleton: exactly one, and why to be careful
+
+A **singleton** is a class that makes sure only one of it exists, and gives everyone access to it:
+
+```typescript fragment
+class Settings {
+  static #only: Settings | undefined;
+
+  static get(): Settings {
+    Settings.#only ??= new Settings();
+    return Settings.#only;
+  }
+
+  private constructor() {}
+}
+```
+
+It's the best-known pattern, and the one most often criticised. `Settings.get()` can be called from anywhere, so it's a global variable in disguise. Every test shares it, and you can't see from the outside which classes depend on it.
+
+The better way is plain: create **one** at the start of the program, and [pass it in](/learn/solid/depend-on-what-you-need) to whoever needs it. You still have exactly one, and a test can pass in its own.
+
+If an interviewer asks for one (a logger, a single parking lot), write it, and then say how you'd test the classes that use it.
+
+## Which one?
+
+| You notice | Pattern | The small version in TypeScript |
+| --- | --- | --- |
+| How it's done changes, or is chosen | strategy | a function as a parameter |
+| Extras stack on top of each other | decorator | a class that wraps the same interface |
+| Others must react when something happens | observer | a set of listeners |
+| Which class to create depends on the input | factory | one function with a `switch` |
+| Many settings, most of them optional | builder | an object with names and defaults |
+| What's allowed depends on the current state | state | a table of moves |
+| A library has the wrong shape | adapter | a class that implements your interface |
+| Undo, or actions to store and run later | command | an object for each action |
+| Exactly one of something | singleton | create one, and pass it in |
+
+<Callout kind="interview">
+Say the name in one breath, then write the small version: "Several parts want to know when a seat is released, so the seat publishes an event, and they subscribe. That's an observer." Naming a pattern you don't need is worse than naming none. Use one when the problem asks for it.
+</Callout>
+
+<Takeaways>
+
+- A pattern is a name for a solution that keeps coming back. Learn the problem it solves, not its diagram.
+- Observer: publish, and let others subscribe. Factory: one place decides which class.
+- Builder: in TypeScript, an object with names and defaults. State: a table of allowed moves.
+- Adapter: your interface, and one class that translates. Command: an action you can store and undo.
+- A singleton is a global in disguise. Make one, and pass it in.
+
+</Takeaways>
+
+<SelfTest question="A lift can be moving up, moving down, or standing with its doors open or closed. Which pattern helps, and what does it look like?">
+
+The state pattern. List the states and the actions, and write down which action leads from which state to which. Anything not in the table is refused, such as moving with the doors open.
+
+</SelfTest>
+
+<SelfTest question="Your code calls a mapping library in twenty places. Now you want to switch to another one. What should have been there?">
+
+An adapter: an interface with the few calls your code needs, and one class that translates them for the library. Then switching is one new class, not twenty changes.
+
+</SelfTest>
+
+<SelfTest question="Why do many people avoid singletons, and what do they do instead?">
+
+A singleton can be reached from anywhere, so it hides who depends on it, and all tests share the same one. Instead, they create one object at the start and pass it to whoever needs it.
+
+</SelfTest>

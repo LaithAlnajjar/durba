@@ -48,6 +48,78 @@ Two details:
 After each day, every number is the most money you can have if the day ends in that situation.
 </Callout>
 
+### The same, top-down
+
+The state is the day and the situation. Each arrow **out of** a situation becomes one choice in the function:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def most_with_rest(prices: list[int]) -> int:
+    @cache
+    def best(day: int, situation: str) -> int:
+        """The most still to earn from this day on, starting in this situation."""
+        if day == len(prices):
+            return 0
+        price = prices[day]
+        if situation == "holding":
+            return max(best(day + 1, "holding"), price + best(day + 1, "sold"))
+        if situation == "sold":
+            return best(day + 1, "free")  # rest
+        return max(best(day + 1, "free"), best(day + 1, "holding") - price)
+
+    return best(0, "free")
+```
+
+```typescript
+type Situation = 'holding' | 'sold' | 'free';
+
+function mostWithRest(prices: number[]): number {
+  const known = new Map<string, number>();
+
+  // the most still to earn from this day on, starting in this situation
+  function best(day: number, situation: Situation): number {
+    if (day === prices.length) return 0;
+    const key = `${day},${situation}`;
+    if (!known.has(key)) {
+      const price = prices[day];
+      let most: number;
+      if (situation === 'holding') {
+        most = Math.max(best(day + 1, 'holding'), price + best(day + 1, 'sold'));
+      } else if (situation === 'sold') {
+        most = best(day + 1, 'free'); // rest
+      } else {
+        most = Math.max(best(day + 1, 'free'), best(day + 1, 'holding') - price);
+      }
+      known.set(key, most);
+    }
+    return known.get(key)!;
+  }
+
+  return best(0, 'free');
+}
+```
+
+</CodePair>
+
+```python check
+assert most_with_rest([2, 5, 1, 3, 6]) == 6
+assert most_with_rest([1, 2, 3, 0, 2]) == 3
+assert most_with_rest([1]) == 0 and most_with_rest([]) == 0
+```
+
+```typescript check
+assert.equal(mostWithRest([2, 5, 1, 3, 6]), 6);
+assert.equal(mostWithRest([1, 2, 3, 0, 2]), 3);
+assert.deepEqual([mostWithRest([1]), mostWithRest([])], [0, 0]);
+```
+
+Here, "sold" means you sold the day before, so today is the rest day. Top-down looks **forwards** along the arrows, and the table looks back. Both use the same drawing.
+
+It's a good way to check the drawing on small examples. But it goes one call deeper for every day, and price lists in these problems are often long. So in the interview, finish with the loop.
+
 ## Changing the rules
 
 The nice thing about it is how easily the rules can change. Draw the arrows again, and the code follows.

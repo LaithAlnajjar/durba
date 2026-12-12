@@ -36,7 +36,7 @@ Each piece needs **shorter** pieces that lie inside it. So go by length: first a
 When a piece is worked out, every shorter one is done.
 </Callout>
 
-If you don't want to think about it, write the recursion with memory. This kind of problem is the one where that helps most.
+If you don't want to think about it, write it [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo), as a recursion with memory. This kind of problem is the one where that helps most. The depth is only the number of marks, so it's safe too.
 
 **The cost:** there are about $n^2/2$ pieces, and up to `n` places to split each. That's $O(n^3)$. So this works for a few hundred marks, not for thousands. If the limit in the task is 100 to 500, it's a hint.
 
@@ -107,6 +107,8 @@ assert.equal(mostFromBalloons([1, 5]), 10);
 assert.equal(mostFromBalloons([]), 0);
 ```
 
+This is top-down: `best(left, right)` asks for shorter pieces, and the recursion finds the order. The table version goes by length, as for the stick. You'll find it in the cheat sheet.
+
 <Callout kind="insight">
 Choose the step that leaves **independent** parts. For the stick, it's the first cut. For the balloons, it's the last burst. If your parts influence each other, try it from the other end.
 </Callout>
@@ -127,7 +129,7 @@ lead[l][r] = the larger of
     nums[r] − lead[l][r − 1]
 ```
 
-One formula for both players. If the lead for the whole row is above 0, the first one wins.
+One formula for both players. If the lead for the whole row is above 0, the first one wins. Top-down, it's a function `lead(l, r)` with these two lines, and `lead(l, l)` is simply `nums[l]`.
 
 ## How to recognise it
 

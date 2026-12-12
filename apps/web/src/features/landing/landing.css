@@ -511,14 +511,28 @@
   & > div {
     display: grid;
     gap: 0.5rem 3rem;
-    align-items: center;
     padding: 2.5rem 1.25rem 3rem;
     font-size: 1.0625rem;
     @media (width >= 40rem) {
       padding-inline: max(3rem, (100vw - 85rem) / 2 + 3rem);
     }
-    @media (width >= 64rem) {
-      grid-template-columns: auto 1fr auto;
+    /* The mark, the line and the links differ in size, so centring their boxes left each on its
+       own baseline. They share one instead. The line joins the row only where it fits unbroken. */
+    @media (width >= 48rem) {
+      grid-template: "mark nav" "line line" / auto 1fr;
+      align-items: baseline;
+      & > .landing-mark {
+        grid-area: mark;
+      }
+      & > p:not(.landing-mark) {
+        grid-area: line;
+      }
+      & > nav {
+        grid-area: nav;
+      }
+    }
+    @media (width >= 80rem) {
+      grid-template: "mark line nav" / auto 1fr auto;
     }
   }
   & nav {
@@ -526,7 +540,8 @@
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
     margin-top: 0.75rem;
-    @media (width >= 64rem) {
+    @media (width >= 48rem) {
+      justify-content: end;
       margin: 0;
     }
     & a {
@@ -542,7 +557,8 @@
 }
 .landing-mark {
   display: flex;
-  align-items: center;
+  /* Baseline, so the mark gives its grid row the word's baseline rather than the logo's foot. */
+  align-items: baseline;
   gap: 0.6rem;
   color: var(--heading);
   font-family: var(--font-display);
@@ -550,6 +566,7 @@
   font-weight: 700;
   line-height: 1;
   & svg {
+    align-self: center;
     width: 1.6rem;
   }
   & [lang="ar"] {

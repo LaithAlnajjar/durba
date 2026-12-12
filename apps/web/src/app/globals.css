@@ -1053,7 +1053,6 @@
     }
     [data-code="python"] & > .code-block:not(:has(code.language-python)),
     [data-code="typescript"] & > .code-block:not(:has(code.language-typescript)),
-    [data-code="both"] & > .code-block:has(code.language-java),
     [data-code="java"] &:has(code.language-java) > .code-block:not(:has(code.language-java)),
     [data-code="java"]
       &:not(:has(code.language-java))

@@ -85,8 +85,8 @@ export function SearchDialog() {
     <>
       <button type="button" onClick={open} className="search-trigger">
         <Search size={16} aria-hidden />
-        <span className="sr-only sm:not-sr-only">Search</span>
-        <kbd className="hidden sm:inline">Ctrl K</kbd>
+        <span className="search-label">Search</span>
+        <kbd>Ctrl K</kbd>
       </button>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape already closes a modal dialog */}
       <dialog

@@ -1,11 +1,26 @@
-/* Review: one question at a time. */
+/* The heading, with a lantern on the wall beside it that is lit when something is due. */
+.review-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.review-lantern {
+  flex: none;
+  width: 3.25rem;
+  margin-top: 0.2rem;
+  overflow: visible;
+}
+
+/* Review: one question at a time, on a stretch of wall with a cornice above and a sill below. */
 .review-card {
   display: grid;
   justify-items: start;
   gap: 1.5rem;
-  padding: 1.5rem;
-  border-radius: 0.25rem;
+  padding: 1.5rem 1.5rem 2.1rem;
+  border-top: 0.4rem solid var(--trim);
+  border-radius: 0.25rem 0.25rem 0 0;
   background: var(--raised);
+  box-shadow: inset 0 -0.55rem 0 var(--trim-dark);
   & > p:first-child {
     width: 100%;
   }
@@ -52,6 +67,52 @@
   }
 }
 
+/* Where you are in a round: a small window per question. */
+.review-count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.review-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  & > span {
+    width: 0.6rem;
+    height: 0.85rem;
+    border-radius: 99rem 99rem 0 0;
+    background: var(--unread);
+    &[data-lit] {
+      background: var(--read);
+    }
+    &[data-here] {
+      background: var(--here);
+    }
+  }
+  [data-theme="light"] & > span:not([data-lit], [data-here]) {
+    background: var(--window-dark);
+    opacity: 0.45;
+  }
+}
+
+/* The activity is the front of a house: a window for each day, lit by what you did. */
+.activity-house {
+  border-bottom: 1rem solid var(--pavement);
+  & > .activity {
+    padding: 1rem 0.85rem 1.45rem;
+    border-top: 0.4rem solid var(--trim);
+    background: var(--wall-1);
+    box-shadow: inset 0 -0.55rem 0 var(--trim-dark);
+  }
+}
+.activity-roof {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  overflow: visible;
+}
+
 /* One column for each week, Monday at the top. */
 .activity {
   display: grid;
@@ -61,22 +122,35 @@
   gap: 0.2rem;
   & > li {
     aspect-ratio: 4 / 5;
-    border-radius: 0.3rem 0.3rem 0 0;
-    background: var(--raised);
+    border-radius: 99rem 99rem 0 0;
+    background: var(--window-dark);
     &[data-level="1"] {
-      background: color-mix(in oklab, var(--read) 45%, var(--raised));
+      background: color-mix(in oklab, var(--read) 45%, var(--window-dark));
     }
     &[data-level="2"] {
-      background: color-mix(in oklab, var(--read) 62%, var(--raised));
+      background: color-mix(in oklab, var(--read) 62%, var(--window-dark));
     }
     &[data-level="3"] {
-      background: color-mix(in oklab, var(--read) 80%, var(--raised));
+      background: color-mix(in oklab, var(--read) 80%, var(--window-dark));
     }
     &[data-level="4"] {
       background: var(--read);
+      box-shadow: 0 0 0.5rem rgb(var(--glow) / var(--glow-strength));
     }
     &:hover {
       outline: 2px solid var(--here);
+    }
+  }
+  /* By day, a window you barely used is pale rather than amber mixed into the teal shutters. */
+  [data-theme="light"] & > li {
+    &[data-level="1"] {
+      background: color-mix(in oklab, var(--read) 55%, var(--wall-3));
+    }
+    &[data-level="2"] {
+      background: color-mix(in oklab, var(--read) 72%, var(--wall-3));
+    }
+    &[data-level="3"] {
+      background: color-mix(in oklab, var(--read) 87%, var(--wall-3));
     }
   }
 }

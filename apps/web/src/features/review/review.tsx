@@ -14,6 +14,7 @@ import { type Day, dayOf, problemDue, questionDue } from '@/shared/progress/sche
 import { SignInTo } from '@/shared/sign-in-link';
 import { Activity } from './activity';
 import type { ReviewCard } from './questions';
+import { DueLantern, RoundWindows } from './review-town';
 import { type DescribedProblem, WhichPattern } from './which-pattern';
 
 /** Enough for one sitting. The rest can wait. */
@@ -37,9 +38,13 @@ export function Review({
   const { state, chapters: read, problems: tried, questions } = useProgress();
   const [answered, setAnswered] = useState(0);
   const [limit, setLimit] = useState(QUESTIONS_PER_SITTING);
-  if (state === 'loading') return <p className="text-muted">Looking up what is due…</p>;
-  if (state === 'offline') {
-    return <p className="text-muted">{CANT_LOAD}</p>;
+  if (state === 'loading' || state === 'offline') {
+    return (
+      <>
+        <ReviewHead lit={false} />
+        <p className="text-muted">{state === 'loading' ? 'Looking up what is due…' : CANT_LOAD}</p>
+      </>
+    );
   }
 
   const today = dayOf(new Date());
@@ -61,6 +66,7 @@ export function Review({
 
   return (
     <>
+      <ReviewHead lit={questionsDue.length + problemsDue.length > 0} />
       {state === 'visitor' ? (
         <div className="mt-5">
           <SignInTo>
@@ -139,6 +145,15 @@ export function Review({
   );
 }
 
+function ReviewHead({ lit }: { lit: boolean }) {
+  return (
+    <header className="review-head">
+      <h1 className="text-6xl font-bold">Review</h1>
+      <DueLantern lit={lit} />
+    </header>
+  );
+}
+
 function Question({
   card,
   position,
@@ -157,7 +172,8 @@ function Question({
         <Link href={card.from.href} className="underline underline-offset-4">
           {card.from.title}
         </Link>
-        <span>
+        <span className="review-count">
+          <RoundWindows total={total} lit={(i) => i < position - 1} here={position - 1} />
           {position} of {total}
         </span>
       </p>

@@ -4,6 +4,7 @@ import type { PracticeRow } from '@/shared/problems/practice-list';
 import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf } from '@/shared/progress/schedule';
 import { daysOfWeeks, practiceByDay, practiceLevel } from './activity-rules';
+import { ActivityRoof } from './review-town';
 
 const WEEKS = 26;
 
@@ -33,15 +34,18 @@ export function Activity({ problems }: { problems: PracticeRow[] }) {
       <p className="mb-5 text-muted">
         You practised on {practised} {practised === 1 ? 'day' : 'days'} in the last {WEEKS} weeks.
       </p>
-      <ol className="activity" aria-hidden>
-        {days.map((day) => (
-          <li
-            key={day}
-            data-level={practiceLevel(practice.get(day) ?? 0)}
-            title={`${nameOf(day)}: ${practice.get(day) ?? 'nothing'}${practice.has(day) ? ' done' : ''}`}
-          />
-        ))}
-      </ol>
+      <div className="activity-house">
+        <ActivityRoof />
+        <ol className="activity" aria-hidden>
+          {days.map((day) => (
+            <li
+              key={day}
+              data-level={practiceLevel(practice.get(day) ?? 0)}
+              title={`${nameOf(day)}: ${practice.get(day) ?? 'nothing'}${practice.has(day) ? ' done' : ''}`}
+            />
+          ))}
+        </ol>
+      </div>
       <p className="mt-5">
         <a
           href="/api/prep/progress"

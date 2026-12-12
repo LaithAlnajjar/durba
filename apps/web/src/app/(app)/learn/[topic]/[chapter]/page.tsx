@@ -5,12 +5,14 @@ import { notFound } from 'next/navigation';
 import { getPractice } from '@/features/problems/bank';
 import { ChapterKeys } from '@/features/reader/chapter-keys';
 import { Completed } from '@/features/reader/completed';
+import { LastLamp } from '@/features/reader/last-lamp';
 import { MarginNotes } from '@/features/reader/margin-notes';
 import { ChapterBody } from '@/features/reader/mdx';
 import { ReadingProvider } from '@/features/reader/reading';
+import { Siblings } from '@/features/reader/siblings';
 import { Street } from '@/features/reader/street';
 import { Toc } from '@/features/reader/toc';
-import { getChapters } from '@/shared/guides';
+import { getChapters, getWrittenChapters } from '@/shared/guides';
 import { PracticeList } from '@/shared/problems/practice-list';
 import { mainSections, START, splitSections } from '@/shared/sections';
 import { Sign } from '@/shared/sign';
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ChapterPage({ params }: Props) {
   const found = await locate(params);
   if (!found) notFound();
-  const { current, previous, next, chapters } = found;
+  const { current, previous, next } = found;
   const toc = splitSections(current.body)
     .filter((s) => s.id && s.level <= 3)
     .map(({ id, title, level }) => ({ id, title, level }));
@@ -49,7 +51,7 @@ export default async function ChapterPage({ params }: Props) {
   const practice = getPractice(current.topic)
     .flatMap((stage) => stage.problems)
     .filter((p) => p.chapter === current.slug);
-  const siblings = chapters.filter((c) => c.topic === current.topic);
+  const siblings = getWrittenChapters().filter((c) => c.topic === current.topic);
 
   return (
     <ReadingProvider key={current.href} topic={current.topic} chapter={current.slug} entries={toc}>
@@ -58,7 +60,10 @@ export default async function ChapterPage({ params }: Props) {
       <main id="main">
         <div className="guide-hero">
           <header>
-            <Link href={`/learn/${current.topic}`} className="text-[1.375rem] hover:brightness-110">
+            <Link
+              href={`/learn/${current.topic}`}
+              className="hanging text-[1.375rem] hover:brightness-110"
+            >
               <Sign arabic={topic?.arabic && `درب ${topic.arabic}`}>{topic?.title}</Sign>
             </Link>
             <h1>{current.title}</h1>
@@ -71,29 +76,18 @@ export default async function ChapterPage({ params }: Props) {
         </div>
         <div className="mx-auto grid max-w-[85rem] gap-x-12 px-5 pt-16 pb-28 sm:px-12 sm:pt-20 xl:grid-cols-[1fr_minmax(0,42.5rem)_1fr]">
           <div className="sticky top-24 hidden self-start xl:block">
-            {siblings.length > 1 && (
-              <nav aria-label="Guides on this street">
-                <ol className="space-y-2.5 pr-6 font-display text-lg/tight font-semibold">
-                  {siblings.map((c) => (
-                    <li key={c.slug}>
-                      <Link
-                        href={c.href}
-                        aria-current={c.slug === current.slug ? 'page' : undefined}
-                        className="text-muted hover:text-heading aria-[current=page]:text-heading"
-                      >
-                        {c.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            )}
+            {siblings.length > 1 && <Siblings chapters={siblings} current={current.slug} />}
           </div>
           <div className="mx-auto w-full min-w-0 max-w-[42.5rem]">
             <article id={START} className="prose">
               <ChapterBody source={current.body} href={current.href} />
             </article>
             <MarginNotes topic={current.topic} chapter={current.slug} />
+            <LastLamp
+              topic={current.topic}
+              chapter={current.slug}
+              sections={mainSections(current.body)}
+            />
             <Completed
               topic={current.topic}
               chapter={current.slug}

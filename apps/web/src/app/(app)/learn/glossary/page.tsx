@@ -1,6 +1,7 @@
 import { glossary } from '@lt/content';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Kerb } from '@/features/reader/kerb';
 import { getChapters } from '@/shared/guides';
 
 export const metadata: Metadata = { title: 'Glossary' };
@@ -17,7 +18,14 @@ export default function GlossaryPage() {
       </Link>
       <h1 className="mt-4 text-6xl font-bold">Glossary</h1>
       <p className="mt-3 text-lg text-muted">Words that come back in many guides.</p>
-      <dl className="mt-10 divide-y divide-line">
+      <Kerb
+        seed={67}
+        plants={[
+          { x: 40, kind: 'olive' },
+          { x: 84, kind: 'flowers' },
+        ]}
+      />
+      <dl className="mt-6 divide-y divide-line">
         {glossary.map(({ word, meaning, href }) => (
           <div key={word} className="py-4">
             <dt className="font-display text-2xl/tight font-semibold text-heading">{word}</dt>

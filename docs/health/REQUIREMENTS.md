@@ -1,7 +1,7 @@
 # Health Module — Requirements
 
 > Status: v0.1 draft, 2026-12-15. Written from two rounds of questions and a sample of the workout notes.
-> Nothing is built. The look is still open: Night gym with the lanes and the body map is proposed (§9).
+> Being built: see the [plan](PLAN.md).
 > Working name: **Durba Health**.
 
 ---
@@ -75,13 +75,15 @@ Priority: **P0** = first release of that stage, **P1** = next, **P2** = later.
 
 - W1. **Start** opens the suggested workout with every exercise, its weight, and last time's reps already there.
 - W2. **Log a set** by accepting the suggested reps or changing them with plus and minus. The weight has its own plus
-  and minus, in steps that fit the equipment. Any set can be fixed later, and the last step undone. Sets can be
+  and minus, in steps that fit the equipment. Any set can be fixed later, and the last step undone. A set added by mistake is
+  removed with one tap: the button names the last set, or the one you're fixing. Sets can be
   added, removed or reordered, and an exercise can be skipped or swapped for this session. The exercise you're on
   opens in place in the list, so the order never changes. Every other row shows last time and today side by side.
 - W3. **The plan is a rotation.** Upper A, Lower A, Upper B, Lower B, or any other list. The app suggests the one
   you did longest ago. You can pick another, or start an empty workout.
-- W4. **Typing works too.** A text box takes a line in the format of the notes (`Bench 95 8-8`) and shows what it
-  understood before saving. A whole workout can be pasted.
+- W4. **Pasting a workout.** A workout written the way the notes are (`Bench 95 8-8`) can be pasted, to set up the plan
+  or add an old session. It shows what it understood before saving. There is no typing during a workout: the
+  buttons were enough when it was tried.
 - W5. **Units per exercise,** kg or lbs. History keeps what was entered. Comparisons convert.
 - W6. **Uncounted sets.** An exercise can be marked as done without reps. It counts as training that day and is
   left out of records and suggestions.
@@ -251,24 +253,22 @@ Until stage 3, the target is the starting formula, or a number you type in.
 
 ## 8. Decisions
 
-| Question         | Decision                                                    |
-| ---------------- | ----------------------------------------------------------- |
-| Goal             | Selectable, can change at any time                          |
-| Macros           | Full macros and fibre; calories and protein are the targets |
-| Estimated meals  | Yes, photo or description, saved as a range                 |
-| Dumbbell weights | Total of both hands                                         |
-| `~` in the notes | Done but not counted                                        |
-| Old data         | Not imported; starts fresh at the new year                  |
-| Fasting mode     | Yes                                                         |
-| Rest timer       | Optional and off by default                                 |
-| Target changes   | Suggested weekly, accepted by you                           |
-| Home page        | One Today page for all modules                              |
+| Question         | Decision                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Goal             | Selectable, can change at any time                                                                                                        |
+| Macros           | Full macros and fibre; calories and protein are the targets                                                                               |
+| Estimated meals  | Yes, photo or description, saved as a range                                                                                               |
+| Dumbbell weights | Total of both hands                                                                                                                       |
+| `~` in the notes | Done but not counted                                                                                                                      |
+| Old data         | Not imported; starts fresh at the new year                                                                                                |
+| Fasting mode     | Yes                                                                                                                                       |
+| Rest timer       | Optional and off by default                                                                                                               |
+| Target changes   | Suggested weekly, accepted by you                                                                                                         |
+| Home page        | One Today page for all modules                                                                                                            |
+| The look         | Night gym with the lanes and the body map, as on page "Round 4" of the [design canvas](https://claude.ai/artifact/AtkXWdxHsexhLrzcpaDEAj) |
 
 ## 9. Still open
 
-- **The look:** Night gym with the lanes and the body map is proposed on page "Round 4" of the
-  [design canvas](https://claude.ai/artifact/AtkXWdxHsexhLrzcpaDEAj). Its logging screen works, to be tried in a real
-  workout before anything is built.
 - **Hosting:** a 4 GB netcup server in Europe is recommended (about €7 a month with backups), not Namecheap. Not
   chosen yet, and it isn't confirmed that netcup accepts accounts from the owner's country.
 - **Lower B:** which exercises it has, if it's still wanted.

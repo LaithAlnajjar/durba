@@ -110,7 +110,6 @@ three become the start of the history, and can be deleted.
 | What                                                                                                            | When                                            |
 | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **Hosting.** Offline use needs HTTPS, so the gym needs the hosted app. Choose the server and create the account | Before 1 January; building can start without it |
-| **What slowed you down** in the clickable logging screen                                                        | Before part 3                                   |
 | **Lower B**, if you want one                                                                                    | Any time; the plan can change whenever you like |
 
 ## Risks

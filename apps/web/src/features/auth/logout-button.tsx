@@ -2,16 +2,23 @@
 
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { unsent } from '@/shared/health/health';
+import { clearKept } from '@/shared/health/kept';
 
 export function LogoutButton() {
   const [failed, setFailed] = useState(false);
 
   async function logout() {
     setFailed(false);
+    const lost =
+      unsent() > 0 && 'Some of your training is only on this phone. Sign out and lose it?';
+    if (lost && !window.confirm(lost)) return;
     const response = await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
     // 401 means the session had already ended.
-    if (response && (response.ok || response.status === 401)) window.location.assign('/');
-    else setFailed(true);
+    if (response && (response.ok || response.status === 401)) {
+      clearKept();
+      window.location.assign('/');
+    } else setFailed(true);
   }
 
   return (

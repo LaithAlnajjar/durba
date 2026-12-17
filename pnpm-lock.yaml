@@ -102,6 +102,9 @@ importers:
       '@fontsource-variable/overpass-mono':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/rubik':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/barlow-condensed':
         specifier: ^5.3.1
         version: 5.3.1
@@ -835,6 +838,9 @@ packages:
 
   '@fontsource-variable/overpass-mono@5.3.1':
     resolution: {integrity: sha512-lQq9+NXS4wUNGixN75Ed8y+8/iLgxoziz9PRsThQhk44zbTN5yQCWgy/Gpx9eAbejnoVsRGW4QziSekvYa/O3w==}
+
+  '@fontsource-variable/rubik@5.3.1':
+    resolution: {integrity: sha512-PfzyMlMNqx6JblIFiSv8p3YqDWubKu3HlriB5fy9R+GxsOJw7hUkxoDXxvewPhPmHW6DhIEVLvP+tJyk+cvCIA==}
 
   '@fontsource/barlow-condensed@5.3.1':
     resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
@@ -4624,6 +4630,8 @@ snapshots:
   '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
 
   '@fontsource-variable/overpass-mono@5.3.1': {}
+
+  '@fontsource-variable/rubik@5.3.1': {}
 
   '@fontsource/barlow-condensed@5.3.1': {}
 

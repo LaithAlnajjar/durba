@@ -1,0 +1,95 @@
+/* What every page of Health is made of. Its colours are in `theme.css`. */
+.health {
+  max-width: 32rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 1.25rem max(1.75rem, env(safe-area-inset-bottom));
+  font-family: "Rubik Variable", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  & h1,
+  & h2,
+  & h3 {
+    font-family: inherit;
+    line-height: 1.2;
+  }
+  & h1 {
+    font-size: 1.625rem;
+  }
+  & h2 {
+    font-size: 1.3125rem;
+  }
+  & button,
+  & input,
+  & select,
+  & textarea {
+    touch-action: manipulation;
+  }
+  & :is(input:not([type="checkbox"]), select, textarea) {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--control);
+    color: var(--ink);
+    /* Under 16px, an iPhone zooms in when you tap it. */
+    font-size: 1rem;
+  }
+  & textarea {
+    padding-block: 0.75rem;
+    line-height: 1.5;
+  }
+}
+.health-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0 0.75rem;
+}
+.health-card {
+  padding: 1rem;
+  border-radius: 1.375rem;
+  background: var(--raised);
+}
+.health-main,
+.health-plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 1rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+.health-main {
+  background: var(--train);
+  color: var(--on-train);
+}
+.health-plain {
+  background: var(--control);
+  color: var(--ink);
+  font-size: 1rem;
+  min-height: 3rem;
+}
+/* A button that is only words, with room around it for a thumb. */
+.health-text {
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.health-note {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.health-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}

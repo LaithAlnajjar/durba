@@ -1,6 +1,6 @@
 # Health stage 1: build plan
 
-> Status: approved 2026-12-17. Parts 1 and 2 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
+> Status: approved 2026-12-17. Parts 1 to 3 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
 
 **Goal:** from 1 January, a full gym session is logged in Durba, with no signal, without opening Notes.
 
@@ -57,6 +57,8 @@ answered at `/health` is now at `/status`.
 - The workout opens inside the Train page rather than on a page of its own, so starting never waits for a page to load.
 - `sw.js` gives up on a slow network after 3 seconds and shows the kept page. Today it waits as long as the network does,
   which is the worst case in a basement gym.
+- Changes wait in a list, the newest one for each thing. Exercises are sent first, because a workout needs them. While
+  something waits, it tries again every 30 seconds, because a weak signal doesn't say when it's back.
 - The copy is tied to the account. Signing out clears it, and warns first if something hasn't been sent. If the session has
   ended, nothing is lost: it is sent after signing in again.
 - This changes a rule in Prep's notes: "nothing personal is kept" becomes true for Prep only.
@@ -95,9 +97,13 @@ One branch and pull request each, in this order. Each leaves the app working.
 **If time runs short,** parts 1 to 4 are enough to stop using Notes on 1 January. Start would then be one tap further
 away, on Train.
 
-**Setting up.** There is no setup wizard. You paste a workout in the Notes format, check the exercises and muscles it
-found, and choose "Use as a plan workout". Three pastes make the plan and give the first session numbers to beat. Those
-three become the start of the history, and can be deleted.
+**Setting up.** There is no setup wizard. You paste your notes, one day or many, and check what it found. Workouts that
+share more than half of their exercises are taken as the same one, so the plan comes out of the paste and you only name
+its workouts. They also give the first session numbers to beat. They become the start of the history, and can be deleted
+once part 4 shows it.
+
+**Left for part 4 from the logging screen:** changing the order of exercises, and changing a plan workout. Until then you
+can add an exercise to today's workout, or leave one out with "Not today".
 
 ## Checks
 

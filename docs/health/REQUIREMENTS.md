@@ -75,10 +75,10 @@ Priority: **P0** = first release of that stage, **P1** = next, **P2** = later.
 
 - W1. **Start** opens the suggested workout with every exercise, its weight, and last time's reps already there.
 - W2. **Log a set** by accepting the suggested reps or changing them with plus and minus. The weight has its own plus
-  and minus, in steps that fit the equipment. Any set can be fixed later, and the last step undone. A set added by mistake is
-  removed with one tap: the button names the last set, or the one you're fixing. Sets can be
-  added, removed or reordered, and an exercise can be skipped or swapped for this session. The exercise you're on
-  opens in place in the list, so the order never changes. Every other row shows last time and today side by side.
+  and minus, in steps that fit the equipment, and either number can be tapped and typed. Any set can be fixed later, and
+  the last step undone. Each set has its own button to remove it. Exercises can be added, reordered, skipped or swapped
+  for this session. The exercise you're on opens in place in the list, so the order never changes by itself. Every other
+  row shows last time and today side by side.
 - W3. **The plan is a rotation.** Upper A, Lower A, Upper B, Lower B, or any other list. The app suggests the one
   you did longest ago. You can pick another, or start an empty workout.
 - W4. **Pasting a workout.** A workout written the way the notes are (`Bench 95 8-8`) can be pasted, to set up the plan

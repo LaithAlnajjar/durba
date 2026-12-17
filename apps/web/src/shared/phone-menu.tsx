@@ -8,6 +8,7 @@ import { useShownPath } from './shown-path';
 import { SignInLink } from './sign-in-link';
 
 const MORE = [
+  { href: '/train', name: 'Train', signedIn: true },
   { href: '/companies', name: 'Companies' },
   { href: '/design', name: 'System design' },
   { href: '/learn/patterns', name: 'Patterns' },

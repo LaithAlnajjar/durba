@@ -3,6 +3,7 @@
 @import "tailwindcss";
 @import "../shared/visualizer/visualizer.css" layer(components);
 @import "../shared/diagram/diagram.css" layer(components);
+@import "../shared/health/health.css" layer(components);
 @import "../features/auth/auth.css" layer(features);
 @import "../features/companies/companies.css" layer(features);
 @import "../features/design/design.css" layer(features);
@@ -13,6 +14,10 @@
 @import "../features/review/review.css" layer(features);
 @import "../features/roadmap/roadmap.css" layer(features);
 @import "../features/search/search.css" layer(features);
+@import "../features/train/train.css" layer(features);
+
+/* Colours aren't in a layer, like the ones below, or those would win. */
+@import "../shared/health/theme.css";
 
 /* For what only visitors see, or never see. `shared/visitor.ts` says who is one. */
 @custom-variant visitor (:root[data-visitor] &);

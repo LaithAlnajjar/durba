@@ -1,0 +1,42 @@
+/* Night gym: the look of Today and Health. One meaning per colour: coral is training, sand is
+   calories, blue is protein. Everything else is plain. */
+:root:has(.health) {
+  --page: #1c1a1b;
+  --sky: #1c1a1b;
+  --raised: #2a2728;
+  --line: #383334;
+  --ink: #f7f2ee;
+  --heading: #f7f2ee;
+  --muted: #b9b0ab;
+  --accent: #ff9270;
+  --danger: #ffb4a0;
+  --control: #423c3d;
+  --here: #f7f2ee;
+
+  --train: #ff9270;
+  --on-train: #2a120a;
+  --train-text: #ff9270;
+  --train-dim: #a14f38;
+  --skin: #383334;
+  --muscle: #4a4344;
+  --muscle-on: #ffb59e;
+}
+:root[data-theme="light"]:has(.health) {
+  --page: #ffffff;
+  --sky: #ffffff;
+  --raised: #f5f1f0;
+  --line: #e6dfdd;
+  --ink: #231d1c;
+  --heading: #231d1c;
+  --muted: #6a5f5c;
+  --accent: #b23f20;
+  --danger: #a3271a;
+  --control: #e8e0de;
+  --here: #231d1c;
+
+  --train-text: #b23f20;
+  --train-dim: #f6ab93;
+  --skin: #e3dbd8;
+  --muscle: #cdc3bf;
+  --muscle-on: #c2411f;
+}

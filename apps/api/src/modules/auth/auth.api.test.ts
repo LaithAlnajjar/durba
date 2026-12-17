@@ -25,7 +25,7 @@ it('keeps every route closed to strangers, apart from these', async () => {
     if (status !== 401) open.push(`${method} ${path}`);
   }
   expect(routes.length).toBeGreaterThan(open.length);
-  expect(open.sort()).toEqual(['GET /health', 'POST /auth/login', 'POST /auth/register']);
+  expect(open.sort()).toEqual(['GET /status', 'POST /auth/login', 'POST /auth/register']);
 });
 
 describe('registering', () => {

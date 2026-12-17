@@ -4,8 +4,8 @@ import { Public } from '../../modules/auth/public.decorator';
 import type { Database } from '../db/client';
 import { DB } from '../db/db.module';
 
-@Controller('health')
-export class HealthController {
+@Controller('status')
+export class StatusController {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   @Public()

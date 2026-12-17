@@ -1,6 +1,6 @@
 # Health stage 1: build plan
 
-> Status: approved 2026-12-17. Part 1 is built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
+> Status: approved 2026-12-17. Parts 1 and 2 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
 
 **Goal:** from 1 January, a full gym session is logged in Durba, with no signal, without opening Notes.
 
@@ -67,6 +67,14 @@ answered at `/health` is now at `/status`.
 - `features/today`, `features/train`, `features/trend`.
 - Rules, each a pure function with tests: next workout, starting reps and weight, when to go up, when three sessions
   brought nothing, muscle sets, records, weight trend, and reading a typed line.
+- How the rules decide, where the requirements left it open:
+  - A training week starts on Sunday.
+  - "Stuck" is three times in a row at the same weight without more reps than the time before them. The lighter week is
+    about 10% less, on a weight the equipment has.
+  - An extra set is not an improvement. More weight is, even with fewer reps.
+  - Only the sets at the heaviest weight of the day are compared, so a warm-up doesn't count against you.
+  - The weight trend is a straight line through the last 21 days. Its speed shows after 3 weigh-ins over a week.
+  - A line that can't be read is shown as it was typed, never guessed at.
 - Pages split into two groups with a header and tab bar each: Prep keeps Darb, Health gets Night gym. Today belongs to the
   Health look. Night gym's colours are set once, for dark and light.
 - Prep's home moves from `/` to `/prep`. Visitors still see the landing page at `/`.

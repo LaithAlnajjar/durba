@@ -5,9 +5,10 @@ import { FoodSearchController } from './food-search.controller';
 import { FoodSearchService } from './food-search.service';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
+import { LabelsController } from './labels.controller';
 
 @Module({
-  controllers: [HealthController, EstimatesController, FoodSearchController],
+  controllers: [HealthController, EstimatesController, FoodSearchController, LabelsController],
   providers: [HealthService, ClaudeService, FoodSearchService],
 })
 export class HealthModule {}

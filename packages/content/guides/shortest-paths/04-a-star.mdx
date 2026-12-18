@@ -223,6 +223,8 @@ assert.deepEqual(aStarGrid(grid, [0, 0], [0, 0]), { distance: 0, path: [[0, 0]] 
 assert.deepEqual(aStarGrid([[0, 1], [1, 0]], [0, 0], [1, 1]), { distance: -1, path: [] });
 ```
 
+<Visualizer algo="a-star" />
+
 ## When A* degrades to Dijkstra
 
 Setting $h(u) = 0$ for every node turns $f(u) = g(u)$ — A\* literally **is** Dijkstra. More subtly, even with a good heuristic, A\* can still visit $O(V)$ nodes in the worst case:

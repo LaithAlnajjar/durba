@@ -215,6 +215,8 @@ t.push(4);
 assert.equal(t.pop(), 4);
 ```
 
+<Visualizer algo="queue-from-stacks" />
+
 **Why only when it's empty?** If you poured earlier, newer items would land on top of older ones, and the order would be broken.
 
 **What does it cost?** A single `pop` can take $O(n)$, when everything is poured over. But each item is poured **once** in its life: pushed onto `inbox`, moved to `outbox`, popped from `outbox`. Spread over all operations, that's **amortised $O(1)$** per operation (with $O(n)$ memory). It's the same argument as for the [growing array](/learn/complexity/amortised-cost), and explaining it is what the question is for.

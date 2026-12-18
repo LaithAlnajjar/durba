@@ -36,6 +36,8 @@ When a property is unaffected by leading zeros (for example, the **sum of digits
 Once `tight` becomes `False`, the number of valid completions depends only on `(pos, state)` (and `started` if leading zeros matter), not on which specific prefix reached it — so memoisation collapses up to $10^{18}$ numbers into a few thousand states.
 </Callout>
 
+<Visualizer algo="digit-dp" />
+
 ## In code
 
 Here is Digit DP counting integers in $[1, N]$ with **no two adjacent identical digits** (using `prev = -1` to represent leading zeros, so `prev == -1` doubles as `not started`):

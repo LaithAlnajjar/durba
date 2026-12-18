@@ -258,6 +258,8 @@ assert.equal(new WeightedPicker([5]).pick(), 0);
 
 Building the prefix array takes $O(n)$ time and space; each `pick` takes $O(\log n)$.
 
+<Visualizer algo="weighted-pick" />
+
 ## Mistakes people make
 
 - **Naive shuffling over `0..n-1` on every step.** Produces $n^n$ paths instead of $n!$, biasing the distribution whenever $n \ge 3$.

@@ -41,6 +41,8 @@ Best XOR with 5 is 110₂ = 6 (paired with 3: 5 ^ 3 = 6).
 After descending from the most significant bit down to bit `b`, the current trie node represents all inserted numbers that achieve the maximum possible XOR with `x` in the upper bits `MSB..b`.
 </Callout>
 
+<Visualizer algo="binary-trie-xor" />
+
 ## In code
 
 Insert numbers one by one (or build the whole trie first) and query the best partner for each. Using the bit length of the maximum element keeps the trie as shallow as possible:

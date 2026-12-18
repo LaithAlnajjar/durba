@@ -65,15 +65,21 @@ The first step never changes. A new machine takes over 200 pieces from the other
 
 <Diagram id="shards" caption="The pieces never change. Only the table in the middle does." />
 
+| Strategy | Range queries | Even write spread | Rebalancing cost |
+| --- | --- | --- | --- |
+| **Range sharding** | fast (one shard) | poor on time/sequential keys | split hot ranges |
+| **Hash + virtual slots / ring** | slow (scatter–gather) | even across distinct keys | only the new shard's share moves |
+| **Lookup directory** | flexible | fully controllable per tenant | extra lookup (cached) and directory SPOF to replicate |
+
 ## One key is too hot
 
-You've spread everything evenly by user. Then a star with 50 million followers joins. All the reading and writing for that one key goes to one shard. No hash helps, because it's **one** key.
+You've spread everything evenly by user. Then a star with 50 million followers joins. All the reading and writing for that one key goes to one shard — the **celebrity problem**. No hash function helps, because every request hashes the exact same key to the exact same machine.
 
-You can:
+You have three levers:
 
-- **Cache** it, if it's mostly read.
-- **Split the key itself.** Write the likes to `star_0` up to `star_9`, at random. To read them, add up all ten.
-- **Treat big ones differently.** Give the largest customer a shard of their own.
+- **Cache** it aggressively, if it's mostly read (such as a viral post or star profile).
+- **Salt the key** when it's mostly written (likes, view counters, live comments). Append a random suffix `0..9` on write so updates scatter across `star_0` through `star_9` on ten different shards. On read, gather and sum all ten — and cache that sum for a second. Keep a small list of **known hot keys** so you only salt celebrities and leave ordinary keys on a single fast shard.
+- **Isolate big tenants.** Give a giant enterprise customer or event a dedicated shard of its own so it cannot starve smaller neighbours.
 
 That's why you shouldn't ask "is it evenly spread?" but "what's the biggest single key?"
 

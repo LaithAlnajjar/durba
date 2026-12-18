@@ -83,11 +83,13 @@ function largestGroup(n: number, edges: number[][]): number {
 ```python check
 assert largest_group(7, [[0, 2], [2, 4], [4, 0], [1, 5], [4, 6]]) == 4
 assert largest_group(3, []) == 1
+assert largest_group(0, []) == 0
 ```
 
 ```typescript check
 assert.equal(largestGroup(7, [[0, 2], [2, 4], [4, 0], [1, 5], [4, 6]]), 4);
 assert.equal(largestGroup(3, []), 1);
+assert.equal(largestGroup(0, []), 0);
 ```
 
 ## A value along the way
@@ -127,4 +129,8 @@ n. Each node starts a walk of its own that ends at once.
 
 <SelfTest question="How can you find out in one comparison whether two nodes are connected, after some preparation?">
 Give each node the number of its group during the walks. Two nodes are connected exactly when their numbers are equal.
+</SelfTest>
+
+<SelfTest question="There's an outer loop over all V nodes that calls DFS. Why is the total time O(V + E) and not O(V · (V + E))?">
+The seen set is shared across the whole outer loop. Each node is entered at most once, so its edges are only scanned once in total.
 </SelfTest>

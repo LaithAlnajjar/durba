@@ -21,6 +21,10 @@ patterns:
     approach: Fast catches slow, then slow goes back to the head
     invariant: The gap shrinks by one per step
     mistake: Comparing values, not nodes
+  - clue: First shared node of two lists
+    approach: Walk both lists; when a pointer hits the end, switch it to the other head
+    invariant: Both pointers travel the same total distance `a + b + c`
+    mistake: Switching on `node.next == None` instead of `node == None` (loops forever on disjoint lists)
   - clue: Join sorted lists
     approach: Dummy and tail, attach the smaller
     invariant: Up to `tail`, all is in order

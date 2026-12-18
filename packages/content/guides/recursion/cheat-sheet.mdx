@@ -86,16 +86,19 @@ function countWays(n: number): number {
 
 ```python check
 combine = lambda a, b: sorted(a + b)
-assert power(3, 13) == 3 ** 13
-assert solve([3, 1, 2]) == [1, 2, 3]
-assert count_ways(6) == 6
+assert power(3, 13) == 3 ** 13 and power(5, 0) == 1
+assert solve([3, 1, 2]) == [1, 2, 3] and solve([]) == []
+assert count_ways(6) == 6 and count_ways(0) == 1
 ```
 
 ```typescript check
 const combine = (a: number[], b: number[]) => [...a, ...b].sort((x, y) => x - y);
 assert.equal(power(3, 13), 3 ** 13);
+assert.equal(power(5, 0), 1);
 assert.deepEqual(solve([3, 1, 2]), [1, 2, 3]);
+assert.deepEqual(solve([]), []);
 assert.equal(countWays(6), 6);
+assert.equal(countWays(0), 1);
 ```
 
 ## Costs

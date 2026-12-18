@@ -104,7 +104,7 @@ export function Landing() {
             ))}
             <li>
               <Link href="/design">
-                <Sign>System design</Sign>
+                <Sign arabic="تصميم الأنظمة">System design</Sign>
               </Link>
             </li>
           </ul>
@@ -127,7 +127,7 @@ function TopicName({ slug, name }: { slug: string; name?: string }) {
   return (
     <li>
       <Link href={`/learn/${slug}`}>
-        <Sign>{name ?? topic.short ?? topic.title}</Sign>
+        <Sign arabic={topic.arabic}>{name ?? topic.short ?? topic.title}</Sign>
       </Link>
     </li>
   );

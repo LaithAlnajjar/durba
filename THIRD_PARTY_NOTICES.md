@@ -25,4 +25,32 @@ They were trimmed to Python, TypeScript and Java, and images were removed.
 > OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-LeetCode problem statements are not included. Summaries in this repo are written from scratch.
+LeetCode problem statements are not included. Summaries in this repo, the Durba lists in
+`packages/content/problems/durba.ts`, and the write-ups in `packages/content/problems/own/` are
+written from scratch. `packages/content/problems/lists.json` records public list membership (titles
+and slugs only) from `neetcode.io/practice`.
+
+## Bundled fonts (SIL Open Font License 1.1)
+
+The web app bundles and serves four open-source typefaces via `@fontsource`:
+
+- **Barlow Condensed** (`@fontsource/barlow-condensed`) — Copyright 2017 The Barlow Project Authors
+  ([github.com/jpt/barlow](https://github.com/jpt/barlow))
+- **Atkinson Hyperlegible Next** (`@fontsource-variable/atkinson-hyperlegible-next`) — Copyright
+  2020–2024 The Atkinson Hyperlegible Next Project Authors
+  ([github.com/googlefonts/atkinson-hyperlegible-next](https://github.com/googlefonts/atkinson-hyperlegible-next))
+- **Overpass Mono** (`@fontsource-variable/overpass-mono`) — Copyright 2021 The Overpass Project
+  Authors ([github.com/RedHatOfficial/Overpass](https://github.com/RedHatOfficial/Overpass))
+- **Cairo** (`@fontsource/cairo`) — Copyright 2009 The Cairo Project Authors
+  ([github.com/Gue3bara/Cairo](https://github.com/Gue3bara/Cairo))
+
+Each font is licensed under the [SIL Open Font License, Version 1.1](https://openfontlicense.org/).
+Full licence texts are distributed in each package's `LICENSE` file.
+
+## Other runtime libraries
+
+Runtime and build dependencies are installed via pnpm under permissive licences (MIT, Apache-2.0,
+ISC, BSD-2/3-Clause, 0BSD, BlueOak-1.0.0, MPL-2.0, CC-BY-4.0), including [KaTeX](https://katex.org)
+(MIT, Copyright (c) 2013–2020 Khan Academy and other contributors) and [Lucide](https://lucide.dev)
+(ISC). `@img/sharp-libvips-*` (LGPL-3.0-or-later) is an optional dynamically linked transitive
+dependency of Next.js for runtime image optimisation and is not redistributed in source form.

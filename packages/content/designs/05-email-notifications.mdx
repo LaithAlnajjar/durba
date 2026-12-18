@@ -20,37 +20,39 @@ status: draft
 
 ## Scope and goals
 
-**It does:** take an order to send something, send it, and know what became of it.
+**Functional requirements:** accept a request to send an e-mail (idempotently), prioritise urgent messages ahead of bulk campaigns, enforce unsubscribes, and track delivery status and bounces.
 
-**Left out:** writing the texts, other channels such as text messages, and statistics about who opened what.
+**Left out:** authoring templates, other channels such as SMS or push, and open/click analytics.
 
-**Goals**, and here they're different for each kind, which is the point of this problem:
+**Non-functional goals**, different for each message class — which is the core of this design:
 
-| | How quickly | If in doubt |
+| Class | Delivery target | Failure bias |
 | --- | --- | --- |
-| Password reset | 10 seconds | rather twice |
-| Order confirmation | a minute | rather twice |
-| Newsletter | some hours | rather not at all |
+| Password reset | p99 < 10 s | at-least-once (rather twice) |
+| Order confirmation | p99 < 60 s | at-least-once (rather twice) |
+| Newsletter | within hours | at-most-once (rather skip) |
 
 ## Rough numbers
 
 ```text
-single:      1 million a day        ≈ 12 a second, 50 when it's busy
-newsletter:  10 million ÷ 500/s     = 20,000 s ≈ 5.5 hours
-storage:     1 kB each, 90 days     ≈ 90 GB, plus 10 GB for each newsletter
+single events:    1 million a day        ≈ 12/s average, 50/s peak
+newsletter:       10 million ÷ 500/s     = 20,000 s ≈ 5.6 hours (at full quota)
+in-flight calls:  500/s × 0.1 s latency  = 50 concurrent provider requests
+storage:          1 kB/row × 90 days     ≈ 90 GB, plus 10 GB per weekly issue
 ```
 
-What follows: the bottleneck is **not ours**. It's the provider's 500 a second. Our own numbers are small. And if the newsletter uses all 500, then a password reset waits for five hours. So the whole design is about **who gets to go first**.
+What follows: the bottleneck is **not ours**. It's the provider's 500/s cap. By Little's Law, if each provider HTTP call takes 100 ms, only **50 concurrent worker slots** saturate the entire provider quota. And if the newsletter grabs all 500/s, password resets sit behind it for five hours. So the entire architecture is about **isolation, priority, and backpressure**.
 
 ```python check
 assert round(1_000_000 / 86_400) == 12
 assert 10_000_000 / 500 == 20_000 and round(20_000 / 3600, 1) == 5.6
+assert 500 * 0.1 == 50  # concurrent in-flight HTTP calls at 100ms latency
 assert 1_000_000 * 90 * 1000 / 1e9 == 90
 ```
 
 ## API and data
 
-Other services call us, not the browser:
+**Core entities:** `Email` (idempotency key, recipient, kind, state, provider ID) and `Unsubscribe` (recipient + kind). Other internal services call us, not the browser:
 
 ```text
 POST /emails
@@ -95,13 +97,15 @@ create table unsubscribed (
 4. Before sending, the worker checks three things: has it been sent already? Has the person unsubscribed? Is there room at the provider?
 5. It sends, and notes the provider's id and `sent`.
 
+**Why two queues instead of one priority queue?** Two separate queues give clean **bulkheads**: separate metrics, separate dead-letter queues, separate worker scaling, and zero risk that ten million bulk rows starve urgent queries or slow down queue scans.
+
 **Why check "unsubscribed" so late?** The newsletter waits in the queue for hours. If someone unsubscribes in the meantime, it has to count. So we ask at the last moment, and not when we fill the queue.
 
 ## Going deeper: one limit for everyone
 
 The provider takes 500 a second, however many workers we have. So the workers need a **common** limit, kept in a place that all of them can reach. (How to build one is the [rate limiter](/design/rate-limiter-service).)
 
-We split it up: 100 a second are kept for urgent ones, and bulk gets at most 400. Then the newsletter takes a bit longer, 7 hours instead of 5.5. In return, a password reset never waits behind it. When nothing is urgent, those 100 are unused. I could lend them out, but this is simpler, and nobody's waiting for the newsletter.
+We split it up: 100 a second are kept for urgent ones, and bulk gets at most 400. Then the newsletter takes a bit longer, 6.9 hours instead of 5.6. In return, a password reset never waits behind it. When nothing is urgent, those 100 are unused. I could lend them out, but reserving a dedicated slice is simpler and guarantees headroom when a traffic spike hits.
 
 ```python check
 assert round(10_000_000 / 400 / 3600, 1) == 6.9
@@ -111,25 +115,29 @@ assert round(10_000_000 / 400 / 3600, 1) == 6.9
 
 The worker sends, and the provider doesn't answer. [Was it sent?](/learn/queues/retries-without-harm) We don't know.
 
-- If the provider takes an **idempotency key**, we send ours along and simply try again. Then the problem is gone. I'd ask about that when choosing a provider.
-- If not, the goals decide. **Urgent**: try again, and perhaps it arrives twice. **Newsletter**: don't, mark it as `failed` and leave it.
+- If the provider accepts an **idempotency key**, we pass our `key` along and safely retry with exponential backoff + jitter. That eliminates the ambiguity. I'd make this a hard requirement when picking a provider.
+- If not, the goals decide. **Urgent**: retry, accepting the small chance of a duplicate. **Newsletter**: do not retry — mark it `failed` and move on.
 
-So "twice or not at all" isn't one decision for the whole system. It depends on the kind.
+Before calling the provider, the worker atomically transitions the row (`update emails set status = 'sending', tries = tries + 1 where key = $1 and status = 'waiting'`). If a duplicate queue delivery arrives for the same key, the `update` matches zero rows and the second worker skips it immediately.
 
-**If the provider is down**, the [circuit breaker](/learn/operations/when-a-part-is-slow) stops asking, and the messages wait. A password reset that's an hour old is of no use to anyone, as its link has run out. So urgent ones have an **end**: after ten minutes they're `skipped`. For password resets, I'd pay for a second provider that takes over.
+**If the provider is down**, the [circuit breaker](/learn/operations/when-a-part-is-slow) trips and stops hammering it, while messages wait in the queue. A password reset that's an hour old is useless because its token has expired, so urgent messages carry a **TTL** (e.g. 10 minutes) after which they become `skipped`. For password resets, I'd pay for a secondary failover provider.
 
-**If an address doesn't exist**, the provider tells us later, by calling us. We note it and don't write there again. If you keep writing to dead addresses, the mail companies take you for a spammer, and then nothing arrives any more, also not the password resets.
+**If an address doesn't exist**, the provider calls our webhook asynchronously with a hard bounce or spam complaint. We record it in a suppression table (idempotently, since webhooks can arrive out of order or twice) and stop writing there. Keep mailing dead addresses and inbox providers flag your domain as spam, breaking even password resets.
 
-## Going deeper: ten million at once
+## Going deeper: ten million at once and backpressure
 
-Nobody should make ten million rows in one request. The newsletter is a job of its own: it goes through the users in parts of 1,000, by id, and remembers how far it got. If it crashes, it goes on from there. The key is `news-2026-50-user-5`, so that a repeated part doesn't send anything twice.
+Nobody should insert ten million rows in one HTTP request. The newsletter runs as a **cursor-based producer job**: it scans subscribed users in batches of 1,000 by `user_id` and saves its cursor checkpoint. Each message gets a deterministic key `news-2026-50-user-5`, so resuming after a crash never creates duplicates.
 
-And it fills the queue only as quickly as it empties. Otherwise there'd be ten million messages lying around, and if somebody finds a typo after 10,000, you want to be able to stop it.
+Crucially, the producer applies **backpressure**: it checks the bulk queue depth and pauses whenever more than, say, 50,000 messages are waiting. That prevents ten million stale messages piling up in the broker and lets an operator abort a campaign immediately if someone spots a typo after 10,000 sends.
 
 ## Wrap up
 
-**What fails first?** The provider. The user sees nothing of it, except that the e-mail is late. For password resets, the page says "this can take a minute", with a button to send it again.
+**What fails first?** The third-party provider. Users don't see an error page — they just notice a slow e-mail. For password resets, the UI says "this can take a minute" and offers a rate-limited "resend" button.
 
-**What do I watch?** The age of the oldest **urgent** message, with an alarm after one minute. The share of e-mails that are refused or come back. And the number sent per kind: if confirmations fall to zero and orders don't, something's broken.
+**What do I watch?** Oldest **urgent** message age (page if > 30 s), provider latency & 5xx rate, bounce/complaint ratio, and send volume per kind (if order confirmations drop to zero while orders continue, an upstream publisher broke).
 
-**With more time:** other channels. Then "what happened" and "how do we tell them" should be separated: one part decides who hears about what, and each channel has its own queue behind it.
+**Interviewer pushback:**
+
+- *"What if the provider doesn't return 5xx, it just slows from 100 ms to 5 seconds?"* — Set an aggressive HTTP timeout (e.g. 2 s) and trip the circuit breaker on high latency as well as errors. Otherwise 50 workers stall on slow sockets and urgent queue lag explodes.
+- *"What if one buggy internal service floods the urgent queue with 100,000 messages?"* — Add per-caller or per-kind quotas on `POST /emails` (and isolate password resets into their own highest-priority queue if needed) so one noisy service can't starve resets.
+- *"With more time, how would you add SMS and push?"* — Split *who should be notified* (routing & user preferences) from *how it's delivered*, giving each channel its own queue, worker pool, and provider rate limit.

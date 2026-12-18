@@ -408,12 +408,12 @@
 :root {
   --paper: #e9e0c8;
   --on-paper: #2b2a22;
-  --on-paper-muted: #6e6650;
+  --on-paper-muted: #5b5441;
 }
 :root[data-theme="light"] {
   --paper: #fffaf0;
   --on-paper: #12323a;
-  --on-paper-muted: #5d7f82;
+  --on-paper-muted: #436669;
 }
 
 .landing-waits {
@@ -487,6 +487,14 @@
   & a:hover .sign {
     translate: 0 -0.15rem;
     box-shadow: 0 0.45rem 0 var(--shade-soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .sign {
+      transition: none;
+    }
+    & a:hover .sign {
+      translate: none;
+    }
   }
 }
 .landing .landing-more {

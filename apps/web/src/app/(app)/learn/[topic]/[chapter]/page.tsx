@@ -15,7 +15,7 @@ import { Toc } from '@/features/reader/toc';
 import { getChapters, getWrittenChapters } from '@/shared/guides';
 import { PracticeList } from '@/shared/problems/practice-list';
 import { mainSections, START, splitSections } from '@/shared/sections';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 
 type Props = PageProps<'/learn/[topic]/[chapter]'>;
 
@@ -64,7 +64,7 @@ export default async function ChapterPage({ params }: Props) {
               href={`/learn/${current.topic}`}
               className="hanging text-[1.375rem] hover:brightness-110"
             >
-              <Sign arabic={topic?.arabic && `درب ${topic.arabic}`}>{topic?.title}</Sign>
+              <Sign arabic={streetArabic(topic?.arabic)}>{topic?.title}</Sign>
             </Link>
             <h1>{current.title}</h1>
             <p className="mt-5 max-w-[32.5rem] text-xl/normal text-heading sm:text-[1.375rem]/normal">

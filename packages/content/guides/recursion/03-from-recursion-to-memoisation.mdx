@@ -61,7 +61,7 @@ This is **memoisation**: recursion with a notebook. Follow the branches on the r
 Each different question is worked out once. The time is the **number of different questions** times the work for one of them, without its calls.
 </Callout>
 
-Here there are $n$ questions with one addition each: $O(n)$ instead of exponential.
+Here there are $n + 1$ questions with one addition each: $O(n)$ time instead of exponential, and $O(n)$ space for both the memo table and the call stack.
 
 ## Three lines to add
 
@@ -112,11 +112,13 @@ function countWays(n: number): number {
 </CodePair>
 
 ```python check
+assert count_ways(0) == 1
 assert count_ways(6) == 6
 assert count_ways(60) == 5582216355
 ```
 
 ```typescript check
+assert.equal(countWays(0), 1);
 assert.equal(countWays(6), 6);
 assert.equal(countWays(60), 5582216355);
 ```
@@ -190,13 +192,14 @@ assert [count_careful(n) for n in range(11)] == [slow(n) for n in range(11)]
 ```
 
 ```typescript check
-assert.equal(countCareful(6), 5);
 assert.equal(countCareful(0), 1);
+assert.equal(countCareful(3), 2);
+assert.equal(countCareful(6), 5);
 ```
 
 For 6 steps that leaves 5 ways: 3 + 3 is gone.
 
-There are now $2n$ questions, so it's still $O(n)$.
+There are now $2(n + 1)$ questions, so both time and space (memo plus call stack) are still $O(n)$.
 
 The set of things that make up one question is called the **state**. Finding it is the real work in these problems, and you find it like this: **imagine you arrive in the middle, with no memory of how you got there. What do you have to be told to carry on?**
 

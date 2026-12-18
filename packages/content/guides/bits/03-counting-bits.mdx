@@ -131,6 +131,8 @@ assert all(common(a, b) == reduce(lambda x, y: x & y, range(a, b + 1)) for a in 
 assert.deepEqual([common(5, 7), common(0, 0), common(1, 2147483647)], [4, 0, 0]);
 ```
 
+Each iteration clears one `1` bit from `high`, so for 32-bit integers it takes at most 32 steps ($O(1)$, or $O(\log \text{high})$ in general) and $O(1)$ space.
+
 ## Place by place
 
 Several of these have one thing in common: they look at each **place** separately. Numbers are just 32 independent columns of switches, as long as nothing is carried over. Think of that when a question combines **many** numbers with AND, OR or XOR: sort it by places, not by numbers.

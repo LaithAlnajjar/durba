@@ -1,8 +1,7 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
 import { useProgress } from '@/shared/progress/progress';
-import { ArchedWindow, Cornice, Door, Lantern, Plant, RoofProp } from '@/shared/town';
+import { ArchedWindow, Cornice, Door, Lantern, RoofProp } from '@/shared/town';
 
 const WALL = 'var(--wall-5)';
 
@@ -36,28 +35,5 @@ export function CompanyHouse({ asked }: { asked: string[] }) {
       <Door x={50} ground={112} w={20} h={24} colour="#4f78b5" lit={done} />
       <Lantern x={82} y={86} lit={done} size={0.7} />
     </svg>
-  );
-}
-
-/** A small window that fills from the sill as you solve, as on the roadmap. */
-export function FillWindow({ share }: { share: number }) {
-  return (
-    <span
-      className="company-window visitor:hidden"
-      style={{ '--lit': `${Math.round(share * 100)}%` } as CSSProperties}
-      aria-hidden
-    />
-  );
-}
-
-/** A potted plant beside an empty state. */
-export function WithPlant({ children }: { children: ReactNode }) {
-  return (
-    <div className="company-empty">
-      <svg viewBox="0 0 30 40" aria-hidden>
-        <Plant x={15} ground={40} size={1.2} seed={7} />
-      </svg>
-      <div>{children}</div>
-    </div>
   );
 }

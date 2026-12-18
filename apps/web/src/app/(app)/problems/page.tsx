@@ -1,3 +1,4 @@
+import { topics } from '@lt/content';
 import type { Metadata } from 'next';
 import {
   getAsked,
@@ -19,11 +20,12 @@ export default function ProblemsPage() {
     hasVisualizer: walkthroughs.has(p.slug),
     askedAt: getAsked().get(p.slug)?.companies ?? [],
   }));
+  const topicArabic = Object.fromEntries(topics.map((t) => [t.title, t.arabic]));
   return (
     <main id="main" className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
       <ProblemsHead here="/problems" />
       <div className="mt-8">
-        <ProblemList problems={problems} />
+        <ProblemList problems={problems} topicArabic={topicArabic} />
       </div>
     </main>
   );

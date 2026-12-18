@@ -43,7 +43,7 @@ Now news arrives right away, and there are far fewer empty answers. But each wai
 | Server-sent events | server to browser | scores, notifications, progress, a feed |
 | WebSocket | both | chat, games, editing together |
 
-Ask yourself how much the browser has to **say**. If it's little, SSE is enough, because it can still send ordinary requests.
+Ask yourself how much the browser has to **say**. If it's little, SSE is enough, because it can still send ordinary requests. SSE also runs over plain HTTP/2, passes effortlessly through corporate proxies and standard L7 load balancers, and reconnects automatically with a `Last-Event-ID` header — whereas WebSockets require custom heartbeats, manual reconnection logic, and stateful connection handling.
 
 <Callout kind="trap">
 "It has to be live, so I'd use WebSockets." Ask first how late it may be. If five seconds are fine, then polling saves you everything in the rest of this chapter.
@@ -51,15 +51,15 @@ Ask yourself how much the browser has to **say**. If it's little, SSE is enough,
 
 ## Which server has Ben?
 
-An open line belongs to **one** server. Anna is connected to A, and Ben to B. The message arrives at A, and A doesn't know Ben.
+An open line belongs to **one** server: once a WebSocket upgrades, the load balancer pins that long-lived TCP connection to that gateway server. Anna is connected to A, and Ben to B. The message arrives at A, and A doesn't know Ben.
 
 <Diagram id="push-path" caption="First (1) save it. Then (2) let the servers tell each other." />
 
-So the servers need something between them. Each server says which chats its people are looking at, and gets only the messages for those. It's called **publish and subscribe**, or pub/sub, and Redis can do it, for example.
+So the servers need something between them. Each gateway server subscribes to the rooms or user channels its connected clients care about (or registers `user -> server` in a lightweight Redis registry), and receives only the messages for those. It's called **publish and subscribe**, or pub/sub, and Redis Pub/Sub or Kafka can back it depending on durability needs.
 
 [App servers keep nothing that matters](/learn/requests-state/where-state-lives), and that's still true. The open line is state, but it's one you may lose: if B dies, Ben's browser connects to another server and goes on.
 
-Be careful when a server with 50,000 open lines stops. All 50,000 come back at the same moment. Let them wait for a [random time](/learn/queues/retries-without-harm) first, and don't replace all the servers at once.
+Be careful when a gateway server holding 50,000 open lines restarts or crashes. All 50,000 phones notice at once and try to reconnect, re-authenticate, and fetch missed messages in the exact same second — a **reconnect storm** that can knock over your auth service and database. Prevent it from both sides: during deployments, drain connections gradually with staggered close frames rather than killing all servers at once, and make every client reconnect with [exponential backoff and random jitter](/learn/queues/retries-without-harm#wait-longer-each-time).
 
 ## What if Ben wasn't there?
 

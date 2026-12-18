@@ -77,12 +77,148 @@ Name the index together with the query: "my bookings, newest first, so an index 
 
 If the index has all the columns the query asks for, the database doesn't need the table at all. That's called a **covering** index. It's worth it for one or two very frequent questions, and not more, because it makes the index bigger.
 
+## Full-text search and inverted indexes
+
+A B-tree answers `title like 'Jazz%'` because every title starting with "Jazz" sits in one contiguous range. It cannot help with `title like '%jazz%'` — "Late Night Jazz" is sorted under `L`, not `J`, so the database scans every row in the table.
+
+Search engines fix this by turning the index inside out. Instead of mapping each document to its words, an **inverted index** maps each word to a sorted **postings list** of every document that contains it (often along with word positions):
+
+```text
+"berlin"  →  [doc 1 (pos 3), doc 4 (pos 1), doc 9 (pos 2)]
+"jazz"    →  [doc 1 (pos 2), doc 7 (pos 5), doc 9 (pos 1)]
+```
+
+Building that index runs every piece of text through a small text pipeline:
+
+1. **Tokenisation.** Split the text into words (`"Late-Night Jazz!"` → `["Late", "Night", "Jazz"]`).
+2. **Normalisation and stemming.** Lowercase everything, strip accents, and collapse variants (`"concerts"` → `"concert"`, `"playing"` → `"play"`), so searching for *concert* still matches *concerts*.
+3. **Postings lists.** Store each term's sorted document IDs, how often the term appears in each document, and its word offsets.
+
+Now a multi-word query such as `"jazz berlin"` becomes an intersection of two sorted lists — a single linear walk (or faster with skip pointers), touching only matching documents:
+
+```python
+def intersect(a: list[int], b: list[int]) -> list[int]:
+    """Document IDs present in both sorted postings lists."""
+    i = j = 0
+    out: list[int] = []
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out.append(a[i])
+            i += 1
+            j += 1
+        elif a[i] < b[j]:
+            i += 1
+        else:
+            j += 1
+    return out
+```
+
+```python check
+assert intersect([1, 4, 9, 12], [1, 7, 9]) == [1, 9]
+assert intersect([2, 3], [4, 5]) == []
+```
+
+For an exact phrase like `"jazz berlin"`, the engine intersects the lists and keeps only documents where `"berlin"` sits at `pos("jazz") + 1` (here doc 1 and doc 9).
+
+### Ranking the matches
+
+Finding ten thousand matching concerts is only half the job; you want the best ten at the top. Standard search engines rank with **BM25** (a refined form of **TF-IDF**), which weighs three signals:
+
+- **Term frequency (TF):** a document mentioning "jazz" three times scores higher than one mentioning it once, with diminishing returns so repeating a word fifty times doesn't game the result.
+- **Inverse document frequency (IDF):** rare words matter more than common ones — matching `"coltrane"` carries far more weight than matching `"night"`.
+- **Length normalisation:** a short title containing `"jazz"` beats a 2,000-word biography that mentions it once in passing.
+
+### Postgres GIN or a separate search engine?
+
+Adding Elasticsearch or OpenSearch means running a second distributed store and keeping it in step with your primary database. **Never dual-write directly from the request path** — if the database commits and the search write fails, the two drift silently. Instead, stream changes from your primary database via an [outbox or CDC](/learn/queues/saved-but-never-sent), accept a few hundred milliseconds to a few seconds of **sync lag**, and treat the search index as a rebuildable copy.
+
+<Diagram id="search-sync" caption="The database holds the truth. Changes flow asynchronously into the search index, which can always be rebuilt." />
+
+Before taking on that operational cost, ask whether Postgres is already enough. Postgres supports `tsvector` columns backed by a **GIN** (Generalised Inverted Index) right inside your primary database:
+
+| Need | Postgres `tsvector` + GIN | Dedicated engine (Elasticsearch / OpenSearch) |
+| --- | --- | --- |
+| Scale | up to tens of millions of rows | hundreds of millions to billions of documents |
+| Sync lag | zero (updated in the same transaction) | hundreds of ms to seconds via CDC / outbox |
+| Typos, synonyms, custom BM25 & facets | basic (trigrams help for simple typos) | first-class fuzzy matching, boosting, aggregations |
+| Operational cost | none beyond your existing database | separate cluster, index mappings, reindexing pipeline |
+
+Start with Postgres GIN when search is a supporting feature. Move to a dedicated search cluster when search is core to the product, needs rich typo tolerance and faceted filtering, or must scale independently of transactional writes.
+
+## Geospatial indexes: what is near me
+
+"Find open cafés within 2 km of `(52.5200, 13.4050)`." Every ride-hailing app, food delivery service, and local directory starts with this question.
+
+Why not put a normal composite B-tree index on `(latitude, longitude)`? Picture what the sorted list looks like:
+
+```sql
+-- Looks tempting, fails at scale:
+where latitude  between 52.50 and 52.54
+  and longitude between 13.38 and 13.43;
+```
+
+The index is sorted by `latitude` first. That narrows the scan to a 4 km band stretching **all the way around the earth** — London, Berlin, Warsaw, Novosibirsk, Calgary — and only then checks `longitude` row by row. Swapping the columns just gives you a north–south stripe from pole to pole. Two points on the map are close in **two dimensions**, and a plain B-tree can only keep one dimension contiguous.
+
+Three specialised structures solve 2D proximity, each with clear trade-offs:
+
+### 1. Geohash (prefix matching on a grid)
+
+A **geohash** interleaves the bits of latitude and longitude — dividing the world alternately east/west and north/south — and encodes the bits as a short base-32 string (e.g. `u33dc1`). Longer strings mean smaller boxes, and two points that share a prefix sit in the same rectangle:
+
+| Precision (chars) | Approximate cell size | Typical use |
+| --- | --- | --- |
+| 5 | ~4.9 km × 4.9 km | city district / wide driver search |
+| 6 | ~1.2 km × 0.6 km | neighbourhood / nearby venues |
+| 7 | ~150 m × 150 m | street block |
+
+Because a geohash is just a string, you can index it in a regular B-tree (`where geohash like 'u33dc%'`) or a Redis sorted set (`GEOADD` / `GEOSEARCH`).
+
+There is one famous edge case: **grid seams**. Two cafés 20 metres apart on opposite sides of a cell boundary can have completely different prefixes (just as `0111` and `1000` share no leading bits). So a geohash lookup never queries only one prefix — it queries **the target cell plus its 8 surrounding neighbours** (9 prefix ranges in total), then filters the candidates by exact distance (the Haversine formula).
+
+### 2. Quadtree (adaptive subdivision in memory)
+
+Fixed grids waste effort when density is wildly uneven: a precision-6 cell in the Sahara holds zero cafés, while one in Manhattan holds thousands. A **quadtree** starts with one root square covering the map and splits any square into four quadrants (`NW`, `NE`, `SW`, `SE`) whenever it holds more than a set limit (say 100–500 places).
+
+- **Dense areas** split deeply into tiny cells; **sparse areas** stay large single leaves.
+- **Fast reads in RAM:** 50 million venues storing `(id, lat, lng)` at ~40 bytes each take roughly **2 GB** — small enough to fit in memory on one machine (replicated across read servers for throughput).
+- **Poor for frequent writes:** when objects move every few seconds, inserting and deleting points forces constant node splits, merges, and tree locking.
+
+```python check
+# 50 million venues * ~40 bytes fits comfortably in ~2 GB of RAM
+assert 50_000_000 * 40 / 1e9 == 2.0
+```
+
+### 3. R-trees and PostGIS (`GiST`)
+
+An **R-tree** (implemented in Postgres + **PostGIS** as a `GiST` index) groups nearby points or shapes into nested **minimum bounding rectangles** on disk. Unlike geohashes, it handles arbitrary polygons (delivery zones, city borders) as cleanly as points, and answers radius queries directly in SQL:
+
+```sql
+select id, name
+from venues
+where st_dwithin(location, st_makepoint(13.4050, 52.5200)::geography, 2000);
+```
+
+### Read-heavy places vs write-heavy moving drivers
+
+Your write rate decides which spatial structure fits:
+
+| Workload | Examples | Best fit | Why |
+| --- | --- | --- | --- |
+| **Read-heavy, static places** | Yelp, Nearby Places, store locators | **PostGIS (`GiST`)** first; **in-memory Quadtree** at huge read QPS | Places rarely move; adaptive cells handle Manhattan vs Sahara cleanly |
+| **Write-heavy, moving locations** | Uber drivers, food couriers (pings every 3–5 s) | **Geohash / H3 grid in Redis** or in-memory hash map | Updating a driver's cell is an $O(1)$ map update with no tree rebalancing; query 9 cells (or H3 hex ring) |
+
+<Callout kind="interview">
+Name the write pattern when you pick a spatial index. "Restaurants rarely move, so PostGIS with a GiST index — or an in-memory quadtree if read QPS grows huge — adapts to dense cities. Drivers ping every 4 seconds, so I'd index them by precision-6 geohash in Redis and query the cell plus its 8 neighbours to avoid boundary misses."
+</Callout>
+
 <Takeaways>
 
 - An index is a sorted copy of some columns that points to the rows.
 - First the columns with `=`, then the one for the order or the range.
 - It helps if the rows you want stand together in it.
 - Each one makes writing slower. Make them for questions you really ask.
+- Full-text search uses an inverted index (start with Postgres GIN before adding Elasticsearch + CDC).
+- Geospatial queries need 2D indexes: PostGIS/Quadtrees for static places, Geohash/H3 grids (+ neighbours) for fast-moving locations.
 
 </Takeaways>
 
@@ -101,5 +237,17 @@ Each insert, and many updates, must write into all of them and keep them sorted.
 <SelfTest question="There's an index on email, but “where lower(email) = …” is slow. Why?">
 
 The index is sorted by the e-mail as it's written, not by its small-letter version. The rows for that condition could be anywhere in it. An index on `lower(email)` fixes it.
+
+</SelfTest>
+
+<SelfTest question="Why does a geohash proximity search check 9 cells instead of 1?">
+
+Two places only metres apart can sit on opposite sides of a grid boundary and have completely different geohash prefixes. Checking the target cell plus its 8 surrounding neighbours ensures no nearby result across a seam is missed before filtering by exact distance.
+
+</SelfTest>
+
+<SelfTest question="When is Postgres tsvector with a GIN index better than adding Elasticsearch?">
+
+When your dataset is up to tens of millions of rows and you only need straightforward keyword search without heavy typo tolerance, complex faceted aggregations, or independent search scaling. Keeping it in Postgres avoids sync lag, an outbox/CDC pipeline, and a second cluster to operate.
 
 </SelfTest>

@@ -45,7 +45,7 @@ How do you check a square without looking over the whole board? Find something t
 - on a diagonal that falls to the right, `r - c` is the same, since both grow by one,
 - on one that rises to the right, `r + c` is the same, since one grows while the other shrinks.
 
-So three sets are enough, and each check is $O(1)$.
+So three sets are enough, and each check is $O(1)$. Placing one queen per row with distinct columns already cuts the search from $n^n$ down to at most $n!$, and the two diagonal sets prune most of those branches near the top of the tree.
 
 The same idea solves a sudoku. There's one set per row, per column and per box. The box of a square is `(r // 3, c // 3)`.
 
@@ -192,11 +192,13 @@ function sentences(text: string, words: string[]): string[] {
 ```python check
 assert sentences("catsanddog", ["cat", "cats", "and", "sand", "dog"]) == ["cat sand dog", "cats and dog"]
 assert sentences("catsandog", ["cat", "cats", "and", "sand", "dog"]) == []
+assert sentences("a", []) == []
 ```
 
 ```typescript check
 assert.deepEqual(sentences('catsanddog', ['cat', 'cats', 'and', 'sand', 'dog']), ['cat sand dog', 'cats and dog']);
 assert.deepEqual(sentences('catsandog', ['cat', 'cats', 'and', 'sand', 'dog']), []);
+assert.deepEqual(sentences('a', []), []);
 ```
 
 This only works because the rest doesn't depend on the path. On the letter board it does: which squares are free depends on where you've been. So there's nothing to remember there.

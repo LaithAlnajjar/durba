@@ -44,12 +44,19 @@ I take the bucket. It allows short bursts, as agreed. It keeps the limit in the 
 
 ## Objects and their rules
 
-- **`Bucket`** knows how many tokens there are, and takes one if it can.
-- **`RateLimiter`** has one bucket for each user, and throws away those that nobody needs.
+- **`Bucket`** knows how many tokens a user has, refills lazily from elapsed time, and takes tokens if available.
+- **`RateLimiter`** holds one bucket per user, asks the injected clock, and evicts idle buckets so memory stays bounded.
 
-The rules: a bucket never holds fewer than zero tokens, and never more than the burst.
+The rules (invariants):
+
+- `burst` and `perSecond` must be strictly positive (validated in the constructor — no invalid limiter can exist).
+- A bucket's tokens always stay in `[0, burst]`, even if the clock jumps backwards (NTP adjustment) or stays idle for days.
+- Refused requests never consume tokens; `retryAfter` is always a positive integer number of milliseconds.
+- `Answer` is a discriminated union (`allowed: true` vs `allowed: false` with `retryAfter`), so a caller cannot read `retryAfter` on an allowed response.
 
 And here's the trick that makes it simple: **nothing has to drip**. No timer, no background work. If someone asks, look at how much time has passed, and work out how many tokens would have come in.
+
+<Diagram id="rate-limiter-class" caption="RateLimiter owns one Bucket per user and reads time from an injected Clock." />
 
 ## Code
 
@@ -68,6 +75,9 @@ class Bucket {
   #updated: number;
 
   constructor(limit: Limit, now: number) {
+    if (limit.burst <= 0 || limit.perSecond <= 0) {
+      throw new Error('burst and perSecond must be positive');
+    }
     this.#limit = limit;
     this.#tokens = limit.burst;
     this.#updated = now;
@@ -75,7 +85,7 @@ class Bucket {
 
   take(now: number): Answer {
     this.#tokens = this.#tokensAt(now);
-    this.#updated = now;
+    this.#updated = Math.max(this.#updated, now);
     if (this.#tokens >= 1) {
       this.#tokens -= 1;
       return { allowed: true };
@@ -89,7 +99,8 @@ class Bucket {
   }
 
   #tokensAt(now: number): number {
-    const seconds = (now - this.#updated) / 1000;
+    // Guard against backwards clock jumps (e.g. NTP skew) so tokens never shrink.
+    const seconds = Math.max(0, now - this.#updated) / 1000;
     return Math.min(this.#limit.burst, this.#tokens + seconds * this.#limit.perSecond);
   }
 }
@@ -100,6 +111,9 @@ class RateLimiter {
   readonly #now: () => number;
 
   constructor(limit: Limit, now: () => number = Date.now) {
+    if (limit.burst <= 0 || limit.perSecond <= 0) {
+      throw new Error('burst and perSecond must be positive');
+    }
     this.#limit = limit;
     this.#now = now;
   }
@@ -128,7 +142,7 @@ class RateLimiter {
 }
 ```
 
-**Why `forgetIdle`?** Millions of users over time, and each leaves a bucket behind. In a week, the memory is full. But a bucket that's full again behaves exactly like a new one. So it can go, and nobody can tell the difference. That's the part most people forget.
+**Why `forgetIdle`?** Millions of users over time, and each leaves a bucket behind. In a week, the memory is full. But a bucket that's full again behaves exactly like a new one. So it can go, and nobody can tell the difference. That's the part most people forget. In production, use a monotonic clock (`performance.now()` or `System.nanoTime()`) rather than wall-clock `Date.now()` so NTP adjustments never skew intervals.
 
 ## Test
 
@@ -147,10 +161,15 @@ limiter.check('anna'); // refused
 ```
 
 ```typescript check
+assert.throws(() => new RateLimiter({ burst: 0, perSecond: 1 }), /positive/);
+assert.throws(() => new RateLimiter({ burst: 2, perSecond: -1 }), /positive/);
 time = 0;
 const l = new RateLimiter({ burst: 2, perSecond: 1 }, () => time);
 const ok = { allowed: true };
 assert.deepEqual([l.check('a'), l.check('a'), l.check('a'), l.check('b')], [ok, ok, { allowed: false, retryAfter: 1000 }, ok]);
+// Clock skewing backwards must never subtract tokens or break retryAfter
+time = -500;
+assert.deepEqual(l.check('a'), { allowed: false, retryAfter: 1000 });
 time = 999;
 assert.equal(l.check('a').allowed, false);
 time = 1000;
@@ -181,16 +200,22 @@ for (let round = 0; round < 50; round++) {
 
 With the clock in hand, the whole test takes no time at all. The edges worth checking:
 
+- Invalid configuration (`burst <= 0` or `perSecond <= 0`) fails fast at construction.
 - After 999 ms it's still refused, and after 1000 ms it's allowed.
+- A backwards clock jump never subtracts tokens.
 - After a long break there are two tokens again, and not a hundred. The `min` takes care of that.
 - A refused request costs nothing. Otherwise somebody who keeps trying would never get back in.
 
-And one that holds for **any** pattern of requests: after `t` seconds, no more than `burst + t × perSecond` were allowed. That makes a good test with random times.
+And one **property test** that holds for **any** pattern of requests: after `t` seconds, no more than `burst + t × perSecond` were allowed. That makes a strong test with random times.
 
 ## Change it
 
-**"Paying customers get more."** The limit is now chosen per user: `limitFor(user)` goes into the constructor in place of the fixed limit. `Bucket` stays the same.
+**"Paying customers get more."** The limit is now chosen per user: pass a `limitFor: (user: string) => Limit` function into the constructor in place of a single fixed `Limit`. `Bucket` stays the same.
 
-**"Some requests cost more."** `take(now, cost)`, and compare with the cost and not with 1. A cost above the burst can never be allowed, so refuse it with an error of its own. Otherwise the client waits for ever.
+**"Some requests cost more (e.g. batch endpoints)."** Add `cost = 1` to `take(now, cost)`, and check `this.#tokens >= cost`. If `cost > burst`, throw an error immediately — otherwise the request can never succeed and the client would wait for ever.
+
+**"Swap token bucket for sliding-window counter later."** Expose a tiny `Limiter` interface (`check(user: string): Answer`) only when a second algorithm is actually needed; until then, keep `RateLimiter` concrete (YAGNI).
+
+**"Two threads call `check('anna')` at the same time?"** In Java or multi-threaded Python, both the `#buckets` map lookup/insert *and* `Bucket.take` race. Use a **per-user lock** (or `ConcurrentHashMap.compute(user, ...)` in Java, which locks only one hash bucket so Anna and Ben never block each other), and avoid a single global lock across all users. Keep `forgetIdle` using atomic conditional removal so it never deletes a bucket that another thread just refilled.
 
 **"Several servers."** Now each server has its own buckets. With five servers, a user gets five times as much. The class isn't wrong, but the state is in the wrong place. That's the [next problem](/design/rate-limiter-service).

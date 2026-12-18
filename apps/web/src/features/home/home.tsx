@@ -7,7 +7,7 @@ import { type ChaptersRead, litSections, type WrittenChapter } from '@/shared/pr
 import { dueProblems, dueQuestions, dueText, type QuestionRef } from '@/shared/progress/due';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 import { Door, FlowerBox, Plant, RoofProp, star, Vine } from '@/shared/town';
 import {
   type HomeChapter,
@@ -19,7 +19,7 @@ import {
 } from './home-rules';
 import { Street } from './street';
 
-type HomeTopic = Pick<Topic, 'slug' | 'title' | 'short'>;
+type HomeTopic = Pick<Topic, 'slug' | 'title' | 'short' | 'arabic'>;
 
 export interface Track {
   topics: HomeTopic[];
@@ -53,8 +53,8 @@ export function Home({
   const parts = next ? partsOf(next.chapter, read) : [];
 
   return (
-    <>
-      <main id="main" className="home">
+    <main id="main">
+      <div className="home">
         <div className="home-words" aria-busy={loading}>
           {!loading && (
             <section className="home-next">
@@ -62,7 +62,7 @@ export function Home({
                 <>
                   {topic && (
                     <Link href={`/learn/${topic.slug}`} className="text-2xl">
-                      <Sign>{topic.title}</Sign>
+                      <Sign arabic={streetArabic(topic.arabic)}>{topic.title}</Sign>
                     </Link>
                   )}
                   <h1>{next.chapter.title}</h1>
@@ -95,7 +95,7 @@ export function Home({
           )}
         </div>
         {track && <House track={track} chapters={chapters} here={topic?.slug} />}
-      </main>
+      </div>
       {!loading && (
         <Street
           toAnswer={toAnswer}
@@ -106,7 +106,7 @@ export function Home({
           chapters={chapters}
         />
       )}
-    </>
+    </main>
   );
 }
 

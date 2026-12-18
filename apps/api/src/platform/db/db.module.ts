@@ -12,7 +12,7 @@ const POOL = Symbol('POOL');
     {
       provide: POOL,
       inject: [ENV],
-      useFactory: (env: Env) => createDatabase(env.DATABASE_URL),
+      useFactory: (env: Env) => createDatabase(env.DATABASE_URL, { ssl: env.DATABASE_SSL }),
     },
     {
       provide: DB,

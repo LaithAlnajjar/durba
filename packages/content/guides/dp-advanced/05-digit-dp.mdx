@@ -1,0 +1,180 @@
+---
+title: Digit DP
+summary: Count integers up to N with a digit property by building them one digit at a time.
+minutes: 16
+status: draft
+---
+
+How many integers from $1$ to $N$ have **no two adjacent equal digits** (or have all distinct digits, or have a digit sum divisible by $k$)?
+
+When $N$ can be $10^{18}$, checking each integer one by one is completely out of reach. Yet $10^{18}$ has at most **19 digits**. Instead of looping over numbers, build the number **digit by digit from left to right** and memoise the suffix.
+
+## Counting numbers digit by digit
+
+Write $N$ as its string of decimal digits `digits` (length $D$). To count valid integers in $[0, N]$, place one digit at position `pos` ($0, 1, \dots, D - 1$). Three pieces of information decide what is allowed next:
+
+1. **`pos`**: which digit position we are filling.
+2. **`tight`**: a boolean — have all digits chosen so far matched `digits[0..pos-1]` exactly?
+   - If `tight` is `True`, the digit at `pos` can only go from `0` up to `int(digits[pos])`. Picking the exact limit keeps `tight = True`; picking anything smaller releases the upper bound (`tight = False`).
+   - If `tight` is `False`, the number is already guaranteed to be strictly below $N$, so every digit from `0` to `9` is allowed, and `tight` stays `False`.
+3. **`state`**: whatever property of the earlier digits matters for future choices (for instance, the previous digit `prev`, the running digit sum, or a bitmask of used digits).
+
+### Handling leading zeros
+
+A subtle bug shows up as soon as the property cares about `0` — such as "no two adjacent digits are equal" or "all digits are distinct".
+
+For $N = 1000$, the number `5` sits in our 4-digit walk as `0005`. Those three leading `0`s are **not** real digits of `5` — otherwise `0005` would be rejected for having adjacent `0`s!
+
+To handle leading zeros cleanly, add a boolean **`started`** (or use a sentinel like `prev = -1` meaning "no non-zero digit placed yet"):
+
+- While `not started`, placing `0` keeps `started = False` and leaves the property state untouched (it is just padding).
+- Placing any digit `1..9` sets `started = True` and updates the property state normally.
+
+When a property is unaffected by leading zeros (for example, the **sum of digits**, since adding `0` changes nothing), you can omit `started` completely.
+
+<Callout kind="invariant">
+Once `tight` becomes `False`, the number of valid completions depends only on `(pos, state)` (and `started` if leading zeros matter), not on which specific prefix reached it — so memoisation collapses up to $10^{18}$ numbers into a few thousand states.
+</Callout>
+
+<Visualizer algo="digit-dp" />
+
+## In code
+
+Here is Digit DP counting integers in $[1, N]$ with **no two adjacent identical digits** (using `prev = -1` to represent leading zeros, so `prev == -1` doubles as `not started`):
+
+<CodePair>
+
+```python
+from functools import cache
+
+def count_no_adjacent_same(n: int) -> int:
+    """Count integers in [1, n] with no two adjacent equal digits."""
+    if n <= 0:
+        return 0
+    digits = [int(ch) for ch in str(n)]
+
+    @cache
+    def ways(pos: int, tight: bool, prev: int) -> int:
+        if pos == len(digits):
+            return 1 if prev != -1 else 0  # exclude 0 itself
+        limit = digits[pos] if tight else 9
+        total = 0
+        for d in range(limit + 1):
+            next_tight = tight and d == limit
+            if prev == -1 and d == 0:
+                total += ways(pos + 1, next_tight, -1)  # still leading zeros
+            elif d != prev:
+                total += ways(pos + 1, next_tight, d)
+        return total
+
+    return ways(0, True, -1)
+
+def count_in_range(low: int, high: int) -> int:
+    return count_no_adjacent_same(high) - count_no_adjacent_same(low - 1)
+```
+
+```typescript
+function countNoAdjacentSame(n: number): number {
+  if (n <= 0) return 0;
+  const digits = [...String(n)].map(Number);
+  const memo = new Map<number, number>();
+
+  function ways(pos: number, tight: boolean, prev: number): number {
+    if (pos === digits.length) return prev !== -1 ? 1 : 0; // exclude 0 itself
+    const key = ((pos * 2 + (tight ? 1 : 0)) * 11) + (prev + 1);
+    if (memo.has(key)) return memo.get(key)!;
+
+    const limit = tight ? digits[pos] : 9;
+    let total = 0;
+    for (let d = 0; d <= limit; d++) {
+      const nextTight = tight && d === limit;
+      if (prev === -1 && d === 0) {
+        total += ways(pos + 1, nextTight, -1); // still leading zeros
+      } else if (d !== prev) {
+        total += ways(pos + 1, nextTight, d);
+      }
+    }
+    memo.set(key, total);
+    return total;
+  }
+
+  return ways(0, true, -1);
+}
+
+function countInRange(low: number, high: number): number {
+  return countNoAdjacentSame(high) - countNoAdjacentSame(low - 1);
+}
+```
+
+</CodePair>
+
+```python check
+def brute(n: int) -> int:
+    return sum(
+        1 for x in range(1, n + 1)
+        if all(a != b for a, b in zip(str(x), str(x)[1:]))
+    )
+
+for sample in (0, 1, 9, 10, 11, 22, 100, 112, 1000, 2345):
+    assert count_no_adjacent_same(sample) == brute(sample), sample
+
+assert count_in_range(10, 25) == brute(25) - brute(9)
+# Fast even for huge N: 9 * 9^(L-1) valid numbers of length L, and 10^12 itself has adjacent zeros
+assert count_no_adjacent_same(10**12) == sum(9 * (9 ** k) for k in range(12))
+assert count_no_adjacent_same(10**12 - 1) == count_no_adjacent_same(10**12)
+```
+
+```typescript check
+function brute(n: number): number {
+  let count = 0;
+  for (let x = 1; x <= n; x++) {
+    const s = String(x);
+    let ok = true;
+    for (let i = 1; i < s.length; i++) if (s[i] === s[i - 1]) ok = false;
+    if (ok) count++;
+  }
+  return count;
+}
+
+for (const sample of [0, 1, 9, 10, 11, 22, 100, 112, 1000, 2345]) {
+  assert.equal(countNoAdjacentSame(sample), brute(sample));
+}
+assert.equal(countInRange(10, 25), brute(25) - brute(9));
+```
+
+To count integers in an arbitrary range $[L, R]$, compute `count(R) - count(L - 1)` — just like [prefix sums](/learn/prefix-sums/one-dimension). (If $L$ can be $0$, check whether $0$ itself satisfies the property separately.)
+
+### Bottom-up view
+
+Digit DP is almost always written **top-down with memoisation**, because the recursion depth is at most the number of digits ($D \le 19$ for 64-bit integers) — never anywhere near a stack limit — and top-down avoids allocating unreachable states. If you convert it bottom-up, the table axes are the exact same `(pos, tight, state)` dimensions, transitioning from `pos` to `pos + 1` over `d = 0..limit`.
+
+## What it costs
+
+Let $D = \lfloor \log_{10} N \rfloor + 1$ be the number of digits and $|S|$ the number of distinct problem states (here $11$ values of `prev`):
+
+- **Time:** $O(D \cdot 2 \cdot |S| \cdot 10)$ — each state loops over at most 10 digits. For $N = 10^{18}$ and $|S| = 11$, that is under 5,000 operations!
+- **Space:** $O(D \cdot 2 \cdot |S|)$ for the memo table.
+
+## Mistakes people make
+
+- **Treating leading zeros as real digits.** Without `started` (or a sentinel like `prev = -1`), numbers shorter than $N$ get rejected by rules about `0` (distinct digits, no adjacent equal digits, non-zero product).
+- **Forgetting whether `0` itself is counted.** If the range is $[1, N]$ instead of $[0, N]$, return `0` at the base case when `not started` (all digits were leading zeros).
+- **Passing `tight` incorrectly.** `next_tight` is `tight and (d == limit)` — once `tight` is `False`, picking `9` must **not** turn `tight` back to `True`!
+
+## Wrap-up
+
+<Takeaways>
+
+- When asked to count numbers in $[L, R]$ up to $10^{18}$ with a digit property, use Digit DP and compute `count(R) - count(L - 1)`.
+- The core state is `(pos, tight, state)` — plus `started` (or a sentinel) whenever leading zeros would distort the property.
+- Top-down memoisation has depth at most $D \approx 19$ and runs in $O(D \cdot |S| \cdot 10)$ time.
+
+</Takeaways>
+
+<SelfTest question="Why must next_tight be (tight and d == limit) instead of just (d == limit)?">
+If `tight` is already `False`, then `limit` is `9`. Picking `d = 9` when you are already strictly below $N$ does not make you tight again; writing `d == limit` would mistakenly re-restrict the remaining digits.
+</SelfTest>
+
+<SelfTest question="When do you NOT need a started flag for leading zeros in Digit DP?">
+When padding a number with leading zeros cannot change whether it satisfies the property — for example, counting numbers whose sum of digits equals $S$, or numbers that contain no digit `4`.
+</SelfTest>

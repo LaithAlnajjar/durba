@@ -29,6 +29,10 @@ patterns:
     approach: Guess the limit and count the parts it needs
     invariant: A higher limit never needs more parts
     mistake: Starting below the largest item
+  - clue: Continuous or floating-point answer to precision $\varepsilon$
+    approach: Binary search with `low = mid` / `high = mid` for a fixed 60–100 iterations
+    invariant: After $k$ steps the answer stays in `[low, high]` with width $(\text{high}_0 - \text{low}_0) / 2^k$
+    mistake: Using `while high - low > eps` (can loop forever at float precision limits), or setting `high = x` for $\sqrt{x}$ when $x < 1$
 ---
 
 ## Templates
@@ -101,6 +105,7 @@ assert.equal(firstYes(0, 3, (i) => [2, 5, 8][i] >= 5), 1);
 | Search a list | $O(\log n)$ |
 | Rotated, with repeated values | $O(n)$ worst case |
 | Search the answer | check × $\log(\text{range})$ |
+| Search over real numbers | check × $\log(\text{range} / \varepsilon)$ (60–100 iterations) |
 
 $\log_2$ of a thousand is about 10, of a million 20, and of a billion 30.
 

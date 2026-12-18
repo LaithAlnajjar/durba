@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
 import { PageSwitch } from '@/shared/page-switch';
 import { useProgress } from '@/shared/progress/progress';
 import { ArchedWindow, Cornice, Door, Lantern, Plant, RoofProp } from '@/shared/town';
@@ -104,29 +103,6 @@ function LanternDoor() {
       <Lantern x={120} y={54} lit={lit} size={1.2} />
       <Plant x={52} ground={100} size={0.7} kind="flowers" seed={6} />
     </svg>
-  );
-}
-
-/** A small window that fills from the sill as you solve, as on the roadmap. */
-export function FillWindow({ share }: { share: number }) {
-  return (
-    <span
-      className="fill-window visitor:hidden"
-      style={{ '--lit': `${Math.round(share * 100)}%` } as CSSProperties}
-      aria-hidden
-    />
-  );
-}
-
-/** A potted plant beside an empty state, so it reads as a quiet street rather than an error. */
-export function WithPlant({ children }: { children: ReactNode }) {
-  return (
-    <div className="with-plant">
-      <svg viewBox="0 0 30 40" aria-hidden>
-        <Plant x={15} ground={40} size={1.2} kind="flowers" seed={12} />
-      </svg>
-      <div>{children}</div>
-    </div>
   );
 }
 

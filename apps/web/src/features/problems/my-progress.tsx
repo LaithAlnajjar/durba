@@ -34,7 +34,7 @@ export function StarButton({ slug }: { slug: string }) {
 /** Where you record how a try went, above the ones before it. */
 export function MyTries({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
-  const [problem, setProblem] = useState<string>();
+  const [error, setError] = useState<string>();
   if (state === 'visitor') return <SignInTo />;
   if (state === 'offline') {
     return <p className="text-muted">{CANT_LOAD}</p>;
@@ -44,10 +44,10 @@ export function MyTries({ slug }: { slug: string }) {
   async function save(action: Promise<void>) {
     try {
       await action;
-      setProblem(undefined);
+      setError(undefined);
       return true;
     } catch {
-      setProblem(CANT_SAVE);
+      setError(CANT_SAVE);
       return false;
     }
   }
@@ -55,9 +55,9 @@ export function MyTries({ slug }: { slug: string }) {
   return (
     <div className="grid gap-6" aria-busy={state === 'loading'}>
       <AttemptForm onSave={(attempt) => save(addAttempt(slug, attempt))} />
-      {problem && (
+      {error && (
         <p role="alert" className="text-danger">
-          {problem}
+          {error}
         </p>
       )}
       {attempts.length > 0 && (

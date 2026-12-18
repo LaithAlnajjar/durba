@@ -137,13 +137,13 @@ function countReadings(digits: string): number {
 assert count_readings("226") == 3
 assert count_readings("12") == 2
 assert count_readings("06") == 0 and count_readings("10") == 1 and count_readings("30") == 0
-assert count_readings("2101") == 1
+assert count_readings("2101") == 1 and count_readings("0") == 0 and count_readings("27") == 1
 ```
 
 ```typescript check
 assert.equal(countReadings('226'), 3);
 assert.equal(countReadings('12'), 2);
-assert.deepEqual(['06', '10', '30', '2101'].map(countReadings), [0, 1, 0, 1]);
+assert.deepEqual(['06', '10', '30', '2101', '0', '27'].map(countReadings), [0, 1, 0, 1, 0, 1]);
 ```
 
 The three readings of `226` are `2 2 6`, `22 6` and `2 26`.
@@ -203,7 +203,7 @@ assert.equal(bestProduct([-2, 0, -1]), 0);
 assert.equal(bestProduct([-2]), -2);
 ```
 
-That's the rule from the last chapter: if the next step needs more than the best value, **put more into the state**.
+That's the rule from the last chapter: if the next step needs more than the best value, **put more into the state**. This takes $O(n)$ time and $O(1)$ space, and handles zeros naturally: a `0` resets both `high` and `low` to `0`, and on the next number `n` itself starts fresh.
 
 There's no top-down version here worth writing. Each answer needs only the one just before it, so a loop is the natural form. A recursion would add depth and nothing else.
 
@@ -266,9 +266,10 @@ assert most_points([]) == 0
 ```typescript check
 assert.equal(mostPoints([[3, 2], [4, 3], [4, 4], [2, 5]]), 5);
 assert.equal(mostPoints([[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]), 7);
+assert.equal(mostPoints([]), 0);
 ```
 
-The table version fills `best` from the last question down to the first. The recursion finds that order by itself.
+Both versions take $O(n)$ time and $O(n)$ space. The table version fills `best` from the last question down to the first. The recursion finds that order by itself.
 
 ## Mistakes people make
 

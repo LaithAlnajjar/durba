@@ -48,4 +48,34 @@ export const dataDrawings: Record<string, Diagram> = {
       { by: 'Database', text: '9, after two sales' },
     ],
   },
+  'search-sync': {
+    kind: 'parts',
+    label:
+      'The app writes to the primary database. An outbox or CDC stream updates the search index afterwards, and search queries ask the index.',
+    parts: [
+      { id: 'app', title: 'App', at: [0, 0.6] },
+      { id: 'db', title: 'Primary DB', at: [1.05, 0], look: 'store', lines: ['the truth'] },
+      {
+        id: 'cdc',
+        title: 'Outbox / CDC',
+        at: [1.05, 1.25],
+        look: 'queue',
+        lines: ['change stream'],
+        here: true,
+      },
+      {
+        id: 'search',
+        title: 'Search index',
+        at: [2.1, 0.6],
+        look: 'store',
+        lines: ['inverted index'],
+      },
+    ],
+    links: [
+      { from: 'app', to: 'db', text: 'write' },
+      { from: 'db', to: 'cdc', later: true },
+      { from: 'cdc', to: 'search', later: true },
+      { from: 'app', to: 'search', text: 'search' },
+    ],
+  },
 };

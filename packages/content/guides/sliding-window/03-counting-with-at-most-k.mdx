@@ -42,6 +42,8 @@ $$
 ```python
 def count_exactly(nums: list[int], k: int) -> int:
     def at_most(k: int) -> int:
+        if k <= 0:
+            return 0
         counts: dict[int, int] = {}
         left = total = 0
         for right, n in enumerate(nums):
@@ -60,6 +62,7 @@ def count_exactly(nums: list[int], k: int) -> int:
 ```typescript
 function countExactly(nums: number[], k: number): number {
   function atMost(k: number): number {
+    if (k <= 0) return 0;
     const counts = new Map<number, number>();
     let [left, total] = [0, 0];
     for (let right = 0; right < nums.length; right++) {
@@ -85,16 +88,22 @@ def slow(nums, k):
     n = len(nums)
     return sum(len(set(nums[i:j])) == k for i in range(n) for j in range(i + 1, n + 1))
 assert count_exactly([1, 2, 1, 3, 3], 2) == slow([1, 2, 1, 3, 3], 2) == 5
+assert count_exactly([], 1) == 0
+assert count_exactly([1, 1, 1], 1) == 6
+assert count_exactly([1, 2], 0) == 0
 import random
 for _ in range(100):
     sample = [random.randint(1, 4) for _ in range(random.randint(0, 9))]
-    for k in range(1, 5):
+    for k in range(0, 5):
         assert count_exactly(sample, k) == slow(sample, k)
 ```
 
 ```typescript check
 assert.equal(countExactly([1, 2, 1, 3, 3], 2), 5);
 assert.equal(countExactly([1, 2, 1, 2, 3], 2), 7);
+assert.equal(countExactly([], 1), 0);
+assert.equal(countExactly([1, 1, 1], 1), 6);
+assert.equal(countExactly([1, 2], 0), 0);
 ```
 
 For `[1, 2, 1, 3, 3]`: 11 stretches have at most two different values, and 6 have at most one. So 5 have exactly two.
@@ -135,7 +144,7 @@ $$
 \text{largest} \cdot \text{length} - \text{sum of the window}
 $$
 
-That's the longest window with a cost of at most `k`. Sorting made it a window problem in the first place, because originally the values could be anywhere.
+That's the longest window with a cost of at most `k`. Sorting made it a window problem in the first place, because originally the values could be anywhere. Total cost: $O(n \log n)$ for the sort plus $O(n)$ for the window, with $O(1)$ extra space besides sorting.
 
 ## Mistakes people make
 

@@ -8,7 +8,7 @@ export const topologicalSort: TopicPractice = {
       problems: [
         {
           slug: 'topological-sort',
-          lesson: 'The plain algorithm, with nothing around it',
+          lesson: 'Start with zero in-degree and release what each node unlocks',
           chapter: 'kahns-algorithm',
           visualizer: 'kahn',
         },

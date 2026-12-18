@@ -23,7 +23,7 @@ def fewest_pours(a: int, b: int, target: int) -> int:
             if state not in steps:
                 steps[state] = steps[x, y] + 1  # @add
                 queue.append(state)  # @add
-    return -1
+    return -1  # @none
 `,
   typescript: `
 function fewestPours(a: number, b: number, target: number): number {
@@ -44,7 +44,7 @@ function fewestPours(a: number, b: number, target: number): number {
       queue.push([p, q]); // @add
     }
   }
-  return -1;
+  return -1; // @none
 }
 `,
   call: { python: 'fewest_pours(a, b, target)', typescript: 'fewestPours(a, b, target)' },
@@ -98,7 +98,7 @@ function fewestPours(a: number, b: number, target: number): number {
         tones[`${x},${y}`] = 'found';
         yield {
           at: ['take', 'found'],
-          say: `The jugs hold ${x} and ${y}. There are the ${target} litres, after ${steps} steps.`,
+          say: `The jugs hold ${x} and ${y}. There ${target === 1 ? 'is the 1 litre' : `are the ${target} litres`}, after ${steps} step${steps === 1 ? '' : 's'}.`,
           view: view(),
         };
         return steps;
@@ -124,12 +124,17 @@ function fewestPours(a: number, b: number, target: number): number {
       yield {
         at: fresh.length ? ['take', 'add'] : 'take',
         say: fresh.length
-          ? `The jugs hold ${x} and ${y}. One more step leads to ${fresh.join(' and ')}.`
+          ? `The jugs hold ${x} and ${y}. One more step leads to ${fresh.join(', ').replace(/, (\([^)]+\))$/, ' and $1')}.`
           : `The jugs hold ${x} and ${y}. Every next step leads to a state we know.`,
         view: view(),
       };
       tones[`${x},${y}`] = 'lit';
     }
+    yield {
+      at: 'none',
+      say: `Every reachable state has been checked, and ${target} can't be measured.`,
+      view: view(),
+    };
     return -1;
   },
 });

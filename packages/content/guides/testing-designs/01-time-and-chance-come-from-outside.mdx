@@ -166,7 +166,19 @@ assert.equal(needsReminder({ ...loan, remindedAt: 3 * DAY }, 10 * DAY), true);
 
 Around it there's a thin layer that loads the loans, asks this function and sends the mail. All the interesting cases are in the function, and you can test twenty of them in a millisecond. The layer around it has hardly an `if`, so one test is enough to see that it's connected.
 
+<Diagram id="decide-and-do" caption="The thin shell deals with the outside world. The pure core holds every branching rule." />
+
 It's sometimes called **functional core, imperative shell**. If something is hard to test, it's nearly always because deciding and doing are mixed.
+
+## What to test in a class-design round
+
+When you finish writing your classes, don't only trace the happy path. Five quick checks show an interviewer you test like an engineer:
+
+1. **The normal path:** one clean end-to-end sequence of calls.
+2. **Exact boundaries:** one millisecond before expiry and at the exact millisecond of expiry; capacity full vs one slot left.
+3. **Invalid inputs and illegal transitions:** negative amounts, zero quantities, paying an already cancelled order, returning a book that isn't out.
+4. **State untouched on failure:** when a method throws, the object's state must be identical to before the call.
+5. **Invariants under real chance:** for random behaviour, assert what must always hold across many runs (same elements, conservation of totals, upper bounds).
 
 <Callout kind="interview">
 Write `now` as a parameter from the start. It costs nothing, and when they ask "how would you test that?", the answer is already there.

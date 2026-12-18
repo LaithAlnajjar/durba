@@ -8,14 +8,19 @@ export function CodeBlock(props: ComponentProps<'pre'>) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    await navigator.clipboard.writeText(ref.current?.textContent ?? '');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(ref.current?.textContent ?? '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard API unavailable (e.g. insecure context or denied permission).
+    }
   }
 
   return (
     <div className="code-block">
-      <pre {...props} ref={ref} />
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable code region needs keyboard access */}
+      <pre tabIndex={0} {...props} ref={ref} />
       <button
         type="button"
         onClick={copy}
@@ -24,6 +29,9 @@ export function CodeBlock(props: ComponentProps<'pre'>) {
       >
         {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
       </button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? 'Code copied to clipboard' : ''}
+      </span>
     </div>
   );
 }

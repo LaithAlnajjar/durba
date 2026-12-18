@@ -14,44 +14,48 @@ answers:
     answer: Yes. The owner sees the count. It may be a few minutes old.
   - ask: What's worse, a link that doesn't open or a new link that can't be made?
     answer: A link that doesn't open. They're printed on posters.
-uses: [design-goals]
+uses: [design-goals, data-modelling, caching]
 status: draft
 ---
 
 ## Scope and goals
 
-**It does three things:** make a short link, open one, and show how often it was opened.
+**Functional requirements:** make a short link (optionally with a custom code or expiry), open one via HTTP redirect, and show how often it was opened.
 
 **Left out:** accounts, teams, editing a link after it's made, and checking for harmful sites. I'd mention the last one, because a real service needs it.
 
-**Goals, each for its own action:**
+**Non-functional goals, each for its own action:**
 
-- **Open:** under 100 ms for 99 of 100, and it has to work even when other parts don't.
-- **Make:** may take a second, and may fail now and then. The user tries again.
-- **Count:** may be a few minutes old, and may be off by a little.
+- **Open:** p99 under 100 ms, and high availability (99.99%) even when other parts don't work.
+- **Make:** may take up to a second, and may fail briefly on a deploy. The user tries again.
+- **Count:** eventually consistent — may be a few minutes old, and may be off by a little.
 
 That's the most useful thing to find out here. Opening is sacred, and the other two aren't.
 
 ## Rough numbers
 
 ```text
-make:   10 million a month   ≈ 4 a second
-open:   100 times as many    ≈ 400 a second
-busy:   a few times that     ≈ 2,000 a second
-space:  5 GB a month         = 60 GB a year
+make:      10 million a month      ≈ 4 a second
+open:      100 times as many       ≈ 400 a second
+busy:      5× peak                 ≈ 2,000 a second
+space:     500 B/row × 10M/month   = 5 GB a month, 60 GB a year
+hot cache: 20% of 1 month's links  ≈ 2M × 500 B = 1 GB in RAM
 ```
 
-What follows: this is **small**. One database can do all of it. Reading is a hundred times as common as writing, so that's what to make fast. And we don't need many machines for size. We need a second one so that links open when the first is down.
+What follows: this is **small**. One database can store years of links and handle all writes easily. Reading is a hundred times as common as writing, and the hot working set fits in **1 GB of RAM**, so a small Redis cache absorbs almost every redirect. We don't need many machines for size — we need a second one so that links still open when the first is down.
 
 ```python check
 month = 30 * 86_400
 assert round(10_000_000 / month, 1) == 3.9
 assert round(1_000_000_000 / month) == 386
 assert 10_000_000 * 500 * 12 == 60e9
+assert 2_000_000 * 500 == 1_000_000_000  # 1 GB hot cache
 assert 62 ** 7 == 3_521_614_606_208 and 62 ** 6 == 56_800_235_584
 ```
 
 ## API and data
+
+**Core entities:** `Link` (code, target URL, timestamps) and `VisitCount` (aggregated clicks per code). Separating counts from the immutable link row keeps redirects read-only.
 
 ```text
 POST /links
@@ -86,13 +90,13 @@ The only question on the main path is "which URL belongs to this code?" The prim
 
 This is the part they want to talk about. Letters and digits give 62 characters, so 7 of them give 62⁷, about 3.5 trillion codes. That's plenty. How do you pick one that's free?
 
-**Count up.** Take the next number and write it in base 62. It never clashes. But anyone can guess the next link and walk through all of them, and every server has to ask the same counter.
+**Count up (or allocated counter ranges).** Take the next number and write it in base 62. It never clashes, and giving each app server a range of 1,000 numbers from a coordinator (like ZooKeeper or a database sequence) removes the single-counter bottleneck. The downside is predictability: anyone can walk through sequential links unless you scramble the ID with a reversible permutation.
 
-**Hash the URL** and take the first 7 characters. The same URL gives the same code, which sounds neat. But two people then share one link and one count, and short hashes do clash, so you need a check anyway.
+**Hash the URL** and take the first 7 characters. The same URL gives the same code, which sounds neat. But two people then share one link and one count, and short hashes do clash, so you need a collision check anyway.
 
-**Pick at random.** Choose 7 random characters and insert them. If the code is taken, the **primary key** refuses, and you pick again.
+**Pick at random.** Choose 7 random characters (from a cryptographic RNG) and insert them. If the code is taken, the **primary key** refuses, and you pick again.
 
-I'd go with random. With a billion links stored, a new code is taken about 3 times in 10,000, so a second try is rare. Servers don't need to agree on anything, and codes can't be guessed in a row. The cost is that rare second insert.
+I'd go with random. With a billion links stored, a new code is taken about 3 times in 10,000, so a second try is rare. Servers don't need to coordinate ranges, and codes can't be guessed in a row. The cost is that rare second insert — negligible at 4 writes a second.
 
 ```python check
 assert round(1_000_000_000 / 62 ** 7 * 10_000, 1) == 2.8
@@ -108,7 +112,7 @@ Looking first whether the code is free, and then inserting it. Between the two, 
 
 <Diagram id="url-shortener" caption="Opening a link doesn't wait for the dashed arrows. They happen later." />
 
-**Make:** the app picks a code, inserts the row and returns it.
+**Make:** the app picks a code, inserts the row into the database, warms the cache with the new mapping, and returns `201`.
 
 **Open:** the app looks in the cache. If the code isn't there, it asks the database and puts the answer in the cache. Then it redirects.
 
@@ -116,20 +120,28 @@ Looking first whether the code is free, and then inserting it. Between the two, 
 
 ## Going deeper: links must open
 
-**The cache** works very well here, since a link never changes after it's made. New and popular links get most of the visits, so a small memory covers most of them. Keep entries for a day, and never longer than the link lives. Remember unknown codes for a minute as well, or somebody who tries random codes sends every request to the database.
+**The cache** works very well here, since a link never changes after it's made. New and popular links get most of the visits, so 1 GB of memory covers nearly all traffic. Keep entries for a day, and never longer than the link's `expires_at`. Remember unknown codes for a minute as well (**negative caching**), or somebody who probes random codes sends every miss straight to the database.
+
+**Thundering herd and viral links.** If one poster link goes viral and expires from the cache, thousands of requests miss in the same millisecond and hammer the database for the same row. Two defences solve it: **request coalescing** (singleflight — one in-flight database lookup per missing code on each app server, while the rest wait for its result) and a tiny **in-process L1 cache** (a few thousand hot codes cached for 60 seconds in each app server's RAM) so a viral key never saturates one Redis shard.
+
+**Dual-write hazard on creation.** On `POST /links`, write to the database **first**, and only then populate the cache. If writing to the cache fails, ignore the error — the first reader will populate it on cache miss. Never write to the cache before the database commits, or a failed transaction leaves a phantom link in Redis.
 
 **When the cache is down**, we ask the database. 400 a second by primary key is no problem for it. Even the busy hour is fine. So the cache is for speed here and not something we depend on. Say that out loud, because it isn't always true.
 
-**When the database is down**, popular links still open from the cache. For the rest we need a copy of the database that can answer reads. It lags behind a little, so a link that's one second old may not be there yet. To hide that, put a new link in the cache as soon as it's made.
+**When the database is down**, popular links still open from the cache. For the rest we need a **read replica** that can answer reads. It lags behind a little, so a link that's one second old may not be there yet. Warming the cache right after the primary insert hides that lag.
 
 **When the queue is down**, we drop the count and still redirect. The goal said so: opening is sacred, counting isn't.
 
 ## Wrap up
 
-**What fails first?** With ten times the traffic, nothing here gets close to its limit. At a hundred times, I'd add copies for reading. The rows can also be split by code, since every question has the code in it.
+**What fails first?** With ten times the traffic, nothing here gets close to its limit. At a hundred times (40,000 redirects/s), I'd add read replicas and shard the database by `code`, since every lookup carries the code in the request.
 
-**How would we notice?** Watch the share of visits that end in a redirect within 100 ms. Also watch the number of 404s: if it jumps, either somebody is guessing or we've lost something.
+**How would we notice?** Watch redirect p99 latency (alert above 100 ms), cache hit ratio (a sudden drop signals an eviction storm or key bug), and 404 rate (a spike means either someone is scanning codes or data is missing).
 
-**With another week:** checking URLs against a list of harmful sites, a limit on how many links one person makes, and servers closer to the users, because distance is now the slowest part.
+**With another week:** checking URLs against a list of harmful sites, per-IP rate limiting on `POST /links`, and edge/CDN redirects closer to users, because network distance is now the slowest part.
 
-**What I'd do differently for other goals:** if nobody needed counts, I'd use 301 and have browsers remember the answer. If links could be edited, the cache would have to be told about it.
+**Interviewer pushback:**
+
+- *"What if links can be edited or deleted later?"* — Editing breaks immutability. On update or delete, commit to the database first, then **delete** (not overwrite) the cache key, and keep a short L1 TTL (or publish an invalidation event to app nodes) so stale targets vanish quickly.
+- *"Why not use a NoSQL key-value store like DynamoDB instead of Postgres?"* — At 400 reads/s and 60 GB/year, Postgres is simpler, enforces unique custom codes with a primary key constraint, and easily supports ad-hoc analytics. At 100× scale, a key-value store partitioned by `code` (DynamoDB or Cassandra) becomes the cleaner fit because we only ever query by primary key.
+- *"What if we didn't need click counts?"* — Switch from `302` to `301` so browsers and CDNs cache the redirect permanently and slash our read traffic.

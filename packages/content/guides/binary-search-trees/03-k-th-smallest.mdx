@@ -85,6 +85,8 @@ seen = []
 while walk.has_next():
     seen.append(walk.next())
 assert seen == [1, 3, 6, 8, 12, 14]
+single = SearchTreeIterator(tree_from([7]))
+assert single.has_next() and single.next() == 7 and not single.has_next()
 assert not SearchTreeIterator(None).has_next()
 ```
 
@@ -93,10 +95,14 @@ const walk = new SearchTreeIterator(treeFrom([8, 3, 12, 1, 6, null, 14]));
 const seen: number[] = [];
 while (walk.hasNext()) seen.push(walk.next());
 assert.deepEqual(seen, [1, 3, 6, 8, 12, 14]);
+const single = new SearchTreeIterator(treeFrom([7]));
+assert.ok(single.hasNext());
+assert.equal(single.next(), 7);
+assert.ok(!single.hasNext());
 assert.ok(!new SearchTreeIterator(null).hasNext());
 ```
 
-What does one call of `next()` cost? Sometimes it walks down a long way, sometimes it does nothing. But over the whole walk every node goes onto the stack once and off once. So $n$ calls cost $O(n)$ together, which is $O(1)$ each **on average**. It's the same argument as for the [growing array](/learn/complexity/amortised-cost).
+What does one call of `next()` cost? Sometimes it walks down a long way, sometimes it does nothing. But over the whole walk every node goes onto the stack once and off once. So $n$ calls cost $O(n)$ together, which is **amortised $O(1)$** per call (and $O(h)$ memory). It's the same argument as for the [growing array](/learn/complexity/amortised-cost).
 
 Two of these iterators, side by side, let you treat two trees as two sorted lists. You can merge them, or look for a pair with a given sum.
 
@@ -146,7 +152,7 @@ Mirror the walk: go right as far as possible, take a node, then continue in its 
 </SelfTest>
 
 <SelfTest question="Why is next() of the iterator O(1) on average, although it contains a loop?">
-Over the whole walk, every node is pushed once and popped once. So n calls share about 2n steps.
+Over the whole walk, every node is pushed once and popped once, so $n$ calls share at most $2n$ stack operations — that's amortised $O(1)$ per call.
 </SelfTest>
 
 <SelfTest question="A node's left side has 5 nodes. You look for the 9th smallest. Where do you go, and what do you look for there?">

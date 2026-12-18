@@ -1,0 +1,218 @@
+---
+title: Web crawler
+kind: high-level
+summary: Priority and per-host politeness queues, robots.txt and DNS caching, Bloom-filter URL dedup, SimHash content dedup, and spider-trap defences.
+prompt: Design a distributed web crawler that continuously downloads and refreshes 1 billion web pages per month to feed a search engine's indexing pipeline.
+answers:
+  - ask: How many pages per month, and what content types matter?
+    answer: About 1 billion HTML pages a month, roughly 100 kB average page size. Skip binary downloads like videos and PDFs for now.
+  - ask: What rules must we respect when fetching sites?
+    answer: Strictly obey each host's `robots.txt` and never hammer a single server — wait at least 1–5 seconds (or the site's `Crawl-delay`) between requests to the same host.
+  - ask: How should we handle duplicate URLs and near-duplicate pages?
+    answer: Never crawl the exact same normalised URL twice in a cycle, and detect near-duplicate HTML pages (such as print views or session-ID mirrors) before indexing.
+  - ask: Do we need to execute JavaScript in a headless browser?
+    answer: Treat static HTTP HTML fetching as the main path, and mention how you'd route a small slice of JS-heavy domains to headless renderers if asked.
+  - ask: What are the biggest real-world hazards?
+    answer: Malicious or accidental spider traps (infinite calendar URLs, endless query parameters) and slow or broken DNS resolvers.
+uses: [design-goals, data-modelling, queues, scaling, operations]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Start from a seed set of URLs, download HTML pages, extract outbound links, and feed unique pages to downstream storage.
+- Respect `robots.txt` rules and per-host politeness delays.
+- Prioritise important or frequently changing pages (news homepages over archival blogs).
+- Deduplicate both URLs (already visited) and near-duplicate page content.
+
+**Left out:** full search ranking/PageRank computation, inverted index construction, and authentication behind login walls.
+
+**Non-functional goals:**
+
+- **Throughput:** ~1 billion pages/month sustained (~386 pages/s average, ~1,200 pages/s peak).
+- **Politeness:** never issue concurrent requests to the same host; enforce per-host minimum delay.
+- **Robustness:** malformed HTML, slow servers, infinite redirect loops, and spider traps must never stall or crash fetcher workers.
+- **Extensibility:** clean pipeline hooks to add new content parsers or politeness rules.
+
+## Rough numbers
+
+```text
+crawl rate:     1B pages / (30 × 86,400 s)     ≈ 386 pages/s average, ~1,200 pages/s peak
+bandwidth:      386 pages/s × 100 kB           ≈ 38.6 MB/s (~310 Mbps average, ~1 Gbps peak)
+raw storage:    1B × 100 kB                    = 100 TB/month (~25 TB/month compressed)
+URL-seen disk:  10B unique URLs × 100 B        = 1 TB on SSD (RocksDB)
+Bloom filter:   10B URLs × ~10 bits (1% FP)    ≈ 12.5 GB in RAM
+```
+
+What follows: **386 pages/s** is easily handled by a small fleet of asynchronous I/O fetchers (even 20 nodes running 100 async connections each give 2,000 concurrent fetches). The real bottlenecks are not raw CPU or bandwidth — they are **per-host politeness scheduling**, **synchronous DNS lookups**, **storing 10 billion seen URLs**, and **defending against infinite spider traps**.
+
+```python check
+month = 30 * 86_400
+assert round(1_000_000_000 / month) == 386
+assert round(386 * 100 / 1_000, 1) == 38.6         # 38.6 MB/s
+assert 1_000_000_000 * 100_000 / 1e12 == 100.0     # 100 TB/month raw
+assert 10_000_000_000 * 100 / 1e12 == 1.0          # 1 TB URL-seen store
+assert 10_000_000_000 * 10 / 8 / 1e9 == 12.5       # 12.5 GB Bloom filter
+```
+
+## API and data
+
+**Core entities:** `FrontierEntry` (normalised URL, host, priority score, next allowed fetch time), `HostPolicy` (cached `robots.txt` rules, crawl delay, failure count), `UrlSeen` (normalised URL hash + last crawled timestamp), and `PageRecord` (content hash, 64-bit SimHash, S3 blob path).
+
+Internally, the crawler is a pipeline rather than a public REST API, with an operator control plane:
+
+```text
+POST /internal/v1/seeds
+  { "urls": ["https://news.example.com/"], "priority": 10 }
+  202 { "accepted": 1 }
+
+GET /internal/v1/hosts/{host}/status
+  200 { "host": "news.example.com", "crawl_delay_ms": 2000, "pages_crawled": 48210, "blocked": false }
+```
+
+State is split across specialised stores matching each access pattern:
+
+```sql
+-- Host policy & politeness metadata (cached in memory/Redis, backed by Postgres)
+create table host_policies (
+  host           text primary key,
+  robots_txt     text,
+  crawl_delay_ms int not null default 1000,
+  fetched_at     timestamptz not null,
+  expires_at     timestamptz not null,
+  pages_crawled  bigint not null default 0,
+  error_streak   int not null default 0
+);
+```
+
+- **URL-seen store:** a partitioned **Bloom filter** in front of a disk-backed key-value store (**RocksDB** sharded by URL hash). Checking whether a link is already seen hits RAM in nanoseconds; only probable hits verify against RocksDB (or accept a tiny 0.1% false-positive skip rate if memory is tight).
+- **Content store:** compressed HTML stored in **object storage (S3/GCS)**, keyed by SHA-256 content hash, with a separate compact **SimHash index** for near-duplicate checks.
+
+## The whole path
+
+<Diagram id="web-crawler" caption="The URL Frontier separates priority from per-host politeness. Fetchers use local DNS and robots caches, while the Parser deduplicates content via SimHash and filters unseen URLs back to the frontier." />
+
+**Step-by-step crawl cycle:**
+
+1. **Pop politely:** a **Fetcher** pulls the next ready URL from the **URL Frontier** (which guarantees this host's `next_allowed_at <= now` and marks the host in-flight).
+2. **Resolve & check robots:** the fetcher resolves the host via a **local caching DNS resolver** (never blocking on public DNS per request) and checks the cached `robots.txt` for that host (fetching and caching `/robots.txt` for 24 hours on a miss). If disallowed, it drops the URL.
+3. **Fetch:** the fetcher downloads the page with strict connect/read timeouts (e.g. 5 s / 10 s), a max response body cap (e.g. 5 MB), and a max redirect depth (5 hops). It reports completion time back to the frontier so the host's next slot is scheduled at `now + max(crawl_delay, 10 × response_time)`.
+4. **Parse & content-dedup:** the **Parser** strips boilerplate, computes a **64-bit SimHash** fingerprint of the page text, and checks whether a near-identical fingerprint already exists. If unique, it stores the compressed HTML in the **Content Store** and emits an event for downstream indexing.
+5. **URL normalise & seen-dedup:** the parser extracts `<a href>` links, **normalises** them (lowercase scheme/host, drop `#fragments`, sort query params, strip known tracking params like `utm_*`), runs **spider-trap filters**, checks the **URL-seen** Bloom filter + RocksDB store, and enqueues only genuinely unseen URLs back into the **URL Frontier**.
+
+## Going deeper: the URL frontier (Mercator architecture)
+
+A single giant priority queue fails immediately: if 10,000 high-priority URLs all belong to `bbc.co.uk`, fetchers pull them all at once and DDoS the site. The standard solution — the **Mercator URL frontier** — decouples **priority** from **politeness** into two layers:
+
+- **Front queues (`F1..Fk`, e.g. 8 queues):** URLs are assigned to a front queue by priority (PageRank, freshness, news vs archive). A biased selector pulls from higher-priority front queues more often, while still sampling lower queues so they never starve.
+- **Back queues (`B1..Bm`, one per active host):** a router maps each popped URL by `hostname` into that host's dedicated FIFO back queue (ensuring all URLs for one host sit in one queue).
+- **Politeness min-heap:** holds `(next_allowed_at, back_queue_id)` for every non-empty back queue. A fetcher simply pops the heap root whose `next_allowed_at <= now`, fetches **one** URL from that back queue, and — only after the response finishes — pushes the queue back into the heap with `next_allowed_at = now + crawl_delay`.
+
+This guarantees **at most one in-flight request per host** across the entire cluster (when hosts are partitioned consistently across frontier shards) while keeping all fetcher threads 100% busy across thousands of different domains.
+
+## Going deeper: near-duplicate detection with SimHash
+
+Exact SHA-256 hashing catches byte-for-byte mirrors, but misses the 20–30% of the web that is **near-duplicate**: the same article with a different timestamp banner, ad slot, or `?print=1` query string.
+
+**SimHash** maps a document's tokens/shingles into a single **64-bit fingerprint** with a remarkable property: two documents that share most of their words produce fingerprints differing in at most **3 bits** (Hamming distance ≤ 3). To query billions of 64-bit fingerprints without a linear scan, split each 64-bit hash into **four 16-bit bands** (`b0, b1, b2, b3`) and index all four bands: by the pigeonhole principle, any two hashes within Hamming distance 3 **must** match identically in at least one 16-bit band!
+
+```python
+import hashlib
+import heapq
+
+
+def simhash64(text: str) -> int:
+    """Compute a 64-bit SimHash fingerprint over word tokens."""
+    weights = [0] * 64
+    for token in text.lower().split():
+        digest = int.from_bytes(hashlib.blake2b(token.encode(), digest_size=8).digest(), "big")
+        for bit in range(64):
+            weights[bit] += 1 if (digest >> bit) & 1 else -1
+    fingerprint = 0
+    for bit in range(64):
+        if weights[bit] > 0:
+            fingerprint |= 1 << bit
+    return fingerprint
+
+
+def hamming_distance(a: int, b: int) -> int:
+    return (a ^ b).bit_count()
+
+
+class PoliteFrontier:
+    """Per-host politeness scheduler using a min-heap of next-allowed timestamps."""
+
+    def __init__(self, default_delay_ms: int = 1000) -> None:
+        self.default_delay_ms = default_delay_ms
+        self._queues: dict[str, list[str]] = {}
+        self._heap: list[tuple[int, str]] = []
+        self._scheduled: set[str] = set()
+
+    def push(self, host: str, url: str, now_ms: int) -> None:
+        self._queues.setdefault(host, []).append(url)
+        if host not in self._scheduled:
+            self._scheduled.add(host)
+            heapq.heappush(self._heap, (now_ms, host))
+
+    def pop_ready(self, now_ms: int) -> tuple[str, str] | None:
+        if not self._heap or self._heap[0][0] > now_ms:
+            return None
+        _, host = heapq.heappop(self._heap)
+        url = self._queues[host].pop(0)
+        if self._queues[host]:
+            heapq.heappush(self._heap, (now_ms + self.default_delay_ms, host))
+        else:
+            del self._queues[host]
+            self._scheduled.remove(host)
+        return host, url
+```
+
+```python check
+# 1. Near-duplicate pages have tiny Hamming distance; unrelated pages differ widely.
+doc_a = "london underground delays on the northern line today due to signal failure at camden town"
+doc_b = "london underground delays on the northern line today due to signal failure at camden station"
+doc_c = "recipe for sourdough focaccia with rosemary olive oil sea salt and overnight cold fermentation"
+
+dist_similar = hamming_distance(simhash64(doc_a), simhash64(doc_b))
+dist_diff = hamming_distance(simhash64(doc_a), simhash64(doc_c))
+assert dist_similar <= 6
+assert dist_diff > dist_similar * 3
+
+# 2. PoliteFrontier enforces per-host delay while keeping other hosts moving immediately.
+frontier = PoliteFrontier(default_delay_ms=2000)
+frontier.push("a.com", "https://a.com/1", now_ms=0)
+frontier.push("a.com", "https://a.com/2", now_ms=0)
+frontier.push("b.com", "https://b.com/1", now_ms=0)
+
+assert frontier.pop_ready(now_ms=0) == ("a.com", "https://a.com/1")
+# Immediately at t=0, a.com is cooling down until t=2000, so b.com is served next!
+assert frontier.pop_ready(now_ms=0) == ("b.com", "https://b.com/1")
+assert frontier.pop_ready(now_ms=1999) is None
+assert frontier.pop_ready(now_ms=2000) == ("a.com", "https://a.com/2")
+```
+
+### Defending against spider traps and slow DNS
+
+| Hazard | How it breaks a naive crawler | Defence |
+| --- | --- | --- |
+| **Spider traps** (e.g. `/calendar/2099/08/14` or `/a/b/a/b/a/b`) | Generates infinite unique URLs on one host, filling the URL-seen store and frontier | Cap URL length (≤ 2,048 chars), cap path depth and repeating path segments, enforce a per-host page budget per cycle, and auto-demote hosts with high near-duplicate ratios |
+| **Synchronous DNS** | Standard `getaddrinfo()` blocks OS threads for 50–500 ms and swamps upstream resolvers | Run local caching DNS resolvers (Unbound/CoreDNS) per crawler node with async UDP lookups and respect TTLs |
+| **Crawler-induced DDoS** | One large site spans 50 subdomains (`s1.shop.com..s50.shop.com`) all backed by the same origin IP | Key politeness queues by **resolved IP / registrable domain** (eTLD+1), not raw subdomain, and back off exponentially on HTTP `429` or `503` |
+
+<Callout kind="trap">
+Putting the Bloom filter in memory with zero persistence and forgetting about restarts. A 12.5 GB Bloom filter rebuilt from 10 billion RocksDB rows takes hours. Periodically snapshot the Bloom filter to disk (or keep a partitioned RocksDB instance per frontier shard that already ships with per-SSTable Bloom filters built in!).
+</Callout>
+
+## Wrap up
+
+**What fails first?** At 10× scale (10 billion pages/month, ~4,000 pages/s), **cross-shard URL-seen checks** dominate network traffic because every parsed page produces ~30–50 outbound links (~200,000 link lookups/s). Partition the entire crawler pipeline by **registrable domain (`hash(eTLD+1) % N`)**: each shard owns its own hosts' frontier, `robots.txt` cache, and URL-seen store. Because ~80% of links on a page point to the **same domain**, 80% of URL-seen checks stay completely local to the shard with zero cross-network RPCs.
+
+**How would we notice?** Watch crawl throughput (pages/s), HTTP 4xx/5xx and `429 Too Many Requests` rates by host, frontier queue depth and age of oldest high-priority URL, DNS lookup p99 latency, and the duplicate/near-duplicate discard ratio.
+
+**Interviewer pushback:**
+
+- *"How do you crawl modern JavaScript-heavy single-page apps (SPAs)?"* — Don't run headless Chrome on all 1 billion pages (it costs 20–50× more CPU/RAM). Fetch everything with lightweight HTTP first; if a page matches a small SPA heuristic (tiny visible text + large JS bundle, or allow-listed high-value domains), route only that 5–10% slice to a separate **headless browser rendering pool** with strict CPU/time budgets.
+- *"How do you decide when to re-crawl a page?"* — Track each URL's **change history** (whether its SimHash changed on the last 3 visits). Use an adaptive interval (like an exponential back-off for static pages and frequent polling for homepages): a news homepage that changes every 10 minutes gets re-queued in minutes; a 2018 blog post unchanged for 3 crawls drops to once a month.
+- *"What if a site owner complains our crawler is hitting them too hard?"* — Always publish a clear `User-Agent` with a contact URL, honour `robots.txt` `Disallow` and `Crawl-delay`, back off immediately on `429`/`503` or rising server latency, and provide an operator kill-switch (`host_policies.blocked = true`) that takes effect within seconds.

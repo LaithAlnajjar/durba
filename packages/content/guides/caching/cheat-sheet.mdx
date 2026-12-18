@@ -29,4 +29,8 @@ patterns:
     approach: Work out the load from the misses, then limit what gets through
     invariant: The database never gets more than it can take
     mistake: Assuming that the cache is always there
+  - clue: Millions of distinct non-existent keys flood past the cache to the database
+    approach: Put a Bloom filter (~10 bits/key for 1% false positives) in front of the lookup
+    invariant: Zero false negatives — if any hash bit is 0, the key is definitely absent
+    mistake: Trying to delete bits from a standard Bloom filter or caching every random miss
 ---

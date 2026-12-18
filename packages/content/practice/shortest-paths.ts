@@ -8,13 +8,13 @@ export const shortestPaths: TopicPractice = {
       problems: [
         {
           slug: 'dijkstra',
-          lesson: 'The plain algorithm, with nothing around it',
+          lesson: 'Pop the nearest node, skip stale heap entries, relax its edges',
           chapter: 'dijkstra',
           visualizer: 'dijkstra',
         },
         {
           slug: 'network-delay-time',
-          lesson: 'Dijkstra in its plain form',
+          lesson: 'The slowest shortest path from the source sets the total time',
           must: true,
           summary:
             'A signal starts at node `k` and travels along arrows that each take some time. When has every node received it? Return -1 if some never do.',

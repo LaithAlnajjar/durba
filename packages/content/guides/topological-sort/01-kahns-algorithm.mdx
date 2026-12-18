@@ -46,7 +46,9 @@ So the check at the end costs nothing: **if fewer than `n` came out, there's a l
 
 ## The cost
 
-Each task enters the queue once, and each arrow is used once. That's $O(V + E)$ time and space. Asking "who is free now?" by looking through all tasks each round would be $O(V^2)$. The counts save you from that.
+Building the adjacency list and in-degree counts takes $O(V + E)$. Scanning for count-0 tasks takes $O(V)$. After that, each task enters and leaves the queue at most once ($O(V)$), and each arrow lowers one count at most once ($O(E)$). That's $O(V + E)$ time and space. Asking "who is free now?" by looking through all tasks each round would be $O(V^2)$. The counts save you from that.
+
+Edge cases to test: an empty graph (`n = 0`), disconnected components (all free nodes enter the initial queue), and self-loops (`a → a`, which keeps in-degree 1 and is caught by `len(done) < n`).
 
 <Callout kind="interview">
 Say which way your arrows point before you write code. In Course Schedule, the pair `[a, b]` means "a needs b", so the arrow goes from `b` to `a`. Getting that wrong gives you an order that's exactly backwards. Write a small example next to your code and check the first pair.

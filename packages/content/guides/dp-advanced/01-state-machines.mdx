@@ -175,6 +175,8 @@ assert.equal(withLimit([5, 4], 2), 0);
 
 Here, the values are changed one after the other. Why is that allowed this time? The worst that can happen is buying and selling on the same day. That earns 0, so it never makes the result too large. With a rest day, it would break the rule.
 
+One practical shortcut: if `k >= len(prices) // 2`, you can complete as many trades as there are price rises, so skip the $O(n \cdot k)$ loop and simply sum every positive `prices[i] - prices[i - 1]` in $O(n)$ time and $O(1)$ space. That prevents slowdowns when `k` is huge.
+
 <Callout kind="interview">
 There are six well-known problems about trading shares. Don't learn six solutions. Draw the situations and the arrows, and each of them takes a few minutes.
 </Callout>

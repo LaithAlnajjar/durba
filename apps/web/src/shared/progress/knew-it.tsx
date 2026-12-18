@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { inDays } from '../dates';
+import { CANT_SAVE } from './messages';
 import { addAnswer, useProgress } from './progress';
 import { dayOf, questionDue } from './schedule';
 
@@ -51,7 +52,7 @@ export function KnewIt({ question, onSaved }: { question: string; onSaved?: () =
       </button>
       {status === 'failed' && (
         <p role="alert" className="text-danger">
-          That was not saved. Try again.
+          {CANT_SAVE}
         </p>
       )}
     </div>

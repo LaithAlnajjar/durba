@@ -10,7 +10,7 @@ import { getChapters, getCheatSheets, getWrittenChapters } from '@/shared/guides
 import { PracticeList } from '@/shared/problems/practice-list';
 import { ChapterLights } from '@/shared/progress/chapter-lights';
 import { mainSections } from '@/shared/sections';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 
 export const dynamicParams = false;
 
@@ -41,7 +41,7 @@ export default async function TopicPage({ params }: PageProps<'/learn/[topic]'>)
       </Link>
       <h1 className="mt-4 text-4xl sm:text-5xl">
         <span className="hanging">
-          <Sign arabic={topic.arabic && `درب ${topic.arabic}`}>{topic.title}</Sign>
+          <Sign arabic={streetArabic(topic.arabic)}>{topic.title}</Sign>
         </span>
       </h1>
       <p className="mt-5 text-xl text-ink">{topic.summary}</p>

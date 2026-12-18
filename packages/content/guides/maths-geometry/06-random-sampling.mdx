@@ -1,0 +1,285 @@
+---
+title: Random sampling and shuffling
+summary: Shuffle without bias, sample from a stream of unknown length, and pick by weight.
+minutes: 15
+status: draft
+---
+
+Randomness looks simple until you have to prove every outcome is **equally likely** — or proportional to a given weight. Three algorithms cover nearly every randomised interview question.
+
+## Fisher-Yates shuffle
+
+Shuffle a list of $n$ elements in place so that every one of the $n!$ permutations is equally likely.
+
+First, look at the **wrong** algorithm almost everyone writes on a first try: for each index `i` from `0` to `n - 1`, swap `nums[i]` with `nums[random(0, n - 1)]`. Why is it biased? Count the outcomes: the loop makes $n$ independent choices of $n$ values, giving $n^n$ equally likely random paths. For $n = 3$, there are $3^3 = 27$ paths, distributed across $3! = 6$ permutations. Because $6$ does not divide $27$, some permutations occur $5/27$ of the time and others $4/27$.
+
+**Fisher-Yates** fixes the count so there are exactly $n!$ paths: walk `i` from `n - 1` down to `1`, pick `j` uniformly from `0..i` inclusive, and swap `nums[i]` with `nums[j]`. Each slot receives one uniformly chosen element from the remaining unplaced items: $n$ choices for the last slot, $n - 1$ for the next, down to $1$ — exactly $n!$ equally likely outcomes, one per permutation.
+
+<CodePair>
+
+```python
+import random
+
+def shuffle(nums: list[int], rng: random.Random | None = None) -> list[int]:
+    gen = rng or random
+    out = list(nums)
+    for i in range(len(out) - 1, 0, -1):
+        j = gen.randint(0, i)
+        out[i], out[j] = out[j], out[i]
+    return out
+```
+
+```typescript
+function shuffle(nums: number[], nextRand = Math.random): number[] {
+  const out = [...nums];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+```
+
+</CodePair>
+
+```python check
+rng = random.Random(42)
+assert shuffle([], rng) == []
+assert shuffle([7], rng) == [7]
+counts: dict[tuple[int, ...], int] = {}
+for _ in range(6000):
+    p = tuple(shuffle([1, 2, 3], rng))
+    counts[p] = counts.get(p, 0) + 1
+assert len(counts) == 6
+assert all(850 < c < 1150 for c in counts.values())  # ~1000 each
+```
+
+```typescript check
+assert.deepEqual(shuffle([]), []);
+assert.deepEqual(shuffle([7]), [7]);
+let seed = 42;
+const lcg = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 2 ** 32;
+};
+const counts = new Map<string, number>();
+for (let t = 0; t < 6000; t++) {
+  const key = shuffle([1, 2, 3], lcg).join(',');
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+assert.equal(counts.size, 6);
+for (const c of counts.values()) assert.ok(c > 850 && c < 1150);
+```
+
+<Callout kind="invariant">
+After step `i`, the suffix `out[i..n-1]` is a uniformly chosen ordered sample of size $n - i$ from the original elements, and `out[0..i-1]` holds the remaining elements.
+</Callout>
+
+Time is $O(n)$ and extra space is $O(1)$ in place. Notice that `j` **may equal `i`** (leaving an item where it is must remain possible; picking from `0..i-1` would prevent fixed points and bias the shuffle).
+
+## Reservoir sampling
+
+Now suppose items arrive one at a time in a **stream of unknown length $n$** — too large to store in memory — and you must return $k$ items chosen uniformly at random (without replacement) in a single pass using $O(k)$ space.
+
+**Algorithm R** works as follows:
+
+1. Put the first $k$ items into `reservoir[0..k-1]`.
+2. For each later item at 0-based index `i` (the $(i + 1)$-th item seen): pick a uniform integer `j` in `0..i`. If `j < k`, replace `reservoir[j]` with this item.
+
+**Proof that every item ends up in the reservoir with probability $k / n$:** argue by induction on the number of items $m \ge k$ seen so far.
+
+- **Base case ($m = k$):** all $k$ items are in the reservoir with probability $k / k = 1$.
+- **Step ($m - 1 \to m$):** the $m$-th item (at index $i = m - 1$) enters the reservoir when `j < k`, which happens with probability $k / m$. Any earlier item was in the reservoir with probability $k / (m - 1)$ by the inductive hypothesis. It is evicted only if `j` hits its exact slot, which has probability $1 / m$, so it **survives** with probability $1 - 1/m = (m - 1)/m$. Multiplying gives:
+
+$$
+\frac{k}{m - 1} \cdot \frac{m - 1}{m} = \frac{k}{m}
+$$
+
+So after all $n$ items pass by, every single item has probability $k / n$ of being kept.
+
+<CodePair>
+
+```python
+import random
+
+def reservoir_sample(stream: list[int], k: int, rng: random.Random | None = None) -> list[int]:
+    gen = rng or random
+    reservoir: list[int] = []
+    for i, item in enumerate(stream):
+        if i < k:
+            reservoir.append(item)
+        else:
+            j = gen.randint(0, i)
+            if j < k:
+                reservoir[j] = item
+    return reservoir
+```
+
+```typescript
+function reservoirSample(stream: number[], k: number, nextRand = Math.random): number[] {
+  const reservoir: number[] = [];
+  for (let i = 0; i < stream.length; i++) {
+    if (i < k) {
+      reservoir.push(stream[i]);
+    } else {
+      const j = Math.floor(nextRand() * (i + 1));
+      if (j < k) reservoir[j] = stream[i];
+    }
+  }
+  return reservoir;
+}
+```
+
+</CodePair>
+
+```python check
+rng = random.Random(7)
+assert reservoir_sample([10, 20], 5, rng) == [10, 20]
+assert reservoir_sample([10, 20, 30], 0, rng) == []
+hits = [0] * 5
+for _ in range(5000):
+    for val in reservoir_sample([0, 1, 2, 3, 4], 2, rng):
+        hits[val] += 1
+# Each element should be picked ~5000 * 2 / 5 = 2000 times
+assert all(1800 < h < 2200 for h in hits)
+```
+
+```typescript check
+assert.deepEqual(reservoirSample([10, 20], 5), [10, 20]);
+assert.deepEqual(reservoirSample([10, 20, 30], 0), []);
+let s = 7;
+const rand = () => {
+  s = (s * 1664525 + 1013904223) >>> 0;
+  return s / 2 ** 32;
+};
+const hits = new Array<number>(5).fill(0);
+for (let t = 0; t < 5000; t++) {
+  for (const val of reservoirSample([0, 1, 2, 3, 4], 2, rand)) hits[val]++;
+}
+for (const h of hits) assert.ok(h > 1800 && h < 2200);
+```
+
+Time is $O(n)$ and extra space is $O(k)$ — completely independent of the stream length $n$. For $k = 1$, this picks one uniform random element from a stream or linked list in a single pass.
+
+## Random pick with weight
+
+Now suppose items shouldn't be equally likely: given positive weights `w[0..n-1]`, return index `i` with probability `w[i] / sum(w)`.
+
+Lay the weights end to end on a number line from `1` to `total = sum(w)` using [prefix sums](/learn/prefix-sums/one-dimension):
+
+- Index `0` covers `[1, prefix[0]]` (width `w[0]`).
+- Index `i` covers `(prefix[i - 1], prefix[i]]` (width `w[i]`).
+
+Pick a uniform integer `target` in `[1, total]` and run [binary search](/learn/binary-search/finding-boundaries) for the first `i` where `prefix[i] >= target`. Because the prefix sums are strictly increasing (every weight is positive), binary search lands in each bucket with probability exactly `w[i] / total`:
+
+<CodePair>
+
+```python
+import random
+
+class WeightedPicker:
+    def __init__(self, weights: list[int], rng: random.Random | None = None) -> None:
+        self.rng = rng or random
+        self.prefix: list[int] = []
+        running = 0
+        for w in weights:
+            running += w
+            self.prefix.append(running)
+
+    def pick(self) -> int:
+        target = self.rng.randint(1, self.prefix[-1])
+        low, high = 0, len(self.prefix) - 1
+        while low < high:
+            mid = (low + high) // 2
+            if self.prefix[mid] >= target:
+                high = mid
+            else:
+                low = mid + 1
+        return low
+```
+
+```typescript
+class WeightedPicker {
+  private readonly prefix: number[] = [];
+  private readonly nextRand: () => number;
+
+  constructor(weights: number[], nextRand = Math.random) {
+    this.nextRand = nextRand;
+    let running = 0;
+    for (const w of weights) {
+      running += w;
+      this.prefix.push(running);
+    }
+  }
+
+  pick(): number {
+    const total = this.prefix[this.prefix.length - 1];
+    const target = Math.floor(this.nextRand() * total) + 1; // uniform integer in [1, total]
+    let low = 0;
+    let high = this.prefix.length - 1;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (this.prefix[mid] >= target) high = mid;
+      else low = mid + 1;
+    }
+    return low;
+  }
+}
+```
+
+</CodePair>
+
+```python check
+picker = WeightedPicker([1, 3, 6], random.Random(11))
+counts = [0, 0, 0]
+for _ in range(10_000):
+    counts[picker.pick()] += 1
+# Expected roughly 1000, 3000, 6000
+assert 850 < counts[0] < 1150
+assert 2800 < counts[1] < 3200
+assert 5800 < counts[2] < 6200
+assert WeightedPicker([5]).pick() == 0
+```
+
+```typescript check
+let ws = 11;
+const wrand = () => {
+  ws = (ws * 1664525 + 1013904223) >>> 0;
+  return ws / 2 ** 32;
+};
+const picker = new WeightedPicker([1, 3, 6], wrand);
+const counts = [0, 0, 0];
+for (let t = 0; t < 10_000; t++) counts[picker.pick()]++;
+assert.ok(counts[0] > 850 && counts[0] < 1150);
+assert.ok(counts[1] > 2800 && counts[1] < 3200);
+assert.ok(counts[2] > 5800 && counts[2] < 6200);
+assert.equal(new WeightedPicker([5]).pick(), 0);
+```
+
+Building the prefix array takes $O(n)$ time and space; each `pick` takes $O(\log n)$.
+
+<Visualizer algo="weighted-pick" />
+
+## Mistakes people make
+
+- **Naive shuffling over `0..n-1` on every step.** Produces $n^n$ paths instead of $n!$, biasing the distribution whenever $n \ge 3$.
+- **Forgetting `j = i` in Fisher-Yates.** Picking `j` from `0..i-1` forbids keeping an element in place (that generates only derangements, not uniform permutations).
+- **Drawing `target` from `0..total` instead of `1..total` in weighted pick.** That gives index `0` an extra weight of 1 when checking `prefix[mid] >= target`.
+
+## Wrap-up
+
+<Takeaways>
+
+- Fisher-Yates swaps `i` with a uniform `j` in `0..i` (inclusive) for an unbiased $O(n)$ shuffle.
+- Reservoir sampling keeps $k$ uniform items from an unknown-length stream in $O(n)$ time and $O(k)$ space by replacing slot `j = random(0, i)` whenever `j < k`.
+- Weighted random choice uses prefix sums plus binary search for $O(\log n)$ draws.
+
+</Takeaways>
+
+<SelfTest question="Why is swapping each index i with a random index in 0..n-1 biased for n = 3?">
+There are $3^3 = 27$ equally likely sequences of random choices, and $3! = 6$ permutations. Because 6 does not divide 27, permutations cannot all get the same number of paths — some happen 5/27 of the time and others 4/27.
+</SelfTest>
+
+<SelfTest question="In reservoir sampling with k = 1, what is the probability of replacing the chosen item when the 5th element arrives?">
+$1 / 5$. Each earlier item survived with probability $1/4 \cdot 4/5 = 1/5$, and the 5th item enters with probability $1/5$.
+</SelfTest>

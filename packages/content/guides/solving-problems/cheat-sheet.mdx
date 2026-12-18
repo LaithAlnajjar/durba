@@ -17,6 +17,10 @@ patterns:
     approach: Trace the smallest failing example, one row per step
     invariant: Every row matches what you expect by hand
     mistake: Changing lines until the output looks right
+  - clue: The code passes the normal example
+    approach: Walk through the smallest input and every awkward case before saying you are done
+    invariant: Boundary and empty inputs never crash or return a bogus default
+    mistake: Stopping after one happy-path trace and missing an empty or single-item bug
 ---
 
 ## The steps

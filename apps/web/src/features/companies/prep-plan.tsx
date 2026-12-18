@@ -8,8 +8,8 @@ import { SolvedCount } from '@/shared/problems/solved-count';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
+import { FillWindow, WithPlant } from '@/shared/town-widgets';
 import { askedTopics, type PlanStep, planFor } from './plan-rules';
-import { FillWindow, WithPlant } from './town-bits';
 
 /** What to practise for an interview here, given what you've already done. */
 export function PrepPlan({

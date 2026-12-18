@@ -189,7 +189,7 @@ export const graphTraversal: TopicPractice = {
         },
         {
           slug: 'shortest-path-in-binary-matrix',
-          lesson: 'The first time you arrive is the shortest way',
+          lesson: 'Eight directions, same wave: first arrival is shortest',
           summary:
             'Go from the top left to the bottom right over squares with 0, in all eight directions. Return the number of squares on the shortest way, or -1.',
           example: { input: 'grid = [[0, 1, 0], [0, 1, 1], [1, 0, 0]]', output: '4' },

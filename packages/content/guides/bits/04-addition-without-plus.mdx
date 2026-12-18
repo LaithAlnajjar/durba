@@ -82,7 +82,7 @@ for a in (-5, -1, 0, 3, 17, 1000):
 for (const a of [-5, -1, 0, 3, 17, 1000]) for (const b of [-8, -1, 0, 5, 999]) assert.equal(add(a, b) + 0, a + b);
 ```
 
-What does the last line of the Python version do? If the highest of the 32 bits is on, the number is meant to be negative. `a ^ all_ones` turns the 32 bits round, and `~` turns round all the bits, also the endless ones on the left. In the end, the 32 bits are as before, but in front of them there are only ones. And that's how Python stores a negative number.
+What does the last line of the Python version do? If the highest of the 32 bits is on, the number is meant to be negative. `a ^ all_ones` turns the 32 bits round, and `~` turns round all the bits, also the endless ones on the left. In the end, the 32 bits are as before, but in front of them there are only ones. And that's how Python stores a negative number. Because each round shifts the carries at least one place left, the loop runs at most 32 times: $O(1)$ time and space for 32-bit integers.
 
 ## Adding texts
 
@@ -134,7 +134,7 @@ assert.equal(addBinary('0', '0'), '0');
 
 Put a 10 where the 2 is, and it adds decimal numbers. It's the same loop as for two numbers in [linked lists](/learn/linked-lists).
 
-Two things are easy to forget: the texts may have **different lengths**, and at the end, **one carry may be left**. Both are covered by the condition of the loop.
+Two things are easy to forget: the texts may have **different lengths**, and at the end, **one carry may be left**. Both are covered by the condition of the loop. Time and space are $O(\max(|a|, |b|))$.
 
 ## Mistakes people make
 

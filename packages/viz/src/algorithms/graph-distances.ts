@@ -131,7 +131,10 @@ function distances(n: number, edges: number[][], start: number): number[] {
       yield {
         at: seen.length ? ['take', 'see'] : 'take',
         say: seen.length
-          ? `Take ${node} from the front. New: ${seen.map((s) => s.to).join(' and ')}, at distance ${(distance[node] as number) + 1}.`
+          ? `Take ${node} from the front. New: ${seen
+              .map((s) => s.to)
+              .join(', ')
+              .replace(/, (\d+)$/, ' and $1')}, at distance ${(distance[node] as number) + 1}.`
           : `Take ${node} from the front. All its neighbours have been seen.`,
         view: view(),
       };

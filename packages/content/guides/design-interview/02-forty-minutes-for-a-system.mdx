@@ -27,13 +27,15 @@ Only work out numbers that decide something. "About 400 reads a second and 4 wri
 
 ## API and data: eight minutes
 
-Write down the calls the outside world makes, and then the tables that answer them. Do this before you draw boxes, because it forces you to be exact. It's hard to be vague about `POST /links`.
+Start with the **core entities** — the three or four domain nouns and how they relate (for the link shortener: `Link`, `User`, `ClickEvent`). Naming the entities takes two minutes and keeps you and the interviewer talking about the same model.
+
+Then write down the calls the outside world makes (`POST /v1/links`, `GET /{code}`), followed by the tables that answer them. Do this before you draw boxes, because it forces you to be exact. It's hard to be vague about `POST /v1/links`.
 
 For every call, ask: which table, and which index? If you can't say, the design doesn't work yet.
 
 ## The whole path: eight minutes
 
-Now draw. Start with the least that could work, usually one service and one database. Then follow **each** thing on your list through the drawing with a finger: the request arrives here, reads this, answers that.
+Now draw. Build the system **one functional requirement at a time**: start with the least that could make the first action work — usually one service and one database — then layer in the second and third actions. Follow **each** thing on your list through the drawing with a finger: the request arrives here, reads this, answers that.
 
 This is the step people skip, and it's where mistakes show up. If you can't follow a request from the tap to the answer, something is missing.
 
@@ -42,6 +44,17 @@ After about 25 minutes you should have something that works, even if it's plain.
 </Callout>
 
 ## Go deep: eleven minutes
+
+Don't tweak random boxes — aim your deep dive straight at the **non-functional pressures** you uncovered in Scope:
+
+| If the hard pressure is… | Go deep on… |
+| --- | --- |
+| Read load or latency | [Caching](/learn/caching), CDNs, read replicas, or precomputed feeds |
+| Write bursts or scale | [Queues](/learn/queues), [sharding](/learn/scaling/splitting-the-data), hot-key salting |
+| Two users fighting over one row | [Constraints, atomic updates and locks](/learn/data-modelling/two-writers-at-once) |
+| Large photos or video | [Signed direct uploads](/learn/requests-state/where-state-lives) to object storage + async processing |
+| Live updates | [SSE or WebSockets + pub/sub](/learn/requests-state/when-the-server-has-news) |
+| Search or proximity | [Inverted indexes or geospatial indexes](/learn/data-modelling/indexes) |
 
 Pick the hardest part, or ask: "I think the interesting part is making short codes that never clash. Or would you like to see how it grows?" They often have something in mind, and they'll be glad you asked.
 

@@ -1,0 +1,438 @@
+---
+title: Limit order book
+kind: low-level
+summary: Price-time priority matching, partial fills, O(1) order lookup and cancel, integer price ticks, and pluggable match policies.
+prompt: Design an in-memory limit order book and matching engine for a single financial instrument. Traders submit buy and sell limit orders, match immediately when prices cross, and cancel resting orders by ID.
+answers:
+  - ask: What matching rule should we follow?
+    answer: Strict price-time priority (FIFO) — best price matches first, and orders at the same price match in arrival order. The execution price is the resting order's price.
+  - ask: How should prices and quantities be represented?
+    answer: Positive integer price ticks (e.g. cents) and positive integer quantities. Never use floating-point prices.
+  - ask: What order types must we support?
+    answer: Standard Good-Til-Cancelled (GTC) limit orders first, plus Immediate-Or-Cancel (IOC) or Fill-Or-Kill (FOK) — keep the matching behaviour easy to extend.
+  - ask: How fast must cancellation be?
+    answer: O(1) lookup and removal by order ID — active market makers cancel thousands of resting orders a second.
+  - ask: Single instrument or multi-symbol, and what about concurrency?
+    answer: Design one book cleanly in memory first; we'll discuss scaling across symbols and threading at the end.
+uses: [objects, solid, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const book = new OrderBook();
+
+book.submit({ id: 's1', side: 'sell', priceTicks: 10_100, qty: 10, timestamp: 1 });
+book.submit({ id: 's2', side: 'sell', priceTicks: 10_000, qty: 5, timestamp: 2 });
+
+// Incoming buy crosses the 10_000 ask: fills 5 at 10_000, rests remaining 3 at 10_050.
+const trades = book.submit({ id: 'b1', side: 'buy', priceTicks: 10_050, qty: 8, timestamp: 3 });
+// trades: [{ buyOrderId: 'b1', sellOrderId: 's2', priceTicks: 10_000, qty: 5, timestamp: 3 }]
+
+book.bestBid();  // { priceTicks: 10_050, totalQty: 3 }
+book.bestAsk();  // { priceTicks: 10_100, totalQty: 10 }
+book.cancel('b1'); // true — O(1) removal
+```
+
+Writing the calls first settles three subtle finance rules right away: prices are **integer ticks**, matching executes at the **resting (maker) price**, and every resting order can be cancelled in **$O(1)$** by ID without scanning a queue.
+
+## Objects and their rules
+
+- **`OrderRequest`** is the immutable input `{ id, side, priceTicks, qty, timestamp, timeInForce? }`.
+- **`Trade`** is an immutable execution record `{ tradeId, buyOrderId, sellOrderId, priceTicks, qty, timestamp }`.
+- **`PriceLevel`** holds all resting orders at a single `priceTicks` as an intrusive **doubly-linked FIFO list** plus a running `totalQty`, giving **$O(1)$ append, $O(1)$ pop-head, and $O(1)$ arbitrary unlink** on cancel.
+- **`MatchPolicy`** is a pure policy object/strategy controlling how an incoming order matches and what happens to any unfilled remainder (`GTC` rests on the book; `IOC` cancels any unfilled remainder; `FOK` checks whether the full quantity can be matched before mutating anything and rejects if not).
+- **`OrderBook`** owns the bid levels, ask levels, an `O(1)` `#ordersById` index, and enforces every book invariant.
+
+The rules (invariants), kept inside `OrderBook` and `PriceLevel`:
+
+1. **Integer ticks and positive quantities:** floats, zero, and negative values are rejected before touching book state.
+2. **Unique order IDs:** an ID that has ever been submitted (active or already filled/cancelled) cannot be reused silently.
+3. **Never crossed:** after every `submit`, if both sides are non-empty, `bestBid.priceTicks < bestAsk.priceTicks` always holds.
+4. **Quantity conservation:** for every order, `sum(filledTrades.qty) + remainingQty === originalQty` (or cancelled remainder), and `level.totalQty` always equals the exact sum of its resting nodes.
+5. **No empty price levels:** when the last order at a price level fills or cancels, that `PriceLevel` is deleted immediately so `bestBid()` / `bestAsk()` never return zero-quantity ghosts.
+6. **Atomic Fill-Or-Kill:** a `FOK` order that cannot fill completely leaves the book, trade counter, and resting quantities 100% untouched.
+
+<Diagram id="order-book" caption="OrderBook routes orders through a MatchPolicy, maintains doubly-linked PriceLevels for O(1) FIFO matching and cancellation, and emits immutable Trades." />
+
+## Code
+
+```typescript
+type Side = 'buy' | 'sell';
+type TimeInForce = 'GTC' | 'IOC' | 'FOK';
+
+interface OrderRequest {
+  readonly id: string;
+  readonly side: Side;
+  readonly priceTicks: number;
+  readonly qty: number;
+  readonly timestamp: number;
+  readonly timeInForce?: TimeInForce;
+}
+
+interface Trade {
+  readonly tradeId: number;
+  readonly buyOrderId: string;
+  readonly sellOrderId: string;
+  readonly priceTicks: number;
+  readonly qty: number;
+  readonly timestamp: number;
+}
+
+interface LevelSummary {
+  readonly priceTicks: number;
+  readonly totalQty: number;
+}
+
+interface RestingNode {
+  readonly id: string;
+  readonly side: Side;
+  readonly priceTicks: number;
+  remainingQty: number;
+  prev: RestingNode | null;
+  next: RestingNode | null;
+}
+
+/** Intrusive doubly-linked FIFO queue for one price level: O(1) push, head, and remove. */
+class PriceLevel {
+  readonly priceTicks: number;
+  #head: RestingNode | null = null;
+  #tail: RestingNode | null = null;
+  #totalQty = 0;
+
+  constructor(priceTicks: number) {
+    this.priceTicks = priceTicks;
+  }
+
+  get head(): RestingNode | null {
+    return this.#head;
+  }
+
+  get totalQty(): number {
+    return this.#totalQty;
+  }
+
+  get isEmpty(): boolean {
+    return this.#head === null;
+  }
+
+  append(node: RestingNode): void {
+    node.prev = this.#tail;
+    node.next = null;
+    if (this.#tail) this.#tail.next = node;
+    else this.#head = node;
+    this.#tail = node;
+    this.#totalQty += node.remainingQty;
+  }
+
+  reduceHead(filledQty: number): void {
+    const head = this.#head;
+    if (!head) throw new Error('Cannot reduce empty price level');
+    head.remainingQty -= filledQty;
+    this.#totalQty -= filledQty;
+    if (head.remainingQty === 0) {
+      this.remove(head);
+    }
+  }
+
+  remove(node: RestingNode): void {
+    if (node.prev) node.prev.next = node.next;
+    else this.#head = node.next;
+
+    if (node.next) node.next.prev = node.prev;
+    else this.#tail = node.prev;
+
+    node.prev = null;
+    node.next = null;
+    this.#totalQty -= node.remainingQty;
+  }
+}
+
+/** Strategy deciding whether to require full fill up front and whether remainders rest. */
+interface MatchPolicy {
+  readonly requireFullFill: boolean;
+  readonly restRemainder: boolean;
+}
+
+const MATCH_POLICIES: Record<TimeInForce, MatchPolicy> = {
+  GTC: { requireFullFill: false, restRemainder: true },
+  IOC: { requireFullFill: false, restRemainder: false },
+  FOK: { requireFullFill: true, restRemainder: false },
+};
+
+function assertPositiveInt(value: number, label: string): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive integer`);
+  }
+}
+
+class OrderBook {
+  readonly #bids = new Map<number, PriceLevel>();
+  readonly #asks = new Map<number, PriceLevel>();
+  readonly #resting = new Map<string, RestingNode>();
+  readonly #seenIds = new Set<string>();
+  readonly #policies: Readonly<Record<TimeInForce, MatchPolicy>>;
+  #nextTradeId = 1;
+
+  constructor(policies: Readonly<Record<TimeInForce, MatchPolicy>> = MATCH_POLICIES) {
+    this.#policies = policies;
+  }
+
+  submit(req: OrderRequest): Trade[] {
+    if (!req.id.trim()) throw new Error('Order id is required');
+    if (this.#seenIds.has(req.id)) throw new Error(`Duplicate order id: ${req.id}`);
+    assertPositiveInt(req.priceTicks, 'priceTicks');
+    assertPositiveInt(req.qty, 'qty');
+
+    const policy = this.#policies[req.timeInForce ?? 'GTC'];
+    const opposite = req.side === 'buy' ? this.#asks : this.#bids;
+
+    // For FOK, verify full fillability BEFORE mutating any resting order.
+    if (policy.requireFullFill && !this.#canFullyFill(req, opposite)) {
+      this.#seenIds.add(req.id);
+      return [];
+    }
+
+    this.#seenIds.add(req.id);
+    const trades: Trade[] = [];
+    let remaining = req.qty;
+
+    while (remaining > 0) {
+      const bestPrice = this.#bestPrice(opposite, req.side === 'buy' ? 'min' : 'max');
+      if (bestPrice === undefined) break;
+
+      const crosses =
+        req.side === 'buy' ? req.priceTicks >= bestPrice : req.priceTicks <= bestPrice;
+      if (!crosses) break;
+
+      const level = opposite.get(bestPrice)!;
+      while (remaining > 0 && level.head !== null) {
+        const maker = level.head;
+        const fillQty = Math.min(remaining, maker.remainingQty);
+        level.reduceHead(fillQty);
+        remaining -= fillQty;
+
+        if (maker.remainingQty === 0) {
+          this.#resting.delete(maker.id);
+        }
+
+        trades.push({
+          tradeId: this.#nextTradeId++,
+          buyOrderId: req.side === 'buy' ? req.id : maker.id,
+          sellOrderId: req.side === 'sell' ? req.id : maker.id,
+          priceTicks: maker.priceTicks, // resting maker sets execution price
+          qty: fillQty,
+          timestamp: req.timestamp,
+        });
+      }
+
+      if (level.isEmpty) {
+        opposite.delete(bestPrice);
+      }
+    }
+
+    if (remaining > 0 && policy.restRemainder) {
+      this.#restOrder(req, remaining);
+    }
+
+    return trades;
+  }
+
+  /** O(1) cancel by order ID. Returns false if the order is unknown or already filled/cancelled. */
+  cancel(orderId: string): boolean {
+    const node = this.#resting.get(orderId);
+    if (!node) return false;
+    this.#resting.delete(orderId);
+
+    const sideBook = node.side === 'buy' ? this.#bids : this.#asks;
+    const level = sideBook.get(node.priceTicks);
+    if (level) {
+      level.remove(node);
+      if (level.isEmpty) sideBook.delete(node.priceTicks);
+    }
+    return true;
+  }
+
+  bestBid(): LevelSummary | undefined {
+    const price = this.#bestPrice(this.#bids, 'max');
+    if (price === undefined) return undefined;
+    return { priceTicks: price, totalQty: this.#bids.get(price)!.totalQty };
+  }
+
+  bestAsk(): LevelSummary | undefined {
+    const price = this.#bestPrice(this.#asks, 'min');
+    if (price === undefined) return undefined;
+    return { priceTicks: price, totalQty: this.#asks.get(price)!.totalQty };
+  }
+
+  remainingQty(orderId: string): number {
+    return this.#resting.get(orderId)?.remainingQty ?? 0;
+  }
+
+  #restOrder(req: OrderRequest, remainingQty: number): void {
+    const sideBook = req.side === 'buy' ? this.#bids : this.#asks;
+    let level = sideBook.get(req.priceTicks);
+    if (!level) {
+      level = new PriceLevel(req.priceTicks);
+      sideBook.set(req.priceTicks, level);
+    }
+    const node: RestingNode = {
+      id: req.id,
+      side: req.side,
+      priceTicks: req.priceTicks,
+      remainingQty,
+      prev: null,
+      next: null,
+    };
+    level.append(node);
+    this.#resting.set(req.id, node);
+  }
+
+  #canFullyFill(req: OrderRequest, opposite: Map<number, PriceLevel>): boolean {
+    let available = 0;
+    for (const [price, level] of opposite) {
+      const crosses = req.side === 'buy' ? req.priceTicks >= price : req.priceTicks <= price;
+      if (crosses) {
+        available += level.totalQty;
+        if (available >= req.qty) return true;
+      }
+    }
+    return false;
+  }
+
+  #bestPrice(book: Map<number, PriceLevel>, mode: 'min' | 'max'): number | undefined {
+    let best: number | undefined;
+    for (const price of book.keys()) {
+      if (best === undefined || (mode === 'min' ? price < best : price > best)) {
+        best = price;
+      }
+    }
+    return best;
+  }
+}
+```
+
+**Complexity note to say out loud in an interview:** cancellation and lookup are strictly **$O(1)$** thanks to `#resting` + the intrusive doubly-linked list inside `PriceLevel`. Scanning `#bids`/`#asks` keys in `#bestPrice` is $O(P)$ where $P$ is the number of active price levels — fast and zero-dependency for hundreds of levels; for a production matching engine with tens of thousands of levels, replace the `Map` with a **balanced BST (Red-Black / B-tree)** or **min/max heap with lazy deletion** (or a flat tick-indexed ring buffer) to get $O(\log P)$ insert and $O(1)$ best-price lookup.
+
+## Test
+
+```typescript
+const book = new OrderBook();
+
+// Resting asks at two price levels, with two FIFO orders at 10_000.
+book.submit({ id: 's1', side: 'sell', priceTicks: 10_000, qty: 4, timestamp: 1 });
+book.submit({ id: 's2', side: 'sell', priceTicks: 10_000, qty: 6, timestamp: 2 });
+book.submit({ id: 's3', side: 'sell', priceTicks: 10_100, qty: 5, timestamp: 3 });
+
+// Aggressive buy for 12 at 10_050: sweeps s1 (4) and s2 (6) in FIFO order at 10_000,
+// does NOT cross 10_100, and rests remaining 2 on the bid side at 10_050.
+const trades = book.submit({ id: 'b1', side: 'buy', priceTicks: 10_050, qty: 12, timestamp: 4 });
+```
+
+```typescript check
+assert.equal(trades.length, 2);
+assert.deepEqual(trades[0], {
+  tradeId: 1,
+  buyOrderId: 'b1',
+  sellOrderId: 's1',
+  priceTicks: 10_000,
+  qty: 4,
+  timestamp: 4,
+});
+assert.deepEqual(trades[1], {
+  tradeId: 2,
+  buyOrderId: 'b1',
+  sellOrderId: 's2',
+  priceTicks: 10_000,
+  qty: 6,
+  timestamp: 4,
+});
+assert.deepEqual(book.bestBid(), { priceTicks: 10_050, totalQty: 2 });
+assert.deepEqual(book.bestAsk(), { priceTicks: 10_100, totalQty: 5 });
+assert.equal(book.remainingQty('s1'), 0);
+assert.equal(book.remainingQty('b1'), 2);
+
+// O(1) cancel removes resting order and cleans up empty level immediately
+assert.equal(book.cancel('b1'), true);
+assert.equal(book.cancel('b1'), false); // second cancel is a no-op
+assert.equal(book.bestBid(), undefined);
+
+// Partial fill on resting order: sell 5 rests at 10_100; IOC buy 8 at 10_100 fills 5 and cancels 3
+const iocTrades = book.submit({
+  id: 'b2',
+  side: 'buy',
+  priceTicks: 10_100,
+  qty: 8,
+  timestamp: 5,
+  timeInForce: 'IOC',
+});
+assert.equal(iocTrades.length, 1);
+assert.equal(iocTrades[0]?.qty, 5);
+assert.equal(book.bestAsk(), undefined);
+assert.equal(book.bestBid(), undefined); // IOC remainder did NOT rest
+
+// Fill-Or-Kill (FOK) atomicity: ask has qty 4, FOK buy wants 5 -> zero trades, ask untouched!
+book.submit({ id: 's4', side: 'sell', priceTicks: 9_900, qty: 4, timestamp: 6 });
+const fokFail = book.submit({
+  id: 'b3',
+  side: 'buy',
+  priceTicks: 9_900,
+  qty: 5,
+  timestamp: 7,
+  timeInForce: 'FOK',
+});
+assert.deepEqual(fokFail, []);
+assert.deepEqual(book.bestAsk(), { priceTicks: 9_900, totalQty: 4 });
+
+// FOK succeeds completely when enough liquidity exists across price levels
+book.submit({ id: 's5', side: 'sell', priceTicks: 9_950, qty: 3, timestamp: 8 });
+const fokOk = book.submit({
+  id: 'b4',
+  side: 'buy',
+  priceTicks: 9_950,
+  qty: 5,
+  timestamp: 9,
+  timeInForce: 'FOK',
+});
+assert.equal(fokOk.length, 2);
+assert.equal(fokOk[0]?.qty, 4);
+assert.equal(fokOk[0]?.priceTicks, 9_900);
+assert.equal(fokOk[1]?.qty, 1);
+assert.equal(fokOk[1]?.priceTicks, 9_950);
+assert.deepEqual(book.bestAsk(), { priceTicks: 9_950, totalQty: 2 });
+
+// Input validation & duplicate order ID protection
+assert.throws(
+  () => book.submit({ id: 's5', side: 'buy', priceTicks: 100, qty: 1, timestamp: 10 }),
+  /Duplicate order id/,
+);
+assert.throws(
+  () => book.submit({ id: 'bad1', side: 'buy', priceTicks: 10.5, qty: 1, timestamp: 10 }),
+  /positive integer/,
+);
+assert.throws(
+  () => book.submit({ id: 'bad2', side: 'buy', priceTicks: 100, qty: 0, timestamp: 10 }),
+  /positive integer/,
+);
+```
+
+Notice what the tests verify:
+
+- **Price-time priority:** `s1` fills before `s2` at `10_000`, both execute at resting price `10_000`, and the crossing buy stops before `10_100`.
+- **Policy differences:** `GTC` rests remaining quantity, `IOC` drops remaining quantity, and `FOK` leaves resting liquidity completely untouched when full fill is impossible.
+- **Zero ghost levels:** cancelling or sweeping the last order deletes the price level cleanly.
+
+## Concurrency and change
+
+**"How do real exchanges handle 100,000 orders/second without lock contention?"**
+
+- Real matching engines do **not** put multi-threaded locks inside `OrderBook`. Locking causes cache-line bouncing and unpredictable tail latency. Instead, they run **one single-threaded deterministic matching loop per instrument** (partitioned by symbol: `AAPL` on core 1, `MSFT` on core 2), fed by a lock-free ring buffer (LMAX Disruptor pattern) backed by a sequential write-ahead journal. Because every operation is pure in-memory pointer manipulation, a single core matches hundreds of thousands of orders per second deterministically — and replaying the journal reproduces the exact same trades bit-for-bit after a crash.
+
+**"Now add `modify(orderId, newQty)` (amend quantity without losing queue priority)."**
+
+- Exchanges apply an important fairness rule: **reducing** quantity keeps the order's place in the FIFO queue (`node.remainingQty -= delta` and `level.totalQty -= delta` in $O(1)$), whereas **increasing** quantity or changing price forfeits time priority — implemented cleanly as `cancel(orderId)` followed by `submit()` with a fresh timestamp.
+
+**"Now add self-trade prevention (a trader's buy order must never match their own resting sell order)."**
+
+- Add `traderId` to `OrderRequest` and `RestingNode`, and inject a `SelfTradePolicy` (`cancelResting`, `cancelIncoming`, or `decrementBoth`). Inside the matching loop, whenever `maker.traderId === req.traderId`, delegate to the policy instead of emitting a `Trade`.

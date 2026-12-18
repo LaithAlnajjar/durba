@@ -97,12 +97,15 @@ function choose(n: number, k: number): number[][] {
 ```python check
 assert choose(4, 2) == [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
 assert choose(5, 5) == [[1, 2, 3, 4, 5]]
+assert choose(4, 0) == [[]] and choose(2, 3) == []
 assert len(choose(10, 4)) == 210
 ```
 
 ```typescript check
 assert.deepEqual(choose(4, 2), [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]);
 assert.deepEqual(choose(5, 5), [[1, 2, 3, 4, 5]]);
+assert.deepEqual(choose(4, 0), [[]]);
+assert.deepEqual(choose(2, 3), []);
 assert.equal(choose(10, 4).length, 210);
 ```
 
@@ -179,9 +182,9 @@ The same form solves "which addresses can 25525511135 stand for?" There, a piece
 
 ## What it costs
 
-There's often no neat formula. For the cuts, a text of $n$ letters has $n - 1$ places where you may cut or not, so at most $2^{n-1}$ results of length $n$: $O(n \cdot 2^n)$.
+There's often no neat formula. For choosing `k` out of `n`, there are $\binom{n}{k}$ results of length `k`, so $O(k \cdot \binom{n}{k})$ with the pruning bound leaving no dead branches. For the cuts, a text of $n$ letters has $n - 1$ places where you may cut or not, so at most $2^{n-1}$ results of length $n$: $O(n \cdot 2^n)$.
 
-For the stamps, think of the tree. Its height is at most the target divided by the smallest number, and each place has at most as many branches as there are numbers. An honest answer in an interview is: "Exponential. The depth is at most `target / smallest`, and pruning keeps it far below that in practice."
+For the stamps, think of the tree. Its height is at most $T / m$ (target divided by the smallest number), and each place has at most $n$ branches, giving a loose upper bound of $O(n^{T/m})$ nodes. An honest answer in an interview is: "Exponential — depth at most `target / smallest`, branching at most `n`, and sorting plus `break` prunes far below that in practice."
 
 ## Mistakes people make
 

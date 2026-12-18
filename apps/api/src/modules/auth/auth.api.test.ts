@@ -1,7 +1,8 @@
 import { SESSION_COOKIE, signSessionToken } from '@lt/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { getApp, newEmail, PASSWORD, signedIn, useApi, Visitor } from '../../../test/api';
+import { getApp, getUrl, newEmail, PASSWORD, signedIn, useApi, Visitor } from '../../../test/api';
+import { createApp } from '../../app';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
 import { sessions, users } from './auth.schema';
@@ -25,7 +26,13 @@ it('keeps every route closed to strangers, apart from these', async () => {
     if (status !== 401) open.push(`${method} ${path}`);
   }
   expect(routes.length).toBeGreaterThan(open.length);
-  expect(open.sort()).toEqual(['GET /health', 'POST /auth/login', 'POST /auth/register']);
+  expect(open.sort()).toEqual([
+    'GET /health',
+    'GET /health/live',
+    'GET /health/ready',
+    'POST /auth/login',
+    'POST /auth/register',
+  ]);
 });
 
 describe('registering', () => {
@@ -46,9 +53,44 @@ describe('registering', () => {
     expect((await stranger.send('POST', '/auth/login', again)).status).toBe(401);
   });
 
-  it('refuses a short password', async () => {
-    const body = { email: newEmail(), password: 'too short' };
-    expect((await new Visitor().send('POST', '/auth/register', body)).status).toBe(400);
+  it('refuses a short or whitespace-only password', async () => {
+    expect(
+      (
+        await new Visitor().send('POST', '/auth/register', {
+          email: newEmail(),
+          password: 'too short',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await new Visitor().send('POST', '/auth/register', {
+          email: newEmail(),
+          password: '            ',
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it('returns 403 when ALLOW_REGISTRATION is false', async () => {
+    const prev = process.env.ALLOW_REGISTRATION;
+    process.env.ALLOW_REGISTRATION = 'false';
+    const closedApp = await createApp();
+    try {
+      await closedApp.listen(0, '127.0.0.1');
+      const closedUrl = await closedApp.getUrl();
+      const response = await fetch(`${closedUrl}/auth/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: newEmail(), password: PASSWORD }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ message: 'Registration is closed' });
+    } finally {
+      await closedApp.close();
+      if (prev === undefined) delete process.env.ALLOW_REGISTRATION;
+      else process.env.ALLOW_REGISTRATION = prev;
+    }
   });
 });
 
@@ -78,6 +120,20 @@ describe('signing in', () => {
     const statuses = [];
     for (let i = 0; i < 6; i++) statuses.push(await guess());
     expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+  });
+
+  it('locks an account after 10 failed logins even across different IPs', async () => {
+    const email = newEmail();
+    await new Visitor().json('POST', '/auth/register', { email, password: PASSWORD });
+
+    for (let i = 0; i < 10; i++) {
+      const res = await new Visitor().send('POST', '/auth/login', { email, password: 'wrong' });
+      expect(res.status).toBe(401);
+    }
+
+    const locked = await new Visitor().send('POST', '/auth/login', { email, password: PASSWORD });
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 });
 
@@ -126,5 +182,56 @@ describe('a session', () => {
     const { id } = await visitor.json<{ id: string }>('GET', '/auth/me');
     await getApp().get<Database>(DB).delete(users).where(eq(users.id, id));
     expect(await me(visitor)).toBe(401);
+  });
+});
+
+describe('HTTP hardening', () => {
+  it('blocks cross-origin and cross-site mutating requests, while allowing same-origin', async () => {
+    const visitor = await signedIn();
+    const crossOrigin = await visitor.send('POST', '/auth/logout', undefined, {
+      origin: 'https://evil.example',
+    });
+    expect(crossOrigin.status).toBe(403);
+
+    const crossSite = await visitor.send('POST', '/auth/logout', undefined, {
+      'sec-fetch-site': 'cross-site',
+    });
+    expect(crossSite.status).toBe(403);
+
+    const sameOrigin = await visitor.send('POST', '/auth/logout', undefined, {
+      origin: new URL(getUrl()).origin,
+      'sec-fetch-site': 'same-origin',
+    });
+    expect(sameOrigin.status).toBe(204);
+  });
+
+  it('sets security headers and hides X-Powered-By', async () => {
+    const visitor = await signedIn();
+    const res = await visitor.send('GET', '/auth/me');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-powered-by')).toBeNull();
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('rejects JSON bodies larger than 64kb with 413', async () => {
+    const visitor = await signedIn();
+    const oversized = JSON.stringify({ notes: 'a'.repeat(70_000) });
+    const res = await visitor.send('PATCH', '/prep/problems/two-sum', oversized);
+    expect(res.status).toBe(413);
+  });
+
+  it('serves /health/live and /health/ready without throttling', async () => {
+    const visitor = new Visitor();
+    const live = await visitor.send('GET', '/health/live');
+    expect(live.status).toBe(200);
+    expect(await live.json()).toEqual({ status: 'ok' });
+
+    const ready = await visitor.send('GET', '/health/ready');
+    expect(ready.status).toBe(200);
+    expect(await ready.json()).toEqual({ status: 'ok' });
   });
 });

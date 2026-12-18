@@ -7,6 +7,7 @@ import {
   getProblems,
   getProblemsInStudyOrder,
   getReason,
+  getTopic,
   getTopicName,
 } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
@@ -19,7 +20,7 @@ import { Solutions } from '@/features/problems/solutions';
 import { Task } from '@/features/problems/task';
 import { TaughtIn } from '@/features/problems/taught-in';
 import { leetcodeUrl, youtubeUrl } from '@/shared/problems/links';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 
 type Props = PageProps<'/problems/[slug]'>;
 
@@ -41,6 +42,7 @@ export default async function ProblemPage({ params }: Props) {
   const hints = getHints(slug);
   const { taughtIn } = getNotes(slug);
   const topic = getTopicName(slug);
+  const topicArabic = getTopic(slug)?.arabic;
   const related = getProblemsInStudyOrder().filter((p) => getTopicName(p.slug) === topic);
   const position = related.indexOf(problem);
   const isCoreSkill = problem.lists.includes('coreSkills');
@@ -48,7 +50,7 @@ export default async function ProblemPage({ params }: Props) {
   return (
     <main id="main" className="mx-auto max-w-[42.5rem] px-5 py-12 sm:py-16">
       <p className="text-xl">
-        <Sign>{topic}</Sign>
+        <Sign arabic={streetArabic(topicArabic)}>{topic}</Sign>
       </p>
       <div className="mt-4 flex items-start gap-3">
         <h1 className="text-5xl font-bold sm:text-6xl">{problem.title}</h1>

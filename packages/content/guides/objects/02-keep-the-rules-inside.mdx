@@ -146,6 +146,40 @@ assert.equal(trackingLink({ state: 'sent', paidAt: new Date(), trackingCode: 'x1
 
 A sent order without a tracking code doesn't compile. No check is needed, as there's nothing left to check.
 
+You can take this one step further and make **transitions** explicit functions that only accept the legal starting state:
+
+```typescript
+type OpenOrder = { state: 'open'; id: string };
+type PaidOrder = { state: 'paid'; id: string; paidAt: Date };
+type ShippedOrder = { state: 'shipped'; id: string; paidAt: Date; trackingCode: string };
+
+function payOrder(order: OpenOrder, paidAt: Date): PaidOrder {
+  return { state: 'paid', id: order.id, paidAt };
+}
+
+function shipOrder(order: PaidOrder, trackingCode: string): ShippedOrder {
+  if (!trackingCode.trim()) throw new Error('Tracking code required');
+  return { state: 'shipped', id: order.id, paidAt: order.paidAt, trackingCode };
+}
+```
+
+```typescript check
+const open: OpenOrder = { state: 'open', id: 'ord-1' };
+const paid = payOrder(open, new Date('2026-12-01T10:00:00Z'));
+const shipped = shipOrder(paid, 'TRK-9');
+assert.equal(shipped.state, 'shipped');
+assert.equal(shipped.trackingCode, 'TRK-9');
+assert.throws(() => shipOrder(paid, '  '), /Tracking code/);
+```
+
+<Diagram id="order-states" caption="Valid states and moves. Each state carries only the facts that exist at that stage." />
+
+Passing an `OpenOrder` straight to `shipOrder` is now a compile error, not a production bug.
+
+### Invariants under concurrency
+
+An invariant that holds after every public method is still only safe if **two callers cannot run inside that method at the same time**. In a multi-threaded server (Java, Go, or threaded Python) or across an `await`, two callers can both pass the guard check and then both mutate the state, tearing the invariant in half. Whenever an interviewer asks "what if two requests arrive together?", point to the invariant boundary and explain how you serialise access to it — see [Two calls at once](/learn/testing-designs/two-calls-at-once).
+
 <Callout kind="interview">
 Say the rule, then show the door: "A space holds at most one car. Only `park` can change that, and it checks." It takes ten seconds, and it's what interviewers look for most in this round.
 </Callout>

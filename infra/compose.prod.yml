@@ -1,0 +1,151 @@
+name: durba
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lt}
+      POSTGRES_DB: ${POSTGRES_DB:-life_tracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-lt} -d $${POSTGRES_DB:-life_tracker}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4100
+      DATABASE_URL: postgres://${POSTGRES_USER:-lt}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-life_tracker}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required}
+      COOKIE_SECURE: "true"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      TRUST_PROXY: "1"
+      APP_ORIGIN: https://${DOMAIN:?DOMAIN is required}
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/health/live').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      HOSTNAME: 0.0.0.0
+      PORT: 3100
+      API_URL: http://api:4100
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required}
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3100/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+      - internal
+
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-lt}
+      PGDATABASE: ${POSTGRES_DB:-life_tracker}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ../backups:/backups
+    networks:
+      - internal
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - |
+        trap 'exit 0' TERM INT
+        while true; do
+          ts="$$(date -u +%Y-%m-%d_%H%M%S)"
+          tmp="/backups/.durba-$${ts}.dump.tmp"
+          out="/backups/durba-$${ts}.dump"
+          if pg_dump -Fc --no-owner --no-acl -f "$$tmp" && pg_restore --list "$$tmp" >/dev/null; then
+            chmod 600 "$$tmp"
+            mv "$$tmp" "$$out"
+            find /backups -maxdepth 1 -type f -name 'durba-*.dump' -mtime +"$$BACKUP_RETENTION_DAYS" -delete
+            echo "backup ok: $$out"
+          else
+            rm -f "$$tmp"
+            echo "backup failed at $$ts" >&2
+          fi
+          sleep 86400 &
+          wait $$!
+        done
+
+networks:
+  edge:
+  internal:
+    internal: true
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

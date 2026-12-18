@@ -2,7 +2,7 @@
 
 import { ChevronRight, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { usePreference } from './preferences';
 import { useShownPath } from './shown-path';
 import { SignInLink } from './sign-in-link';
@@ -17,27 +17,44 @@ const MORE = [
 
 /** On phones: the places that don't fit in the tab bar, the theme, and signing out. */
 export function PhoneMenu({ signOut }: { signOut: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [openAt, setOpenAt] = useState<string | null>(null);
   const [theme, setTheme] = usePreference('theme');
   const pathname = useShownPath();
   const id = useId();
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const open = openAt === pathname;
+  const close = () => setOpenAt(null);
 
   useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenAt(null);
+        trigger.current?.focus();
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) setOpenAt(null);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [open]);
 
   return (
-    <div className="phone-menu">
+    <div ref={container} className="phone-menu">
       <button
+        ref={trigger}
         type="button"
         className="icon-button"
         aria-expanded={open}
         aria-controls={id}
         aria-label={open ? 'Close menu' : 'Menu'}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpenAt(open ? null : pathname)}
       >
         {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
       </button>
@@ -49,7 +66,7 @@ export function PhoneMenu({ signOut }: { signOut: ReactNode }) {
                 <Link
                   href={href}
                   aria-current={pathname.startsWith(href) ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={close}
                 >
                   {name}
                   <ChevronRight size={18} aria-hidden />

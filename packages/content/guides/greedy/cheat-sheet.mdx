@@ -17,6 +17,10 @@ patterns:
     approach: Sort by end, take what ends first
     invariant: No choice leaves more room
     mistake: Sorting by start or by length
+  - clue: Cut a text into as many pieces as possible so each letter stays in one piece
+    approach: Record each letter's last index, extend `end = max(end, last[ch])`, cut when `i == end`
+    invariant: "`end` is the furthest last occurrence of any letter in the current piece"
+    mistake: Forgetting to update `start = i + 1` after a cut, or only checking the first letter's last index
   - clue: Cover a range with as few pieces as possible
     approach: Among those that cover the next gap, take the one that reaches furthest
     invariant: No other choice of the same number gets further

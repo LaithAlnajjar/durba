@@ -22,7 +22,15 @@ patterns:
     invariant: Only the pieces that get a new home are moved
     mistake: Hash modulo the number of machines
   - clue: One customer or one star gets most of the traffic
-    approach: Cache that key, split it into several, or give it its own shard
+    approach: Cache that key, salt it into several keys (only for hot keys), or give it its own shard
     invariant: One key can't be spread by a better hash
     mistake: Looking only at the average per shard
+  - clue: A primary fails over and an old leader might still be alive
+    approach: Elect with a majority in odd-sized clusters (3 or 5) and require a monotonic fencing token on every write
+    invariant: Storage rejects any write with a token older than the newest leader's
+    mistake: Relying on timeouts or leases alone to prevent split brain
+  - clue: Replicated storage has no single leader and needs fresh reads
+    approach: Set write and read quorums so W + R > N (such as N = 3, W = 2, R = 2)
+    invariant: Every read quorum overlaps with the latest write quorum on at least one node
+    mistake: Using a 4-node cluster or forgetting that sloppy quorums relax the overlap
 ---

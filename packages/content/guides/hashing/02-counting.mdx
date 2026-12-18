@@ -38,10 +38,12 @@ function countItems(items: string): Map<string, number> {
 
 ```python check
 assert count_items("banana") == {"b": 1, "a": 3, "n": 2}
+assert count_items("") == {}
 ```
 
 ```typescript check
 assert.deepEqual([...countItems('banana')], [['b', 1], ['a', 3], ['n', 2]]);
+assert.deepEqual([...countItems('')], []);
 ```
 
 The default of 0 handles the first appearance. In Python, `Counter(items)` does the whole job in one line.
@@ -89,12 +91,14 @@ function isAnagram(a: string, b: string): boolean {
 assert is_anagram("listen", "silent") is True
 assert is_anagram("aab", "abb") is False
 assert is_anagram("ab", "abc") is False
+assert is_anagram("", "") is True
 ```
 
 ```typescript check
 assert.equal(isAnagram('listen', 'silent'), true);
 assert.equal(isAnagram('aab', 'abb'), false);
 assert.equal(isAnagram('ab', 'abc'), false);
+assert.equal(isAnagram('', ''), true);
 ```
 
 **Why no final check is needed.** Both words have the same length. If `b` never runs out of a letter, it has used up every letter of `a` exactly. The length check at the top is what makes this work, so don't drop it.
@@ -113,9 +117,9 @@ until you have `k`:
 
 <Visualizer algo="top-k-frequent" />
 
-Each number is counted once, shelved once and taken at most once, and there are $n$ shelves. Total: $O(n)$.
+Each number is counted once, shelved once and taken at most once, and there are $n$ shelves (each shelf holds a list, in case several values tie for the same count). Total: $O(n)$ time and $O(n)$ memory.
 
-The trick is called **bucket sort**. It works whenever the thing you sort by is a whole number in a small, known range. You'll notice it's the same insight as using
+The trick is called **bucket sort** (or **counting sort** when you only store counts per value). In general, sorting $n$ items whose integer keys lie in a range of size $R$ takes $O(n + R)$ time and $O(n + R)$ space. Here the keys are counts between $1$ and $n$, so $R = n$ and the cost is $O(n)$ — beating $O(n \log n)$ comparison sorting because the range is small and known. When values can be up to $10^9$, $R$ is too large and comparison sorting wins. You'll notice it's the same insight as using
 [positions as a notebook](/learn/arrays-strings/dynamic-arrays#3-use-the-positions-as-a-notebook).
 
 <Callout kind="interview">
@@ -161,12 +165,20 @@ function majority(nums: number[]): number {
 ```python check
 assert majority([2, 5, 5, 2, 5]) == 5
 assert majority([7]) == 7
+assert majority([3, 2, 3]) == 3
+assert majority([1, 1, 2]) == 1
 ```
 
 ```typescript check
 assert.equal(majority([2, 5, 5, 2, 5]), 5);
 assert.equal(majority([7]), 7);
+assert.equal(majority([3, 2, 3]), 3);
+assert.equal(majority([1, 1, 2]), 1);
 ```
+
+<Callout kind="invariant">
+Whenever two different values cancel out, at most one of them is the majority. So the majority still makes up strictly more than half of whatever remains.
+</Callout>
 
 On `[2, 5, 5, 2, 5]`:
 

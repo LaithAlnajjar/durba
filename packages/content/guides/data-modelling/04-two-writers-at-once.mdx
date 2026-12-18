@@ -101,6 +101,13 @@ assert row == {"title": "Anna's title", "version": 8}
 | a decision in code, done in milliseconds | a lock |
 | a person who thinks in between | a version number |
 
+Contention decides between **optimistic** (version number) and **pessimistic** (`for update`) locking:
+
+- **Low contention** (editing a document or a profile): optimistic locking wins. Nearly every write succeeds on the first try with zero lock waits.
+- **High contention** (a flash sale or the last ten concert seats): optimistic locking thrashes — fifty buyers read version 7, one succeeds, and forty-nine fail and retry in a storm. Here an atomic `update ... where tickets_left > 0` or a short `for update` lock queues buyers cleanly without wasted retries.
+
+And if you are tempted to add a **distributed lock** in Redis before touching the database, ask first whether the data lives in one database. A database constraint or `for update` lock is tied directly to the commit; a Redis lock can expire mid-request if a server pauses, leaving two writers modifying the same row unless the storage layer checks a [fencing token](/learn/scaling/copies-for-reading#leader-election-and-quorums). Reserve distributed locks for coordinating work *outside* the database, such as ensuring only one worker calls an external API at a time.
+
 There's also a setting for all of this: the **isolation level** `serializable`. Then the database makes sure the result is as if the transactions had run one after the other. Some of them will fail with an error, and you must run those again. It's safe, and good to know. The four ways above are easier to reason about, one row at a time.
 
 <Callout kind="interview">

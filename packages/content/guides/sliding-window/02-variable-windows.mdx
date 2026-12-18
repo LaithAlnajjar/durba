@@ -108,13 +108,17 @@ function longestAfterChanges(text: string, k: number): number {
 
 ```python check
 assert longest_after_changes("AABABBA", 1) == 4
+assert longest_after_changes("AABABBA", 0) == 2
 assert longest_after_changes("ABAB", 2) == 4
+assert longest_after_changes("A", 0) == 1
 assert longest_after_changes("", 1) == 0
 ```
 
 ```typescript check
 assert.equal(longestAfterChanges('AABABBA', 1), 4);
+assert.equal(longestAfterChanges('AABABBA', 0), 2);
 assert.equal(longestAfterChanges('ABAB', 2), 4);
+assert.equal(longestAfterChanges('A', 0), 1);
 assert.equal(longestAfterChanges('', 1), 0);
 ```
 
@@ -137,7 +141,7 @@ Keep a map `need` with how many more of each letter you want. A letter that come
 
 Watch the step where "c" leaves. It was never wanted, so `missing` doesn't change. When a letter with a number below zero leaves, it was a spare and also does no harm. Only when a number rises **above** zero is something missing again.
 
-It takes $O(n + m)$ time for a text of length $n$ and $m$ wanted letters.
+It takes $O(n + m)$ time for a text of length $n$ and $m$ wanted letters, and $O(d)$ memory for the $d$ distinct letters in `need` (at most constant for a fixed alphabet). If no window ever reaches `missing == 0` (including when the text is shorter than the wanted letters), return `""`.
 
 ## How to recognise it
 

@@ -110,3 +110,8 @@ values from 1 to $x$ is $\lfloor (x + 1) / 2 \rfloor$. Take that for `high` and 
 Yes. Count how often each of the 50 values appears in one pass, then write them out in order. That is $O(n)$,
 because the number of different values is a small constant.
 </SelfTest>
+
+<SelfTest question="You plan to build an n-by-n table for a problem where n can reach 100,000. What goes wrong first?">
+Both time and memory fail, and memory fails immediately: $100{,}000^2 = 10^{10}$ cells takes tens of
+gigabytes. Whenever an idea stores a table over every pair, check its memory budget alongside its time.
+</SelfTest>

@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
+import { FillWindow } from '@/shared/town-widgets';
 import { finishNext, listName, postponeNext } from './random-rules';
-import { FillWindow } from './town-bits';
 
 const START = '/problems/random';
 

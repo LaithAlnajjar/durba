@@ -11,7 +11,7 @@ Find all of them.
 
 ## The slow way
 
-Remove each cable in turn, and check with a search whether everything is still connected. That takes $O(m \cdot (n + m))$. For 100,000 cables, that's far too much. But say it first, since it makes clear what a bridge is.
+Remove each cable in turn, and check with a search whether everything is still connected. That takes $O(E \cdot (V + E))$. For 100,000 cables, that's far too much. But say it first, since it makes clear what a bridge is.
 
 ## Circles protect
 
@@ -41,7 +41,7 @@ And then comes the decision. You've come back from `other` to `node`. If `low[ot
 When a place is finished, `low` is the earliest time that its whole part below can get back to.
 </Callout>
 
-One pass through the graph is enough: $O(n + m)$.
+This is **Tarjan's bridge-finding algorithm**. Each node is visited once and each edge is inspected twice (once from each end), so one pass through the graph is enough: $O(V + E)$ time and $O(V + E)$ space.
 
 ## Places instead of edges
 

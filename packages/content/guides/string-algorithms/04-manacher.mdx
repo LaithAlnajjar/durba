@@ -1,0 +1,181 @@
+---
+title: Manacher's algorithm
+summary: Find the longest palindrome around every centre in linear time by mirroring inside the rightmost one.
+minutes: 14
+status: draft
+---
+
+Expanding from every centre in [palindromes](/learn/dp-grids-strings/palindromes#from-the-middle-outwards) is simple and takes $O(1)$ space, but on `"aaaaaa..."` it does $O(n^2)$ comparisons.
+
+**Manacher's algorithm** finds the longest palindrome centred at **every** position in $O(n)$ time. It uses the exact same insight as the [Z function](/learn/string-algorithms/z-function#dont-compare-twice): keep the palindrome that reaches **furthest to the right**, and reuse what symmetry already tells you inside it.
+
+## Odd and even centres at once
+
+Palindromes come in two shapes: odd length (`"aba"`, centred on a letter) and even length (`"abba"`, centred on a gap between letters). Handling them separately doubles the code and edge cases.
+
+Instead, insert `#` between every character and at both ends, and wrap the string in two distinct sentinels `^` and `$` that never appear in the input:
+
+```text
+s = "abba"  →  t = "^ # a # b # b # a # $"
+index               0 1 2 3 4 5 6 7 8 9 10
+p                   0 0 1 0 1 4 1 0 1 0 0
+```
+
+Now **every** palindrome in `s` — odd or even — is an odd-length palindrome in `t`! Better still, the radius `p[i]` (how many steps out from `i` match in `t`, not counting `i` itself) equals the **exact length** of that palindrome in `s`:
+
+- At `i = 5` (`#` between the two `b`s), `t[1..9]` is `#a#b#b#a#`, radius `p[5] = 4`, matching `"abba"` of length 4.
+- At `i = 2` (`a`), `t[1..3]` is `#a#`, radius `p[2] = 1`, matching `"a"` of length 1.
+- And the starting index in the original string `s` is always `(i - p[i]) // 2` (check: `(5 - 4) // 2 = 0`, giving `s[0:4] = "abba"`).
+- The sentinels `^` and `$` never match each other or any letter, so the expansion loop never needs bounds checks.
+
+## All palindromes in linear time
+
+Remember the palindrome `[2 * center - right, right]` that reaches **furthest to the right**, centred at `center`. When we arrive at a new position `i`:
+
+- **If `i < right`:** `i` sits inside the known palindrome around `center`. Its **mirror** across `center` is `mirror = 2 * center - i`. Because the known palindrome is symmetric around `center`, everything around `i` matches what sits around `mirror` — **up to `right`**. Beyond `right`, we haven't looked yet, so start with:
+  ```text
+  p[i] = min(right - i, p[mirror])
+  ```
+- **If `i >= right`:** nothing is known yet, so start with `p[i] = 0`.
+
+Then try to expand past `p[i]` one character at a time. Whenever `i + p[i] > right`, this palindrome reaches further right than any before it, so update `center = i` and `right = i + p[i]`.
+
+<Callout kind="invariant">
+`[2 * center - right, right]` is always a valid palindrome in `t` with the largest right endpoint `right` discovered so far. Inside it, `t[i]` mirrors `t[2 * center - i]`.
+</Callout>
+
+<Visualizer algo="manacher" />
+
+<CodePair>
+
+```python
+def manacher_radii(s: str) -> list[int]:
+    """Return palindrome lengths in s centred at each position of '^#' + '#'.join(s) + '#$'."""
+    t = "^#" + "#".join(s) + "#$"
+    p = [0] * len(t)
+    center = right = 0
+    for i in range(1, len(t) - 1):
+        if i < right:
+            mirror = 2 * center - i
+            p[i] = min(right - i, p[mirror])
+        while t[i + p[i] + 1] == t[i - p[i] - 1]:
+            p[i] += 1
+        if i + p[i] > right:
+            center, right = i, i + p[i]
+    return p
+
+def longest_palindrome(s: str) -> str:
+    if not s:
+        return ""
+    p = manacher_radii(s)
+    best_i = max(range(len(p)), key=p.__getitem__)
+    start = (best_i - p[best_i]) // 2
+    return s[start : start + p[best_i]]
+
+def count_palindromes(s: str) -> int:
+    """Count all palindromic substrings of s in O(n) time."""
+    return sum((r + 1) // 2 for r in manacher_radii(s))
+```
+
+```typescript
+function manacherRadii(s: string): number[] {
+  const t = `^#${[...s].join('#')}#$`;
+  const p = new Array<number>(t.length).fill(0);
+  let center = 0;
+  let right = 0;
+  for (let i = 1; i < t.length - 1; i++) {
+    if (i < right) {
+      const mirror = 2 * center - i;
+      p[i] = Math.min(right - i, p[mirror]);
+    }
+    while (t[i + p[i] + 1] === t[i - p[i] - 1]) p[i]++;
+    if (i + p[i] > right) {
+      center = i;
+      right = i + p[i];
+    }
+  }
+  return p;
+}
+
+function longestPalindrome(s: string): string {
+  if (s.length === 0) return '';
+  const p = manacherRadii(s);
+  let bestI = 0;
+  for (let i = 1; i < p.length; i++) {
+    if (p[i] > p[bestI]) bestI = i;
+  }
+  const start = Math.floor((bestI - p[bestI]) / 2);
+  return s.slice(start, start + p[bestI]);
+}
+
+function countPalindromes(s: string): number {
+  let total = 0;
+  for (const r of manacherRadii(s)) total += Math.floor((r + 1) / 2);
+  return total;
+}
+```
+
+</CodePair>
+
+```python check
+assert longest_palindrome("babad") in ("bab", "aba")
+assert longest_palindrome("cbbd") == "bb"
+assert longest_palindrome("abba") == "abba"
+assert longest_palindrome("a") == "a"
+assert longest_palindrome("") == ""
+assert longest_palindrome("aaaaaa") == "aaaaaa"
+
+# Cross-check longest length and total count against O(n^3) brute force
+for text in ("", "a", "ab", "aa", "aaa", "abacaba", "racecarx", "abbaeae"):
+    subs = [text[i:j] for i in range(len(text)) for j in range(i + 1, len(text) + 1) if text[i:j] == text[i:j][::-1]]
+    got = longest_palindrome(text)
+    assert got == got[::-1] and got in text
+    assert len(got) == max((len(x) for x in subs), default=0)
+    assert count_palindromes(text) == len(subs)
+```
+
+```typescript check
+assert.ok(['bab', 'aba'].includes(longestPalindrome('babad')));
+assert.equal(longestPalindrome('cbbd'), 'bb');
+assert.equal(longestPalindrome('abba'), 'abba');
+assert.equal(longestPalindrome('a'), 'a');
+assert.equal(longestPalindrome(''), '');
+assert.equal(longestPalindrome('aaaaaa'), 'aaaaaa');
+assert.equal(countPalindromes('aaa'), 6);
+assert.equal(countPalindromes('abc'), 3);
+assert.equal(countPalindromes('abacaba'), 12);
+assert.equal(countPalindromes(''), 0);
+```
+
+## Why it is $O(n)$
+
+Despite the nested `while` loop, every **successful** step of the `while` loop advances `right`:
+
+- If `p[mirror] < right - i`, the palindrome around `mirror` stopped strictly inside the outer palindrome. By symmetry, the characters just outside `p[i]` also mismatch, so the `while` loop executes **zero** expansions.
+- Otherwise `p[i]` starts at `right - i` (or `0` when `i >= right`), so every single step of the `while` loop pushes `i + p[i]` strictly past `right` — and `right` immediately updates to match.
+
+Because `right` starts at `0`, never decreases, and stops at `len(t) - 1 = 2n + 2`, the total number of successful expansions across the whole string is at most $2n + 2$. Each centre has at most one failed comparison, giving **$O(n)$ amortised time** and **$O(n)$ space**.
+
+## Mistakes people make
+
+- **Forgetting to cap `p[i]` at `right - i`.** If `p[mirror]` extends past the left boundary of the outer palindrome, symmetry stops holding outside `[2 * center - right, right]`.
+- **Choosing separators that can appear in `s`.** If `#`, `^` or `$` can occur in the input, transform into an array of tokens (or use sentinel values outside the alphabet).
+- **Miscomputing the original start index.** With `t = "^#" + "#".join(s) + "#$"`, `start` is `(i - p[i]) // 2` for both odd and even palindromes; without the leading `^`, the formula shifts by 1.
+
+## Wrap-up
+
+<Takeaways>
+
+- Inserting `#` between characters turns both odd and even palindromes into odd-length palindromes whose radius equals the original palindrome length.
+- Inside the rightmost known palindrome `[2 * center - right, right]`, initialise `p[i] = min(right - i, p[2 * center - i])`.
+- Every successful expansion moves `right` strictly forward, proving $O(n)$ time and $O(n)$ space.
+
+</Takeaways>
+
+<SelfTest question="Why can't the while loop expand at all when p[mirror] is strictly less than right - i?">
+Because the mirror palindrome is completely contained inside the outer palindrome around `center`, including the mismatching characters just beyond its edges. By symmetry, the same mismatch already exists just beyond `p[mirror]` around `i`.
+</SelfTest>
+
+<SelfTest question="How do you count the total number of palindromic substrings from Manacher's array p?">
+Each radius `r = p[i]` represents `(r + 1) // 2` distinct palindromes centred at `i` (lengths `r, r - 2, ...` down to `1` or `2`). Summing `(r + 1) // 2` over all `i` counts every palindromic substring in $O(n)$.
+</SelfTest>

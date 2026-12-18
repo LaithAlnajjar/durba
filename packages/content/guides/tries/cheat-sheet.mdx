@@ -17,6 +17,10 @@ patterns:
     approach: A hash set
     invariant: No beginnings are needed
     mistake: Building a trie for it
+  - clue: Maximum XOR of two numbers in a list
+    approach: Binary trie over bits from MSB to LSB; greedily take the opposite bit `1 - bit`
+    invariant: Every prefix in the trie shares the highest bits, and choosing `1 - bit` beats any lower-bit gain
+    mistake: Walking from LSB to MSB, or omitting leading zeros so numbers have different depths
 ---
 
 ## Template
@@ -90,6 +94,7 @@ A dictionary of dictionaries is the shortest version in Python. Choose a key suc
 | insert, search, prefix | $O(L)$ |
 | a pattern with $d$ dots | up to $26^d$ ways, never more than all nodes |
 | words on a board | $O(m n \cdot 3^{L})$, whatever the number of words |
+| maximum XOR (binary trie) | $O(n \log M)$ for values up to $M$ |
 
 Space: at most one node per letter of all words.
 

@@ -136,6 +136,7 @@ assert best_trade([5, 3, 8, 2, 4]) == 5
 assert best_trade([9, 6, 4, 1]) == 0
 assert best_trade([7]) == 0
 assert best_trade([4, 4, 4]) == 0
+assert best_trade([1, 5, 2, 9]) == 8
 ```
 
 ```typescript check
@@ -143,7 +144,20 @@ assert.equal(bestTrade([5, 3, 8, 2, 4]), 5);
 assert.equal(bestTrade([9, 6, 4, 1]), 0);
 assert.equal(bestTrade([7]), 0);
 assert.equal(bestTrade([4, 4, 4]), 0);
+assert.equal(bestTrade([1, 5, 2, 9]), 8);
 ```
+
+Trace the fixed code on `[5, 3, 8, 2, 4]` from start to finish:
+
+| Price | `price - cheapest` | `best` | `cheapest` after |
+|---|---|---|---|
+| 5 | 5 - 5 = 0 | 0 | 5 |
+| 3 | 3 - 5 = -2 | 0 | 3 |
+| 8 | 8 - 3 = 5 | 5 | 3 |
+| 2 | 2 - 3 = -1 | 5 | 2 |
+| 4 | 4 - 2 = 2 | 5 | 2 |
+
+Every row matches what we worked out by hand, and `best` ends at 5.
 
 <Callout kind="trap">
 Starting values cause a large share of interview bugs. When you look for a smallest value, start from a

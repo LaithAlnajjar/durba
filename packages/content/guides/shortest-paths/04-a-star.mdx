@@ -1,0 +1,261 @@
+---
+title: A* search
+summary: Steer Dijkstra toward the goal with an underestimate of the remaining distance.
+minutes: 14
+status: draft
+---
+
+[Dijkstra](/learn/shortest-paths/dijkstra) spreads out equally in every direction, like water on a flat floor. If you want the shortest path from London to Edinburgh, Dijkstra explores Cornwall and Kent before it ever reaches Yorkshire.
+
+When you have only **one goal** and some sense of how far away it still is, you can steer the heap toward it. That's **A\*** (pronounced "A-star").
+
+## Guided search with a heuristic
+
+Keep two numbers for every open node $u$:
+
+- $g(u)$: the true shortest distance found so far from `start` to $u$ (the exact number Dijkstra tracks).
+- $h(u)$: a **heuristic** — a fast guess of the remaining distance from $u$ to `goal`.
+
+Order the heap by their sum:
+
+$$
+f(u) = g(u) + h(u)
+$$
+
+At each step, pop the node with the smallest $f(u)$, expand its neighbours, and update $g(v)$ and `parent[v]` whenever a shorter route to $v$ is found. Stop as soon as `goal` comes out of the heap.
+
+The only rule $h$ must obey is **admissibility**:
+
+$$
+0 \le h(u) \le d^*(u, \text{goal})
+$$
+
+In plain words, the heuristic must **never overestimate** the true shortest distance remaining, and $h(\text{goal}) = 0$.
+
+### Why admissibility guarantees optimality
+
+Suppose `goal` is about to be popped from the heap with some distance $g(\text{goal}) > d^*(\text{start}, \text{goal})$ (a suboptimal path). Because $h(\text{goal}) = 0$, its priority is $f(\text{goal}) = g(\text{goal})$.
+
+Now trace a true shortest path from `start` to `goal`. Since `start` was expanded and `goal` hasn't been reached optimally yet, there must be some first node $y$ on that optimal path currently sitting in the heap with its true optimal distance $g(y) = d^*(\text{start}, y)$. Because $h$ never overestimates:
+
+$$
+f(y) = g(y) + h(y) \le d^*(\text{start}, y) + d^*(y, \text{goal}) = d^*(\text{start}, \text{goal}) < g(\text{goal}) = f(\text{goal})
+$$
+
+So $y$ has a strictly smaller priority than `goal`, which means the heap would have popped $y$ first — a contradiction. When `goal` is popped, its distance must be optimal.
+
+<Callout kind="invariant">
+Every unexpanded node $y$ on an optimal path to the goal has $f(y) \le d^*(\text{start}, \text{goal})$, so the heap can never pop `goal` with a suboptimal distance first.
+</Callout>
+
+Notice one subtlety: if $h$ is only admissible (not **consistent**, meaning $h(u) \le \text{cost}(u, v) + h(v)$ for every edge), an intermediate node $u$ could theoretically be popped before its final $g(u)$ is known and need re-opening later — though our stale-entry check `if g > best[node]: continue` handles re-opening automatically because we never mark a node permanently closed! All standard geometric heuristics (Manhattan and Euclidean distance) are both admissible and consistent, so every node is expanded at most once.
+
+## Choosing a heuristic on a grid
+
+The heuristic must match the allowed moves:
+
+| Allowed moves | Step cost | Admissible heuristic $h((r, c), (gr, gc))$ |
+|---|---|---|
+| 4 directions (up, down, left, right) | 1 | **Manhattan distance:** $\|r - gr\| + \|c - gc\|$ |
+| 8 directions or free movement | Euclidean length | **Euclidean distance:** $\sqrt{(r - gr)^2 + (c - gc)^2}$ |
+| 8 directions, diagonal costs 1 | 1 | **Chebyshev distance:** $\max(\|r - gr\|, \|c - gc\|)$ |
+
+On a 4-direction grid, Euclidean distance is also admissible (a straight line is never longer than walking along grid lines), but Manhattan distance is **tighter** — closer to the true cost, so A\* explores fewer cells. Conversely, Manhattan distance is **not** admissible if diagonal moves of cost 1 are allowed, because it can overestimate by up to a factor of 2.
+
+## Implementation on a grid
+
+Here is A\* finding the shortest path across a 4-direction grid (`0` is open, `1` is a wall), returning both the distance and the rebuilt path:
+
+<CodePair>
+
+```python
+from heapq import heappop, heappush
+
+def a_star_grid(
+    grid: list[list[int]],
+    start: tuple[int, int],
+    goal: tuple[int, int],
+) -> tuple[int, list[tuple[int, int]]]:
+    rows, cols = len(grid), len(grid[0])
+    if grid[start[0]][start[1]] == 1 or grid[goal[0]][goal[1]] == 1:
+        return -1, []
+
+    def heuristic(pos: tuple[int, int]) -> int:
+        return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
+
+    best_g: dict[tuple[int, int], int] = {start: 0}
+    parent: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
+    heap: list[tuple[int, int, tuple[int, int]]] = [(heuristic(start), 0, start)]
+
+    while heap:
+        _, g, pos = heappop(heap)
+        if g > best_g[pos]:
+            continue
+        if pos == goal:
+            path: list[tuple[int, int]] = []
+            cur: tuple[int, int] | None = goal
+            while cur is not None:
+                path.append(cur)
+                cur = parent[cur]
+            path.reverse()
+            return g, path
+
+        r, c = pos
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if not (0 <= nr < rows and 0 <= nc < cols) or grid[nr][nc] == 1:
+                continue
+            nxt = (nr, nc)
+            ng = g + 1
+            if ng < best_g.get(nxt, rows * cols + 1):
+                best_g[nxt] = ng
+                parent[nxt] = pos
+                heappush(heap, (ng + heuristic(nxt), ng, nxt))
+
+    return -1, []
+```
+
+```typescript
+type Cell = [number, number];
+
+function aStarGrid(
+  grid: number[][],
+  start: Cell,
+  goal: Cell,
+): { distance: number; path: Cell[] } {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  if (grid[start[0]][start[1]] === 1 || grid[goal[0]][goal[1]] === 1) {
+    return { distance: -1, path: [] };
+  }
+
+  const key = ([r, c]: Cell) => r * cols + c;
+  const heuristic = ([r, c]: Cell) => Math.abs(r - goal[0]) + Math.abs(c - goal[1]);
+
+  const bestG = new Map<number, number>([[key(start), 0]]);
+  const parent = new Map<number, Cell | null>([[key(start), null]]);
+  const heap = new Heap<[f: number, g: number, cell: Cell]>((a, b) => a[0] < b[0]);
+  heap.push([heuristic(start), 0, start]);
+
+  while (heap.size > 0) {
+    const [, g, pos] = heap.pop()!;
+    const k = key(pos);
+    if (g > bestG.get(k)!) continue;
+    if (pos[0] === goal[0] && pos[1] === goal[1]) {
+      const path: Cell[] = [];
+      let cur: Cell | null = goal;
+      while (cur !== null) {
+        path.push(cur);
+        cur = parent.get(key(cur)) ?? null;
+      }
+      path.reverse();
+      return { distance: g, path };
+    }
+
+    const [r, c] = pos;
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]] as Cell[]) {
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || grid[nr][nc] === 1) continue;
+      const nxt: Cell = [nr, nc];
+      const nk = key(nxt);
+      const ng = g + 1;
+      if (ng >= (bestG.get(nk) ?? Infinity)) continue;
+      bestG.set(nk, ng);
+      parent.set(nk, pos);
+      heap.push([ng + heuristic(nxt), ng, nxt]);
+    }
+  }
+
+  return { distance: -1, path: [] };
+}
+```
+
+</CodePair>
+
+```python check
+grid = [
+    [0, 0, 0, 0],
+    [1, 1, 0, 1],
+    [0, 0, 0, 0],
+    [0, 1, 1, 0],
+]
+dist, path = a_star_grid(grid, (0, 0), (3, 3))
+assert dist == 6
+assert path[0] == (0, 0) and path[-1] == (3, 3) and len(path) == 7
+assert all(grid[r][c] == 0 for r, c in path)
+assert all(abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1 for a, b in zip(path, path[1:]))
+
+# Detour around a U-shaped wall
+wall = [
+    [0, 1, 0],
+    [0, 1, 0],
+    [0, 0, 0],
+]
+assert a_star_grid(wall, (0, 0), (0, 2)) == (6, [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2)])
+
+# Start equals goal, and unreachable goal
+assert a_star_grid(grid, (0, 0), (0, 0)) == (0, [(0, 0)])
+blocked = [[0, 1], [1, 0]]
+assert a_star_grid(blocked, (0, 0), (1, 1)) == (-1, [])
+```
+
+```typescript check
+const grid = [
+  [0, 0, 0, 0],
+  [1, 1, 0, 1],
+  [0, 0, 0, 0],
+  [0, 1, 1, 0],
+];
+const res = aStarGrid(grid, [0, 0], [3, 3]);
+assert.equal(res.distance, 6);
+assert.deepEqual(res.path[0], [0, 0]);
+assert.deepEqual(res.path[res.path.length - 1], [3, 3]);
+assert.equal(res.path.length, 7);
+
+const wall = [
+  [0, 1, 0],
+  [0, 1, 0],
+  [0, 0, 0],
+];
+assert.deepEqual(aStarGrid(wall, [0, 0], [0, 2]), {
+  distance: 6,
+  path: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2]],
+});
+assert.deepEqual(aStarGrid(grid, [0, 0], [0, 0]), { distance: 0, path: [[0, 0]] });
+assert.deepEqual(aStarGrid([[0, 1], [1, 0]], [0, 0], [1, 1]), { distance: -1, path: [] });
+```
+
+<Visualizer algo="a-star" />
+
+## When A* degrades to Dijkstra
+
+Setting $h(u) = 0$ for every node turns $f(u) = g(u)$ — A\* literally **is** Dijkstra. More subtly, even with a good heuristic, A\* can still visit $O(V)$ nodes in the worst case:
+
+- **No path exists:** A\* must exhaust every reachable cell before concluding the goal is unreachable.
+- **Large U-shaped obstacles:** the heuristic pulls the search straight into the dead end before the true detour around the outside becomes cheaper.
+- **Weak heuristics:** if $h(u)$ is much smaller than the true cost (for instance, Euclidean distance on a weighted road network with huge edge weights), $g(u)$ dominates and A\* behaves like Dijkstra.
+
+So A\* has the same **worst-case** bound as Dijkstra, $O(E \log V)$, while visiting a tiny fraction of the graph on open maps and grids.
+
+## Mistakes people make
+
+- **Using an inadmissible heuristic.** Overestimating the remaining distance (such as using Manhattan distance when diagonals cost 1, or multiplying $h$ by 2) can pop the goal on a longer path first.
+- **Ordering the heap by $h(u)$ alone.** That is greedy best-first search: it ignores the distance already travelled and does not guarantee shortest paths.
+- **Putting $f(u)$ into `best_g` instead of $g(u)$.** Compare and store the true distance $g(u)$; use $f(u) = g(u) + h(u)$ only as the heap priority.
+
+## Wrap-up
+
+<Takeaways>
+
+- A\* is Dijkstra whose heap sorts by $f(u) = g(u) + h(u)$ instead of $g(u)$ alone.
+- An admissible heuristic ($0 \le h(u) \le d^*(u, \text{goal})$) guarantees the first time `goal` is popped is optimal.
+- Use Manhattan distance for 4-direction grids and Euclidean distance when diagonal or free movement is allowed.
+- Worst-case complexity is still $O(E \log V)$; with $h = 0$ or deep dead ends, A\* degrades to Dijkstra.
+
+</Takeaways>
+
+<SelfTest question="What happens if you set the heuristic h(u) = 0 for every node in A*?">
+Then $f(u) = g(u)$, so A* becomes plain Dijkstra's algorithm. It still finds the shortest path, just without any directional guidance.
+</SelfTest>
+
+<SelfTest question="Why is Manhattan distance inadmissible on a grid where diagonal moves also cost 1?">
+Moving from `(0, 0)` to `(1, 1)` takes 1 diagonal step, but Manhattan distance estimates $|1 - 0| + |1 - 0| = 2$. Because it overestimates the true remaining distance, A* can miss the optimal path.
+</SelfTest>

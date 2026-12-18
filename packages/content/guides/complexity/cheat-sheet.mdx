@@ -21,6 +21,10 @@ patterns:
     approach: Add up a whole run and divide
     invariant: Enough cheap steps pay for each expensive one
     mistake: Mixing up amortised and average
+  - clue: Input constraints are given up front
+    approach: Plug the largest n into candidate growth rates against a ~10M step budget
+    invariant: Any valid approach must fit both the time and memory budgets
+    mistake: Trying $O(n^2)$ when $n = 100{,}000$, or over-engineering when $n \le 20$
 ---
 
 ## Growth rates

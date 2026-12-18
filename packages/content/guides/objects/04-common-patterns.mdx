@@ -180,6 +180,8 @@ The book version gives each state its **own class**, with a method for each acti
 
 When each state also carries its own data (only a paid order has a receipt), give it its own type, as in [states that can't exist](/learn/objects/keep-the-rules-inside#states-that-cant-exist).
 
+And when the interviewer adds a twist — *"now allow a refund from `shipped`, but only within 30 days"* — you add one transition to the table plus a guard that checks the injected clock. Nothing else has to move.
+
 ## Adapter: make a foreign shape fit
 
 You charge cards through a payment company's library. Its method is called `createCharge`, it wants an object with `amount` and `currency`, and it returns something with an `id`. You can't change it. Your shop shouldn't have to know it either.
@@ -225,9 +227,65 @@ That's an **adapter**. Switching to another payment company is now one new class
 
 ## Command: an action as an object
 
-A text editor needs **undo**. If every change is a method call, it's gone once it's done. Make each change an **object** with two methods, `do` and `undo`, and keep a stack of the ones that were done. Undo takes the last one off and calls its `undo`.
+A text editor needs **undo**. If every change is a method call, it's gone once it's done. Make each change an **object** with two methods, `execute` and `undo`, and keep a stack of the ones that were done. Undo pops the last one off and calls its `undo`:
 
-The same idea fits a queue of jobs to run later, or a list of actions to replay. Whenever you need to store, delay or reverse an action, make it an object.
+```typescript
+interface Command {
+  execute(): void;
+  undo(): void;
+}
+
+class TextBuffer {
+  text = '';
+}
+
+class AppendCommand implements Command {
+  readonly #buf: TextBuffer;
+  readonly #added: string;
+
+  constructor(buf: TextBuffer, added: string) {
+    this.#buf = buf;
+    this.#added = added;
+  }
+
+  execute(): void {
+    this.#buf.text += this.#added;
+  }
+
+  undo(): void {
+    this.#buf.text = this.#buf.text.slice(0, this.#buf.text.length - this.#added.length);
+  }
+}
+
+class History {
+  readonly #done: Command[] = [];
+
+  run(cmd: Command): void {
+    cmd.execute();
+    this.#done.push(cmd);
+  }
+
+  undo(): void {
+    this.#done.pop()?.undo();
+  }
+}
+```
+
+```typescript check
+const buf = new TextBuffer();
+const history = new History();
+history.run(new AppendCommand(buf, 'hello'));
+history.run(new AppendCommand(buf, ' world'));
+assert.equal(buf.text, 'hello world');
+history.undo();
+assert.equal(buf.text, 'hello');
+history.undo();
+assert.equal(buf.text, '');
+history.undo(); // empty history is a safe no-op
+assert.equal(buf.text, '');
+```
+
+The same idea fits a queue of jobs to run later, or a list of actions to replay. Whenever you need to store, delay or reverse an action, make it an object. Need **redo** as a follow-up? Push each undone command onto a second `#undone` stack, and clear `#undone` whenever a fresh `run` happens.
 
 ## Singleton: exactly one, and why to be careful
 

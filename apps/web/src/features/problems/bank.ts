@@ -17,6 +17,7 @@ import {
   practice,
   recentReports,
   reports,
+  type Topic,
   topicOfPattern,
 } from '@lt/content';
 import { getChapters } from '@/shared/guides';
@@ -25,8 +26,10 @@ import type { PlacedProblem, PracticeRow } from '@/shared/problems/practice-list
 const dir = join(process.cwd(), '../../packages/content/problems');
 
 let problems: Problem[] | undefined;
+let problemsBySlug: Map<string, Problem> | undefined;
 let ownProblems: Map<string, OwnProblem> | undefined;
 let placedProblems: PlacedProblem[] | undefined;
+let placedBySlug: Map<string, PlacedProblem> | undefined;
 let asked: Map<string, AskedProblem> | undefined;
 let hints: Record<string, Hints> | undefined;
 
@@ -109,11 +112,17 @@ export function getProblemsInStudyOrder(): Problem[] {
   return getProblems().toSorted((a, b) => at(a) - at(b));
 }
 
+/** The curriculum topic a problem belongs to, if any. */
+export function getTopic(slug: string): Topic | undefined {
+  placedBySlug ??= new Map(getPlacedProblems().map((p) => [p.slug, p]));
+  const topicSlug = placedBySlug.get(slug)?.topic;
+  return topicSlug ? findTopic(topicSlug) : undefined;
+}
+
 /** The topic a problem is sorted under, or its own group for a Core Skill without one. */
 export function getTopicName(slug: string): string {
-  const topic = getPlacedProblems().find((p) => p.slug === slug)?.topic;
-  const problem = getProblems().find((p) => p.slug === slug);
-  return (topic && findTopic(topic)?.title) ?? problem?.pattern ?? '';
+  problemsBySlug ??= new Map(getProblems().map((p) => [p.slug, p]));
+  return getTopic(slug)?.title ?? problemsBySlug.get(slug)?.pattern ?? '';
 }
 
 function placeProblems(): PlacedProblem[] {

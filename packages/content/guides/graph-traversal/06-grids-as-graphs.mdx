@@ -54,11 +54,13 @@ function area(grid: number[][], r: number, c: number): number {
 ```python check
 assert area([[1, 1, 0], [0, 1, 0], [1, 0, 1]], 0, 0) == 3
 assert area([[0]], 0, 0) == 0
+assert area([[1]], -1, 0) == 0
 ```
 
 ```typescript check
 assert.equal(area([[1, 1, 0], [0, 1, 0], [1, 0, 1]], 0, 0), 3);
 assert.equal(area([[0]], 0, 0), 0);
+assert.equal(area([[1]], -1, 0), 0);
 ```
 
 Here, the grid itself serves as the chalk: land that's been seen turns into water. It saves a set. But it changes the input, so ask whether you may.

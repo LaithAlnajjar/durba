@@ -129,6 +129,8 @@ assert.ok(!isBalanced(treeFrom([1, 2, 2, 3, null, null, 3, 4, null, null, 4])));
 
 Now every node is visited once: $O(n)$.
 
+<Visualizer algo="tree-balanced" />
+
 <Callout kind="insight">
 A special value like -1 is short, but it has to be impossible as a real answer. If there's no such value, return two things: `(height, balanced)`.
 </Callout>

@@ -65,7 +65,7 @@ assert backlog == 72_000 and backlog / done / 60 == 15
 assert 5000 / 50 == 100
 ```
 
-So watch the **age of the oldest message**. The length says little: 10,000 messages are fine if they're gone in five seconds. But if the oldest has been waiting for ten minutes, something's wrong.
+So watch the **age of the oldest message** (consumer lag). The length says little: 10,000 messages are fine if they're gone in five seconds. But if the oldest has been waiting for ten minutes, something's wrong. When lag crosses your safety threshold, apply **backpressure**: scale workers if the downstream store can take it, or shed non-critical work upstream with `429` before the queue fills disk or delivers hour-old results.
 
 ## The one that always fails
 
@@ -92,8 +92,49 @@ There are two families, and it helps to know the difference.
 
 "Send this e-mail" is a job. "A ticket was sold" is a fact, and the statistics, the hall and the e-mail service all want to know. You also don't always need a separate system: a table in your database with a `done_at` column is a fine queue for hundreds of jobs a second.
 
+## Stream processing: windows, watermarks and state
+
+Often you don't just handle one event at a time — you compute continuous answers over an endless log of events: *"clicks per ad in the last 5 minutes"*, *"alert if one card is used in two countries within 10 minutes"*, or *"live top-10 trending videos"*. That is **stream processing** (Apache Flink, Kafka Streams).
+
+<Diagram id="stream-pipeline" caption="Events are partitioned by key. Each worker keeps local windowed state, checkpoints it with log offsets, and upserts to the sink." />
+
+### Slicing an infinite stream into windows
+
+You cannot wait for an infinite stream to end before counting, so you slice it into **windows**:
+
+| Window | Shape | Example |
+| --- | --- | --- |
+| **Tumbling** | fixed length, non-overlapping | 12:00–12:05, 12:05–12:10 — clean billing or per-minute rollups |
+| **Sliding (hopping)** | fixed length, advancing by a smaller step | 5-minute count emitted every 1 minute — smooth moving averages and alerts |
+| **Session** | dynamic length per key, closed after a quiet gap | one user's clicks until 30 minutes of inactivity — funnels and engagement |
+
+### Event time, processing time and watermarks
+
+Every event has two timestamps: **event time** (when the user actually clicked on their phone) and **processing time** (when your stream worker received it).
+
+If a user's phone goes through a tunnel and uploads clicks two minutes late, grouping by processing time puts those clicks into the wrong minute — and replaying yesterday's log produces a completely different answer. Serious pipelines therefore group by **event time**.
+
+That creates a subtle problem: if events can arrive out of order, when is the 12:00–12:05 window finished? The engine tracks a **watermark** — a moving timestamp saying *"we believe no more events older than $T$ will arrive"* (for instance, `max_event_time_seen - 30 seconds`):
+
+- A **tight watermark** (5 seconds) gives quick answers but drops or misclassifies slightly late phones.
+- A **loose watermark** (2 minutes) catches late events at the cost of waiting longer before emitting final results.
+- Events arriving *after* the watermark can be sent to a late-data side output or trigger a corrective update to the sink.
+
+### Stateful aggregation and checkpointing
+
+Maintaining running counts for a million ads requires **state** — usually stored locally on each worker (such as an embedded RocksDB instance) partitioned by the same key as the log.
+
+If a worker crashes, replaying a week of raw events to rebuild its counters would take hours. Instead, the engine periodically writes a **checkpoint**: a consistent snapshot of both the local state and the exact **log offsets** consumed so far, saved to durable object storage (like S3). On restart, a replacement worker loads the last checkpoint and replays only the few seconds of events since that offset.
+
+### What “exactly-once processing” really means
+
+Even in a stream processor, networks still deliver messages at least once. What systems like Flink and Kafka call **exactly-once semantics** is really two safeguards working together:
+
+1. **Transactional offset commits:** inside the streaming platform (read from Kafka → aggregate → write to Kafka), the output records, state checkpoint and consumer offsets are committed atomically so partial results are never visible.
+2. **Idempotent sinks:** when writing to an external database, upsert by a deterministic key such as `(ad_id, window_start)`. If a worker crashes and replays the last 10 seconds from its checkpoint, it overwrites the exact same bucket with the exact same total instead of adding to it twice.
+
 <Callout kind="interview">
-For each arrow in your drawing, say whether the user waits for it. Draw the ones they don't wait for as dashed. Then say what the user sees meanwhile, and what happens if the work fails five times.
+For each arrow in your drawing, say whether the user waits for it. Draw the ones they don't wait for as dashed. Then say what the user sees meanwhile, and what happens if the work fails five times. If you add a stream processor for real-time metrics, name the window, event-time watermark, and idempotent sink key.
 </Callout>
 
 <Takeaways>
@@ -101,7 +142,8 @@ For each arrow in your drawing, say whether the user waits for it. Draw the ones
 - Ask of each step: does the user need this to go on?
 - Say "done" after the work. Then nothing is lost, but some things happen twice.
 - A queue evens out a rush. It doesn't give you more workers.
-- Watch the oldest message, and put aside what always fails.
+- Watch the oldest message, apply backpressure if lag climbs, and put aside what always fails.
+- Stream processing slices logs with tumbling, sliding or session windows using event time, watermarks, checkpoints and idempotent sinks.
 
 </Takeaways>
 
@@ -114,5 +156,11 @@ After a while the queue shows the message again, another worker takes it, and th
 <SelfTest question="The queue has 200,000 messages. Is that a problem?">
 
 You can't tell from the number. Look at how old the oldest one is, and whether it's getting older. If they're all done within seconds, it's fine. If the age keeps growing, you have too few workers or something is stuck.
+
+</SelfTest>
+
+<SelfTest question="Why do stream processors group by event time with a watermark rather than processing time?">
+
+Network delays and offline phones deliver events late and out of order. Processing time puts late events in the wrong bucket and breaks deterministic replays. Grouping by event time keeps windows accurate, and the watermark decides how long to wait for late arrivals before closing a window.
 
 </SelfTest>

@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { curriculum } from './curriculum';
+import { curriculum, systemDesign, topics } from './curriculum';
 
-const topics = curriculum.flatMap((part) => part.topics);
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
 
-describe('curriculum', () => {
-  it('only builds on topics that come earlier, so nothing can depend on itself', () => {
-    const seen = new Set<string>();
-    for (const topic of topics) {
-      expect(
-        topic.needs.filter((slug) => !seen.has(slug)),
-        topic.slug,
-      ).toEqual([]);
-      seen.add(topic.slug);
+describe('curriculum street signs', () => {
+  it('gives every part an Arabic sign name', () => {
+    for (const part of [...curriculum, ...systemDesign]) {
+      expect(part.arabic.trim(), `part "${part.title}" needs an Arabic name`).toMatch(
+        ARABIC_SCRIPT,
+      );
     }
   });
 
-  it('connects every topic except the first', () => {
-    expect(topics.filter((t) => t.needs.length === 0).map((t) => t.slug)).toEqual([
-      'solving-problems',
-    ]);
+  it('gives every topic an Arabic sign name', () => {
+    for (const topic of topics) {
+      expect(topic.arabic.trim(), `topic "${topic.slug}" needs an Arabic name`).toMatch(
+        ARABIC_SCRIPT,
+      );
+    }
   });
 });

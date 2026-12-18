@@ -64,6 +64,8 @@ b = [1, 1, 1, 2, 2, 3]
 assert b[:keep_if(b, lambda n, nums, w: w < 2 or n != nums[w - 2])] == [1, 1, 2, 2, 3]
 c = [1, 1, 2]
 assert c[:keep_if(c, lambda n, nums, w: w < 1 or n != nums[w - 1])] == [1, 2]
+assert keep_if([], lambda n, nums, w: True) == 0
+assert keep_if([3, 3], lambda n, nums, w: n != 3) == 0
 ```
 
 ```typescript check
@@ -72,6 +74,8 @@ const kept = keepIf(b, (n, nums, w) => w < 2 || n !== nums[w - 2]);
 assert.deepEqual(b.slice(0, kept), [1, 1, 2, 2, 3]);
 const a = [3, 2, 2, 3];
 assert.deepEqual(a.slice(0, keepIf(a, (n) => n !== 3)), [2, 2]);
+assert.equal(keepIf([], () => true), 0);
+assert.equal(keepIf([3, 3], (n) => n !== 3), 0);
 ```
 
 | Problem | A value stays if… |
@@ -122,12 +126,24 @@ assert z == [4, 7, 2, 0, 0]
 y = [1, 2]
 move_zeroes(y)
 assert y == [1, 2]
+empty: list[int] = []
+move_zeroes(empty)
+assert empty == []
+zeros = [0, 0]
+move_zeroes(zeros)
+assert zeros == [0, 0]
 ```
 
 ```typescript check
 const z = [0, 4, 0, 7, 2];
 moveZeroes(z);
 assert.deepEqual(z, [4, 7, 2, 0, 0]);
+const empty: number[] = [];
+moveZeroes(empty);
+assert.deepEqual(empty, []);
+const zeros = [0, 0];
+moveZeroes(zeros);
+assert.deepEqual(zeros, [0, 0]);
 ```
 
 On `[0, 4, 0, 7, 2]`:
@@ -161,7 +177,7 @@ def is_subsequence(small: str, big: str) -> bool:
 function isSubsequence(small: string, big: string): boolean {
   let waiting = 0;
   for (const letter of big) {
-    if (letter === small[waiting]) waiting++;
+    if (waiting < small.length && letter === small[waiting]) waiting++;
   }
   return waiting === small.length;
 }
@@ -170,13 +186,16 @@ function isSubsequence(small: string, big: string): boolean {
 </CodePair>
 
 ```python check
-assert is_subsequence("ace", "abcde") and not is_subsequence("aec", "abcde") and is_subsequence("", "x")
+assert is_subsequence("ace", "abcde") and not is_subsequence("aec", "abcde")
+assert is_subsequence("", "x") and is_subsequence("", "") and not is_subsequence("a", "")
 ```
 
 ```typescript check
 assert.equal(isSubsequence('ace', 'abcde'), true);
 assert.equal(isSubsequence('aec', 'abcde'), false);
 assert.equal(isSubsequence('', 'x'), true);
+assert.equal(isSubsequence('', ''), true);
+assert.equal(isSubsequence('a', ''), false);
 ```
 
 **Why take the first match you see?** Taking it early leaves the most letters for the rest. If some other way works, then so does this one.

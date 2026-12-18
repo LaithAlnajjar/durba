@@ -72,16 +72,17 @@ function mostMoney(money: number[]): number {
 ```python check
 assert most_money([3, 8, 4, 2, 9, 5]) == 17
 assert most_money([2, 1, 1, 2]) == 4
-assert most_money([]) == 0
+assert most_money([7]) == 7 and most_money([]) == 0
 ```
 
 ```typescript check
 assert.equal(mostMoney([3, 8, 4, 2, 9, 5]), 17);
 assert.equal(mostMoney([2, 1, 1, 2]), 4);
+assert.equal(mostMoney([7]), 7);
 assert.equal(mostMoney([]), 0);
 ```
 
-Or you avoid it, by jumping back **two** houses when you take one. Then the one in between is left for certain. That's what the walkthrough does.
+Or you avoid it, by jumping back **two** houses when you take one. Then the one in between is left for certain. That's what the walkthrough does. Both run in $O(n)$ time and $O(1)$ space when you keep only two variables.
 
 Written [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo), the sentence for `best[i]` becomes the function itself:
 
@@ -130,7 +131,7 @@ assert.equal(mostMoney([2, 1, 1, 2]), 4);
 assert.equal(mostMoney([]), 0);
 ```
 
-It goes as deep as there are houses. For a street of 100, that's fine. For 100,000, use the loop above.
+It takes $O(n)$ time and $O(n)$ space, and goes as deep as there are houses. For a street of 100, that's fine. For 100,000, use the loop above.
 
 Both are right. The first is longer, but it goes further. If a rule is added, such as "after a theft he has to rest for two days", you only add one more case. You'll see that again as a [small machine with a few states](/learn/dp-advanced).
 

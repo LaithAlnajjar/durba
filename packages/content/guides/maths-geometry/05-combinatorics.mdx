@@ -1,0 +1,210 @@
+---
+title: Counting with combinations
+summary: Choose k items from n using Pascal's triangle or precomputed factorials modulo a prime.
+minutes: 14
+status: draft
+---
+
+How many ways can you pick $k$ items out of $n$ when order doesn't matter? That number is the binomial coefficient $\binom{n}{k}$, read "$n$ choose $k$":
+
+$$
+\binom{n}{k} = \frac{n!}{k!\,(n - k)!}
+$$
+
+Computing factorials directly overflows fixed-width integers by $n = 21$, and dividing modulo a prime doesn't work the way ordinary division does. Two standard techniques handle both small and large inputs cleanly.
+
+## Pascal's triangle
+
+Focus on one particular item among the $n$. Any choice of $k$ items either **includes** it (leaving $k - 1$ to choose from the other $n - 1$) or **skips** it (leaving $k$ to choose from the other $n - 1$):
+
+$$
+\binom{n}{k} = \binom{n - 1}{k - 1} + \binom{n - 1}{k}
+$$
+
+With base cases $\binom{n}{0} = \binom{n}{n} = 1$, every entry is simply the sum of the two entries above it. Because it uses **only addition**, it works for exact integers and even modulo a **non-prime** modulus $m$ where modular inverses don't exist.
+
+Keeping a single row and updating it **backwards** (so `row[j - 1]` still holds the previous row's value) computes $\binom{n}{k}$ in $O(n \cdot k)$ time and $O(k)$ space:
+
+<CodePair>
+
+```python
+def ncr_pascal(n: int, k: int) -> int:
+    if k < 0 or k > n:
+        return 0
+    k = min(k, n - k)  # symmetry: C(n, k) == C(n, n - k)
+    row = [1] + [0] * k
+    for i in range(1, n + 1):
+        for j in range(min(i, k), 0, -1):
+            row[j] += row[j - 1]
+    return row[k]
+```
+
+```typescript
+function ncrPascal(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  k = Math.min(k, n - k); // symmetry: C(n, k) === C(n, n - k)
+  const row = [1, ...new Array<number>(k).fill(0)];
+  for (let i = 1; i <= n; i++) {
+    for (let j = Math.min(i, k); j > 0; j--) row[j] += row[j - 1];
+  }
+  return row[k];
+}
+```
+
+</CodePair>
+
+```python check
+assert ncr_pascal(5, 2) == 10
+assert ncr_pascal(6, 0) == 1 and ncr_pascal(6, 6) == 1
+assert ncr_pascal(6, 7) == 0 and ncr_pascal(6, -1) == 0
+assert ncr_pascal(10, 3) == ncr_pascal(10, 7) == 120
+assert ncr_pascal(20, 10) == 184756
+```
+
+```typescript check
+assert.equal(ncrPascal(5, 2), 10);
+assert.equal(ncrPascal(6, 0), 1);
+assert.equal(ncrPascal(6, 6), 1);
+assert.equal(ncrPascal(6, 7), 0);
+assert.equal(ncrPascal(6, -1), 0);
+assert.equal(ncrPascal(10, 3), 120);
+assert.equal(ncrPascal(10, 7), 120);
+assert.equal(ncrPascal(20, 10), 184756);
+```
+
+<Visualizer algo="pascal-ncr" />
+
+## Large combinations modulo a prime
+
+When $n$ reaches $10^5$ or $10^6$, $O(n \cdot k)$ is too slow, and problems ask for $\binom{n}{k} \bmod p$ for a large prime $p$ (usually $10^9 + 7$).
+
+You can precompute `fact[i] = i! % p` in $O(n)$ time, but you **cannot** simply divide `fact[n]` by `fact[k]` modulo $p$. Instead, you multiply by the **modular inverse** of `fact[k]` and `fact[n - k]`.
+
+By **Fermat's little theorem**, when $p$ is prime and $a$ is not divisible by $p$:
+
+$$
+a^{p - 1} \equiv 1 \pmod{p} \quad \Longrightarrow \quad a^{-1} \equiv a^{p - 2} \pmod{p}
+$$
+
+Compute that power once for `fact[max_n]` using [fast powers](/learn/maths-geometry/fast-powers#with-a-remainder), then fill every smaller inverse factorial backwards in $O(n)$ total time using the identity $\frac{1}{(i - 1)!} = \frac{1}{i!} \cdot i$:
+
+<Callout kind="invariant">
+For every $0 \le i \le N$, `fact[i] * inv_fact[i] % p == 1`, so any $\binom{n}{k} \bmod p$ with $0 \le k \le n \le N$ is answered in $O(1)$ time.
+</Callout>
+
+<CodePair>
+
+```python
+class ModComb:
+    def __init__(self, max_n: int, mod: int = 10**9 + 7) -> None:
+        self.mod = mod
+        self.fact = [1] * (max_n + 1)
+        for i in range(1, max_n + 1):
+            self.fact[i] = self.fact[i - 1] * i % mod
+
+        self.inv_fact = [1] * (max_n + 1)
+        self.inv_fact[max_n] = pow(self.fact[max_n], mod - 2, mod)
+        for i in range(max_n, 0, -1):
+            self.inv_fact[i - 1] = self.inv_fact[i] * i % mod
+
+    def ncr(self, n: int, k: int) -> int:
+        if k < 0 or k > n:
+            return 0
+        return self.fact[n] * self.inv_fact[k] % self.mod * self.inv_fact[n - k] % self.mod
+```
+
+```typescript
+function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
+  let result = 1n;
+  base %= mod;
+  while (exp > 0n) {
+    if (exp & 1n) result = (result * base) % mod;
+    base = (base * base) % mod;
+    exp >>= 1n;
+  }
+  return result;
+}
+
+class ModComb {
+  private readonly mod: bigint;
+  private readonly fact: bigint[];
+  private readonly invFact: bigint[];
+
+  constructor(maxN: number, mod = 1_000_000_007n) {
+    this.mod = mod;
+    this.fact = new Array<bigint>(maxN + 1).fill(1n);
+    for (let i = 1; i <= maxN; i++) {
+      this.fact[i] = (this.fact[i - 1] * BigInt(i)) % mod;
+    }
+
+    this.invFact = new Array<bigint>(maxN + 1).fill(1n);
+    this.invFact[maxN] = modPow(this.fact[maxN], mod - 2n, mod);
+    for (let i = maxN; i > 0; i--) {
+      this.invFact[i - 1] = (this.invFact[i] * BigInt(i)) % mod;
+    }
+  }
+
+  ncr(n: number, k: number): number {
+    if (k < 0 || k > n) return 0;
+    const ans = (((this.fact[n] * this.invFact[k]) % this.mod) * this.invFact[n - k]) % this.mod;
+    return Number(ans);
+  }
+}
+```
+
+</CodePair>
+
+```python check
+import math
+
+comb = ModComb(1000)
+MOD = 10**9 + 7
+for n in range(15):
+    for k in range(-1, n + 2):
+        expected = math.comb(n, k) % MOD if 0 <= k <= n else 0
+        assert comb.ncr(n, k) == expected
+
+assert comb.ncr(1000, 500) == math.comb(1000, 500) % MOD
+```
+
+```typescript check
+const comb = new ModComb(1000);
+assert.equal(comb.ncr(5, 2), 10);
+assert.equal(comb.ncr(20, 10), 184756);
+assert.equal(comb.ncr(10, 0), 1);
+assert.equal(comb.ncr(10, 10), 1);
+assert.equal(comb.ncr(10, 11), 0);
+assert.equal(comb.ncr(10, -1), 0);
+assert.equal(comb.ncr(100, 50), 538992043);
+```
+
+## What it costs
+
+| Method | Precomputation | Per query | Space | Needs prime modulus? |
+|---|---|---|---|---|
+| Pascal's triangle (1D) | — | $O(n \cdot k)$ | $O(k)$ | No |
+| Precomputed factorials + Fermat inverse | $O(N + \log p)$ | $O(1)$ | $O(N)$ | Yes ($p > N$) |
+
+## Mistakes people make
+
+- **Dividing after taking modulo.** `(fact[n] // fact[k]) % p` is completely wrong once `fact[n]` has wrapped around `p`. Always multiply by the modular inverse.
+- **Using Fermat's inverse with a non-prime modulus.** $a^{m - 2} \bmod m$ only equals $a^{-1} \bmod m$ when $m$ is prime and $m \nmid a$. For composite moduli, use Pascal's triangle (or factor out primes).
+- **Number overflow in TypeScript.** Multiplying two numbers near $10^9$ reaches $10^{18}$, exceeding JavaScript's exact `Number.MAX_SAFE_INTEGER` ($2^{53} - 1 \approx 9 \times 10^{15}$). Use `bigint` for the modular multiplications.
+
+## Wrap-up
+
+<Takeaways>
+
+- Pascal's recurrence $\binom{n}{k} = \binom{n - 1}{k - 1} + \binom{n - 1}{k}$ needs no division and works for any modulus.
+- For large $n$ modulo a prime $p$, precompute `fact` forwards and `inv_fact` backwards from `pow(fact[N], p - 2, p)` to answer each query in $O(1)$.
+- Always guard $k < 0$ or $k > n$ by returning `0`.
+
+</Takeaways>
+
+<SelfTest question="Why can we fill inv_fact backwards in O(N) instead of calling modular exponentiation N times?">
+Because $\frac{1}{(i - 1)!} = \frac{1}{i!} \cdot i$. Computing one inverse at `max_n` via Fermat's little theorem ($O(\log p)$) and multiplying by `i` going downwards avoids $N$ separate $O(\log p)$ powers.
+</SelfTest>
+
+<SelfTest question="When does Fermat's little theorem fail for computing nCr mod m?">
+Whenever $m$ is not prime, or when $n \ge m$ so that $m$ divides $n!$ and its factorial becomes $0 \bmod m$ (which has no inverse).
+</SelfTest>

@@ -186,6 +186,8 @@ side[r][c] = 1 + the smallest of the three neighbours
 
 ```python
 def largest_square(grid: list[list[int]]) -> int:
+    if not grid or not grid[0]:
+        return 0
     side = [[0] * (len(grid[0]) + 1) for _ in range(len(grid) + 1)]
     for r, row in enumerate(grid, start=1):
         for c, cell in enumerate(row, start=1):
@@ -196,6 +198,7 @@ def largest_square(grid: list[list[int]]) -> int:
 
 ```typescript
 function largestSquare(grid: number[][]): number {
+  if (grid.length === 0 || grid[0].length === 0) return 0;
   const side = Array.from({ length: grid.length + 1 }, () =>
     new Array<number>(grid[0].length + 1).fill(0));
   let largest = 0;
@@ -214,12 +217,12 @@ function largestSquare(grid: number[][]): number {
 
 ```python check
 assert largest_square([[1, 0, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1], [0, 1, 1, 1]]) == 3
-assert largest_square([[0]]) == 0 and largest_square([[1]]) == 1
+assert largest_square([[0]]) == 0 and largest_square([[1]]) == 1 and largest_square([]) == 0
 ```
 
 ```typescript check
 assert.equal(largestSquare([[1, 0, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1], [0, 1, 1, 1]]), 3);
-assert.deepEqual([largestSquare([[0]]), largestSquare([[1]])], [0, 1]);
+assert.deepEqual([largestSquare([[0]]), largestSquare([[1]]), largestSquare([])], [0, 1, 0]);
 ```
 
 If you add up all the sides instead, you get the **number** of squares of every size, since a corner with side 3 ends a square of size 1, one of size 2 and one of size 3.

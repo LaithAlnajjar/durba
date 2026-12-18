@@ -1,13 +1,16 @@
 /*
- * Keeps opened guides and problems readable without a connection. Pages come from the network first,
- * so they are never out of date while you are online. Build files have content-hashed names, so a
- * kept one is always valid. Anything under /api, /login, /register, /healthz, or / (which varies by
- * sign-in state) is never cached.
+ * Keeps opened pages usable without a connection: the guides and problems, and Today, Train, Food and
+ * Trend, whose data the phone keeps itself. Pages come from the network first, so they are never out of
+ * date while you are online, but a bad signal gets 3 seconds before the kept page is shown. Build files
+ * have content-hashed names, so a kept one is always valid. Anything under /api is personal and is never
+ * kept, and neither are /login, /register and /healthz.
  */
-const CACHE = 'durba-v2';
+const CACHE = 'durba-v3';
 const MOST = 800;
+/** How long to wait for the network when there is a kept page, in milliseconds. */
+const PATIENCE = 3000;
 const OFFLINE_PAGE = '/offline';
-const UNCACHEABLE_PATHS = new Set(['/', '/login', '/register', '/healthz']);
+const UNCACHEABLE_PATHS = new Set(['/login', '/register', '/healthz']);
 const STATIC_ASSETS = new Set([
   '/icon.svg',
   '/icon-192.png',
@@ -38,11 +41,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname, searchParams } = new URL(request.url);
   if (request.method !== 'GET' || origin !== location.origin) return;
   if (pathname.startsWith('/api/')) return;
   if (pathname.startsWith('/_next/static/') || STATIC_ASSETS.has(pathname)) {
     event.respondWith(keptFirst(request));
+  } else if (request.mode !== 'navigate' && searchParams.has('_rsc')) {
+    // Part of a page. When it fails, Next.js asks for the whole page, which may be kept.
+    event.respondWith(inTime(fetch(request)));
   } else if (pathname === '/search-index.json') {
     event.respondWith(networkFirst(request, pathname, false));
   } else if (request.mode === 'navigate' && !UNCACHEABLE_PATHS.has(pathname)) {
@@ -56,10 +62,12 @@ async function keptFirst(request) {
 
 /** Kept by path alone, because filters in a query string don't change the HTML that is sent. */
 async function networkFirst(request, pathname, fallbackToOffline) {
+  const answer = fetch(request).then((response) => keep(pathname, response));
+  const kept = await caches.match(pathname);
   try {
-    return await keep(pathname, await fetch(request));
+    // A bad signal can take minutes to fail. What is kept is better than waiting.
+    return await (kept ? inTime(answer) : answer);
   } catch (error) {
-    const kept = await caches.match(pathname);
     if (kept) return kept;
     if (fallbackToOffline) {
       const offline = await caches.match(OFFLINE_PAGE);
@@ -67,6 +75,13 @@ async function networkFirst(request, pathname, fallbackToOffline) {
     }
     throw error;
   }
+}
+
+function inTime(answer) {
+  return Promise.race([
+    answer,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Too slow')), PATIENCE)),
+  ]);
 }
 
 async function keep(key, response) {

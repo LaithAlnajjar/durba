@@ -70,6 +70,10 @@ const rawEnvSchema = z
       z.string().trim().min(1).default('loopback').transform(parseTrustProxy),
     ),
     APP_ORIGIN: optionalOrigin,
+    /** For reading nutrition labels and estimating meals. Without it, those two say they aren't set up. */
+    ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    /** For USDA FoodData Central. `DEMO_KEY` works, with only a few searches an hour. */
+    USDA_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).default('DEMO_KEY')),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && isWeakOrPlaceholderSecret(data.AUTH_SECRET)) {

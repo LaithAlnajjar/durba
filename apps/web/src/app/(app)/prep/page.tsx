@@ -5,7 +5,7 @@ import { Home } from '@/features/home/home';
 import { getProblems } from '@/features/problems/bank';
 import { getQuestionRefs } from '@/features/review/questions';
 
-export const metadata: Metadata = { title: { absolute: 'Durba' } };
+export const metadata: Metadata = { title: 'Prep' };
 
 const topicsOf = (parts: Part[]) =>
   parts.flatMap((part) =>

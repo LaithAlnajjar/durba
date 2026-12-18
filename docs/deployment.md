@@ -142,8 +142,8 @@ Health endpoints:
 | Endpoint                                 | Checks                                             |
 | ---------------------------------------- | -------------------------------------------------- |
 | `https://<your-domain>/healthz`          | Web server liveness                                |
-| `https://<your-domain>/api/health/live`  | API process liveness (no DB query)                 |
-| `https://<your-domain>/api/health/ready` | API readiness (queries Postgres with a 3s timeout) |
+| `https://<your-domain>/api/status/live`  | API process liveness (no DB query)                 |
+| `https://<your-domain>/api/status/ready` | API readiness (queries Postgres with a 3s timeout) |
 
 Inspect logs for any service:
 

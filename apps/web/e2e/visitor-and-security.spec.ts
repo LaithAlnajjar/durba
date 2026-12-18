@@ -33,11 +33,11 @@ test.describe('visitor experience, security headers, PWA, theme, and search', ()
     expect(healthz.status()).toBe(200);
     expect(await healthz.json()).toEqual({ status: 'ok' });
 
-    const apiLive = await request.get('/api/health/live');
+    const apiLive = await request.get('/api/status/live');
     expect(apiLive.status()).toBe(200);
     expect(apiLive.headers()['x-powered-by']).toBeUndefined();
 
-    const apiReady = await request.get('/api/health/ready');
+    const apiReady = await request.get('/api/status/ready');
     expect(apiReady.status()).toBe(200);
 
     const manifestRes = await request.get('/manifest.webmanifest');

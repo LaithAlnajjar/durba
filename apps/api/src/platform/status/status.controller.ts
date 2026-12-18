@@ -8,8 +8,8 @@ import { DB } from '../db/db.module';
 const READY_TIMEOUT_MS = 3_000;
 
 @SkipThrottle()
-@Controller('health')
-export class HealthController {
+@Controller('status')
+export class StatusController {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   @Public()

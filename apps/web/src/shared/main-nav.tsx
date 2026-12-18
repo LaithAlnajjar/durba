@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useShownPath } from './shown-path';
 
+/** Today and Prep only mean something once you're signed in. Roadmap is in the menu on phones. */
 const PLACES = [
-  { href: '/', name: 'Today' },
+  { href: '/', name: 'Today', signedIn: true },
+  { href: '/prep', name: 'Prep', signedIn: true },
   { href: '/review', name: 'Review' },
-  { href: '/roadmap', name: 'Roadmap' },
+  { href: '/roadmap', name: 'Roadmap', wide: true },
   { href: '/learn', name: 'Guides', also: '/design' },
   { href: '/problems', name: 'Problems', also: '/companies' },
 ];
@@ -16,7 +18,7 @@ export function MainNav() {
   const pathname = useShownPath();
   return (
     <nav aria-label="Main" className="main-nav">
-      {PLACES.map(({ href, name, also }) => {
+      {PLACES.map(({ href, name, also, signedIn, wide }) => {
         const here =
           href === '/'
             ? pathname === '/'
@@ -26,7 +28,10 @@ export function MainNav() {
             key={href}
             href={href}
             aria-current={here ? 'page' : undefined}
-            className={href === '/' ? 'visitor:hidden' : undefined}
+            className={
+              [signedIn && 'visitor:hidden', wide && 'nav-wide'].filter(Boolean).join(' ') ||
+              undefined
+            }
           >
             <WindowIcon />
             {name}

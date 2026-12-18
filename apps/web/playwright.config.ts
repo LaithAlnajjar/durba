@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'node e2e/start-api.mjs',
-      url: 'http://127.0.0.1:4100/health/ready',
+      url: 'http://127.0.0.1:4100/status/ready',
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
       env: {

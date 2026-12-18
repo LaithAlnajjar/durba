@@ -1,0 +1,287 @@
+{
+  "off": {
+    "hits": [
+      {
+        "code": "3800221975241",
+        "brands": ["xx:Al Raii"],
+        "serving_quantity": 100.0,
+        "serving_size": "1 portion (100 g)",
+        "nutriments": {
+          "energy-kcal_100g": 197.0,
+          "energy-kj_100g": 815.6,
+          "fat_100g": 18.0,
+          "saturated-fat_100g": 12.0,
+          "carbohydrates_100g": 3.8,
+          "sugars_100g": 1.4,
+          "proteins_100g": 5.0,
+          "salt_100g": 0.885,
+          "sodium_100g": 0.354
+        },
+        "product_name": "Labneh Al Raii"
+      },
+      {
+        "code": "5060948017886",
+        "brands": ["xx:Damasgate"],
+        "nutriments": {
+          "energy-kcal_100g": 276.0,
+          "energy-kj_100g": 1147.0,
+          "fat_100g": 22.5,
+          "saturated-fat_100g": 11.1,
+          "carbohydrates_100g": 0.5,
+          "sugars_100g": 0.5,
+          "proteins_100g": 18.0,
+          "salt_100g": 3.5,
+          "sodium_100g": 0.0035
+        },
+        "product_name": "Labneh"
+      },
+      {
+        "code": "5060997027829",
+        "brands": ["xx:sofra"],
+        "nutriments": {
+          "energy-kcal_100g": 180.0,
+          "energy-kj_100g": 745.0,
+          "fat_100g": 16.0,
+          "saturated-fat_100g": 10.4,
+          "carbohydrates_100g": 2.0,
+          "sugars_100g": 1.5,
+          "proteins_100g": 7.0,
+          "salt_100g": 0.00175,
+          "sodium_100g": 0.0007
+        },
+        "product_name": "Labneh"
+      },
+      {
+        "code": "6291003000017",
+        "brands": ["xx:Almarai"],
+        "product_name": "Laban",
+        "serving_size": "1 bottle (180 ml)",
+        "serving_quantity": 180,
+        "nutriments": {
+          "energy-kj_100g": 251,
+          "fat_100g": 1.5,
+          "carbohydrates_100g": 4.6,
+          "proteins_100g": 3.2
+        }
+      },
+      {
+        "code": "1234567890128",
+        "brands": [],
+        "product_name": "",
+        "nutriments": {
+          "energy-kcal_100g": 100
+        }
+      },
+      {
+        "code": "5000000000000",
+        "brands": ["xx:Nothing"],
+        "product_name": "No numbers",
+        "nutriments": {}
+      }
+    ],
+    "count": 250
+  },
+  "offProduct": {
+    "code": "3800221975241",
+    "product": {
+      "brands": "Al Raii",
+      "code": "3800221975241",
+      "nutriments": {
+        "carbohydrates_100g": 3.8,
+        "energy-kcal_100g": 197,
+        "energy-kj_100g": 815.6,
+        "fat_100g": 18,
+        "proteins_100g": 5
+      },
+      "nutrition_data": "on",
+      "nutrition_data_per": "100g",
+      "nutrition_data_prepared_per": "100g",
+      "product_name": "Labneh Al Raii",
+      "serving_quantity": "100",
+      "serving_size": "1 portion (100 g)"
+    },
+    "status": 1,
+    "status_verbose": "product found"
+  },
+  "offUnknown": {
+    "code": "00000017",
+    "status": 0,
+    "status_verbose": "no code or invalid code"
+  },
+  "usda": {
+    "foods": [
+      {
+        "fdcId": 168914,
+        "description": "Rice noodles, cooked",
+        "dataType": "SR Legacy",
+        "foodNutrients": [
+          {
+            "nutrientId": 1079,
+            "nutrientName": "Fiber, total dietary",
+            "unitName": "G",
+            "value": 1.0
+          },
+          {
+            "nutrientId": 1004,
+            "nutrientName": "Total lipid (fat)",
+            "unitName": "G",
+            "value": 0.2
+          },
+          {
+            "nutrientId": 1087,
+            "nutrientName": "Calcium, Ca",
+            "unitName": "MG",
+            "value": 4.0
+          },
+          {
+            "nutrientId": 1005,
+            "nutrientName": "Carbohydrate, by difference",
+            "unitName": "G",
+            "value": 24.0
+          },
+          {
+            "nutrientId": 1008,
+            "nutrientName": "Energy",
+            "unitName": "KCAL",
+            "value": 108
+          },
+          {
+            "nutrientId": 1003,
+            "nutrientName": "Protein",
+            "unitName": "G",
+            "value": 1.79
+          },
+          {
+            "nutrientId": 1062,
+            "nutrientName": "Energy",
+            "unitName": "kJ",
+            "value": 454
+          }
+        ]
+      },
+      {
+        "fdcId": 168897,
+        "description": "Wild rice, cooked",
+        "dataType": "SR Legacy",
+        "foodNutrients": [
+          {
+            "nutrientId": 1079,
+            "nutrientName": "Fiber, total dietary",
+            "unitName": "G",
+            "value": 1.8
+          },
+          {
+            "nutrientId": 1062,
+            "nutrientName": "Energy",
+            "unitName": "kJ",
+            "value": 423
+          },
+          {
+            "nutrientId": 1004,
+            "nutrientName": "Total lipid (fat)",
+            "unitName": "G",
+            "value": 0.34
+          },
+          {
+            "nutrientId": 1005,
+            "nutrientName": "Carbohydrate, by difference",
+            "unitName": "G",
+            "value": 21.3
+          },
+          {
+            "nutrientId": 1008,
+            "nutrientName": "Energy",
+            "unitName": "KCAL",
+            "value": 101
+          },
+          {
+            "nutrientId": 1087,
+            "nutrientName": "Calcium, Ca",
+            "unitName": "MG",
+            "value": 3.0
+          },
+          {
+            "nutrientId": 1003,
+            "nutrientName": "Protein",
+            "unitName": "G",
+            "value": 3.99
+          }
+        ]
+      },
+      {
+        "fdcId": 2759004,
+        "description": "Lunchmeat, chicken breast, sliced",
+        "dataType": "Foundation",
+        "foodNutrients": [
+          {
+            "nutrientId": 1004,
+            "nutrientName": "Total lipid (fat)",
+            "unitName": "G",
+            "value": 2.46
+          },
+          {
+            "nutrientId": 1003,
+            "nutrientName": "Protein",
+            "unitName": "G",
+            "value": 16.4
+          },
+          {
+            "nutrientId": 1005,
+            "nutrientName": "Carbohydrate, by difference",
+            "unitName": "G",
+            "value": 3.1
+          },
+          {
+            "nutrientId": 2047,
+            "nutrientName": "Energy (Atwater General Factors)",
+            "unitName": "KCAL",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "fdcId": 2646170,
+        "description": "Chicken, breast, boneless, skinless, raw",
+        "dataType": "Foundation",
+        "foodNutrients": [
+          {
+            "nutrientId": 1004,
+            "nutrientName": "Total lipid (fat)",
+            "unitName": "G",
+            "value": 1.93
+          },
+          {
+            "nutrientId": 1087,
+            "nutrientName": "Calcium, Ca",
+            "unitName": "MG",
+            "value": 3.94
+          },
+          {
+            "nutrientId": 1003,
+            "nutrientName": "Protein",
+            "unitName": "G",
+            "value": 22.5
+          },
+          {
+            "nutrientId": 1005,
+            "nutrientName": "Carbohydrate, by difference",
+            "unitName": "G",
+            "value": 0.0
+          },
+          {
+            "nutrientId": 2047,
+            "nutrientName": "Energy (Atwater General Factors)",
+            "unitName": "KCAL",
+            "value": 106
+          },
+          {
+            "nutrientId": 2048,
+            "nutrientName": "Energy (Atwater Specific Factors)",
+            "unitName": "KCAL",
+            "value": 112
+          }
+        ]
+      }
+    ]
+  }
+}

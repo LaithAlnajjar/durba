@@ -9,8 +9,8 @@ Rules marked ✓ are checked by `pnpm lint` (the `overrides` in `biome.json`).
 ## API (`apps/api/src`)
 
 ```
-platform/            config, db client, http helpers, health. No product logic.
-modules/<area>/      one folder per life area (auth, prep, later habits...)
+platform/            config, db client, http helpers, status check. No product logic.
+modules/<area>/      one folder per life area (auth, prep, health, later habits...)
   <area>.module.ts
   <area>.schema.ts   Drizzle tables, in the area's own Postgres schema
   <feature>/         or flat, while the area is small

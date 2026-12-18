@@ -27,9 +27,9 @@ it('keeps every route closed to strangers, apart from these', async () => {
   }
   expect(routes.length).toBeGreaterThan(open.length);
   expect(open.sort()).toEqual([
-    'GET /health',
-    'GET /health/live',
-    'GET /health/ready',
+    'GET /status',
+    'GET /status/live',
+    'GET /status/ready',
     'POST /auth/login',
     'POST /auth/register',
   ]);
@@ -224,13 +224,13 @@ describe('HTTP hardening', () => {
     expect(res.status).toBe(413);
   });
 
-  it('serves /health/live and /health/ready without throttling', async () => {
+  it('serves /status/live and /status/ready without throttling', async () => {
     const visitor = new Visitor();
-    const live = await visitor.send('GET', '/health/live');
+    const live = await visitor.send('GET', '/status/live');
     expect(live.status).toBe(200);
     expect(await live.json()).toEqual({ status: 'ok' });
 
-    const ready = await visitor.send('GET', '/health/ready');
+    const ready = await visitor.send('GET', '/status/ready');
     expect(ready.status).toBe(200);
     expect(await ready.json()).toEqual({ status: 'ok' });
   });

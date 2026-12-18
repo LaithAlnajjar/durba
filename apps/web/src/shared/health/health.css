@@ -1,0 +1,151 @@
+/* What every page of Health is made of. Its colours are in `theme.css`. */
+.health {
+  max-width: 32rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 1.25rem max(1.75rem, env(safe-area-inset-bottom));
+  font-family: "Rubik Variable", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  & h1,
+  & h2,
+  & h3 {
+    font-family: inherit;
+    line-height: 1.2;
+  }
+  & h1 {
+    font-size: 1.625rem;
+  }
+  & h2 {
+    font-size: 1.3125rem;
+  }
+  & button,
+  & input,
+  & select,
+  & textarea {
+    touch-action: manipulation;
+  }
+  & :is(input:not([type="checkbox"]), select, textarea) {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--control);
+    color: var(--ink);
+    /* Under 16px, an iPhone zooms in when you tap it. */
+    font-size: 1rem;
+  }
+  & textarea {
+    padding-block: 0.75rem;
+    line-height: 1.5;
+  }
+}
+.health-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0 0.75rem;
+}
+.health-card {
+  padding: 1rem;
+  border-radius: 1.375rem;
+  background: var(--raised);
+}
+.health-main,
+.health-plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 1rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+.health-main {
+  background: var(--train);
+  color: var(--on-train);
+}
+.health-plain {
+  background: var(--control);
+  color: var(--ink);
+  font-size: 1rem;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+}
+/* A button that is only words, with room around it for a thumb. */
+.health-text {
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.health-note {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.health-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+/* On phones, a tab bar at the bottom. On wide screens, links at the top. */
+.health-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-around;
+  padding: 0 0.25rem max(0.5rem, env(safe-area-inset-bottom));
+  background: var(--page);
+  border-top: 1px solid var(--line);
+  & a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 4.5rem;
+    padding-top: 0.6rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    &[aria-current] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
+  & .health-bar-wide {
+    display: none;
+  }
+  @media (width >= 56rem) {
+    position: static;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    padding: 1rem 0 0;
+    border: 0;
+    & a {
+      flex-direction: row;
+      min-width: 0;
+      padding: 0;
+      font-size: 0.9375rem;
+      & svg {
+        display: none;
+      }
+    }
+    & .health-bar-wide {
+      display: flex;
+      margin-left: auto;
+    }
+  }
+}
+/* Room for the tab bar. */
+.health:has(.health-bar) {
+  @media (width < 56rem) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}

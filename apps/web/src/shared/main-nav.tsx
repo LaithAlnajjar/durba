@@ -1,53 +1,34 @@
 'use client';
 
+import { BookOpen, CircleUser, HeartPulse, House, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { moduleOf } from './places';
 import { useShownPath } from './shown-path';
 
-/** Today and Prep only mean something once you're signed in. Roadmap is in the menu on phones. */
-const PLACES = [
-  { href: '/', name: 'Today', signedIn: true },
-  { href: '/prep', name: 'Prep', signedIn: true },
-  { href: '/review', name: 'Review' },
-  { href: '/roadmap', name: 'Roadmap', wide: true },
-  { href: '/learn', name: 'Guides', also: '/design' },
-  { href: '/problems', name: 'Problems', also: '/companies' },
-];
+const PLACES: { href: string; name: string; Icon: LucideIcon; here: (path: string) => boolean }[] =
+  [
+    { href: '/', name: 'Today', Icon: House, here: (path) => path === '/' },
+    {
+      href: '/train',
+      name: 'Health',
+      Icon: HeartPulse,
+      here: (path) => moduleOf(path) === 'health',
+    },
+    { href: '/prep', name: 'Prep', Icon: BookOpen, here: (path) => moduleOf(path) === 'prep' },
+    { href: '/you', name: 'You', Icon: CircleUser, here: (path) => path === '/you' },
+  ];
 
-/** In the middle of the bar on wide screens, and a tab bar at the bottom on narrower ones. */
+/** Durba's four places, the same on every page: a tab bar on phones, the middle of the bar on wide screens. */
 export function MainNav() {
   const pathname = useShownPath();
   return (
     <nav aria-label="Main" className="main-nav">
-      {PLACES.map(({ href, name, also, signedIn, wide }) => {
-        const here =
-          href === '/'
-            ? pathname === '/'
-            : pathname.startsWith(href) || (also !== undefined && pathname.startsWith(also));
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={here ? 'page' : undefined}
-            className={
-              [signedIn && 'visitor:hidden', wide && 'nav-wide'].filter(Boolean).join(' ') ||
-              undefined
-            }
-          >
-            <WindowIcon />
-            {name}
-          </Link>
-        );
-      })}
+      {PLACES.map(({ href, name, Icon, here }) => (
+        <Link key={href} href={href} aria-current={here(pathname) ? 'page' : undefined}>
+          <Icon size={22} strokeWidth={1.75} aria-hidden />
+          {name}
+        </Link>
+      ))}
     </nav>
-  );
-}
-
-/** A window for each tab. The one you're on is lit. */
-function WindowIcon() {
-  return (
-    <svg viewBox="0 0 22 28" aria-hidden="true">
-      <path d="M2 27V12a9 9 0 0 1 18 0v15z" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M11 3v24M2 17h18" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
   );
 }

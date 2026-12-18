@@ -97,7 +97,8 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 
-    // 6. Sign out -> wrong password error -> valid sign in
+    // 6. Sign out (on You) -> wrong password error -> valid sign in
+    await page.goto('/you');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText('دُرْبَة')).toBeVisible();

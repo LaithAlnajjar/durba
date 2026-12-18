@@ -17,6 +17,7 @@
 @import "../features/search/search.css" layer(features);
 @import "../features/today/today.css" layer(features);
 @import "../features/train/train.css" layer(features);
+@import "../features/you/you.css" layer(features);
 
 /* Colours aren't in a layer, like the ones below, or those would win. */
 @import "../shared/health/theme.css";
@@ -95,6 +96,7 @@
   --nav-muted: #93b0b3;
   --nav-ink: #f4f8f7;
   --nav-edge: #1f3d44;
+  --nav-here: var(--lamp);
 
   /* Detail on the houses: stone frames, iron, plants and the town behind. */
   --trim: #3a6469;
@@ -261,37 +263,44 @@
     }
   }
 
-  /* The bar at the top: a band of its own, dark in both themes. Links sit in the middle on wide
-     screens; on narrower ones they move to a tab bar at the bottom, within reach of a thumb. */
+  /* The bar at the top: a band of its own, dark in both themes, in the colours of the room you're in.
+     Durba's four places sit in the middle on wide screens, with the module's own places in a row
+     under them. On phones the four move to a tab bar at the bottom, within reach of a thumb, and the
+     module's places take the top bar beside the mark. */
   .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--nav);
-    border-bottom: 1px solid var(--nav-edge);
-    box-shadow: 0 0.3rem 0 rgb(0 0 0 / 0.12);
-    color: var(--nav-ink);
-  }
-  .site-bar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 1rem;
-    max-width: 85rem;
+    gap: 0.5rem;
     height: 3.5rem;
-    margin: 0 auto;
     padding: 0 0.5rem 0 1.25rem;
-    @media (width >= 40rem) {
-      padding-inline: 3rem 2.5rem;
-    }
+    background: var(--nav);
+    border-bottom: 1px solid var(--nav-edge);
+    color: var(--nav-ink);
     @media (width >= 56rem) {
+      display: block;
+      height: auto;
+      padding: 0;
+    }
+  }
+  .site-bar {
+    display: contents;
+    @media (width >= 56rem) {
+      display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
       gap: 1.5rem;
+      max-width: 85rem;
       height: 4rem;
+      margin: 0 auto;
       padding-inline: 3rem;
     }
   }
   .logo {
+    grid-column: 1;
     justify-self: start;
     display: flex;
     align-items: center;
@@ -315,8 +324,16 @@
       }
     }
   }
+  /* On a phone in a module, the module's places need the room: only the mark is left. */
+  @media (width < 56rem) {
+    .site-header:has(.module-nav) .logo {
+      font-size: 0;
+      gap: 0;
+    }
+  }
   .site-actions {
     grid-column: 3;
+    grid-row: 1;
     justify-self: end;
     display: flex;
     align-items: center;
@@ -335,29 +352,8 @@
       display: block;
     }
   }
-  .site-sign-in {
-    align-items: center;
-    min-height: 2.75rem;
-    margin-left: 0.25rem;
-    padding: 0 0.875rem;
-    border: 1.5px solid var(--nav-ink);
-    border-radius: 0.375rem;
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    &:hover {
-      background: var(--nav-ink);
-      color: var(--nav);
-    }
-    @media (width >= 56rem) {
-      height: 2.5rem;
-      margin-left: 0.5rem;
-      padding: 0 1rem;
-    }
-  }
   :focus-visible:where(.site-header *, .main-nav *) {
-    outline-color: var(--lamp);
+    outline-color: var(--nav-here);
   }
 
   .main-nav {
@@ -369,7 +365,6 @@
     padding: 0 0.25rem max(0.5rem, env(safe-area-inset-bottom));
     background: var(--nav);
     border-top: 1px solid var(--nav-edge);
-    font-family: var(--font-display);
     font-weight: 600;
     & a {
       position: relative;
@@ -377,35 +372,26 @@
       flex-direction: column;
       align-items: center;
       gap: 0.3rem;
-      min-width: 3.75rem;
-      padding-top: 0.6rem;
+      min-width: 4.5rem;
+      padding-top: 0.55rem;
       color: var(--nav-muted);
       font-size: 0.8125rem;
       line-height: 1;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
       &:hover {
         color: var(--nav-ink);
       }
-      & svg {
-        width: 1rem;
-        height: 1.3rem;
-      }
       &[aria-current] {
         color: var(--nav-ink);
-        & svg path:first-child {
-          fill: var(--lamp);
-        }
         /* A lit doorstep under where you are. */
         &::before {
           content: "";
           position: absolute;
           top: -1px;
-          left: 0.9rem;
-          right: 0.9rem;
+          left: 1.1rem;
+          right: 1.1rem;
           height: 3px;
           border-radius: 0 0 2px 2px;
-          background: var(--lamp);
+          background: var(--nav-here);
         }
       }
     }
@@ -415,27 +401,23 @@
       height: 4rem;
       padding: 0;
       border: 0;
+      font-family: var(--font-display);
       & a {
         flex-direction: row;
         height: 4rem;
+        min-width: 0;
         padding: 0 1.1rem;
         font-size: 1.0625rem;
         letter-spacing: 0.09em;
+        text-transform: uppercase;
         & svg {
           display: none;
         }
         &[aria-current]::before {
           top: auto;
           bottom: 0;
-          left: 1.1rem;
-          right: 1.1rem;
           border-radius: 2px 2px 0 0;
         }
-      }
-    }
-    @media (width < 56rem) {
-      & .nav-wide {
-        display: none;
       }
     }
   }
@@ -446,68 +428,43 @@
     }
   }
 
-  /* On phones, the places that don't fit in the tab bar, and the theme. */
-  .phone-menu {
-    @media (width >= 56rem) {
-      display: none;
-    }
-    & > .icon-button {
-      width: 2.75rem;
-      height: 2.75rem;
-      color: var(--nav-ink);
-    }
-  }
-  .phone-sheet {
-    position: fixed;
-    inset: 3.5rem 0 auto;
-    z-index: 19;
-    padding: 0.5rem 1.25rem 1.25rem;
-    background: var(--nav);
-    border-bottom: 1px solid var(--nav-edge);
-    box-shadow: 0 0.75rem 0 rgb(0 0 0 / 0.18);
-    color: var(--nav-ink);
-    &[hidden] {
-      display: none;
-    }
-    & li a {
+  /* The module's own places. Scrolls sideways on a phone when they don't fit. */
+  .module-nav {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* The last places fade at the edge, so it's plain there are more. */
+    mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+    padding-right: 1.5rem;
+    & a {
+      flex: none;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      min-height: 3.375rem;
-      border-bottom: 1px solid var(--nav-edge);
-      font-family: var(--font-display);
-      font-size: 1.375rem;
+      min-height: 2.25rem;
+      padding: 0 0.625rem;
+      border-radius: 999px;
+      color: var(--nav-muted);
+      font-size: 0.9375rem;
       font-weight: 600;
-      & svg {
-        color: var(--nav-muted);
+      white-space: nowrap;
+      &:hover {
+        color: var(--nav-ink);
       }
       &[aria-current] {
-        color: var(--lamp);
-      }
-    }
-    & .icon-button {
-      color: var(--nav-muted);
-    }
-  }
-  .theme-choice {
-    display: flex;
-    flex: 1;
-    padding: 3px;
-    border: 1px solid rgb(255 255 255 / 0.14);
-    border-radius: 0.5rem;
-    background: rgb(255 255 255 / 0.05);
-    & button {
-      flex: 1;
-      min-height: 2.5rem;
-      border-radius: 0.375rem;
-      color: var(--nav-muted);
-      font-family: var(--font-display);
-      font-size: 1.0625rem;
-      font-weight: 600;
-      &[aria-pressed="true"] {
-        background: var(--nav-ink);
+        background: var(--nav-here);
         color: var(--nav);
       }
+    }
+    @media (width >= 56rem) {
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.625rem 3rem;
+      mask-image: none;
+      border-top: 1px solid var(--nav-edge);
     }
   }
 

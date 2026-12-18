@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { LogoutButton } from '@/features/auth/logout-button';
 import { Landing } from '@/features/landing/landing';
 import { SearchDialog } from '@/features/search/search-dialog';
+import { KeepOffline } from '@/shared/keep-offline';
 import { SiteHeader } from '@/shared/site-header';
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function WelcomePage() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
+      <KeepOffline />
       <SiteHeader search={<SearchDialog />} signOut={<LogoutButton />} />
       <Landing />
     </>

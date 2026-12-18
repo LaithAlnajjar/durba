@@ -3,9 +3,15 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
+const OFFLINE_CACHE = 'durba-v2';
+const MAX_CACHED_ENTRIES = 800;
+const SKIP_PATHS = new Set(['/', '/login', '/register', '/healthz']);
+
+let registration: Promise<ServiceWorkerRegistration> | undefined;
+
 /**
- * Keeps each page you open, so it can be read without a connection. `public/sw.js` answers from what is
- * kept. Moving between pages only loads a part of the next one, so the whole page is fetched here.
+ * Keeps each static page you open, so it can be read without a connection. `public/sw.js` answers
+ * from what is kept. Moving between pages only loads an RSC payload, so the full HTML is cached here.
  */
 export function KeepOffline() {
   const pathname = usePathname();
@@ -18,12 +24,21 @@ export function KeepOffline() {
 }
 
 async function keep(pathname: string): Promise<void> {
-  await navigator.serviceWorker.register('/sw.js');
-  const cache = await caches.open('durba');
+  registration ??= navigator.serviceWorker.register('/sw.js');
+  await registration;
+  if (SKIP_PATHS.has(pathname)) return;
+  const cache = await caches.open(OFFLINE_CACHE);
   const files = performance
     .getEntriesByType('resource')
     .map((entry) => entry.name)
     .filter((url) => url.startsWith(`${location.origin}/_next/static/`));
   const kept = new Set((await cache.keys()).map((request) => request.url));
-  await cache.addAll([pathname, ...new Set(files.filter((url) => !kept.has(url)))]);
+  const targets = [pathname, ...new Set(files.filter((url) => !kept.has(url)))];
+  await Promise.allSettled(targets.map((url) => cache.add(url)));
+  const keys = await cache.keys();
+  if (keys.length > MAX_CACHED_ENTRIES) {
+    await Promise.all(
+      keys.slice(0, keys.length - MAX_CACHED_ENTRIES).map((old) => cache.delete(old)),
+    );
+  }
 }

@@ -142,11 +142,6 @@
   color: var(--muted);
 }
 /* A module with nothing to say takes one line. */
-.today-line {
-  padding: 0.25rem 1rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
 
 /* Add food and Weigh in, always at the bottom. */
 .today-actions {

@@ -354,7 +354,17 @@ function Marks({ done, planned }: { done: number; planned: number }) {
 function Weight({ log, today }: { log: HealthLog; today: Day }) {
   const points = weightTrend(log.weighIns);
   const last = points.at(-1);
-  if (!last) return <p className="today-line">No weigh-ins yet.</p>;
+  if (!last) {
+    return (
+      <Link href="/trend?weigh=1" className="today-row">
+        <span className="flex-1">
+          <b>Weight</b>
+          <span className="health-note block">No weigh-ins yet. Mornings are best.</span>
+        </span>
+        <ChevronRight size={18} aria-hidden className="text-muted" />
+      </Link>
+    );
+  }
   const speed =
     last.kgPerWeek === undefined ? 'Speed after a week of weigh-ins' : speedText(last.kgPerWeek);
   return (
@@ -407,18 +417,16 @@ function Prep({
   if (state !== 'ready') return null;
   const toAnswer = dueQuestions(questions, answers, chapters, read, today).length;
   const toSolve = dueProblems([...tried.values()], tried, today).length;
-  if (toAnswer + toSolve === 0) {
-    return (
-      <Link href="/prep" className="today-line">
-        Prep: nothing due today
-      </Link>
-    );
-  }
+  const due = toAnswer + toSolve > 0;
   return (
-    <Link href="/review" className="today-row">
+    <Link href={due ? '/review' : '/prep'} className="today-row">
       <span className="flex-1">
         <b>Prep</b>
-        <span className="health-note block">{dueText(toAnswer, toSolve)} to review</span>
+        <span className="health-note block">
+          {due
+            ? `${dueText(toAnswer, toSolve)} to review`
+            : 'Nothing to review today. Keep reading.'}
+        </span>
       </span>
       <ChevronRight size={18} aria-hidden className="text-muted" />
     </Link>

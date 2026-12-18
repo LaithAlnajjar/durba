@@ -55,6 +55,8 @@
   }
 }
 .food-meal {
+  display: flex;
+  flex-direction: column;
   & > header {
     display: flex;
     align-items: baseline;

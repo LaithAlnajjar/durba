@@ -112,6 +112,43 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* A small action beside or under something, like "Copy from another day". Looks like a button. */
+.health-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  & svg {
+    flex: none;
+  }
+  &:hover {
+    filter: brightness(1.12);
+  }
+}
+/* Places to go, one a row, each with a chevron. */
+.health-list {
+  border-radius: 1.375rem;
+  background: var(--raised);
+  & > li + li {
+    border-top: 1px solid var(--line);
+  }
+  & > li > :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0 1rem;
+    text-align: left;
+  }
+}
 .health-note {
   color: var(--muted);
   font-size: 0.9375rem;

@@ -111,7 +111,7 @@ export function You({ signOut }: { signOut: ReactNode }) {
             <h2 id="you-health" className="you-heading">
               Health
             </h2>
-            <ul className="you-list">
+            <ul className="health-list">
               <Row href="/goal">Goal, body and targets</Row>
               <Row href="/goal#fasting">Fasting and prayer times</Row>
               <Row href="/check-in">Weekly check-in</Row>
@@ -122,7 +122,7 @@ export function You({ signOut }: { signOut: ReactNode }) {
             <h2 id="you-data" className="you-heading">
               Your data
             </h2>
-            <ul className="you-list">
+            <ul className="health-list">
               <Row href="/api/health/log" download="durba-health.json">
                 Download your Health log
               </Row>

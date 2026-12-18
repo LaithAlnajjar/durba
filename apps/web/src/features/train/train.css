@@ -267,3 +267,10 @@
     }
   }
 }
+
+/* Other ways to train than the plan's next workout. */
+.train-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

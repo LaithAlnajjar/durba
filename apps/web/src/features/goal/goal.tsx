@@ -93,16 +93,12 @@ function Current({ log, today }: { log: HealthLog; today: string }) {
           </p>
         </>
       )}
-      <div className="mt-3 flex flex-wrap gap-x-4">
-        <button type="button" className="health-text" onClick={() => setEditing('new')}>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="health-chip" onClick={() => setEditing('new')}>
           {phase ? 'New goal' : 'Pick a goal'}
         </button>
         {phase && (
-          <button
-            type="button"
-            className="health-text text-muted"
-            onClick={() => setEditing('this')}
-          >
+          <button type="button" className="health-chip" onClick={() => setEditing('this')}>
             Change this one
           </button>
         )}

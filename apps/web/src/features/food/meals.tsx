@@ -1,6 +1,7 @@
 'use client';
 
 import { type FoodEntry, type HealthLog, type Meal, meals } from '@lt/shared';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { mealsOn } from '@/shared/health/fasting-rules';
@@ -50,10 +51,12 @@ function MealCard({ meal, date, entries }: { meal: Meal; date: string; entries: 
       </ul>
       <button
         type="button"
-        className="health-text text-muted"
+        className="health-chip mt-1 self-start"
+        aria-label={`Add to ${MEAL_NAMES[meal].toLowerCase()}`}
         onClick={() => go({ add: true, meal, date })}
       >
-        + Add to {MEAL_NAMES[meal].toLowerCase()}
+        <Plus size={18} aria-hidden />
+        Add
       </button>
     </section>
   );

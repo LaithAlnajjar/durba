@@ -2,8 +2,7 @@
 
 import type { HealthLog, Plan, Workout } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { keepSession, useHealth } from '@/shared/health/health';
 import { nextWorkout, thisWeek } from '@/shared/health/plan-rules';
 import { type Session, startSession } from '@/shared/health/session-rules';
@@ -29,6 +28,16 @@ export function Train() {
   const view = useView();
   const [finished, setFinished] = useState<{ workout: Workout; session: Session }>();
   const [pasting, setPasting] = useState(false);
+
+  // Today's Start opens `/train?start=…`.
+  const starting = view.start;
+  useEffect(() => {
+    if (state !== 'ready' || !starting) return;
+    home();
+    const workout = log.plan.workouts.find((w) => w.id === starting);
+    if (workout && !session)
+      keepSession(startSession(workout, log, crypto.randomUUID(), new Date()));
+  }, [state, starting, log, session]);
 
   if (session) {
     // While you go back to a workout you finished, it's not its own last time.
@@ -79,9 +88,6 @@ export function Train() {
       )}
       {state === 'ready' && <Start log={log} onPaste={() => setPasting(true)} />}
       <Sending />
-      <Link href="/" className="health-text mt-6 inline-flex items-center text-muted">
-        Durba home
-      </Link>
     </main>
   );
 }

@@ -19,7 +19,8 @@ export function CodeBlock(props: ComponentProps<'pre'>) {
 
   return (
     <div className="code-block">
-      <pre {...props} ref={ref} />
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable code region needs keyboard access */}
+      <pre tabIndex={0} {...props} ref={ref} />
       <button
         type="button"
         onClick={copy}

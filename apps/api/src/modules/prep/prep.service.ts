@@ -33,6 +33,8 @@ import { summariseProblems } from './problem-progress';
 export class PrepService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
+  // ── Progress overview ──
+
   async progress(userId: string): Promise<PrepProgress> {
     const [problems, chapters, questions, designs, runs, notes] = await Promise.all([
       this.problems(userId),
@@ -64,6 +66,8 @@ export class PrepService {
     };
   }
 
+  // ── Problems, attempts & notes ──
+
   async addAttempt(userId: string, slug: string, attempt: NewAttempt): Promise<ProblemProgress> {
     await this.db.insert(attempts).values({ userId, slug, ...attempt });
     return this.problem(userId, slug);
@@ -75,6 +79,16 @@ export class PrepService {
       .where(and(eq(attempts.userId, userId), eq(attempts.slug, slug), eq(attempts.id, id)));
     return this.problem(userId, slug);
   }
+
+  async saveNotes(userId: string, slug: string, change: ProblemNotes): Promise<ProblemProgress> {
+    const insert = this.db.insert(problemNotes).values({ userId, slug, ...change });
+    await (Object.keys(change).length > 0
+      ? insert.onConflictDoUpdate({ target: [problemNotes.userId, problemNotes.slug], set: change })
+      : insert.onConflictDoNothing());
+    return this.problem(userId, slug);
+  }
+
+  // ── System design attempts ──
 
   async addDesignAttempt(
     userId: string,
@@ -95,6 +109,8 @@ export class PrepService {
       .where(and(eq(designAttempts.userId, userId), eq(designAttempts.id, id)));
   }
 
+  // ── Practice runs ──
+
   async saveRun(userId: string, list: string, run: Run): Promise<PracticeRun> {
     const [row] = await this.db
       .insert(practiceRuns)
@@ -108,13 +124,7 @@ export class PrepService {
     return toRun(row);
   }
 
-  async saveNotes(userId: string, slug: string, change: ProblemNotes): Promise<ProblemProgress> {
-    const insert = this.db.insert(problemNotes).values({ userId, slug, ...change });
-    await (Object.keys(change).length > 0
-      ? insert.onConflictDoUpdate({ target: [problemNotes.userId, problemNotes.slug], set: change })
-      : insert.onConflictDoNothing());
-    return this.problem(userId, slug);
-  }
+  // ── Review answers ──
 
   async addAnswer(userId: string, answer: NewAnswer): Promise<QuestionProgress> {
     await this.db.insert(answers).values({ userId, ...answer });
@@ -122,6 +132,8 @@ export class PrepService {
     if (!question) throw new Error('Saving the answer returned nothing');
     return question;
   }
+
+  // ── Margin notes ──
 
   async addMarginNote(userId: string, note: NewMarginNote): Promise<MarginNote> {
     const [row] = await this.db
@@ -156,6 +168,8 @@ export class PrepService {
       .delete(marginNotes)
       .where(and(eq(marginNotes.userId, userId), eq(marginNotes.id, id)));
   }
+
+  // ── Chapter reading & completion ──
 
   /** Adds sections to the ones already read, and remembers the visit. */
   async readSections(
@@ -199,6 +213,8 @@ export class PrepService {
     if (!row) throw new Error('Saving the chapter returned nothing');
     return toChapterProgress(row);
   }
+
+  // ── Query helpers ──
 
   private async problem(userId: string, slug: string): Promise<ProblemProgress> {
     const [found] = await this.problems(userId, slug);
@@ -253,6 +269,8 @@ export class PrepService {
     );
   }
 }
+
+// ── Row mappers ──
 
 function toChapterProgress(row: typeof chapterReading.$inferSelect): ChapterProgress {
   const { topic, chapter, sections, lastReadAt, completedAt } = row;

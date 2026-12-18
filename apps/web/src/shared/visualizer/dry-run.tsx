@@ -7,7 +7,8 @@ export function DryRun({ steps }: { steps: Step[] }) {
   return (
     <details className="dry-run">
       <summary>The same run as a table</summary>
-      <div className="table-scroll">
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable table region needs keyboard access */}
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <thead>
             <tr>

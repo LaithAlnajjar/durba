@@ -4,8 +4,9 @@ Where the build stands. Updated with each finished piece; details are in the git
 
 ## Done
 
-- **Visualizer.** Step-through player with play, scrub, speed, full screen, keyboard, editable input
-  and a dry-run table made from the same steps.
+- **Visualizer.** 137 interactive walkthroughs across the algorithm guides, with a step-through player
+  supporting play, scrub, speed, full screen, keyboard, editable input, and a dry-run table made from
+  the same steps.
 - **Content checks.** `pnpm test` runs every Python and TypeScript block in the guides, every
   walkthrough against the code shown beside it, and checks internal links.
 
@@ -43,13 +44,15 @@ Where the build stands. Updated with each finished piece; details are in the git
   each a little before you would forget it. "Which pattern?" shows a task without its topic and asks what
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
 - **System design.** `/design` is a second track beside the algorithms. 11 topics with 38 chapters: the
-  design interview, seven topics for whole systems (goals, requests, data,
-  scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Nine
-  problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications,
-  rate limiter as a class and as a service, nearby places, and Splitwise. A problem has a clock with a plan, answers you would get
-  from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points for
-  each thing) saved to the account. The code in it runs in the tests, and the SQL was run on Postgres by
-  hand.
+  design interview, seven topics for whole systems (goals, requests, data, scaling, caching, queues,
+  operations) and three topics for classes (objects, SOLID, testing). 17 practice designs (10 HLD + 7
+  LLD): URL shortener, export job service, email notifications, rate limiter (service), nearby places,
+  news feed, real-time chat, event ticket booking, distributed task scheduler, and web crawler (HLD);
+  deck of cards, parking lot, rate limiter (class), expense splitter (Splitwise), elevator controller,
+  vending machine, and limit order book (LLD). Each problem has a clock with a plan, answers you would
+  get from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points
+  for each thing) saved to the account. The code in it runs in the tests, and the SQL was run on
+  Postgres by hand.
 - **Home page.** Visitors see a landing page that follows one problem, the rain between the roofs, with a
   walkthrough they can step through. Signed in, home shows the chapter to continue (at the part where you
   stopped), what is due, and one house with a window for each topic. It shows the track you're reading:
@@ -67,6 +70,10 @@ Where the build stands. Updated with each finished piece; details are in the git
   visitors except their choice of colours, code language and list.
 - **Sign in and register.** `/register` and `/login` are the front of a house, with the form in its open door.
   The house has 12 windows, and each character of a new password lights one, because it needs 12.
+- **Arabic street signs.** Every topic street sign now carries its Arabic name alongside the English title.
+- **Deployment & hardening.** Production Docker Compose stack (`infra/compose.prod.yml`) with Caddy
+  automatic HTTPS, security headers, nightly verified backups, `scripts/backup-db.sh` and
+  `scripts/restore-db.sh`, and a full self-hosting runbook ([deployment.md](../deployment.md)).
 
 ## Next
 
@@ -75,8 +82,9 @@ chapters were missing and are written: live updates (Requests, APIs and state) a
 
 Started on 2026-12-12, each in its own session:
 
-1. **Deployment.** Pick a cheap host with HTTPS, so the app is usable online and installs on a phone. Then a
-   production compose file, Caddy and nightly backups.
+1. **Deployment.** Done: production Docker Compose stack, Caddy HTTPS, security hardening, verified
+   nightly and on-demand backup/restore scripts, and [deployment.md](../deployment.md) runbook. Only
+   choosing a VPS/domain and spinning up the live server remain manual.
 2. **Guide coverage.** Done: top-down DP has its own place in DP foundations, and a check per topic lists the
    ideas a guide must teach. All 363 concepts across 43 topics are now taught (0 thin, 0 missing in
    [COVERAGE.md](COVERAGE.md)), with all guides, cheat sheets, practice lists, glossary and walkthroughs audited.
@@ -154,7 +162,6 @@ each. Their recent public posts were searched again in December 2026 and only na
 
 - Read the draft guides and tell me what is unclear. A guide is marked ready by changing `status` at
   the top of its file.
-- Arabic names for the street signs. Only Hashing has one, and the rest need someone who can check them.
 - Your solved problems on NeetCode: an export from your logged-in account, once the app is deployed.
 - A host and a domain: choose from the deployment research, then create the accounts and pay yourself.
 - Before opening it to other people: the unchecked list in the [identity](../brand/identity.md).

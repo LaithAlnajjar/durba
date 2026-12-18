@@ -222,7 +222,8 @@ function Code({
 }) {
   const active = activeLines(code.markers, at);
   return (
-    <pre className="viz-code shiki" data-language={language}>
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable code region needs keyboard access
+    <pre className="viz-code shiki" data-language={language} tabIndex={0}>
       {code.lines.map((line, i) => (
         <code
           // biome-ignore lint/suspicious/noArrayIndexKey: lines never move

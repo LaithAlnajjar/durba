@@ -50,6 +50,7 @@ const EMPTY: Progress = {
 
 let progress = EMPTY;
 let loading: Promise<void> | undefined;
+let listeningOnline = false;
 const listeners = new Set<() => void>();
 
 const chapterKey = (c: { topic: string; chapter: string }) => `${c.topic}/${c.chapter}`;
@@ -58,6 +59,12 @@ const chapterKey = (c: { topic: string; chapter: string }) => `${c.topic}/${c.ch
 export function useProgress(): Progress {
   useEffect(() => {
     if (!loading) loading = load();
+    if (!listeningOnline) {
+      listeningOnline = true;
+      window.addEventListener('online', () => {
+        if (!loading && progress.state === 'offline') loading = load();
+      });
+    }
   }, []);
   return useSyncExternalStore(
     (listener) => {

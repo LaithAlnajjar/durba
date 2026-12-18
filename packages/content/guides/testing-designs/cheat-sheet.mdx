@@ -21,4 +21,12 @@ patterns:
     approach: A lock for each shared thing
     invariant: A failure doesn't stop those who wait
     mistake: Forgetting that each server has its own lock
+  - clue: Multiple OS threads update shared state
+    approach: Protect the read-modify-write with a mutex (`with lock:` or `ReentrantLock`), or an atomic for a single counter
+    invariant: Only one thread sees half-updated state, and locks release on error
+    mistake: Holding a lock across network I/O or assuming `x += 1` is atomic
+  - clue: An operation needs two locks at once
+    approach: Acquire locks in one global order (such as ascending ID), or use try-lock with timeout
+    invariant: No circular wait can form
+    mistake: Locking source then destination without sorting by ID
 ---

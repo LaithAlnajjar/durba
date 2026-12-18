@@ -40,6 +40,16 @@ Knowing the names of products is not on that list. It helps to know what a queue
 An algorithm has a best answer. A design has an answer that fits. Two people can draw opposite things and both do well, if each choice follows from what was asked.
 </Callout>
 
+## Mid-level, senior and staff signals
+
+The same rubric is used across levels, but what counts as strong shifts with seniority:
+
+| Level | What interviewers look for | Common miss |
+| --- | --- | --- |
+| **Mid-level** | Gets a clear, working end-to-end design on the board; uses standard building blocks accurately when prompted | Gets stuck on details before the basic path works |
+| **Senior** | Drives scope and pace independently; uses rough numbers to justify choices; spots bottlenecks, data races and single points of failure before being asked | Draws a tidy diagram but skips trade-offs, failure modes or write contention |
+| **Staff+** | Skips 101 explanations (never lectures on what a load balancer does); zooms straight to the hardest constraint; weighs maintenance cost and team boundaries; adapts cleanly from first principles when requirements shift | Recites a rehearsed architecture instead of reasoning about the specific curveball in front of them |
+
 ## The sentence that does the work
 
 Most of the points hide in one kind of sentence. It has three parts: **what you chose, why it fits here, and what it costs**.
@@ -61,6 +71,12 @@ A memorised design. You've seen a drawing of a video site with twelve boxes, so 
 They'll push on your choices: "What if there are a hundred times as many users?" "Isn't that slow?" It usually doesn't mean you're wrong. They want to see what you do with new information.
 
 Take a moment. Say what changes, and what doesn't. "Then one database can't take the writes any more, so I'd split it. The API stays the same." And if your choice was bad, say so and change it. That's a good moment in an interview, not a bad one.
+
+| When they push back with… | A calm way to recover |
+| --- | --- |
+| "What if traffic is 100× higher?" | Re-check the numbers, name the **first** bottleneck that breaks (usually DB writes, a hot key or bandwidth), and state what stays unchanged. |
+| "What if that service is down for ten minutes?" | State what the user sees right now (degraded answer vs error), whether writes are buffered or refused, and how state catches up afterwards. |
+| "Why not just use X instead?" | Acknowledge what X wins on, point to the requirement or operational cost that pushed you the other way — and switch cleanly if X genuinely fits better. |
 
 <Takeaways>
 

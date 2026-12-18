@@ -6,6 +6,18 @@ export type AttemptResult = (typeof attemptResults)[number];
 
 const slug = z.string().regex(/^[a-z0-9-]{1,120}$/);
 
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
+const noControlChars = (value: string) => !hasControlChars(value);
+
+export const MAX_READ_SECTIONS = 100;
+
 export const problemParamsSchema = z.object({ slug });
 export const designParamsSchema = z.object({ slug });
 export const chapterParamsSchema = z.object({ topic: slug, chapter: slug });
@@ -47,7 +59,9 @@ export const newDesignAttemptSchema = z.object({
 });
 export type NewDesignAttempt = z.infer<typeof newDesignAttemptSchema>;
 
-export const runParamsSchema = z.object({ list: z.string().min(1).max(100) });
+export const runParamsSchema = z.object({
+  list: z.string().trim().min(1).max(100).refine(noControlChars, 'Invalid list name'),
+});
 
 /** A problem list solved in random order. Saved whole after every step. */
 export const runSchema = z
@@ -62,7 +76,9 @@ export type Run = z.infer<typeof runSchema>;
 
 export const readSectionsSchema = z.object({
   /** Heading ids. Empty when the chapter was only opened. */
-  sections: z.array(z.string().min(1).max(200)).max(100),
+  sections: z
+    .array(z.string().trim().min(1).max(120).refine(noControlChars, 'Invalid section id'))
+    .max(MAX_READ_SECTIONS),
 });
 export type ReadSections = z.infer<typeof readSectionsSchema>;
 

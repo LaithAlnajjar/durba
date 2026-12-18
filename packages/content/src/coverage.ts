@@ -29,18 +29,18 @@ export interface Concept {
   gap?: { kind: 'missing' | 'thin'; note: string };
 }
 
-const taught = (name: string, importance: Importance, at: string): Concept => ({
+export const taught = (name: string, importance: Importance, at: string): Concept => ({
   name,
   importance,
   at,
 });
-const thin = (name: string, importance: Importance, at: string, note: string): Concept => ({
+export const thin = (name: string, importance: Importance, at: string, note: string): Concept => ({
   name,
   importance,
   at,
   gap: { kind: 'thin', note },
 });
-const missing = (name: string, importance: Importance, note: string): Concept => ({
+export const missing = (name: string, importance: Importance, note: string): Concept => ({
   name,
   importance,
   gap: { kind: 'missing', note },
@@ -113,11 +113,10 @@ export const coverage: Record<string, Concept[]> = {
     ),
     taught('Spiral order', 'core', 'matrix-manipulation#Walk around it: four walls'),
     taught('Maximum subarray (Kadane)', 'core', 'greedy/running-totals#Is the past worth keeping?'),
-    thin(
+    taught(
       'Counting and bucket sort',
       'common',
-      'hashing/counting#The k most frequent items',
-      'Used for top-k; never taught as a sort with its own cost.',
+      'sorting-and-comparators#Counting and bucket sort',
     ),
   ],
   hashing: [
@@ -218,10 +217,10 @@ export const coverage: Record<string, Concept[]> = {
       "the-classic-search#A grid that's secretly a list",
     ),
     taught('Median of two sorted arrays', 'common', 'searching-on-the-answer#Searching for a cut'),
-    missing(
+    taught(
       'Searching over real numbers',
       'rare',
-      'No search with a precision, such as a square root to 6 places.',
+      'searching-on-the-answer#Searching over real numbers',
     ),
   ],
   'stacks-queues': [
@@ -250,11 +249,7 @@ export const coverage: Record<string, Concept[]> = {
       'common',
       'lru-cache#Copying a list with extra arrows',
     ),
-    missing(
-      'Intersection of two lists',
-      'common',
-      'Where two lists join: walk both, then switch heads.',
-    ),
+    taught('Intersection of two lists', 'common', 'fast-and-slow-pointers#Where two lists meet'),
   ],
   intervals: [
     taught('Overlap test', 'core', 'merge-and-insert#Do two intervals overlap?'),
@@ -300,11 +295,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Serialise and deserialise', 'core', 'building-and-serialising#Writing down the gaps'),
     taught('Subtree and same tree', 'common', 'building-and-serialising#A subtree as a key'),
     taught('Invert and flatten', 'common', 'building-and-serialising#Changing the shape in place'),
-    missing(
-      'Morris traversal',
-      'rare',
-      'Traversal in O(1) space by borrowing empty right pointers.',
-    ),
+    taught('Morris traversal', 'rare', 'depth-first-orders#Without a stack: Morris traversal'),
   ],
   'binary-search-trees': [
     taught('The ordering rule and search', 'core', 'the-ordering-rule#Searching'),
@@ -346,11 +337,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Word search on a grid', 'core', 'tries-on-a-grid#Turn it around'),
     taught('Suggestions while typing', 'common', 'insert-and-search#Suggestions while you type'),
     taught('Word break with a trie', 'common', 'insert-and-search#Cutting a text into words'),
-    missing(
-      'Binary trie for maximum XOR',
-      'rare',
-      'A trie over bits to find the largest XOR of two numbers.',
-    ),
+    taught('Binary trie for maximum XOR', 'rare', 'binary-tries#Maximum XOR of two numbers'),
   ],
   backtracking: [
     taught('Choose, explore, undo', 'core', 'subsets#Choose, explore, undo'),
@@ -454,13 +441,8 @@ export const coverage: Record<string, Concept[]> = {
       'common',
       'bellman-ford-and-limited-stops#Every pair at once',
     ),
-    thin(
-      'Rebuilding the path itself',
-      'common',
-      'dijkstra#The algorithm',
-      'One sentence; no code that walks back through the parents.',
-    ),
-    missing('A* search', 'rare', 'Dijkstra with a distance guess, for grids and maps.'),
+    taught('Rebuilding the path itself', 'common', 'dijkstra#Rebuilding the path'),
+    taught('A* search', 'rare', 'a-star#Guided search with a heuristic'),
   ],
   'spanning-trees': [
     taught("Prim's algorithm", 'common', 'prim#Grow from one village'),
@@ -489,11 +471,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Gas station', 'core', 'running-totals#Around the lake'),
     taught('Kadane', 'core', 'running-totals#Is the past worth keeping?'),
     taught('Two passes (candy)', 'common', 'running-totals#Two rules, two walks'),
-    missing(
-      'Partition labels',
-      'common',
-      'Cut a text where every letter has reached its last place. NeetCode 150.',
-    ),
+    taught('Partition labels', 'common', 'interval-choices#Partition labels'),
   ],
   'dp-foundations': [
     taught('Recursion to memo to table', 'core', 'recursion-to-table#Ask about the end'),
@@ -535,12 +513,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Edit distance', 'core', 'two-strings#Three kinds of edits'),
     taught('Distinct subsequences', 'common', 'two-strings#Count instead of choose'),
     taught('Interleaving strings', 'common', 'two-strings#Two positions tell you a third'),
-    thin(
-      'Regular expression matching',
-      'common',
-      'two-strings#Patterns with a star',
-      'The two cases for a star are explained, but there is no code and no edge cases.',
-    ),
+    taught('Regular expression matching', 'common', 'two-strings#Patterns with a star'),
     taught('Palindromes from the centre', 'core', 'palindromes#From the middle outwards'),
     taught('Longest palindromic subsequence', 'common', 'palindromes#With gaps allowed'),
     taught('0/1 knapsack, subset sum', 'core', 'knapsack#One row, filled backwards'),
@@ -564,11 +537,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Rerooting', 'rare', 'trees#An answer for every node'),
     taught('Bitmask DP', 'rare', 'bitmasks#The table'),
     taught('Travelling salesman', 'rare', 'bitmasks#When you also have to know where you are'),
-    missing(
-      'Digit DP',
-      'rare',
-      'Count numbers up to N with a property, digit by digit with a "still tight" flag.',
-    ),
+    taught('Digit DP', 'rare', 'digit-dp#Counting numbers digit by digit'),
   ],
   bits: [
     taught('XOR tricks (single number, missing)', 'core', 'xor#The missing number'),
@@ -588,16 +557,8 @@ export const coverage: Record<string, Concept[]> = {
     taught('Digits and overflow', 'common', 'digits#Too large'),
     taught('Happy numbers and cycles in numbers', 'common', 'digits#Numbers in a loop'),
     taught('Geometry: lines, turns, rectangles', 'common', 'basic-geometry#Left or right?'),
-    missing(
-      'Counting with combinations (n choose k)',
-      'rare',
-      "Pascal's triangle, n choose k with a remainder.",
-    ),
-    missing(
-      'Random sampling and shuffling',
-      'rare',
-      'Reservoir sampling, Fisher-Yates, random pick by weight.',
-    ),
+    taught('Counting with combinations (n choose k)', 'rare', "combinatorics#Pascal's triangle"),
+    taught('Random sampling and shuffling', 'rare', 'random-sampling#Fisher-Yates shuffle'),
   ],
   'range-trees': [
     taught('Fenwick tree', 'rare', 'fenwick-trees#The whole code'),
@@ -609,12 +570,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('KMP', 'rare', 'kmp#The table of lengths'),
     taught('Z function', 'rare', "z-function#Don't compare twice"),
     taught('Rolling hash (Rabin-Karp)', 'rare', 'rolling-hash#A text as a number'),
-    thin(
-      "Manacher's algorithm",
-      'rare',
-      'dp-grids-strings/palindromes#From the middle outwards',
-      'Named only. Rarely needed.',
-    ),
+    taught("Manacher's algorithm", 'rare', 'manacher#All palindromes in linear time'),
   ],
   'advanced-graphs': [
     taught(
@@ -717,22 +673,16 @@ export const coverage: Record<string, Concept[]> = {
     taught('Transactions and concurrent writers', 'core', 'two-writers-at-once#Which one?'),
     taught('SQL or NoSQL', 'core', 'choosing-a-database#What each kind is made for'),
     taught('Row or column stores', 'rare', 'choosing-a-database#Row or column?'),
-    thin(
+    taught(
       'Full-text search, inverted index',
       'common',
-      'choosing-a-database#What each kind is made for',
-      'Named as a kind of database; how an inverted index works is not taught.',
+      'indexes#Full-text search and inverted indexes',
     ),
-    missing(
-      'Geospatial indexes',
-      'common',
-      'Geohash, quadtrees or R-trees for "what is near me" (ride sharing, Yelp).',
-    ),
-    thin(
+    taught('Geospatial indexes', 'common', 'indexes#Geospatial indexes: what is near me'),
+    taught(
       'Unique ID generation',
       'common',
-      'tables-from-questions#Small choices that bite later',
-      'Numbered or random ids in two lines. Not ids made on many shards at once, such as Snowflake.',
+      'tables-from-questions#Generating unique IDs at scale',
     ),
   ],
   scaling: [
@@ -748,11 +698,7 @@ export const coverage: Record<string, Concept[]> = {
     taught('Sharding and the shard key', 'core', 'splitting-the-data#The key decides everything'),
     taught('Consistent hashing', 'core', 'splitting-the-data#From the key to the shard'),
     taught('Hot keys', 'common', 'splitting-the-data#One key is too hot'),
-    missing(
-      'Leader election and quorums',
-      'rare',
-      'How a group of servers agrees on one leader, and why writes need a majority.',
-    ),
+    taught('Leader election and quorums', 'rare', 'copies-for-reading#Leader election and quorums'),
   ],
   caching: [
     taught('Cache-aside and hit rate', 'core', 'what-a-cache-buys#Look, ask, keep'),
@@ -784,10 +730,10 @@ export const coverage: Record<string, Concept[]> = {
       "when-everyone-misses-at-once#Asking for what isn't there",
     ),
     taught('Fan-out on write or on read (feeds)', 'core', 'prepared-in-advance#Which one? Count'),
-    missing(
+    taught(
       'Bloom filters',
       'rare',
-      'A small structure that says "surely not there" before a slow lookup.',
+      'when-everyone-misses-at-once#Bloom filters: saying "surely not there"',
     ),
   ],
   queues: [
@@ -807,11 +753,10 @@ export const coverage: Record<string, Concept[]> = {
       'common',
       'saved-but-never-sent#Longer stories: several steps, several services',
     ),
-    thin(
+    taught(
       'Stream processing',
       'rare',
-      'work-that-can-wait#Queue or log?',
-      'Logs are introduced, but not windows, aggregation or exactly-once processing.',
+      'work-that-can-wait#Stream processing: windows, watermarks and state',
     ),
   ],
   operations: [
@@ -882,11 +827,6 @@ export const coverage: Record<string, Concept[]> = {
       'time-and-chance-come-from-outside#Make them visible',
     ),
     taught('Race conditions in async code', 'common', 'two-calls-at-once#The gap is at `await`'),
-    thin(
-      'Threads and locks',
-      'common',
-      'two-calls-at-once#It stops at the process',
-      'Taught for one async TypeScript process. Threads, mutexes and deadlock in Java or Python are not covered.',
-    ),
+    taught('Threads and locks', 'common', 'two-calls-at-once#Threads and locks'),
   ],
 };

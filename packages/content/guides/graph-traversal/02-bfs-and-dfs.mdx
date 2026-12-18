@@ -120,11 +120,11 @@ function reachable(graph: number[][], start: number): Set<number> {
 assert reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3) == {3, 4}
 ```
 
-It finds the same nodes as the recursion, though not in the same order. When the order matters, mark a node when you **take it out**, not when you put it in, and skip it if it's been marked already.
-
 ```typescript check
 assert.deepEqual([...reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3)], [3, 4]);
 ```
+
+It finds the same nodes as the recursion, though not in the same order. When the order matters, mark a node when you **take it out**, not when you put it in, and skip it if it's been marked already.
 
 ## Which one?
 
@@ -135,7 +135,7 @@ assert.deepEqual([...reachable([[1, 2], [0, 2], [0, 1], [4], [3]], 3)], [3, 4]);
 | all that belongs together | either |
 | loops, orders, something about what lies below a node | **DFS**, since it finishes everything below before it returns |
 
-Both visit each node once and look at each edge once from each end. So both take $O(V + E)$ time and $O(V)$ space.
+Both visit each node once and look at each edge once from each end. So both take $O(V + E)$ time and $O(V)$ space. (Why $V + E$ and not just $E$? Because a graph can have isolated nodes with $E = 0$, and touching them still takes $O(V)$.)
 
 <Callout kind="insight">
 When you learn a graph algorithm, ask in which order it takes the waiting nodes. From the front of a queue: BFS. From the top of a stack: DFS. The cheapest first, from a heap: that's [Dijkstra](/learn/shortest-paths). The rest is nearly the same code.

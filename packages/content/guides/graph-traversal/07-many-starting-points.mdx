@@ -79,3 +79,7 @@ They all have distance 0, and all of them are worked through before anything at 
 <SelfTest question="There are 5,000 customers and 4 warehouses on a street map. You need the nearest warehouse for each customer. Where do you start?">
 At the 4 warehouses, all at once. A single search then gives every customer the distance to the nearest one.
 </SelfTest>
+
+<SelfTest question="In a grid where all trees are already burning (no fresh trees at all), what should a rotting-oranges style BFS return?">
+0 minutes, not -1. Check that before starting the wave, or you might run one empty round and return 1.
+</SelfTest>

@@ -97,7 +97,7 @@ assert.equal(total([]), 0);
 assert.equal(total([[[]], [7]]), 7);
 ```
 
-There's no `if` for the base case here, and yet there is one: a list with no lists in it simply makes no call.
+There's no `if` for the base case here, and yet there is one: a list with no lists in it simply makes no call. Its time is $O(N)$ for $N$ total numbers and inner lists, and its memory is $O(D)$ for the maximum nesting depth $D$ on the call stack.
 
 **This is how you recognise recursion:** the data is made of smaller copies of itself. A folder contains folders. A comment has replies, which are comments. A tree consists of a node and smaller trees, which is why [trees](/learn/binary-trees) are the next topic.
 
@@ -131,12 +131,18 @@ function visit(n: number, log: string[]): void {
 log = []
 visit(3, log)
 assert log == ["down 3", "down 2", "down 1", "up 1", "up 2", "up 3"]
+empty_log: list[str] = []
+visit(0, empty_log)
+assert empty_log == []
 ```
 
 ```typescript check
 const log: string[] = [];
 visit(3, log);
 assert.deepEqual(log, ['down 3', 'down 2', 'down 1', 'up 1', 'up 2', 'up 3']);
+const emptyLog: string[] = [];
+visit(0, emptyLog);
+assert.deepEqual(emptyLog, []);
 ```
 
 For 3 the log says: down 3, down 2, down 1, up 1, up 2, up 3.

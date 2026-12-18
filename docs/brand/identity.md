@@ -57,7 +57,8 @@ and sizes live in `apps/web/src/app/globals.css`.
 
 **Logo** (chosen on 2026-12-12, canvas page "Navbar"): an arched window with glazing bars, lit
 in its lower half, standing on a sill (`shared/logo.tsx`). Its frame takes the colour of the text
-beside it. The app icon (`app/icon.svg`) is the same window; the PNG icons still show the old one.
+beside it. The app icon (`app/icon.svg`) and the PWA and Apple PNG icons (`public/icon-512.png`,
+`public/icon-maskable.png`, `app/apple-icon.png`) all render the same window.
 
 **Navbar** (chosen on 2026-12-12, canvas page "Navbar", option 1): a dark band of its own in both
 themes. The logo is on the left, the places are centred in capitals, and search, theme and signing

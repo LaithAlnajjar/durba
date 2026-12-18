@@ -1,7 +1,7 @@
 ---
 title: Two calls at once
-summary: JavaScript does one thing at a time. And still two calls can get in each other's way.
-minutes: 11
+summary: Async event loops, OS threads, mutexes, deadlocks, and where process-level locks stop.
+minutes: 16
 status: draft
 ---
 
@@ -117,9 +117,160 @@ It's small, but look at the third line. Without the `catch`, the first failure w
 
 Keep one lock for each thing that's shared, such as one for each event, and not one for everything. Otherwise people who want different concerts wait for each other.
 
+## Threads and locks
+
+JavaScript's event loop runs one turn at a time, so another call can only step in at an `await`. In Java, Go, C++, or multi-threaded Python, **real OS threads** run in parallel on different CPU cores, and the operating system can pause a thread between **any** two instructions.
+
+Even one innocent-looking line breaks:
+
+```python fragment
+account.balance -= amount  # three steps: read balance, subtract, write back
+```
+
+Two threads both read `100`, both subtract `10`, and both write `90`. Ten pounds vanished. That's a **read-modify-write race condition**, and it produces a **lost update**. In Python, the Global Interpreter Lock (GIL) does not protect you either: the interpreter switches threads between bytecode instructions and around I/O, so compound updates and check-then-act sequences still race.
+
+### Mutexes
+
+A **mutex** (mutual exclusion lock) lets only one thread enter a **critical section** at a time. Other threads wait until the lock is released.
+
+Always pair acquiring a lock with guaranteed release, even if an exception is thrown:
+
+- In **Python**, use `threading.Lock()` with a `with lock:` block.
+- In **Java**, use `synchronized (lock) { ... }` or `ReentrantLock` with `lock.lock()` followed by `try { ... } finally { lock.unlock(); }`.
+
+### Read-write locks and atomics
+
+Two lighter tools come up often in class-design interviews:
+
+- **Read-write lock** (`ReentrantReadWriteLock` in Java): allows **many readers** at the same time, or **one writer** exclusively. Worth reaching for when reads vastly outnumber writes and reading takes real work (for example, searching an in-memory index). If the critical section is just a quick map lookup, a plain mutex is simpler and often faster.
+- **Atomic operations** (`AtomicInteger`, `AtomicLong` in Java): use a single hardware **compare-and-swap (CAS)** instruction to update one number or reference without blocking threads (`count.incrementAndGet()`). Reach for an atomic for a single counter or flag. As soon as an invariant spans **two** fields (such as deducting from one account and crediting another, or checking capacity and adding a ticket), an atomic is not enough — use a lock.
+
+### Deadlocks and how to prevent them
+
+Locking one object is easy. Trouble starts when an operation needs **two** locks at once, such as transferring money between two accounts.
+
+Thread 1 runs `transfer(A, B, 50)`: it locks `A`, then waits for `B`. At the same moment, Thread 2 runs `transfer(B, A, 20)`: it locks `B`, then waits for `A`. Neither can ever release what it holds. Both wait for ever.
+
+<Diagram id="deadlock-order" caption="Lock-order inversion: each thread holds the lock the other is waiting for." />
+
+A **deadlock** happens only when all four **Coffman conditions** hold at once:
+
+1. **Mutual exclusion:** each lock can be held by only one thread.
+2. **Hold and wait:** a thread holds one lock while waiting for another.
+3. **No preemption:** nobody can forcibly take a lock away from a thread.
+4. **Circular wait:** Thread 1 waits for Thread 2, and Thread 2 waits for Thread 1.
+
+Break any one condition, and deadlock becomes impossible. In day-to-day code, three rules cover almost every interview scenario:
+
+1. **Consistent lock ordering** (breaks circular wait): assign every lockable object a stable order — usually its ID — and **always acquire locks from smaller ID to larger ID**. Now both `transfer(A, B)` and `transfer(B, A)` lock `A` first, then `B`. No cycle can form.
+2. **Try-lock with a timeout** (breaks hold-and-wait): call `lock.acquire(timeout=...)` in Python or `lock.tryLock(timeout, unit)` in Java. If the second lock isn't free in time, release the first, back off briefly, and retry.
+3. **Keep critical sections tiny, with no network I/O inside a lock:** compute values and call payment gateways or databases *outside* the lock. Holding a lock across a slow socket stalls every thread queued behind it and turns a slow dependency into a total freeze.
+
+Here is a thread-safe transfer in Python that uses per-account locks and consistent ID ordering to prevent both lost updates and deadlocks:
+
+```python
+import threading
+
+
+class Account:
+    def __init__(self, account_id: str, balance: int) -> None:
+        self.id = account_id
+        self.balance = balance
+        self.lock = threading.Lock()
+
+
+def transfer(src: Account, dst: Account, amount: int) -> None:
+    if amount <= 0:
+        raise ValueError("Transfer amount must be positive")
+    if src.id == dst.id:
+        raise ValueError("Cannot transfer to the same account")
+
+    # Always lock in ascending ID order so opposite transfers can never deadlock.
+    first, second = (src, dst) if src.id < dst.id else (dst, src)
+    with first.lock:
+        with second.lock:
+            if src.balance < amount:
+                raise ValueError("Insufficient funds")
+            src.balance -= amount
+            dst.balance += amount
+```
+
+```python check
+a = Account("acc-1", 10_000)
+b = Account("acc-2", 10_000)
+
+
+def move(src: Account, dst: Account, times: int) -> None:
+    for _ in range(times):
+        transfer(src, dst, 1)
+
+
+t1 = threading.Thread(target=move, args=(a, b, 500))
+t2 = threading.Thread(target=move, args=(b, a, 500))
+t3 = threading.Thread(target=move, args=(a, b, 250))
+t4 = threading.Thread(target=move, args=(b, a, 250))
+
+for t in (t1, t2, t3, t4):
+    t.start()
+for t in (t1, t2, t3, t4):
+    t.join(timeout=5)
+    assert not t.is_alive(), "Deadlock detected"
+
+assert a.balance == 10_000
+assert b.balance == 10_000
+assert a.balance + b.balance == 20_000
+```
+
+Four threads hammer the same pair of accounts in opposite directions simultaneously. Because both directions acquire `acc-1` before `acc-2`, no deadlock can occur, and because both debit and credit sit inside the locks, the total balance is conserved down to the last penny.
+
+In Java, the exact same pattern uses `ReentrantLock` with `try`/`finally` (or `synchronized` blocks nested in ID order), and `AtomicLong` when you only need a single lock-free counter:
+
+```java
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
+
+class Account {
+  final String id;
+  final ReentrantLock lock = new ReentrantLock();
+  long balance;
+
+  Account(String id, long balance) {
+    this.id = id;
+    this.balance = balance;
+  }
+}
+
+class Ledger {
+  private final AtomicLong transferCount = new AtomicLong();
+
+  void transfer(Account src, Account dst, long amount) {
+    if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
+    if (src.id.equals(dst.id)) throw new IllegalArgumentException("Same account");
+
+    Account first = src.id.compareTo(dst.id) < 0 ? src : dst;
+    Account second = first == src ? dst : src;
+
+    first.lock.lock();
+    try {
+      second.lock.lock();
+      try {
+        if (src.balance < amount) throw new IllegalStateException("Insufficient funds");
+        src.balance -= amount;
+        dst.balance += amount;
+      } finally {
+        second.lock.unlock();
+      }
+    } finally {
+      first.lock.unlock();
+    }
+    transferCount.incrementAndGet(); // single counter: lock-free CAS is enough
+  }
+}
+```
+
 ## It stops at the process
 
-Both ways work inside **one** running program. As soon as you have two servers, each has its own `left` and its own lock, and they know nothing about each other.
+All of these — reserving before `await`, an async lock, and OS thread locks — work inside **one** running program. As soon as you have two servers, each has its own `left`, its own accounts in memory, and its own locks, and they know nothing about each other.
 
 Then the rule has to live in something they share: a unique index, or an update that does the sum, in the database. In the interview, say it yourself: "This is safe within one process. With several servers, I'd move the check into the database."
 
@@ -161,15 +312,16 @@ assert.equal(passed, true);
 Anna is stopped in the middle of paying. Ben comes in at exactly that moment. The test is quick, and it's the same every time. If you run it against the first version, it fails each time, and that's what you want from a test.
 
 <Callout kind="interview">
-Go through your code and say at each `await`: "Here somebody else can run. What did I check before it?" It's a short list, and it nearly always finds the place they were thinking of.
+In async code, walk through each `await` and ask: "What did I check before this line?" In multi-threaded code, name the lock granularity ("one lock per account or per lot, not one global lock"), state your lock order if two locks are ever taken together, and keep slow network calls outside the lock.
 </Callout>
 
 <Takeaways>
 
-- In async code, others run at each `await`.
-- Check and change without an `await` in between. Reserve first, then do the slow part.
-- A lock puts calls in a queue. One lock for each shared thing.
-- All of it ends at the process. Between servers, the database has to keep the rule.
+- In async code, others run at each `await`; reserve first, then do the slow part, and roll back on failure.
+- In multi-threaded code, a race can happen between *any* two instructions — even inside `balance -= amount`. Protect multi-step invariants with a mutex (`with lock:` or `ReentrantLock`).
+- Use atomics for single counters and read-write locks for read-heavy critical sections; keep critical sections short and free of network I/O.
+- Prevent deadlocks by always taking multiple locks in a consistent order (such as ascending ID) or using try-lock with a timeout.
+- All process-level locks stop at the machine boundary. Across servers, move the rule into the database.
 
 </Takeaways>
 
@@ -182,5 +334,11 @@ Only at an `await`. Between two ordinary lines nothing else runs. So a check and
 <SelfTest question="Your class uses a lock, and all tests pass. With two servers, the last ticket is sold twice. Why?">
 
 Each server has its own copy of the lock and of the counter. They don't know about each other. The rule has to be kept in something that both use, such as a unique index or one update in the database.
+
+</SelfTest>
+
+<SelfTest question="Two threads call transfer(A, B) and transfer(B, A) at the same time and freeze. Why did it happen, and what is the simplest fix?">
+
+It's a deadlock caused by lock-order inversion: the first thread holds A and waits for B, while the second holds B and waits for A (circular wait). The simplest fix is consistent lock ordering — always lock the account with the smaller ID first, regardless of transfer direction.
 
 </SelfTest>

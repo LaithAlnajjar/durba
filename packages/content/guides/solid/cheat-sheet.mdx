@@ -21,4 +21,8 @@ patterns:
     approach: Say what the rule needs in its own words, and pass it in (D)
     invariant: The rules don't know the details
     mistake: An interface that copies the library's shape
+  - clue: Only one concrete implementation exists and tests don't need a fake
+    approach: Keep it plain (YAGNI); introduce an interface only when a real seam earns its keep
+    invariant: Every abstraction hides real variation or an external boundary
+    mistake: '`Foo` and `IFoo` for every class "because of SOLID"'
 ---

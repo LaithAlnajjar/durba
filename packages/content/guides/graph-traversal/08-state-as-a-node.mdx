@@ -100,9 +100,10 @@ const maze = [[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]];
 assert.equal(shortestWay(maze, 1), 6);
 assert.equal(shortestWay(maze, 0), 10);
 assert.equal(shortestWay([[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1), -1);
+assert.equal(shortestWay([[0]], 0), 0);
 ```
 
-There are $m \cdot n \cdot (k + 1)$ states, each with four neighbours, so it's $O(m \cdot n \cdot k)$. **The running time is the number of states times the number of steps from each.** With that, you can judge an idea before writing it.
+There are $m \cdot n \cdot (k + 1)$ states, each with four neighbours, so it's $O(m \cdot n \cdot k)$. (As a quick shortcut, if $k \ge m + n - 2$, you can walk straight there in $m + n - 2$ steps.) **The running time is the number of states times the number of steps from each.** With that, you can judge an idea before writing it.
 
 ## Words that change
 

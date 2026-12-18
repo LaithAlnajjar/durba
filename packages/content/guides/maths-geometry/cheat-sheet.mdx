@@ -37,6 +37,14 @@ patterns:
     approach: Width and height separately, as two intervals
     invariant: Both have to be above 0
     mistake: Multiplying two negative lengths
+  - clue: Count ways to choose k from n (exact or modulo a prime)
+    approach: Pascal's triangle backwards in 1D, or precomputed `fact` + Fermat `inv_fact` mod prime
+    invariant: "`fact[i] * inv_fact[i] % p == 1` for every `i <= N`"
+    mistake: Dividing after taking modulo, or using Fermat's inverse when the modulus isn't prime
+  - clue: Unbiased shuffle, stream sample of unknown length, or weighted random pick
+    approach: Fisher-Yates (`j` in `0..i`), Reservoir sampling (`j < k`), or prefix sums + binary search
+    invariant: Fisher-Yates produces $n!$ equal paths; reservoir keeps each item with probability $k / m$
+    mistake: Swapping with `0..n-1` every step (biased), or drawing `0..total` instead of `1..total` for weights
 ---
 
 ## Templates

@@ -74,7 +74,7 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
     } catch {
       setProblem({
         field: 'password',
-        text: 'Can’t reach the server. Check that it’s running, then try again.',
+        text: 'Can’t reach the server right now. Check your connection and try again.',
       });
     }
     setPending(false);
@@ -82,6 +82,9 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
 
   return (
     <div className="facade">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <header>
         <Logo />
         <ThemeToggle />
@@ -105,7 +108,15 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
               </div>
               <div>
                 <label htmlFor="email">Email</label>
-                <input id="email" name="email" type="email" autoComplete="username" required />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  aria-invalid={problem?.field === 'email' || undefined}
+                  aria-describedby={problem?.field === 'email' ? 'email-error' : undefined}
+                  required
+                />
                 <ProblemText problem={problem} field="email" />
               </div>
               <div>
@@ -115,7 +126,14 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
                     id="password"
                     type={visible ? 'text' : 'password'}
                     autoComplete={registering ? 'new-password' : 'current-password'}
-                    aria-describedby={registering ? 'password-hint' : undefined}
+                    aria-invalid={problem?.field === 'password' || undefined}
+                    aria-describedby={
+                      problem?.field === 'password'
+                        ? 'password-error'
+                        : registering
+                          ? 'password-hint'
+                          : undefined
+                    }
                     required
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -153,7 +171,7 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
 function ProblemText({ problem, field }: { problem: Problem | null; field: Problem['field'] }) {
   if (problem?.field !== field) return null;
   return (
-    <p role="alert" className="text-danger">
+    <p id={`${field}-error`} role="alert" className="text-danger">
       {problem.text}
     </p>
   );
@@ -167,6 +185,8 @@ function hintFor(length: number): string {
 }
 
 function problemFor(mode: Mode, status: number): Problem {
+  if (status === 403 && mode === 'register')
+    return { field: 'email', text: 'New accounts are currently closed.' };
   if (status === 409) return { field: 'email', text: 'This email already has an account.' };
   if (status === 400 && mode === 'register')
     return { field: 'email', text: 'Check the email address, then try again.' };
@@ -176,7 +196,7 @@ function problemFor(mode: Mode, status: number): Problem {
 function messageFor(status: number): string {
   if (status === 429) return 'Too many attempts. Wait a minute, then try again.';
   if (status === 400 || status === 401) return 'Email or password is incorrect.';
-  return 'That didn’t work. Check that the API is running, then try again.';
+  return 'Something went wrong. Please try again in a moment.';
 }
 
 function pathWithNext(path: string, next: string): string {

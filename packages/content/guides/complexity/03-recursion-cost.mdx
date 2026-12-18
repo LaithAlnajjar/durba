@@ -129,13 +129,15 @@ function fib(n: number, known: Map<number, number>): number {
 </CodePair>
 
 ```python check
-assert fib(40, {}) == 102334155
+assert fib(0, {}) == 0
 assert fib(1, {}) == 1
+assert fib(40, {}) == 102334155
 ```
 
 ```typescript check
-assert.equal(fib(40, new Map()), 102334155);
+assert.equal(fib(0, new Map()), 0);
 assert.equal(fib(1, new Map()), 1);
+assert.equal(fib(40, new Map()), 102334155);
 ```
 
 Now each value from 2 to $n$ is worked out once, so the time drops from $O(2^n)$ to $O(n)$. Remembering
@@ -162,7 +164,11 @@ sort the right half, then merge them by walking over all the items. Add the work
 | 3 | 8 | 1 | 8 |
 
 The calls double and the pieces halve, so **every level costs the same $n$**. There are about $\log n$ levels.
-The total is $O(n \log n)$. That is where the cost of sorting comes from.
+The total time is $O(n \log n)$. That is where the cost of sorting comes from.
+
+What about space? Merge sort allocates temporary arrays during each merge, yet its space is $O(n)$, **not**
+$O(n \log n)$. Only one path down the tree is open at once, so the live arrays along that path have sizes at
+most $n + n/2 + n/4 + \dots < 2n$, plus $O(\log n)$ call frames. Both together are $O(n)$.
 
 ## The slice that doubles as a loop
 
@@ -188,14 +194,19 @@ function totalSliced(nums: number[]): number {
 
 ```python check
 assert total_sliced([4, 1, 6]) == 11
+assert total_sliced([]) == 0
+assert total_sliced([7]) == 7
 ```
 
 ```typescript check
 assert.equal(totalSliced([4, 1, 6]), 11);
+assert.equal(totalSliced([]), 0);
+assert.equal(totalSliced([7]), 7);
 ```
 
 `nums[1:]` copies the rest of the list. The first call copies $n - 1$ items, the next $n - 2$, and so on.
-There are still $n + 1$ calls, but the work *per call* is no longer constant, and the total is $O(n^2)$. Pass a
+There are still $n + 1$ calls, but the work *per call* is no longer constant, so the time is $O(n^2)$ — and
+because all those waiting frames keep their slices alive on the stack at once, space is $O(n^2)$ too. Pass a
 position instead of a copy, as the first version did.
 
 <Callout kind="language">

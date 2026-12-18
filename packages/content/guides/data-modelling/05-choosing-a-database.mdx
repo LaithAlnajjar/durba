@@ -50,9 +50,18 @@ To show **one booking**, rows are perfect: it's all in one place. To add up **al
 
 So the shop runs on rows, and the reports run on columns, on a copy. You'll hear the names **OLTP** and **OLAP** for these two.
 
+## B-trees and LSM-trees
+
+Under the hood, most row databases choose one of two storage engines, and the choice explains why some take far more writes per machine than others:
+
+- **B-trees** (Postgres, MySQL) update fixed-size pages in place. Reads are predictable — three or four hops from root to leaf — and updates overwrite the existing slot, which costs random disk I/O under extreme write loads.
+- **LSM-trees** (Cassandra, RocksDB, ScyllaDB) append every write sequentially to an in-memory buffer and a log, then flush sorted immutable files (**SSTables**) to disk and merge them in the background (*compaction*). Sequential appends give huge write throughput, at the cost of checking several files on a read (sped up by in-memory [Bloom filters](/learn/caching/when-everyone-misses-at-once#bloom-filters-saying-surely-not-there)) and background compaction spikes.
+
 ## One more database isn't free
 
-Say you keep events in Postgres and also in a search engine. Now each change goes to two places. What if the second one fails? Then the search shows a concert that was cancelled. You need a way to keep them in step, a way to rebuild, someone who knows how to run it, and someone who's woken up at night.
+Say you keep events in Postgres and also in a search engine. Now each change goes to two places. What if the second one fails? Then the search shows a concert that was cancelled. You need a way to keep them in step (an [outbox or CDC](/learn/queues/saved-but-never-sent), never direct dual-writes), a way to rebuild, someone who knows how to run it, and someone who's woken up at night.
+
+Before adding a second datastore for text or location queries, check whether your existing database already covers the scale: Postgres handles [full-text search with GIN](/learn/data-modelling/indexes#full-text-search-and-inverted-indexes) and [geospatial queries with PostGIS](/learn/data-modelling/indexes#geospatial-indexes-what-is-near-me) with zero sync lag.
 
 So decide which one holds the **truth**. The others are copies that you can throw away and build again. Searching, reports and caches can all be a little behind. The truth can't.
 

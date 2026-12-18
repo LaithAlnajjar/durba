@@ -1,0 +1,241 @@
+---
+title: Event ticket booking
+kind: high-level
+summary: Strong consistency under extreme contention, two-phase seat holds with TTL, row locking vs optimistic concurrency, idempotent payment webhooks, and a virtual waiting room.
+prompt: Design an event ticket booking system like Ticketmaster. Users browse a venue seat map, reserve specific seats for 10 minutes while paying, and receive confirmed tickets.
+answers:
+  - ask: What does normal traffic look like vs a major concert drop?
+    answer: Normally about 1 million bookings a day across thousands of events. During a headline stadium drop, 500,000 users hit the same 50,000-seat event at 10:00:00 sharp.
+  - ask: What is the single worst bug we must prevent?
+    answer: Double-booking a seat. Two people must never receive confirmed tickets for seat A12. Losing a brief seat-map read cache is fine; overselling is unacceptable.
+  - ask: How long is a seat held during checkout?
+    answer: 10 minutes. If the buyer abandons checkout or payment fails, the seat must return to the available pool automatically.
+  - ask: How do payments work?
+    answer: Through an external payment provider (like Stripe) that sends us an asynchronous webhook once the card charge succeeds.
+  - ask: Should we cover resale marketplaces or dynamic pricing?
+    answer: No. Focus on browsing seats, holding them safely under contention, confirming bookings via payment, and surviving hot drops.
+uses: [design-goals, data-modelling, caching, queues, operations]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Browse events and view the live seat map (`available`, `held`, `booked`) for a given event.
+- Place a temporary **10-minute hold** on 1–6 specific seats.
+- Confirm the booking once the external payment provider confirms payment, or release the seats if the hold expires or the user cancels.
+
+**Left out:** ticket resale, seat recommendations, refunds after purchase, and venue onboarding.
+
+**Non-functional goals:**
+
+- **Consistency:** **strong consistency (serialisable / ACID)** on seat holds and bookings. Zero double-bookings, ever.
+- **Seat-map reads:** eventually consistent (1–2 seconds stale is acceptable) with p99 under 200 ms.
+- **Contention resilience:** survive a 500,000-user spike for a single 50,000-seat event without crashing the booking database.
+- **Idempotency:** duplicate clicks or retried payment webhooks must never double-charge or double-book.
+
+## Rough numbers
+
+```text
+steady bookings: 1M bookings/day                  ≈ 12 bookings/s
+hot drop spike:  500,000 users for 50,000 seats   → up to 500k QPS if unshielded
+admitted rate:   waiting room caps at ~2,000 users/min ≈ 35–1,000 hold writes/s
+seat map state:  50,000 seats × 16 B summary      ≈ 800 kB (~80 kB gzipped per event)
+event DB rows:   10,000 active events × 10k seats = 100M rows (~15 GB in Postgres)
+```
+
+What follows: steady-state traffic is tiny (**12 bookings/s**), and total active seat storage (**15 GB**) fits comfortably in PostgreSQL. The entire challenge is **extreme hot-key contention** on one event during a drop: 500,000 buyers fighting over 50,000 rows in the same second. We don't need a massive distributed NoSQL cluster — we need **Postgres ACID guarantees** protected by a **virtual waiting room** and a **short-TTL seat-map cache**.
+
+```python check
+day = 86_400
+assert round(1_000_000 / day, 1) == 11.6
+assert 50_000 * 16 / 1_000 == 800            # 800 kB raw seat map
+assert 10_000 * 10_000 == 100_000_000        # 100M seat rows
+assert round(100_000_000 * 150 / 1e9) == 15  # ~15 GB table size
+```
+
+## API and data
+
+**Core entities:** `EventSeat` (one row per physical seat in an event, tracking status, active `hold_id`, and `expires_at`), `Booking` (tracks a user's hold/payment lifecycle and `idempotency_key`), and `AdmissionToken` (proves a user has exited the waiting room).
+
+```text
+GET /v1/events/{event_id}/seats
+  200 { "event_id": "e_99", "seats": [{ "id": "A12", "status": "available", "price_cents": 9500 }] }
+
+POST /v1/events/{event_id}/holds
+  Headers: Idempotency-Key: 9a4f..., X-Admission-Token: jwt...
+  { "seat_ids": ["A12", "A13"] }
+  201 { "booking_id": "b_401", "expires_at": "2026-06-01T10:10:00Z", "payment_intent": "pi_..." }
+  409 { "error": "seat_unavailable", "seat_ids": ["A12"] }
+
+POST /v1/webhooks/payments  (called by Payment PSP)
+  { "event_id": "evt_1", "booking_id": "b_401", "status": "succeeded" }
+  200 { "ok": true }
+```
+
+PostgreSQL is the single source of truth for seat state. Notice that `expires_at` lives directly on `event_seats`, so an expired hold is **immediately reclaimable** at query time even before any background sweeper runs:
+
+```sql
+create table bookings (
+  id              uuid primary key,
+  event_id        bigint not null,
+  user_id         bigint not null,
+  status          text not null check (status in ('held', 'booked', 'expired', 'cancelled')),
+  idempotency_key text not null,
+  expires_at      timestamptz not null,
+  created_at      timestamptz not null default now(),
+  unique (user_id, idempotency_key)
+);
+
+create table event_seats (
+  event_id    bigint not null,
+  seat_id     text not null,
+  status      text not null check (status in ('available', 'held', 'booked')),
+  booking_id  uuid references bookings(id),
+  expires_at  timestamptz,
+  version     int not null default 0,
+  primary key (event_id, seat_id)
+);
+```
+
+## The whole path
+
+<Diagram id="ticket-booking" caption="Hot drops funnel buyers through a virtual waiting room. Seat-map reads hit a short-TTL cache, while holds and payment confirmations go straight to Postgres." />
+
+**Two-phase booking flow:**
+
+1. **Admission:** for hot events, buyers first enter a **Waiting Room** (a lightweight edge/Redis queue) which admits them in controlled waves with a signed **admission token** valid for 15 minutes.
+2. **Browse:** the buyer fetches the seat map from a **Seat-map cache** (Redis/CDN, refreshed every 1–2 seconds or invalidated in batches). Seeing a seat green here is a hint, never a promise.
+3. **Phase 1 — Hold:** the buyer selects seats `['A12', 'A13']`. The **Booking API** opens a single Postgres transaction, locks those rows (sorted by `seat_id` to prevent deadlocks!), verifies every seat is either `available` or an expired `held` row (`expires_at <= now()`), creates the `bookings` row, updates the seats to `held` with `expires_at = now() + 10 minutes`, and commits.
+4. **Pay:** the client submits card details directly to the **Payment PSP** (Stripe/Adyen), referencing `booking_id`.
+5. **Phase 2 — Confirm:** the PSP sends a signed webhook to the Booking API. Inside a transaction, the API locks the booking and its seats, verifies the seats still belong to `booking_id`, transitions them to `booked` (`expires_at = null`), and issues the ticket.
+6. **Cleanup:** a **Hold sweeper** runs every 30 seconds to flip expired `held` rows back to `available` and mark abandoned bookings `expired` (keeping the seat-map cache tidy), though correctness never relies on the sweeper being fast.
+
+<Diagram id="ticket-hold" caption="Two-phase reservation: Postgres locks the seat for 10 minutes first, and an idempotent webhook from Payments finalises the booking." />
+
+## Going deeper: locking under contention
+
+When 200 users click seat `A12` in the same millisecond, how should Postgres arbitrate? Compare the two classic [two writers at once](/learn/data-modelling/two-writers-at-once) strategies:
+
+| Approach | How it works | Best fit |
+| --- | --- | --- |
+| **Pessimistic (`SELECT ... FOR UPDATE`)** | Locks the exact requested seat rows for the duration of the short hold transaction (~5 ms); losers wait briefly and see the updated `held` status | **Specific seat selection** (`A12`, `A13`) under moderate-to-high contention; always sort `seat_id` before locking to eliminate deadlocks |
+| **Pessimistic (`FOR UPDATE SKIP LOCKED`)** | Skips already-locked rows and grabs the next free rows immediately without blocking | **"Best available" auto-assignment** (general admission or "give me 2 adjacent seats in section B") |
+| **Optimistic (version / conditional `UPDATE`)** | `UPDATE event_seats SET status='held', ... WHERE seat_id = $1 AND (status = 'available' OR (status = 'held' AND expires_at <= now()))` — check affected row count equals requested count | **Very clean single-statement atomic hold** for specific seats; fails fast with zero lock waiting, and if row count < requested, roll back the whole transaction |
+
+**My choice:** use a **conditional `UPDATE`** (or `SELECT ... FOR UPDATE` in sorted `seat_id` order) for specific seat picks, and **`SELECT ... FOR UPDATE SKIP LOCKED`** for "best available" section picks. Crucially, **never hold a database lock while waiting for the user or calling the payment provider**. The database transaction only sets `status = 'held'` and `expires_at`, then commits in under 10 ms.
+
+### The nastiest edge case: late payment after hold expiry
+
+What if a buyer submits their card at 09:59 of their 10-minute hold, the payment provider takes 4 seconds, and the `succeeded` webhook arrives at 10:03 — **after** `expires_at` passed?
+
+Two outcomes are possible when the webhook handler locks the booking and seats:
+
+1. **Nobody else grabbed the seat yet:** the seat's `booking_id` still matches (or it is `available`). **Honour the payment** and confirm the seat as `booked` — never needlessly disappoint a paying customer!
+2. **Someone else already held or booked the seat:** the conditional check fails (`booking_id` no longer matches). **Never overwrite the new holder's seat.** Mark this booking `expired_refund_pending` and enqueue an **automatic refund** job to the payment provider (plus notify the user immediately).
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass
+class Seat:
+    seat_id: str
+    status: str = "available"  # available | held | booked
+    booking_id: str | None = None
+    expires_at: int | None = None
+
+
+class EventBooker:
+    """Models the ACID seat state transitions without holding locks across payment."""
+
+    def __init__(self, seat_ids: list[str], hold_ttl_s: int = 600) -> None:
+        self.seats = {sid: Seat(sid) for sid in seat_ids}
+        self.hold_ttl_s = hold_ttl_s
+        self.confirmed_webhooks: set[str] = set()
+
+    def hold(self, booking_id: str, seat_ids: list[str], now: int) -> bool:
+        # Sort seat IDs to enforce a global lock order and prevent deadlocks.
+        ordered = sorted(set(seat_ids))
+        for sid in ordered:
+            seat = self.seats[sid]
+            reclaimable = seat.status == "held" and seat.expires_at is not None and seat.expires_at <= now
+            if seat.status != "available" and not reclaimable:
+                return False  # atomic: no seats modified on conflict
+
+        for sid in ordered:
+            seat = self.seats[sid]
+            seat.status = "held"
+            seat.booking_id = booking_id
+            seat.expires_at = now + self.hold_ttl_s
+        return True
+
+    def confirm_payment(self, webhook_id: str, booking_id: str, seat_ids: list[str]) -> str:
+        if webhook_id in self.confirmed_webhooks:
+            return "already_processed"
+
+        ordered = sorted(set(seat_ids))
+        # Safe to confirm if every seat still belongs to this booking (even slightly past TTL)
+        # or was swept back to available without another buyer taking it.
+        for sid in ordered:
+            seat = self.seats[sid]
+            still_ours = seat.booking_id == booking_id and seat.status in ("held", "booked")
+            unclaimed = seat.status == "available"
+            if not (still_ours or unclaimed):
+                return "conflict_trigger_refund"
+
+        for sid in ordered:
+            seat = self.seats[sid]
+            seat.status = "booked"
+            seat.booking_id = booking_id
+            seat.expires_at = None
+        self.confirmed_webhooks.add(webhook_id)
+        return "booked"
+```
+
+```python check
+booker = EventBooker(["A1", "A2", "A3"], hold_ttl_s=600)
+
+# Buyer 1 holds A1 and A2 at t=0; Buyer 2 tries A2 and A3 at t=10 -> atomic rejection (A3 untouched!)
+assert booker.hold("b1", ["A1", "A2"], now=0) is True
+assert booker.hold("b2", ["A2", "A3"], now=10) is False
+assert booker.seats["A3"].status == "available"
+
+# Hold expires at t=600; Buyer 2 reclaims A2 immediately without waiting for a sweeper.
+assert booker.hold("b2", ["A2"], now=600) is True
+assert booker.seats["A2"].booking_id == "b2"
+
+# Buyer 1's late payment webhook arrives after Buyer 2 took A2 -> trigger refund, never double-book!
+assert booker.confirm_payment("wh_1", "b1", ["A1", "A2"]) == "conflict_trigger_refund"
+assert booker.seats["A2"].booking_id == "b2"
+
+# Buyer 2 pays and webhook arrives twice -> booked once, second delivery is idempotent.
+assert booker.confirm_payment("wh_2", "b2", ["A2"]) == "booked"
+assert booker.confirm_payment("wh_2", "b2", ["A2"]) == "already_processed"
+assert booker.seats["A2"].status == "booked"
+```
+
+<Callout kind="trap">
+Using a Redis `SETNX` lock as the sole source of truth for seat holds, without enforcing the invariant in Postgres. If a Redis primary fails over asynchronously before replicating a lock, two buyers both acquire the lock and double-book the seat. Use Redis only for the seat-map read cache and the waiting room; let Postgres enforce uniqueness and atomic transitions.
+</Callout>
+
+## Going deeper: surviving a 500,000-user drop
+
+Even the cleanest Postgres schema will fall over if 500,000 browsers hammer it simultaneously at 10:00:00. Three layers absorb the shock:
+
+1. **Virtual waiting room at the edge:** before an on-sale opens, route traffic for hot events to a waiting room backed by a lightweight queue (Redis sorted set or CloudFront/Worker queue). Assign each user a position, poll every few seconds over a static CDN endpoint, and mint short-lived signed JWT **admission tokens** at a steady pace (say 2,000 users per minute) that matches checkout capacity.
+2. **Cached seat-map reads:** never run `SELECT * FROM event_seats WHERE event_id = $1` per browser request. Serve the venue availability snapshot from Redis/CDN with a 1–2 second TTL (and request coalescing so only **one** DB query refreshes the snapshot per event every 2 seconds, no matter how many browsers refresh).
+3. **Shard by `event_id`:** every booking transaction touches seats for **one** event. Partitioning Postgres by `event_id` ensures a massive stadium drop on Shard 3 never degrades ticket sales for local theatre shows on Shards 1 and 2.
+
+## Wrap up
+
+**What fails first?** Without a waiting room, the Postgres connection pool saturates in the first second of a hot drop. With a waiting room, the next bottleneck is **stale seat-map conflicts** — buyers clicking seats that turned grey 1 second ago — which causes high 409 retry rates. Solve that by pushing delta seat-availability updates over SSE/WebSocket to admitted buyers in the checkout room, and offering a "best available in section" option powered by `FOR UPDATE SKIP LOCKED`.
+
+**How would we notice?** Alert immediately on any `conflict_trigger_refund` count (signals hold TTL is too short or webhooks are slow), hold transaction p99 latency (> 100 ms), 409 conflict ratio per event, payment webhook lag, and waiting-room admission rate.
+
+**Interviewer pushback:**
+
+- *"Why not use a 2-minute hold instead of 10 minutes to reduce blocked inventory?"* — Two minutes is too short for a buyer typing a card number and passing 3D Secure verification; it causes a wave of late-payment refund conflicts. Ten minutes (with a 1-minute grace buffer on the server before reclaiming) balances inventory turnover against payment latency.
+- *"What if bots hoard all 50,000 seats in holds without ever paying?"* — Enforce strict limits before touching Postgres: require an authenticated account + admission token, cap active holds per user/IP/payment fingerprint (e.g. max 1 active hold and 6 seats per event), and shorten hold TTL or require CAPTCHA verification for suspicious sessions.
+- *"What if our payment provider's webhook never arrives, even though the user's card was charged?"* — Run a reconciliation job for bookings nearing `expires_at` (or recently expired) that actively queries the PSP's `GET /payment_intents/{id}` API. Never rely solely on inbound webhooks for money movement.

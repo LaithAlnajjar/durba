@@ -183,7 +183,7 @@ export const linkedLists: TopicPractice = {
         },
         {
           slug: 'merge-k-sorted-lists',
-          lesson: 'Merge in pairs',
+          lesson: 'Merge in pairs across log k rounds, or use a heap of k fronts',
           must: true,
           summary: 'Join any number of sorted lists into one sorted list.',
           example: {

@@ -15,7 +15,7 @@ export const advancedGraphs: TopicPractice = {
         },
         {
           slug: 'minimum-number-of-days-to-disconnect-island',
-          lesson: 'The answer is never more than 2',
+          lesson: 'Zero if already split, one if an articulation point exists, otherwise two',
           chapter: 'bridges',
         },
       ],

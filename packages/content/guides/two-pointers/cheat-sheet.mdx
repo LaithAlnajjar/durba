@@ -99,18 +99,22 @@ function threeZones(nums: number[], pivot: number): void {
 
 ```python check
 assert opposite_ends([1, 3, 4, 7, 9, 12], 11) == [2, 3]
+assert opposite_ends([1, 3, 4], 10) == []
 v = [3, 2, 2, 3]
 assert keep(v, 3) == 2 and v[:2] == [2, 2]
 t = [5, 1, 4, 9, 4, 2]
 three_zones(t, 4)
-assert sorted(t[:2]) == [1, 2] and t[2:4] == [4, 4]
+assert sorted(t[:2]) == [1, 2] and t[2:4] == [4, 4] and sorted(t[4:]) == [5, 9]
 ```
 
 ```typescript check
 assert.deepEqual(oppositeEnds([1, 3, 4, 7, 9, 12], 11), [2, 3]);
+assert.deepEqual(oppositeEnds([1, 3, 4], 10), []);
 const t = [5, 1, 4, 9, 4, 2];
 threeZones(t, 4);
+assert.deepEqual(t.slice(0, 2).sort((a, b) => a - b), [1, 2]);
 assert.deepEqual(t.slice(2, 4), [4, 4]);
+assert.deepEqual(t.slice(4).sort((a, b) => a - b), [5, 9]);
 const v = [3, 2, 2, 3];
 assert.equal(keep(v, 3), 2);
 ```

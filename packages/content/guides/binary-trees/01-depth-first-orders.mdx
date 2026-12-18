@@ -218,6 +218,105 @@ assert.deepEqual(inorder(treeFrom([1, null, 2, 3])), [1, 3, 2]);
 
 The stack always holds the nodes whose left side is being visited. The one on top is the next to write down.
 
+## Without a stack: Morris traversal
+
+Both recursive DFS and the iterative stack need $O(h)$ extra memory for one reason only: after finishing a node's left subtree, you need to remember **how to climb back up** to that node.
+
+**Morris traversal** achieves inorder traversal in $O(1)$ extra space by borrowing empty pointers inside the tree itself. For any node with a left child, look at its **inorder predecessor** — the rightmost node in its left subtree. Because it is the rightmost node, its `right` pointer is guaranteed to be empty. Point it temporarily back to the current node (a **thread**), walk left, and when you eventually follow that thread back up, **erase it** so the tree is restored to its original shape:
+
+1. If `node.left` is empty: visit `node` and move to `node.right`.
+2. Otherwise, find `pred`, the rightmost node in `node.left` (stopping if `pred.right` is empty or already points to `node`):
+   - **First visit (`pred.right` is empty):** set `pred.right = node`, then step left (`node = node.left`).
+   - **Return visit (`pred.right` is `node`):** the entire left subtree is done. Restore `pred.right = None`, visit `node`, and step right (`node = node.right`).
+
+<CodePair>
+
+```python
+def morris_inorder(root: TreeNode | None) -> list[int]:
+    result: list[int] = []
+    node = root
+    while node:
+        if node.left is None:
+            result.append(node.val)
+            node = node.right
+        else:
+            pred = node.left
+            while pred.right and pred.right is not node:
+                pred = pred.right
+            if pred.right is None:
+                pred.right = node      # install temporary thread
+                node = node.left
+            else:
+                pred.right = None      # restore original tree
+                result.append(node.val)
+                node = node.right
+    return result
+```
+
+```typescript
+function morrisInorder(root: TreeNode | null): number[] {
+  const result: number[] = [];
+  let node = root;
+  while (node) {
+    if (node.left === null) {
+      result.push(node.val);
+      node = node.right;
+    } else {
+      let pred = node.left;
+      while (pred.right && pred.right !== node) pred = pred.right;
+      if (pred.right === null) {
+        pred.right = node; // install temporary thread
+        node = node.left;
+      } else {
+        pred.right = null; // restore original tree
+        result.push(node.val);
+        node = node.right;
+      }
+    }
+  }
+  return result;
+}
+```
+
+</CodePair>
+
+```python check
+t = tree_from([4, 2, 6, 1, 3, None, 7])
+assert morris_inorder(t) == [1, 2, 3, 4, 6, 7]
+assert tree_to_array(t) == [4, 2, 6, 1, 3, None, 7]  # tree restored
+
+skew_left = tree_from([3, 2, None, 1])
+assert morris_inorder(skew_left) == [1, 2, 3]
+assert tree_to_array(skew_left) == [3, 2, None, 1]
+
+skew_right = tree_from([1, None, 2, None, 3])
+assert morris_inorder(skew_right) == [1, 2, 3]
+assert morris_inorder(tree_from([9])) == [9]
+assert morris_inorder(None) == []
+```
+
+```typescript check
+const t = treeFrom([4, 2, 6, 1, 3, null, 7]);
+assert.deepEqual(morrisInorder(t), [1, 2, 3, 4, 6, 7]);
+assert.deepEqual(treeToArray(t), [4, 2, 6, 1, 3, null, 7]); // tree restored
+
+const skewLeft = treeFrom([3, 2, null, 1]);
+assert.deepEqual(morrisInorder(skewLeft), [1, 2, 3]);
+assert.deepEqual(treeToArray(skewLeft), [3, 2, null, 1]);
+
+assert.deepEqual(morrisInorder(treeFrom([1, null, 2, null, 3])), [1, 2, 3]);
+assert.deepEqual(morrisInorder(treeFrom([9])), [9]);
+assert.deepEqual(morrisInorder(null), []);
+```
+
+<Callout kind="invariant">
+Every temporary thread is installed once before entering a left subtree and removed immediately upon returning from it, so the tree is always intact when Morris traversal finishes.
+</Callout>
+
+**Why is it still $O(n)$ time despite the inner `while` loop?** Count how often any single edge in the tree is crossed. A node's left edge is followed at most once; each right edge inside a left subtree is walked at most twice while searching for `pred` (once to install the thread, once to remove it) and once when `node` steps down it. Every edge is traversed at most 3 times in total, so the total work is $O(n)$ amortised, with $O(1)$ extra space.
+
+The catch is that Morris temporarily modifies the tree's pointers while running — so never use it if the tree is read-only or shared concurrently with another reader, and don't return early out of the loop without removing any active threads first.
+
 ## What it costs
 
 Every node is visited once, so it's $O(n)$ time.

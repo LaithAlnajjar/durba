@@ -56,17 +56,16 @@ patterns:
 | Without a sign | `n & 0xFFFFFFFF` | `n >>> 0` |
 | In binary | `f"{n:b}"` | `n.toString(2)` |
 
+<CodePair>
+
 ```python
 def count_ones(n: int) -> int:
+    n &= 0xFFFFFFFF  # 32-bit view, so negative numbers terminate
     count = 0
     while n:
         n &= n - 1
         count += 1
     return count
-```
-
-```python check
-assert count_ones(44) == 3 and count_ones(0) == 0
 ```
 
 ```typescript
@@ -77,8 +76,15 @@ function countOnes(n: number): number {
 }
 ```
 
+</CodePair>
+
+```python check
+assert count_ones(44) == 3 and count_ones(0) == 0 and count_ones(-1) == 32
+```
+
 ```typescript check
 assert.equal(countOnes(44), 3);
+assert.equal(countOnes(0), 0);
 assert.equal(countOnes(-1), 32);
 ```
 

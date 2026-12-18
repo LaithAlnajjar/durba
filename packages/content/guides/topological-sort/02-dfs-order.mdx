@@ -96,13 +96,18 @@ function order(n: number, edges: number[][]): number[] {
 assert order(4, [[0, 1], [0, 2], [1, 3], [2, 3]]) == [0, 2, 1, 3]
 assert order(3, [[0, 1], [1, 2], [2, 1]]) == []
 assert order(2, []) == [1, 0]
+assert order(1, [[0, 0]]) == [] and order(0, []) == []
 ```
 
 ```typescript check
 assert.deepEqual(order(4, [[0, 1], [0, 2], [1, 3], [2, 3]]), [0, 2, 1, 3]);
 assert.deepEqual(order(3, [[0, 1], [1, 2], [2, 1]]), []);
 assert.deepEqual(order(2, []), [1, 0]);
+assert.deepEqual(order(1, [[0, 0]]), []);
+assert.deepEqual(order(0, []), []);
 ```
+
+Each node is visited once and each edge is followed once, so this also takes $O(V + E)$ time and $O(V + E)$ space for the graph and call stack.
 
 <Callout kind="language">
 In TypeScript, `every(visit)` also hands over the index and the array. That's fine here, because `visit` takes only one argument. If it took a second one, you'd get a surprise.
@@ -149,4 +154,8 @@ A node can be entered through one way while another node that has to come before
 
 <SelfTest question="For an arrow from a to b, which of the two finishes first, and why?">
 b. If it's new, its call runs inside the call of a. If it isn't new, it's already done. The only other case is a loop.
+</SelfTest>
+
+<SelfTest question="What happens in three-state DFS if node 0 has a self-loop 0 → 0?">
+Node 0 is marked open, then follows the edge to 0, sees it's open, and immediately returns false (cycle found).
 </SelfTest>

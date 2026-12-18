@@ -113,19 +113,24 @@ function longestRun(nums: number[]): number {
 assert longest_run([4, 4, 9, 9, 9, 2]) == 3
 assert longest_run([]) == 0
 assert longest_run([5]) == 1
+assert longest_run([3, 3, 3, 3]) == 4
+assert longest_run([1, 2, 3, 4]) == 1
 ```
 
 ```typescript check
 assert.equal(longestRun([4, 4, 9, 9, 9, 2]), 3);
 assert.equal(longestRun([]), 0);
 assert.equal(longestRun([5]), 1);
+assert.equal(longestRun([3, 3, 3, 3]), 4);
+assert.equal(longestRun([1, 2, 3, 4]), 1);
 ```
 
 There is a loop inside a loop, so it must be $O(n^2)$, right?
 
-Follow `end`. The inner loop moves it forward, and then `start` jumps to where `end` stopped. So `end`
-**never goes back**. It starts at 0 and can reach $n$ only once, which means the inner line runs $n$ times
-in the whole run, not $n$ times for every turn of the outer loop. The cost is $O(n)$.
+Follow `end`. The inner loop moves it forward, and then `start` jumps to where `end` stopped (advancing by at
+least one each turn). So `end` **never goes back**. It starts at 0 and can reach $n$ only once, which means
+the inner line runs $n$ times in the whole run, and the outer loop runs at most $n$ times too. The cost is
+$O(n)$.
 
 The question to ask about a nested loop is: **how many times can the inner line run in total?** If
 something only ever moves forward, or every item can be added once and removed once, the total is $O(n)$.

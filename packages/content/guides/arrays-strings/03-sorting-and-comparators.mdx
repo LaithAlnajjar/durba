@@ -187,8 +187,187 @@ to survive, for example sorting messages by sender while keeping each sender's m
 <Callout kind="insight">
 No sort that works by comparing items can beat $n \log n$ in the worst case. There are $n!$ possible orders and each comparison answers only one
 yes-or-no question, so telling them all apart takes at least $\log_2(n!)$ comparisons, which grows like $n \log n$. To do better you need
-to know something about the values. If they're all between 0 and 100, count how often each appears and write them out in order: $O(n)$.
+to know something about the values themselves — their range or distribution.
 </Callout>
+
+## Counting and bucket sort
+
+When keys aren't arbitrary black boxes, you can drop comparisons altogether and use each value as an **address**. Two sorts work this way: counting sort for integers in a narrow range, and bucket sort for values spread evenly across a range.
+
+### Counting sort
+
+Suppose all $n$ numbers are integers between `low` and `high`, with span $k = \text{high} - \text{low} + 1$. Instead of comparing pairs, create a `counts` array of size $k$ and tally how many times each value appears at index `v - low`. Subtracting `low` shifts negative numbers cleanly to index 0.
+
+If you only need sorted numbers, you can walk `counts` from `0` to `k - 1` and write each value `counts[i]` times. That takes $O(n + k)$ time and $O(k)$ extra space.
+
+When items carry extra data (or when counting sort is one pass of radix sort), you want a **stable** sort so equal keys stay in their original order. Turn `counts` into prefix sums: after accumulation, `counts[key - low]` holds the number of items with key $\le \text{key}$, so the last item with that key belongs at index `counts[key - low] - 1`. Walk the original list **backwards**, decrementing the slot each time:
+
+<CodePair>
+
+```python
+def counting_sort(nums: list[int]) -> list[int]:
+    if len(nums) <= 1:
+        return list(nums)
+    low, high = min(nums), max(nums)
+    k = high - low + 1
+    counts = [0] * k
+    for x in nums:
+        counts[x - low] += 1
+    for i in range(1, k):
+        counts[i] += counts[i - 1]
+
+    out = [0] * len(nums)
+    for x in reversed(nums):  # backwards preserves original order (stable)
+        counts[x - low] -= 1
+        out[counts[x - low]] = x
+    return out
+```
+
+```typescript
+function countingSort(nums: number[]): number[] {
+  if (nums.length <= 1) return [...nums];
+  let low = nums[0];
+  let high = nums[0];
+  for (const x of nums) {
+    if (x < low) low = x;
+    if (x > high) high = x;
+  }
+  const k = high - low + 1;
+  const counts = new Array<number>(k).fill(0);
+  for (const x of nums) counts[x - low]++;
+  for (let i = 1; i < k; i++) counts[i] += counts[i - 1];
+
+  const out = new Array<number>(nums.length);
+  for (let i = nums.length - 1; i >= 0; i--) { // backwards keeps equal keys in order
+    const idx = nums[i] - low;
+    counts[idx]--;
+    out[counts[idx]] = nums[i];
+  }
+  return out;
+}
+```
+
+</CodePair>
+
+```python check
+assert counting_sort([4, 2, 2, 8, 3, 3, 1]) == [1, 2, 2, 3, 3, 4, 8]
+assert counting_sort([-5, 0, -2, 3, -5]) == [-5, -5, -2, 0, 3]
+assert counting_sort([]) == []
+assert counting_sort([7]) == [7]
+assert counting_sort([4, 4, 4]) == [4, 4, 4]
+```
+
+```typescript check
+assert.deepEqual(countingSort([4, 2, 2, 8, 3, 3, 1]), [1, 2, 2, 3, 3, 4, 8]);
+assert.deepEqual(countingSort([-5, 0, -2, 3, -5]), [-5, -5, -2, 0, 3]);
+assert.deepEqual(countingSort([]), []);
+assert.deepEqual(countingSort([7]), [7]);
+assert.deepEqual(countingSort([4, 4, 4]), [4, 4, 4]);
+```
+
+<Callout kind="invariant">
+After turning `counts` into prefix sums, `counts[v - low]` is the number of items $\le v$. Scanning the input from right to left places the rightmost occurrence of `v` into the rightmost slot for `v`, making the sort stable.
+</Callout>
+
+**Cost and when to use it:** $O(n + k)$ time and $O(n + k)$ space (or $O(k)$ space for the simple non-stable value-only version). Counting sort beats $O(n \log n)$ whenever the value span $k$ is small relative to $n \log n$ — for example sorting exam scores 0–100, ages, lowercase letters, or colour codes 0–2. It is a bad choice when $k$ is huge: sorting `[0, 1_000_000_000]` allocates a billion counters for two numbers.
+
+### Bucket sort
+
+What if the values are real numbers (such as scores in $[0, 1)$) or integers spread smoothly over a wider span? **Bucket sort** splits the range $[\text{low}, \text{high}]$ into $n$ equal-width buckets, drops each value into its bucket, sorts each small bucket with insertion sort, and concatenates the buckets in order:
+
+<CodePair>
+
+```python
+def bucket_sort(nums: list[float]) -> list[float]:
+    n = len(nums)
+    if n <= 1:
+        return list(nums)
+    low, high = min(nums), max(nums)
+    if low == high:
+        return list(nums)
+
+    buckets: list[list[float]] = [[] for _ in range(n)]
+    span = high - low
+    for x in nums:
+        idx = int((x - low) / span * (n - 1))
+        buckets[idx].append(x)
+
+    out: list[float] = []
+    for bucket in buckets:
+        # Insertion sort each bucket (fast when buckets are tiny)
+        for i in range(1, len(bucket)):
+            key = bucket[i]
+            j = i - 1
+            while j >= 0 and bucket[j] > key:
+                bucket[j + 1] = bucket[j]
+                j -= 1
+            bucket[j + 1] = key
+        out.extend(bucket)
+    return out
+```
+
+```typescript
+function bucketSort(nums: number[]): number[] {
+  const n = nums.length;
+  if (n <= 1) return [...nums];
+  let low = nums[0];
+  let high = nums[0];
+  for (const x of nums) {
+    if (x < low) low = x;
+    if (x > high) high = x;
+  }
+  if (low === high) return [...nums];
+
+  const buckets: number[][] = Array.from({ length: n }, () => []);
+  const span = high - low;
+  for (const x of nums) {
+    const idx = Math.floor(((x - low) / span) * (n - 1));
+    buckets[idx].push(x);
+  }
+
+  const out: number[] = [];
+  for (const bucket of buckets) {
+    for (let i = 1; i < bucket.length; i++) {
+      const key = bucket[i];
+      let j = i - 1;
+      while (j >= 0 && bucket[j] > key) {
+        bucket[j + 1] = bucket[j];
+        j--;
+      }
+      bucket[j + 1] = key;
+    }
+    out.push(...bucket);
+  }
+  return out;
+}
+```
+
+</CodePair>
+
+```python check
+assert bucket_sort([0.78, 0.17, 0.39, 0.26, 0.72, 0.94, 0.21, 0.12, 0.23, 0.68]) == [
+    0.12, 0.17, 0.21, 0.23, 0.26, 0.39, 0.68, 0.72, 0.78, 0.94,
+]
+assert bucket_sort([-3.5, 2.0, -1.0, 0.0, 2.0]) == [-3.5, -1.0, 0.0, 2.0, 2.0]
+assert bucket_sort([5.0, 5.0, 5.0]) == [5.0, 5.0, 5.0]
+assert bucket_sort([]) == []
+assert bucket_sort([1.5]) == [1.5]
+```
+
+```typescript check
+assert.deepEqual(
+  bucketSort([0.78, 0.17, 0.39, 0.26, 0.72, 0.94, 0.21, 0.12, 0.23, 0.68]),
+  [0.12, 0.17, 0.21, 0.23, 0.26, 0.39, 0.68, 0.72, 0.78, 0.94],
+);
+assert.deepEqual(bucketSort([-3.5, 2.0, -1.0, 0.0, 2.0]), [-3.5, -1.0, 0.0, 2.0, 2.0]);
+assert.deepEqual(bucketSort([5.0, 5.0, 5.0]), [5.0, 5.0, 5.0]);
+assert.deepEqual(bucketSort([]), []);
+assert.deepEqual(bucketSort([1.5]), [1.5]);
+```
+
+If insertion sort is used inside each bucket and items are appended in order, bucket sort is **stable**. When values are drawn roughly uniformly across the range, each bucket holds $O(1)$ items on average and the whole sort runs in $O(n + b)$ expected time and $O(n + b)$ space (for $b = n$ buckets, $O(n)$).
+
+**When bucket sort degrades:** if the distribution is heavily skewed — say one outlier sits at `1_000_000` while the other $n - 1$ numbers cluster between `0` and `1` — nearly every item lands in bucket 0. Insertion sort on that bucket then takes $O(n^2)$ (or $O(n \log n)$ if you sort each bucket with a comparison sort). Bucket sort also appears in a discrete form in [top-k frequent items](/learn/hashing/counting#the-k-most-frequent-items), where bucket `f` holds every item with frequency `f` (bounded by $n$), avoiding any inner sort at all.
 
 ## Sorting by your own rule
 

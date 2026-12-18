@@ -29,4 +29,12 @@ patterns:
     approach: Only add fields. Make a second version to change a meaning
     invariant: What worked yesterday still works
     mistake: Renaming a field because the new name is nicer
+  - clue: You need to route by URL, terminate TLS, or handle raw WebSocket scale
+    approach: Use an L7 load balancer / API gateway for HTTP routing and TLS termination; L4 for raw TCP or huge WebSocket fleets
+    invariant: L4 sees addresses and ports only; L7 inspects HTTP requests
+    mistake: Paying L7 inspection cost when you only need raw socket passthrough
+  - clue: A server holding 50,000 WebSocket connections restarts
+    approach: Drain connections in staggered waves and reconnect clients with exponential backoff plus jitter
+    invariant: Reconnects spread over seconds instead of hitting auth and the database in one spike
+    mistake: Reconnecting immediately in a tight loop across every client
 ---

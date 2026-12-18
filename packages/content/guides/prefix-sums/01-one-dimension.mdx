@@ -27,6 +27,10 @@ $$
 
 **Why it is correct.** `prefix[end + 1]` is everything up to and including `end`. `prefix[start]` is everything before `start`. Both begin at the same place, so subtracting removes exactly the part you don't want.
 
+<Callout kind="invariant">
+`prefix[i]` is always the sum of the first `i` items (`nums[0]` through `nums[i - 1]`), with `prefix[0] = 0`.
+</Callout>
+
 Building takes $O(n)$ once. After that, each question costs $O(1)$. For $q$ questions that's $O(n + q)$, down from $O(n \cdot q)$.
 
 ### Why the extra 0 matters
@@ -72,12 +76,18 @@ function balancePoint(nums: number[]): number {
 assert balance_point([1, 7, 3, 6, 5, 6]) == 3
 assert balance_point([1, 2, 3]) == -1
 assert balance_point([2, 1, -1]) == 0
+assert balance_point([]) == -1
+assert balance_point([7]) == 0
+assert balance_point([0, 0, 0]) == 0
 ```
 
 ```typescript check
 assert.equal(balancePoint([1, 7, 3, 6, 5, 6]), 3);
 assert.equal(balancePoint([1, 2, 3]), -1);
 assert.equal(balancePoint([2, 1, -1]), 0);
+assert.equal(balancePoint([]), -1);
+assert.equal(balancePoint([7]), 0);
+assert.equal(balancePoint([0, 0, 0]), 0);
 ```
 
 Keep only what you need. If each position is asked about once and in order, one running variable is enough. If the questions come in any order, keep the whole list.

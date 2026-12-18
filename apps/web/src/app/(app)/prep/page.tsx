@@ -8,7 +8,9 @@ import { getQuestionRefs } from '@/features/review/questions';
 export const metadata: Metadata = { title: 'Prep' };
 
 const topicsOf = (parts: Part[]) =>
-  parts.flatMap((part) => part.topics.map(({ slug, title, short }) => ({ slug, title, short })));
+  parts.flatMap((part) =>
+    part.topics.map(({ slug, title, short, arabic }) => ({ slug, title, short, arabic })),
+  );
 
 export default function HomePage() {
   const titles = new Map(getProblems().map((p) => [p.slug, p.title]));

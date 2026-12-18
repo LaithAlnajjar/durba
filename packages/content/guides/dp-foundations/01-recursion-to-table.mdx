@@ -80,11 +80,14 @@ function cheapestClimb(cost: number[]): number {
 ```python check
 assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
 assert cheapest_climb([10, 15, 20]) == 15
+assert cheapest_climb([7]) == 0 and cheapest_climb([]) == 0
 ```
 
 ```typescript check
 assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
 assert.equal(cheapestClimb([10, 15, 20]), 15);
+assert.equal(cheapestClimb([7]), 0);
+assert.equal(cheapestClimb([]), 0);
 ```
 
 This is called **top-down** dynamic programming. The first call is about the top step, the one you were asked about. It goes down to smaller steps only when it needs them, and stores each answer on the way back up.
@@ -243,11 +246,14 @@ function cheapestClimb(cost: number[]): number {
 ```python check
 assert cheapest_climb([4, 1, 6, 2, 3, 5]) == 6
 assert cheapest_climb([10, 15, 20]) == 15
+assert cheapest_climb([7]) == 0 and cheapest_climb([]) == 0
 ```
 
 ```typescript check
 assert.equal(cheapestClimb([4, 1, 6, 2, 3, 5]), 6);
 assert.equal(cheapestClimb([10, 15, 20]), 15);
+assert.equal(cheapestClimb([7]), 0);
+assert.equal(cheapestClimb([]), 0);
 ```
 
 From $O(n)$ to $O(1)$ space. Do this **last**, and only when the version with the table works.
@@ -335,8 +341,8 @@ The space is the size of the notebook or table. Top-down adds the depth of the c
 
 Two conditions:
 
-1. **The best answer is made of best answers.** If the best way to the top passes step 4, its first part must be the best way to step 4. Otherwise you could swap that part for a better one.
-2. **The questions repeat.** If they never do, as when you cut a list into halves, there's nothing to remember. Then it's plain [divide and conquer](/learn/recursion/divide-and-conquer).
+1. **The best answer is made of best answers** (*optimal substructure*). If the best way to the top passes step 4, its first part must be the best way to step 4. Otherwise you could swap that part for a better one.
+2. **The questions repeat** (*overlapping subproblems*). If they never do, as when you cut a list into halves, there's nothing to remember. Then it's plain [divide and conquer](/learn/recursion/divide-and-conquer).
 
 ## Mistakes people make
 

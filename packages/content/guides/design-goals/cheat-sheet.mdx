@@ -21,6 +21,14 @@ patterns:
     approach: Divide the number per day by 100,000 to get it per second
     invariant: A million a day is about 10 a second
     mistake: Splitting the database for a load that one machine can take
+  - clue: You aren't sure whether to reach for caches, queues or sharding
+    approach: Work out the read-to-write ratio and check whether writes contend on one hot key
+    invariant: Read-heavy favours caches and replicas; write-heavy favours queues, batching and sharding
+    mistake: Adding read caches to a write-heavy telemetry pipeline
+  - clue: A page fans out to dozens of downstream calls in parallel
+    approach: Budget for tail latency amplification — set tight timeouts, make optional panels degradable, or hedge slow reads
+    invariant: Waiting for the slowest of N calls turns a 1% slow rate into a common user experience
+    mistake: Assuming 99% fast sub-calls give a 99% fast page
 ---
 
 ## Numbers to know

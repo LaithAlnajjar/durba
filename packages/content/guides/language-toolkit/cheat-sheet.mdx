@@ -21,6 +21,10 @@ patterns:
     approach: "Collect the pieces, then `join` · `StringBuilder`"
     invariant: Each character is copied a fixed number of times
     mistake: "`+=` in a loop"
+  - clue: You need to sort numbers or pairs by a custom rule
+    approach: "`key=lambda` · `(a, b) => a - b` · `Integer.compare`"
+    invariant: The comparator is consistent and never overflows
+    mistake: Leaving out the comparator in JS, or subtracting huge `int`s in Java
 ---
 
 ## Same job, three languages

@@ -68,6 +68,8 @@ An answer can be kept at each stop on its way to you. The closer, the quicker, a
 
 For the first two, you tell them with a header: `Cache-Control: max-age=60`. For files that never change, put a code into the name, such as `app.3f9a.js`, and let them be kept for a year. A new version gets a new name, so you never need to take anything back.
 
+Between the two common shared caches: **Memcached** is a lean, multi-threaded key-value store for plain byte blobs, while **Redis** adds rich data structures (sorted sets for leaderboards, hashes, pub/sub, Lua atomic scripts) plus optional replication and persistence. In most interviews Redis is the safe default because it covers caching and small shared structures together.
+
 ## Full is normal
 
 A cache is smaller than the data, so something has to go. Usually it's what hasn't been used for the longest time: **LRU**, *least recently used*. It works because what was asked for lately will probably be asked for again. (How to build one is a [classic problem](/problems/lru-cache).)

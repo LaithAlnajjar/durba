@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { PracticeList } from '@/shared/problems/practice-list';
 import { ChapterLights } from '@/shared/progress/chapter-lights';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 import type { RoadTopic } from './roadmap';
 import type { Standing } from './roadmap-rules';
 
@@ -45,7 +45,7 @@ export function TopicPanel({
           <X size={20} aria-hidden />
         </button>
         <h2>
-          <Sign>{topic.title}</Sign>
+          <Sign arabic={streetArabic(topic.arabic)}>{topic.title}</Sign>
         </h2>
         <p className="mt-4 text-lg">{topic.summary}</p>
         <dl className="road-links">

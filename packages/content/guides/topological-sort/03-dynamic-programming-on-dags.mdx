@@ -73,11 +73,14 @@ function countWays(graph: Map<number, number[]>, order: number[], start: number)
 
 ```python check
 assert count_ways({0: [1, 2], 1: [3], 2: [3], 3: [4], 4: []}, [0, 1, 2, 3, 4], 0) == {0: 1, 1: 1, 2: 1, 3: 2, 4: 2}
+assert count_ways({0: [1], 1: [], 2: [1]}, [0, 2, 1], 0) == {0: 1, 2: 0, 1: 1}
 ```
 
 ```typescript check
 const g = new Map([[0, [1, 2]], [1, [3]], [2, [3]], [3, [4]], [4, []]]);
 assert.deepEqual([...countWays(g, [0, 1, 2, 3, 4], 0).values()], [1, 1, 1, 2, 2]);
+const g2 = new Map([[0, [1]], [1, []], [2, [1]]]);
+assert.equal(countWays(g2, [0, 2, 1], 0).get(2), 0);
 ```
 
 Two ways lead to 3, and so two lead to 4. Nothing was walked twice.
@@ -146,7 +149,7 @@ assert.equal(longestClimb([[7]]), 1);
 assert.equal(longestClimb([[1, 2, 3], [6, 5, 4]]), 6);
 ```
 
-There's no `seen` here. It isn't needed, because there's no way back.
+There's no `seen` here. It isn't needed, because there's no way back. Each of the $m \cdot n$ cells is worked out once and checks at most four neighbours, so it takes $O(m \cdot n)$ time and $O(m \cdot n)$ space.
 
 <Callout kind="insight">
 This is what dynamic programming is, seen from above. Each smaller question is a node, "needs the answer of" is an arrow, and there's no loop. Whether you fill a table or use recursion with memory, you're going through a DAG in order. When you get to [that topic](/learn/dp-foundations), remember this picture.

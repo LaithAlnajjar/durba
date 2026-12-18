@@ -97,15 +97,21 @@ function mostAtOnce(intervals: number[][]): number {
 ```python check
 ranges = [[1, 5], [2, 4], [3, 8], [9, 10]]
 assert merge(ranges) == [[1, 8], [9, 10]]
-assert most_kept(ranges) == 2
-assert most_at_once(ranges) == 3
+assert merge([[1, 3], [3, 5]]) == [[1, 5]] and merge([]) == []
+assert most_kept(ranges) == 2 and most_kept([]) == 0
+assert most_at_once(ranges) == 3 and most_at_once([[1, 3], [3, 5]]) == 1 and most_at_once([]) == 0
 ```
 
 ```typescript check
 const ranges = [[1, 5], [2, 4], [3, 8], [9, 10]];
 assert.deepEqual(merge(ranges), [[1, 8], [9, 10]]);
+assert.deepEqual(merge([[1, 3], [3, 5]]), [[1, 5]]);
+assert.deepEqual(merge([]), []);
 assert.equal(mostKept(ranges), 2);
+assert.equal(mostKept([]), 0);
 assert.equal(mostAtOnce(ranges), 3);
+assert.equal(mostAtOnce([[1, 3], [3, 5]]), 1);
+assert.equal(mostAtOnce([]), 0);
 ```
 
 ## Costs

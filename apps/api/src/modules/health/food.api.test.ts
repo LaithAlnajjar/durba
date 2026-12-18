@@ -291,8 +291,15 @@ it('refuses what it could not read back', async () => {
   expect(await logOf(visitor)).toEqual(before);
 });
 
-it('takes a body the size of a phone photo', async () => {
+it('takes a body the size of a phone photo only where a photo is sent', async () => {
   const visitor = await signedIn();
   const photo = 'a'.repeat(3_000_000);
-  expect(await save(visitor, 'settings', { ...settings, photo })).toBe(204);
+  // Too big would be 413. Without a key, it is read and then said not to be set up.
+  const estimate = await visitor.send('POST', '/health/estimates', {
+    photo,
+    description: '',
+    answer: null,
+  });
+  expect(estimate.status).not.toBe(413);
+  expect(await save(visitor, 'settings', { ...settings, photo })).toBe(413);
 });

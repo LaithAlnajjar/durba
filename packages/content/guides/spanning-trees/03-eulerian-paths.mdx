@@ -89,9 +89,10 @@ def journey(tickets: list[list[str]], start: str) -> list[str]:
 ```typescript
 function journey(tickets: string[][], start: string): string[] {
   const goesTo = new Map<string, string[]>();
-  const backwards = tickets.toSorted((x, y) => (x[1] < y[1] ? 1 : -1));
+  const backwards = tickets.toSorted((x, y) => (x[1] < y[1] ? 1 : x[1] > y[1] ? -1 : 0));
   for (const [a, b] of backwards) {
-    goesTo.set(a, [...(goesTo.get(a) ?? []), b]); // the first in the alphabet is at the end
+    if (!goesTo.has(a)) goesTo.set(a, []);
+    goesTo.get(a)!.push(b); // the first in the alphabet is at the end
   }
 
   const route: string[] = [];
@@ -121,7 +122,7 @@ assert.deepEqual(journey([['A', 'B'], ['A', 'C'], ['C', 'A']], 'A'), ['A', 'C', 
 
 In the second example, B comes before C in the alphabet. But if you fly to B first, you're stuck. The method finds that out by itself: B is written down first, so it ends up last.
 
-Why sort backwards? Because `pop()` takes from the end, which costs nothing. Taking from the front moves the whole list.
+Why sort backwards? Because `pop()` takes from the end, which costs nothing. Taking from the front moves the whole list. Sorting the tickets brings the total time to $O(E \log E)$ (compared with $O(V + E)$ when any order is allowed).
 
 <Callout kind="trap">
 It's a `while`, not a `for`. During the visit, deeper calls use up edges of the **same** node. A `for` over the list would go on as if they were still there.

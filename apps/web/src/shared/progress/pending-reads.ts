@@ -48,3 +48,10 @@ export function clearPending({ topic, chapter, sections }: PendingRead): void {
   if (left?.length) localStorage.setItem(key, JSON.stringify(left));
   else localStorage.removeItem(key);
 }
+
+/** Drop every unsent reading entry from this browser (used on sign-out). */
+export function clearAllPending(): void {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(PREFIX)) localStorage.removeItem(key);
+  }
+}

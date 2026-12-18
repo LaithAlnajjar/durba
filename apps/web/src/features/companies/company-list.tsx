@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useProgress } from '@/shared/progress/progress';
-import { FillWindow, WithPlant } from './town-bits';
+import { FillWindow, WithPlant } from '@/shared/town-widgets';
 
 export interface ListedCompany {
   name: string;

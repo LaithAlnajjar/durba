@@ -25,6 +25,10 @@ patterns:
     approach: KMP table of the text, a separator, and the reversed text
     invariant: The last entry is the longest palindrome at the beginning
     mistake: No separator
+  - clue: Longest palindrome (or all palindromes) in guaranteed $O(n)$ time
+    approach: Manacher's algorithm on `^#a#b#a#$` using mirror `2 * center - i` inside `right`
+    invariant: "`[2 * center - right, right]` is the rightmost palindrome found; `p[i]` starts at `min(right - i, p[mirror])`"
+    mistake: Forgetting to cap `p[i]` at `right - i`, or using a separator that appears in the input
 ---
 
 ## Two tables
@@ -98,7 +102,7 @@ assert.deepEqual(zValues('aabaaab'), [7, 1, 0, 2, 3, 1, 0]);
 
 ## Costs
 
-KMP and Z: $O(n + m)$ time. Rolling hash: $O(n)$ for one length, and the answer is only certain if you compare.
+KMP, Z and Manacher: $O(n + m)$ or $O(n)$ time. Rolling hash: $O(n)$ for one length, and the answer is only certain if you compare.
 
 ## Ask first
 

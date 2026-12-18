@@ -126,16 +126,16 @@ Learn this class until you can write it in three minutes without thinking. Then,
 
 ## What does it cost?
 
-With both ideas, a long row of operations takes **almost constant time each**. The exact answer is $O(\alpha(n))$, where $\alpha$ is a function that grows so slowly that it's below 5 for any number you'll ever meet.
+With both ideas (including path halving, which achieves the same bound as full compression without recursion), a sequence of $m$ operations takes $O(m \cdot \alpha(n))$ time in total — **amortised $O(\alpha(n))$** per operation. Here $\alpha$ is the **inverse Ackermann function**, which grows so slowly that $\alpha(n) \le 4$ for every input size up to the number of atoms in the universe.
 
-You don't need to prove that, and nobody will ask you to. Say: "With union by size and path compression, each operation is practically constant."
+You don't need to prove that, and nobody will ask you to. Say: "With union by size and path compression, each operation is $O(\alpha(n))$ amortised — practically constant."
 
-| | One `find` at worst | Over many operations |
+| | One `find` at worst | Over many operations (amortised) |
 |---|---|---|
 | Neither | $O(n)$ | $O(n)$ each |
 | By size only | $O(\log n)$ | $O(\log n)$ each |
 | Compression only | $O(n)$ | $O(\log n)$ each |
-| Both | $O(\log n)$ | practically $O(1)$ each |
+| Both | $O(\log n)$ | $O(\alpha(n))$ — practically $O(1)$ |
 
 If you're short of time, compression alone is good enough.
 
@@ -148,6 +148,8 @@ Many people write `find` with recursion: `parent[x] = find(parent[x])`. It's sho
 The size is stored at the root. You can store other things there in the same way: the largest member, the smallest number, the sum of all values. In `union`, combine the two, and write the result at the new root.
 
 But it's only right **at the root**. Always read it as `size[find(x)]`, never as `size[x]`.
+
+You can also store a **weight** on each link from a node to its parent — for example, a difference `value[x] - value[parent[x]]`, a ratio `x / parent[x]`, or a parity bit (same team vs opposite team). Whenever `find` compresses `x` up to the root, combine the weights along the path so `weight[x]` stays relative to its new parent. That handles dynamic equations like `a / b = 2` or online two-colouring in $O(\alpha(n))$ per step.
 
 ## Mistakes people make
 

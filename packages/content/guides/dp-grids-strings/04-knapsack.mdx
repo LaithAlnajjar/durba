@@ -184,7 +184,7 @@ You'll hardly ever be asked about a bag. But "take some of these so that the sum
 
 $$P = \frac{\text{total} + \text{target}}{2}$$
 
-That number is fixed. So the question is only: in how many ways can you choose numbers with the sum `P`?
+That number is fixed. First check the impossible cases: if $|\text{target}| > \text{total}$ or $\text{total} + \text{target}$ is odd, the answer is 0 immediately. Otherwise the question is only: in how many ways can you choose numbers with the sum `P`? (And if `nums` can contain `0`, the backwards loop handles it naturally because `ways[s] += ways[s - 0]` doubles every count, reflecting `+0` and `-0`.)
 
 **Two stones crash together**, and the difference is left. How little can be left in the end? Whatever you do, in the end each stone counts with a plus or a minus. So split them into two groups that are as **equal as possible**.
 

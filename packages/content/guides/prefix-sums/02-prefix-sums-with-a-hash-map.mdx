@@ -78,7 +78,7 @@ function hasMultipleOf(nums: number[], k: number): boolean {
   let total = 0;
   for (const [i, n] of nums.entries()) {
     total += n;
-    const rest = total % k;
+    const rest = ((total % k) + k) % k;
     const start = firstSeen.get(rest);
     if (start === undefined) firstSeen.set(rest, i);
     else if (i - start >= 2) return true;
@@ -94,6 +94,7 @@ assert has_multiple_of([23, 2, 4, 6, 7], 6) is True
 assert has_multiple_of([23, 2, 6, 4, 7], 13) is False
 assert has_multiple_of([5, 0, 0], 3) is True
 assert has_multiple_of([6], 6) is False
+assert has_multiple_of([4, -1, -5], 6) is True
 ```
 
 ```typescript check
@@ -101,12 +102,13 @@ assert.equal(hasMultipleOf([23, 2, 4, 6, 7], 6), true);
 assert.equal(hasMultipleOf([23, 2, 6, 4, 7], 13), false);
 assert.equal(hasMultipleOf([5, 0, 0], 3), true);
 assert.equal(hasMultipleOf([6], 6), false);
+assert.equal(hasMultipleOf([4, -1, -5], 6), true);
 ```
 
-Here we store positions, because the stretch has to have at least two numbers. The total before the list gets position -1, so a stretch from the beginning has the right length.
+Here we store positions, because the stretch has to have at least two numbers. The total before the list gets position -1, so a stretch from the beginning has the right length. (This assumes $k > 0$; if $k = 0$ is allowed, a multiple of 0 means sum 0, so store `total` itself without taking a remainder.)
 
 <Callout kind="language">
-For a negative total, the languages disagree: `-1 % 5` is 4 in Python and -1 in JavaScript and Java. Then -1 and 4 look different although they belong together. Use `((total % k) + k) % k` if totals can be negative.
+For a negative total, the languages disagree: `-2 % 6` is `4` in Python and `-2` in JavaScript and Java. In `[4, -1, -5]` with `k = 6`, plain `total % k` in JavaScript gives remainders `4, 3, -2` and misses the valid stretch `[-1, -5]`. Normalising with `((total % k) + k) % k` maps both to `4`.
 </Callout>
 
 ## Make it a sum

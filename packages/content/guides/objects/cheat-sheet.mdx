@@ -41,4 +41,12 @@ patterns:
     approach: Adapter. Your own interface, and one class that translates
     invariant: Only the adapter knows the library
     mistake: Calling the library from everywhere
+  - clue: Actions must be undone, queued, or replayed later
+    approach: Command. Represent each action as an object with `execute` and `undo`, on a stack
+    invariant: Every executed command knows how to reverse its own effect
+    mistake: Trying to reconstruct past state after mutating in place
+  - clue: You're tempted to add an interface for a single fixed rule
+    approach: Keep it concrete (YAGNI); promote to a strategy only when variants exist or the prompt signals change
+    invariant: Every seam pays for itself right now
+    mistake: Five interfaces for one implementation in a 35-minute interview
 ---

@@ -31,7 +31,7 @@ Not `/getEvent` or `/createBooking`. The verb is already there, and it means som
 | PATCH | changes a part | depends on the change |
 | POST | makes something new | **no**, twice makes two |
 
-That last column will come back. When an answer gets lost, the client doesn't know whether it worked, and wants to try again. With `POST` that can mean two bookings. [Retries without harm](/learn/queues/retries-without-harm) solves it.
+That last column will come back. When an answer gets lost, the client doesn't know whether it worked, and wants to try again. With `POST` that can mean two bookings. For any mutating `POST` that creates a charge or booking, design an **`Idempotency-Key` header** right into the API contract so the client can safely retry with the same key and receive the same result — [Doing it once](/learn/queues/doing-it-once) shows how the server enforces it.
 
 Other styles exist. **gRPC** is quick and strict and popular between a company's own servers. **GraphQL** lets the client say which fields it wants. In an interview, REST is fine unless you have a reason.
 
@@ -93,6 +93,13 @@ GET /events?limit=20&after=2026-12-11T09:30_841
 ```
 
 With an index, the database jumps right to that place, and page 5,000 is as quick as page 1. New events at the top don't push anything around. The cost: you can't jump to "page 12". Hardly anyone does.
+
+| | Offset (`?page=50`) | Cursor (`?after=…`) |
+| --- | --- | --- |
+| Deep page speed | slow: scans and discards every skipped row | fast: jumps straight via index |
+| Live inserts while reading | rows shift, causing duplicates or skips | stable: new rows above never shift your place |
+| Jump to arbitrary page | yes | no (next / previous only) |
+| Best for | small admin tables with few rows | feeds, search results, chats, logs |
 
 The marker has the time **and** the id, because two events can have the same time. Without the id you'd skip one, or see one twice.
 

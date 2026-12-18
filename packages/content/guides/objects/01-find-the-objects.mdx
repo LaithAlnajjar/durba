@@ -11,6 +11,19 @@ The usual advice is: underline the nouns. Library, member, book, week. So you wr
 
 Ask something else: **who knows what, and who decides?**
 
+## Start with example calls
+
+Before you name a single class, write three or four calls a caller would actually make:
+
+```typescript fragment
+const desk = new Lending();
+const loan = desk.borrow('copy-42', 'anna', monday);
+loan.isLate(twoWeeksLater); // false
+desk.giveBack('copy-42');
+```
+
+Example calls pin down the **public interface** and catch ambiguity early ("does `borrow` return a loan object, or just `void`?", "what happens if the copy is already out?"). Once the calls look clean, the classes underneath almost choose themselves.
+
 ## Follow the knowledge
 
 Write down what the program has to know and what it has to decide:
@@ -121,6 +134,12 @@ It helps to know which kind you have:
 - Some are only a **value**. Five euros are five euros, and today is today. You compare them by what's in them, and they **never change**. If you want another one, you make a new one.
 
 Make everything a value that can be one: money, dates, positions, cards. Something that can't change can't be changed behind your back.
+
+## Expect the follow-up twist
+
+Near the end of a class-design round, interviewers almost always change one rule: *"Now members can reserve a book that is currently out."*
+
+Ask the same question again: **who knows what?** A reservation links a member, a book (not a specific copy), and a timestamp. It doesn't belong inside `Loan` (a loan is for one copy that is out) and it shouldn't turn `Lending` into a grab-bag. You add a `Reservation` value or record and a queue per book title, and `giveBack` notifies the next waiting member. Naming responsibilities clearly upfront is what makes that follow-up calm instead of chaotic.
 
 <Callout kind="trap">
 `LibraryManager`, `BookHelper`, `DataProcessor`. A name like that says that you don't know what the class is responsible for. It'll collect everything that has no home. Look for the decision it makes, and name it after that.

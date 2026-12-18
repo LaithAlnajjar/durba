@@ -121,9 +121,12 @@ assert longest_calm([8, 2, 4, 7], 4) == 2
 assert.equal(longestCalm([8, 2, 4, 7], 4), 2);
 assert.equal(longestCalm([10, 1, 2, 4, 7, 2], 5), 4);
 assert.equal(longestCalm([4, 2, 2, 2, 4, 4, 2, 2], 0), 3);
+assert.equal(longestCalm([], 5), 0);
+assert.equal(longestCalm([5], 0), 1);
+assert.equal(longestCalm([1, 10, 1], 0), 1);
 ```
 
-It looks long, but it's two ideas you know, side by side.
+It looks long, but it's two ideas you know, side by side. Each index enters and leaves each deque at most once, so it runs in $O(n)$ time and $O(n)$ space. (In TypeScript, advancing `highFront` and `lowFront` avoids the $O(n)$ cost of `shift()`.)
 
 ## Stack or deque?
 

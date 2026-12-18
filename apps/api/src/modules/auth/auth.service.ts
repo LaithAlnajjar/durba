@@ -1,12 +1,12 @@
 import { SESSION_TTL_SECONDS, signSessionToken, verifySessionToken } from '@lt/shared';
-import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { ENV, type Env } from '../../platform/config/env';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
 import { sessions, users } from './auth.schema';
 import type { AuthUser } from './auth.types';
-import { hashPassword, verifyPassword } from './passwords';
+import { hashPassword, verifyPassword, warmDummyHash } from './passwords';
 
 type User = typeof users.$inferSelect;
 
@@ -17,11 +17,16 @@ export interface IssuedSession {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  onModuleInit(): void {
+    // Pre-warm the dummy Argon2id hash so the first unknown-email check matches normal latency.
+    void warmDummyHash().catch(() => {});
+  }
 
   /** Creates an account and signs it in, or returns null when the email already has one. */
   async register(
@@ -47,7 +52,13 @@ export class AuthService {
   }
 
   private async startSession(user: User, userAgent?: string): Promise<IssuedSession> {
-    const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
+    // Opportunistically clean up expired sessions for this user using sessions_user_id_idx.
+    await this.db
+      .delete(sessions)
+      .where(and(eq(sessions.userId, user.id), lt(sessions.expiresAt, now)));
+
     const [session] = await this.db
       .insert(sessions)
       .values({ userId: user.id, expiresAt, userAgent: userAgent?.slice(0, 512) })
@@ -83,6 +94,17 @@ export class AuthService {
 
   async logout(sessionId: string): Promise<void> {
     await this.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, sessionId));
+  }
+
+  async revokeUserSessions(userId: string): Promise<void> {
+    await this.db
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+  }
+
+  async pruneExpiredSessions(now: Date = new Date()): Promise<void> {
+    await this.db.delete(sessions).where(lt(sessions.expiresAt, now));
   }
 }
 

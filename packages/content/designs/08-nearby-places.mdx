@@ -1,0 +1,201 @@
+---
+title: Nearby places
+kind: high-level
+summary: Searching by distance over millions of businesses, geospatial indexes, and keeping hot cities fast.
+prompt: Design a nearby places service like Yelp or Google Maps search. Users open the app and see businesses within a chosen radius, sorted by distance.
+answers:
+  - ask: How many businesses and how many searches?
+    answer: About 200 million businesses worldwide, and 100 million daily active users doing roughly five searches a day each.
+  - ask: How often do business details or locations change?
+    answer: Rarely — maybe 100,000 edits a day across the globe. It's fine if an update takes a minute to show up in search.
+  - ask: What search radii and filters matter?
+    answer: Common radii from 500 m up to 20 km, with an optional category such as "coffee" or "pharmacy", returning the nearest 20–50 results.
+  - ask: Do we need reviews, photos or turn-by-turn directions?
+    answer: No. Focus on finding nearby places and viewing a business's basic details.
+  - ask: How fast must a search feel?
+    answer: Under 150 ms at p99, and search should stay available even if the write path has a blip.
+uses: [design-goals, data-modelling, caching, scaling]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Search for businesses within a given `(lat, lon)` and radius, optionally filtered by category, ordered by distance.
+- Fetch full details for a single business by ID.
+- Allow business owners to add, update, or close a business.
+
+**Left out:** user reviews, photo uploads, full-text keyword search, turn-by-turn routing, and live moving vehicles (we'll revisit moving vehicles at the end).
+
+**Non-functional goals:**
+
+- **Search latency:** p99 under 150 ms.
+- **Availability:** 99.95% for search reads; brief write unavailability is acceptable.
+- **Freshness:** eventual consistency — an owner's edit appearing within 1–2 minutes is plenty.
+
+## Rough numbers
+
+```text
+searches:    100M DAU × 5/day       ≈ 5,800 QPS average, ~20,000 QPS peak
+writes:      100,000 edits/day      ≈ 1.2 writes/s (a ~5,000:1 read-to-write ratio)
+businesses:  200M × 1 kB metadata   = 200 GB total (fits on one big primary + replicas)
+geo index:   200M × ~32 bytes       ≈ 6.4 GB (fits comfortably in memory)
+```
+
+What follows: writes are tiny, reads dominate by five thousand to one, and the entire geospatial index is only **6.4 GB** — small enough to fit completely in RAM on a single modern machine or read replica. We don't need sharded writes; we need **fast spatial reads**, **read replicas**, and **smart cell-based caching**.
+
+```python check
+day = 86_400
+assert round(500_000_000 / day) == 5_787
+assert round(100_000 / day, 1) == 1.2
+assert round((500_000_000 / day) / (100_000 / day)) == 5_000
+assert 200_000_000 * 1_000 / 1e9 == 200  # 200 GB raw metadata
+assert 200_000_000 * 32 / 1e9 == 6.4     # 6.4 GB geo index
+```
+
+## API and data
+
+**Core entities:** `Business` (identity, name, category, address, coordinates, opening hours) and its geospatial index entry.
+
+```text
+GET /v1/places/nearby?lat=51.5074&lon=-0.1278&radius_m=2000&category=coffee&limit=20
+  200 { "places": [{ "id": "p_42", "name": "Monmouth", "distance_m": 180, ... }] }
+
+GET /v1/places/{id}
+  200 { "id": "p_42", "name": "Monmouth", "address": "...", "hours": "..." }
+
+PUT /v1/places/{id}
+  { "name": "...", "category": "coffee", "lat": 51.5074, "lon": -0.1278, ... }
+  200 { "id": "p_42" }
+```
+
+In PostgreSQL with **PostGIS**, one table stores both the business metadata and its indexed geographic point:
+
+```sql
+create table places (
+  id         bigint primary key,
+  name       text not null,
+  category   text not null,
+  location   geography(Point, 4326) not null,
+  geohash6   text not null,
+  details    jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create index places_location_gist on places using gist (location);
+create index places_geohash_cat   on places (geohash6, category);
+```
+
+Every query on the read path uses an index: `GET /v1/places/{id}` hits the primary key; `GET /v1/places/nearby` hits the spatial index (or cached geohash cells).
+
+## The whole path
+
+<Diagram id="nearby-places" caption="Reads hit the cell cache first and fall back to PostGIS read replicas. Writes go to the primary and evict stale cache cells asynchronously." />
+
+**Read path (search):**
+
+1. The Search API rounds the user's radius to a standard bucket (500 m, 2 km, 5 km, 20 km) and computes the geohash cell(s) covering the search area.
+2. It checks the **Geo cache** (Redis) for those `(cell, category)` keys.
+3. On a cache hit, it filters candidates by exact distance from the user's `(lat, lon)`, sorts, and returns the top `limit`.
+4. On a cache miss, it queries a **Geo read replica** (`ST_DWithin` on the PostGIS GiST index), stores the cell's business summaries in Redis, and replies.
+
+**Write path (owner update):**
+
+1. The Write API updates the row on the **Primary DB** and appends an invalidation event to an [outbox](/learn/queues/saved-but-never-sent) in the same transaction.
+2. Postgres streams changes to read replicas within milliseconds.
+3. A worker reads the update event and deletes the affected cache keys — **both** the old and new geohash cells if the business moved coordinates, plus the `place:{id}` detail cache.
+
+## Going deeper: geospatial indexing
+
+A naive SQL query — `where lat between ... and lon between ...` — performs poorly with ordinary B-trees: Postgres uses at most one range index effectively and scans millions of points across an entire band of latitude (London to Warsaw) before filtering longitude. We need a **2D spatial index**. Three options dominate interviews:
+
+### 1. Geohash
+
+Geohash interleaves the bits of latitude and longitude into a base-32 string (for example, `gcpvj0`). Places that share a longer prefix sit in the same rectangle on the map:
+
+| Geohash length | Approx. cell size | Good for radius |
+| --- | --- | --- |
+| 4 | ~39 km × 20 km | 20 km |
+| 5 | ~4.9 km × 4.9 km | 2–5 km |
+| 6 | ~1.2 km × 0.6 km | 500 m – 1 km |
+| 7 | ~153 m × 153 m | walking / street |
+
+**The boundary problem:** two coffee shops 30 metres apart on opposite sides of a geohash grid line can have completely different prefixes (for instance `u10h` vs `gcpv` across the prime meridian!). Never query only the user's single cell. Always compute the **centre cell plus its 8 surrounding neighbours** (9 cells total), fetch candidates from all 9, and then filter with exact spherical distance (Haversine).
+
+```python
+import math
+
+
+def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6_371_000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def nearby_in_cells(
+    user_lat: float,
+    user_lon: float,
+    radius_m: float,
+    candidate_cells: list[list[tuple[str, float, float]]],
+) -> list[tuple[str, int]]:
+    hits = []
+    for cell in candidate_cells:
+        for place_id, lat, lon in cell:
+            dist = haversine_m(user_lat, user_lon, lat, lon)
+            if dist <= radius_m:
+                hits.append((place_id, round(dist)))
+    hits.sort(key=lambda item: item[1])
+    return hits
+```
+
+```python check
+# User near central London; one cafe in the centre cell, one just across a cell boundary, one too far.
+centre_cell = [("cafe_a", 51.5080, -0.1278), ("far_cafe", 51.5300, -0.1278)]
+neighbour_cell = [("cafe_b", 51.5076, -0.1282)]
+found = nearby_in_cells(51.5074, -0.1278, 500, [centre_cell, neighbour_cell])
+assert [pid for pid, _ in found] == ["cafe_b", "cafe_a"]
+assert found[0][1] < found[1][1] <= 500
+```
+
+### 2. Quadtree
+
+A **quadtree** recursively splits a 2D map into four quadrants whenever a cell holds more than, say, 100 businesses. Central Tokyo splits into tiny dense leaves while the Scottish Highlands stays one huge leaf — handling **uneven city density** naturally. Because our 6.4 GB index fits in memory, an in-memory quadtree answers k-nearest-neighbour queries in microseconds. The trade-off: updating a live quadtree under writes requires rebalancing and custom replication across servers, whereas Postgres handles durability and replication out of the box.
+
+### 3. PostGIS R-tree (GiST)
+
+PostGIS builds a balanced **R-tree** (via GiST) over bounding boxes directly inside Postgres. One SQL query (`ST_DWithin(location, point, radius)` plus `and category = 'coffee'`) combines geospatial lookup, category filtering, and exact spherical distance with zero custom tree code.
+
+**My choice:** **PostGIS (R-tree)** as the durable source of truth on read replicas, paired with **Geohash cell keys in Redis** for hot read caching.
+
+| Option | Strengths | Cost |
+| --- | --- | --- |
+| PostGIS GiST (R-tree) | Exact distance + SQL filters + replication built in | Disk/replica CPU at 20k QPS without caching |
+| Geohash + Redis | Tiny cache keys shared by nearby users; fast reads | Must query 9 cells; fixed grid struggles with uneven density |
+| In-memory Quadtree | Adapts automatically to dense cities vs rural areas | Custom operational complexity to replicate & mutate |
+
+## Going deeper: hot cities and cache invalidation
+
+**Why cache by geohash cell instead of `(lat, lon)`?** Two users standing ten metres apart in Soho send different coordinates (`51.51361, -0.13654` vs `51.51372, -0.13640`). Caching by exact coordinates gives a near-0% hit rate. Caching by `(geohash6, category)` means thousands of pedestrians in Soho share the exact same 9 cache keys, pushing hit rates above 95%.
+
+**Uneven density (Manhattan vs rural highway):** a single length-5 cell in Manhattan holds 5,000 restaurants, while one in rural Wyoming holds zero. Two rules keep responses fast and useful:
+
+- Pick geohash precision from the requested radius (length 6 for 500 m–1 km, length 5 for 2–5 km) and cap each cached cell list to the top 500 places (or skip cell caching for huge 20 km queries and let PostGIS replicas answer them directly).
+- If a rural search returns fewer than 10 results, let the app expand the radius step by step (or tell the user "expanding to 10 km") rather than returning an empty screen.
+
+**Cache invalidation & thundering herds:** when a business edits its opening hours or address, the outbox worker deletes its cell keys in Redis, and every cell also carries a **10-minute TTL** as a safety net. For ultra-hot cells (central London at lunch time), expiring a key can trigger a **thundering herd** of hundreds of concurrent replica queries for the same cell. Protect against it with **request coalescing** (one replica query per missing cell per API node) or **stale-while-revalidate** (serve the cached cell for 30 extra seconds while one background refresh rebuilds it).
+
+## Wrap up
+
+**What fails first?** At 10× traffic (200,000 QPS), regional network latency and hot city cache shards saturate first. I'd deploy **regional read replicas and regional Redis clusters** (US, EU, APAC) — geographic data is naturally regional, since users in Tokyo almost always search Tokyo.
+
+**How would we notice?** Watch search p99 latency (alert > 150 ms), cache hit ratio by region, replica replication lag, and the share of searches returning zero results (a sudden spike signals a broken index or coordinate swap between `lat` and `lon`).
+
+**Interviewer pushback:**
+
+- *"What if we extend this to live moving drivers, like Uber?"* — That flips the entire workload. Static businesses do ~1 write/s; two million drivers pinging GPS every 4 seconds produce **500,000 writes/s**. Postgres GiST indexes and cell caches would collapse under write amplification and constant invalidation. For moving drivers, drop disk writes per ping, partition an **in-memory location store** (such as Redis or a custom memory service) by region and S2/geohash cell with 15-second TTLs, and update positions in RAM only.
+- *"What if users also want to sort by rating or search by text ('vegan ramen')?"* — Pair the PostGIS primary with a dedicated search engine (**Elasticsearch / OpenSearch**), which combines an inverted text index with a `geo_point` index and custom ranking scores in a single query, synced asynchronously from the primary via CDC/outbox.
+- *"What if the Redis geo cache goes down completely?"* — Shed expensive 20 km queries first, serve 500 m–2 km queries directly from the PostGIS read replicas (whose 6.4 GB index stays warm in OS page cache), and autoscale replicas until cache recovers.

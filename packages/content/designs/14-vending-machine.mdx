@@ -1,0 +1,371 @@
+---
+title: Vending machine
+kind: low-level
+summary: Explicit finite state machine, integer-cent coin inventory, pre-dispense change feasibility check, and atomic refunds.
+prompt: Design the software for a vending machine. Customers insert coins, pick a product slot, receive their item and exact change, or cancel for a full refund.
+answers:
+  - ask: What payment methods and denominations should we support?
+    answer: Coins only for now, in integer pence/cents (5, 10, 20, 50, 100, 200). Card payments may be added later.
+  - ask: What if the machine cannot make exact change for the selected item?
+    answer: Check *before* dispensing. Reject the selection cleanly, leave the item in stock, and let the customer cancel for their exact coins back or pick another item.
+  - ask: What happens when a customer cancels mid-transaction?
+    answer: Return the exact coins they inserted — never drain the machine's change reserve when refunding a cancelled session.
+  - ask: How should stock and coins be managed?
+    answer: Separate product inventory from the cash drawer, and allow an operator to restock items or refill coins only when the machine is idle (or put it out of service).
+  - ask: Do we need physical motor control or network sync?
+    answer: Keep it an in-memory state machine; we'll discuss concurrency and card payments at the end.
+uses: [objects, solid, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const machine = new VendingMachine(inventory, drawer);
+
+machine.insertCoin(100);                 // state: idle -> collecting, inserted: 100
+machine.insertCoin(50);                  // inserted: 150
+const result = machine.select('A1');     // price 110 -> dispenses A1 + change [20, 20], state -> idle
+
+machine.insertCoin(200);
+const refunded = machine.cancel();       // returns [200] verbatim, state -> idle
+```
+
+Starting with the caller API surfaces the core rule of any real vending machine: **atomicity of selection**. Either the machine has stock *and* enough money *and* a valid combination of coins to return exact change — in which case it updates inventory, updates the drawer, and returns `{ item, change }` in one step — or it changes **nothing** and leaves the customer's coins untouched.
+
+## Objects and their rules
+
+- **`Coin`** is a closed union of supported integer-cent denominations (`5 | 10 | 20 | 50 | 100 | 200`), preventing arbitrary amounts like `7` cents or floats like `0.1`.
+- **`Slot`** is an immutable product definition `{ code, name, priceCents, quantity }`.
+- **`Inventory`** owns the product slots, stock counts, and restocking/dispensing operations.
+- **`CashDrawer`** owns the coin reserve counts and computes an exact change plan using **bounded coin-change dynamic programming** — not greedy subtraction, which fails on real coin inventories (for example, returning `60` cents when the drawer holds only `50` and `20` coins requires three `20`s, whereas greedy picks `50` and gets stuck at `10`!).
+- **`VendingMachine`** enforces the explicit finite state machine (`idle`, `collecting`, `dispensing`, `out-of-service`), holds the current session's inserted coins separately from the drawer until purchase completes, and coordinates `Inventory` and `CashDrawer`.
+
+The rules (invariants):
+
+1. **Valid state transitions only:** coins can be inserted only in `idle` or `collecting`; `select` and `cancel` work only in `collecting`; operator restocking works only in `idle` or `out-of-service`; nothing sells in `out-of-service`.
+2. **Exact money conservation:** after any completed purchase, `drawerBefore + inserted === drawerAfter + changeReturned` and `sum(inserted) - sum(changeReturned) === item.priceCents`.
+3. **Pre-dispense feasibility:** `select` checks stock, sufficient credit, **and** `CashDrawer.planChange` (considering drawer coins + inserted coins) *before* mutating inventory or drawer counts.
+4. **Atomic cancel:** `cancel` returns the exact coins inserted in the current session, leaving the drawer completely untouched.
+5. **Non-negative integer counts everywhere:** stock quantities, prices, and coin counts are always non-negative integers.
+
+<Diagram id="vending-machine" caption="VendingMachine governs state transitions and keeps session coins separate until Inventory and CashDrawer confirm the sale." />
+
+## Code
+
+```typescript
+const COINS = [200, 100, 50, 20, 10, 5] as const;
+type Coin = (typeof COINS)[number];
+type MachineState = 'idle' | 'collecting' | 'dispensing' | 'out-of-service';
+
+interface ProductSlot {
+  readonly code: string;
+  readonly name: string;
+  readonly priceCents: number;
+  readonly quantity: number;
+}
+
+interface PurchaseResult {
+  readonly code: string;
+  readonly name: string;
+  readonly priceCents: number;
+  readonly change: readonly Coin[];
+}
+
+class Inventory {
+  readonly #slots = new Map<string, { name: string; priceCents: number; quantity: number }>();
+
+  constructor(slots: readonly ProductSlot[]) {
+    for (const slot of slots) {
+      if (this.#slots.has(slot.code)) throw new Error(`Duplicate slot code: ${slot.code}`);
+      if (!Number.isInteger(slot.priceCents) || slot.priceCents <= 0) {
+        throw new Error(`Invalid price for ${slot.code}`);
+      }
+      if (!Number.isInteger(slot.quantity) || slot.quantity < 0) {
+        throw new Error(`Invalid quantity for ${slot.code}`);
+      }
+      this.#slots.set(slot.code, {
+        name: slot.name,
+        priceCents: slot.priceCents,
+        quantity: slot.quantity,
+      });
+    }
+  }
+
+  get(code: string): ProductSlot | undefined {
+    const slot = this.#slots.get(code);
+    return slot ? { code, ...slot } : undefined;
+  }
+
+  dispense(code: string): ProductSlot {
+    const slot = this.#slots.get(code);
+    if (!slot) throw new Error(`Unknown slot: ${code}`);
+    if (slot.quantity <= 0) throw new Error(`Slot ${code} is out of stock`);
+    slot.quantity -= 1;
+    return { code, ...slot };
+  }
+
+  restock(code: string, added: number): void {
+    if (!Number.isInteger(added) || added <= 0) throw new Error('Added quantity must be positive');
+    const slot = this.#slots.get(code);
+    if (!slot) throw new Error(`Unknown slot: ${code}`);
+    slot.quantity += added;
+  }
+}
+
+class CashDrawer {
+  readonly #counts = new Map<Coin, number>();
+
+  constructor(initial: Partial<Record<Coin, number>> = {}) {
+    for (const coin of COINS) {
+      const count = initial[coin] ?? 0;
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error(`Invalid count for coin ${coin}`);
+      }
+      this.#counts.set(coin, count);
+    }
+  }
+
+  totalCents(): number {
+    let sum = 0;
+    for (const [coin, count] of this.#counts) sum += coin * count;
+    return sum;
+  }
+
+  countOf(coin: Coin): number {
+    return this.#counts.get(coin) ?? 0;
+  }
+
+  deposit(coins: readonly Coin[]): void {
+    for (const coin of coins) {
+      this.#counts.set(coin, (this.#counts.get(coin) ?? 0) + 1);
+    }
+  }
+
+  withdraw(coins: readonly Coin[]): void {
+    // Verify availability before mutating so withdrawal is atomic.
+    const needed = new Map<Coin, number>();
+    for (const coin of coins) needed.set(coin, (needed.get(coin) ?? 0) + 1);
+    for (const [coin, qty] of needed) {
+      if ((this.#counts.get(coin) ?? 0) < qty) {
+        throw new Error(`Insufficient ${coin}c coins in drawer`);
+      }
+    }
+    for (const [coin, qty] of needed) {
+      this.#counts.set(coin, (this.#counts.get(coin) ?? 0) - qty);
+    }
+  }
+
+  /**
+   * Exact bounded coin-change planner over (current drawer + extra inserted coins).
+   * Returns fewest coins summing to `amount`, or null if exact change is impossible.
+   */
+  planChange(amount: number, extraCoins: readonly Coin[] = []): Coin[] | null {
+    if (amount === 0) return [];
+    if (!Number.isInteger(amount) || amount < 0) return null;
+
+    const available = new Map<Coin, number>(this.#counts);
+    for (const coin of extraCoins) {
+      available.set(coin, (available.get(coin) ?? 0) + 1);
+    }
+
+    // Scale by 5 cents (GCD of all denominations) to keep the DP table compact.
+    if (amount % 5 !== 0) return null;
+    const target = amount / 5;
+    const dp: (Coin[] | null)[] = Array.from({ length: target + 1 }, () => null);
+    dp[0] = [];
+
+    for (const coin of COINS) {
+      const units = coin / 5;
+      const limit = available.get(coin) ?? 0;
+      for (let k = 0; k < limit; k++) {
+        for (let t = target; t >= units; t--) {
+          const prev = dp[t - units];
+          if (prev === null) continue;
+          const current = dp[t];
+          if (current === null || prev.length + 1 < current.length) {
+            dp[t] = [...prev, coin];
+          }
+        }
+      }
+    }
+    return dp[target] ?? null;
+  }
+}
+
+class VendingMachine {
+  readonly #inventory: Inventory;
+  readonly #drawer: CashDrawer;
+  #state: MachineState = 'idle';
+  #inserted: Coin[] = [];
+
+  constructor(inventory: Inventory, drawer: CashDrawer) {
+    this.#inventory = inventory;
+    this.#drawer = drawer;
+  }
+
+  get state(): MachineState {
+    return this.#state;
+  }
+
+  get insertedCents(): number {
+    return this.#inserted.reduce((sum, c) => sum + c, 0);
+  }
+
+  insertCoin(coin: Coin): number {
+    if (this.#state !== 'idle' && this.#state !== 'collecting') {
+      throw new Error(`Cannot insert coins while ${this.#state}`);
+    }
+    this.#inserted.push(coin);
+    this.#state = 'collecting';
+    return this.insertedCents;
+  }
+
+  select(code: string): PurchaseResult {
+    if (this.#state !== 'collecting') {
+      throw new Error(`Insert coins before selecting (state: ${this.#state})`);
+    }
+    const slot = this.#inventory.get(code);
+    if (!slot) throw new Error(`Unknown slot: ${code}`);
+    if (slot.quantity <= 0) throw new Error(`Slot ${code} is out of stock`);
+
+    const credit = this.insertedCents;
+    if (credit < slot.priceCents) {
+      throw new Error(`Insufficient credit: need ${slot.priceCents - credit}c more`);
+    }
+
+    const changeDue = credit - slot.priceCents;
+    // Check change feasibility BEFORE touching stock or drawer!
+    const changePlan = this.#drawer.planChange(changeDue, this.#inserted);
+    if (changePlan === null) {
+      throw new Error(`Cannot make exact change of ${changeDue}c; cancel or pick another item`);
+    }
+
+    // All preconditions verified: transition through dispensing and commit atomically.
+    this.#state = 'dispensing';
+    try {
+      this.#drawer.deposit(this.#inserted);
+      this.#drawer.withdraw(changePlan);
+      this.#inventory.dispense(code);
+      this.#inserted = [];
+      this.#state = 'idle';
+      return { code: slot.code, name: slot.name, priceCents: slot.priceCents, change: changePlan };
+    } catch (err) {
+      // Hardware or unexpected fault halts sales cleanly for operator inspection.
+      this.#state = 'out-of-service';
+      throw err;
+    }
+  }
+
+  cancel(): Coin[] {
+    if (this.#state !== 'collecting') {
+      throw new Error(`Nothing to cancel (state: ${this.#state})`);
+    }
+    const refund = [...this.#inserted];
+    this.#inserted = [];
+    this.#state = 'idle';
+    return refund;
+  }
+
+  setOutOfService(disabled: boolean): void {
+    if (this.#state === 'collecting' || this.#state === 'dispensing') {
+      throw new Error('Cannot toggle maintenance during an active customer session');
+    }
+    this.#state = disabled ? 'out-of-service' : 'idle';
+  }
+
+  restock(code: string, added: number): void {
+    if (this.#state !== 'idle' && this.#state !== 'out-of-service') {
+      throw new Error(`Cannot restock while ${this.#state}`);
+    }
+    this.#inventory.restock(code, added);
+  }
+}
+```
+
+**Why bounded DP instead of a greedy loop in `planChange`?** Greedy works only when every denomination is well-stocked. Real vending machines constantly run low on 10c coins while holding plenty of 20c coins. Suppose the drawer has `{ 50: 1, 20: 3 }` and needs `60` cents of change: greedy picks `50` and fails with `10` left over; bounded DP finds `[20, 20, 20]` immediately. Scaling by 5 cents keeps the DP array tiny (e.g. length 40 for £2.00 of change).
+
+## Test
+
+```typescript
+const inventory = new Inventory([
+  { code: 'A1', name: 'Sparkling Water', priceCents: 140, quantity: 2 },
+  { code: 'B2', name: 'Crisps', priceCents: 95, quantity: 1 },
+]);
+// Tricky drawer: one 50c and three 20c coins (no 10c coins!).
+const drawer = new CashDrawer({ 50: 1, 20: 3 });
+const machine = new VendingMachine(inventory, drawer);
+
+// Pay 200c for a 140c item -> needs 60c change. Greedy would pick 50c and fail!
+// Bounded DP finds [20, 20, 20].
+machine.insertCoin(200);
+const purchase = machine.select('A1');
+```
+
+```typescript check
+assert.equal(purchase.code, 'A1');
+assert.deepEqual(purchase.change, [20, 20, 20]);
+assert.equal(machine.state, 'idle');
+assert.equal(machine.insertedCents, 0);
+assert.equal(inventory.get('A1')?.quantity, 1);
+// Drawer started with 110c, took 200c, gave 60c -> 250c total (1×200, 1×50).
+assert.equal(drawer.totalCents(), 250);
+assert.equal(drawer.countOf(200), 1);
+assert.equal(drawer.countOf(20), 0);
+
+// Now drawer has only 200c and 50c coins. Customer inserts 100c for B2 (95c -> needs 5c change).
+// Machine MUST reject BEFORE dispensing and allow exact refund on cancel!
+machine.insertCoin(100);
+assert.throws(() => machine.select('B2'), /Cannot make exact change/);
+assert.equal(machine.state, 'collecting');
+assert.equal(inventory.get('B2')?.quantity, 1); // stock untouched!
+assert.equal(drawer.totalCents(), 250);          // drawer untouched!
+
+const refund = machine.cancel();
+assert.deepEqual(refund, [100]);
+assert.equal(machine.state, 'idle');
+assert.equal(machine.insertedCents, 0);
+
+// Exact payment using customer's own coins works even when drawer cannot make small change
+machine.insertCoin(50);
+machine.insertCoin(20);
+machine.insertCoin(20);
+machine.insertCoin(5);
+const exactSale = machine.select('B2');
+assert.deepEqual(exactSale.change, []);
+assert.equal(inventory.get('B2')?.quantity, 0);
+
+// Out-of-stock rejection keeps state and coins intact
+machine.insertCoin(100);
+assert.throws(() => machine.select('B2'), /out of stock/);
+assert.equal(machine.insertedCents, 100);
+assert.deepEqual(machine.cancel(), [100]);
+
+// Maintenance mode blocks sales and allows restocking
+machine.setOutOfService(true);
+assert.throws(() => machine.insertCoin(50), /out-of-service/);
+machine.restock('B2', 5);
+assert.equal(inventory.get('B2')?.quantity, 5);
+machine.setOutOfService(false);
+assert.equal(machine.state, 'idle');
+```
+
+Notice the edge cases proven by those tests:
+
+- **Non-greedy change-making:** `[20, 20, 20]` succeeds where greedy fails on `60c` from `{ 50: 1, 20: 3 }`.
+- **Pre-dispense rejection:** unable to make `5c` change leaves stock, drawer, and customer credit completely intact, and `cancel()` refunds the exact `[100]` coin.
+- **State-machine enforcement:** cannot insert coins in `out-of-service`, cannot cancel when `idle`, and cannot toggle maintenance during a live customer session.
+
+## Concurrency and change
+
+**"What if the coin acceptor hardware and keypad fire events concurrently on separate threads?"**
+
+- A vending machine is a classic single-machine state machine. Never scatter fine-grained locks across `Inventory` and `CashDrawer` (which risks locking them in inconsistent orders or interleaving a restock with a dispense). Serialise all hardware inputs (`CoinInserted`, `ButtonPressed`, `CancelPressed`, `DispenseSensorOk`) onto a single command queue processed by one state-machine loop, or wrap `VendingMachine`'s public methods with one machine-level mutex.
+
+**"Now add contactless card payments alongside coins."**
+
+- Notice what changes and what doesn't: `Inventory` and `CashDrawer` don't change at all. Introduce a `PaymentPort` interface (`authorise(cents)`, `capture(authId)`, `void(authId)`) and add a `payment-authorising` state. For card sales, skip `CashDrawer.planChange`, authorise the exact `slot.priceCents` *outside* any lock, dispense the item, and capture only after the drop-sensor confirms delivery (voiding the authorisation if the spiral jams).
+
+**"Now support multi-item baskets (buy water + crisps in one payment)."**
+
+- Replace single `select(code)` with `addToBasket(code)` and `checkout()`. In `checkout()`, compute the combined total price, check stock across every basket item and `planChange(credit - total)` *before* mutating any slot, and dispense all items atomically.

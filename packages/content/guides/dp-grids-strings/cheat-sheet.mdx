@@ -21,6 +21,10 @@ patterns:
     approach: Two positions, 1 + the smallest of replace, delete and insert
     invariant: Each edit is a step to one neighbour
     mistake: Edges filled with 0
+  - clue: Match a pattern with `.` and `x*`
+    approach: Two positions; for `x*`, either drop `x*` (`j - 2`) or consume one matching letter and keep `x*` (`i - 1`)
+    invariant: "`dp[0][j]` is true whenever the first `j` characters can match empty text (like `a*b*`)"
+    mistake: Returning `false` as soon as the text runs out, before checking trailing `x*` pairs
   - clue: The longest palindrome without gaps
     approach: Grow from each letter and each gap
     invariant: The inside of a palindrome is one too

@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import MiniSearch from 'minisearch';
 import { useRouter } from 'next/navigation';
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -96,21 +96,38 @@ export function SearchDialog() {
         onClick={(event) => event.target === dialog.current && dialog.current?.close()}
       >
         <div>
-          <input
-            type="text"
-            role="combobox"
-            aria-expanded={hits.length > 0}
-            aria-controls="search-results"
-            aria-activedescendant={hits[selected] ? `search-hit-${selected}` : undefined}
-            aria-label="Search guides, problems and companies"
-            placeholder="Search guides, problems and companies"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSelected(0);
-            }}
-            onKeyDown={onKeyDown}
-          />
+          <div className="search-field">
+            <input
+              type="text"
+              role="combobox"
+              aria-expanded={hits.length > 0}
+              aria-controls="search-results"
+              aria-activedescendant={hits[selected] ? `search-hit-${selected}` : undefined}
+              aria-label="Search guides, problems and companies"
+              placeholder="Search guides, problems and companies"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setSelected(0);
+              }}
+              onKeyDown={onKeyDown}
+            />
+            <button
+              type="button"
+              className="icon-button search-close"
+              aria-label="Close search"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+          <p className="sr-only" aria-live="polite">
+            {query.trim() && index
+              ? hits.length === 0
+                ? 'No results'
+                : `${hits.length} ${hits.length === 1 ? 'result' : 'results'}`
+              : ''}
+          </p>
           <div id="search-results" role="listbox" aria-label="Results">
             {hits.map((hit, i) => (
               // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled on the input

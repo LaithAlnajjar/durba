@@ -70,9 +70,81 @@ Give each one a slightly different time: an hour, plus or minus ten percent at r
 
 ## Asking for what isn't there
 
-Someone asks for event 999999999, which doesn't exist. The cache has nothing, the database has nothing, and nothing gets stored. So the next request goes to the database again. A million made-up numbers go straight past your cache.
+Someone asks for event 999999999, which doesn't exist. The cache has nothing, the database has nothing, and nothing gets stored. So the next request goes to the database again. A million made-up numbers go straight past your cache — a failure mode known as **cache penetration**.
 
-Remember that too: "999999999: doesn't exist", for a minute. Don't make it much longer, as it may be created.
+Remember that too: "999999999: doesn't exist", for a minute (**negative caching**). Don't make it much longer, as it may be created.
+
+## Bloom filters: saying "surely not there"
+
+Negative caching stops repeated probes for the **same** missing ID. It breaks down if an attacker or buggy crawler sends a million **different** random IDs: every one misses the cache, hits the database, and then crowds out useful entries with a million "not found" markers.
+
+A **Bloom filter** sits in front of the cache and answers one question in nanoseconds using tiny memory: *"could this key possibly exist?"*
+
+It is simply an array of $m$ bits (all initially `0`) paired with $k$ independent hash functions:
+
+- **Add(`key`):** hash `key` with all $k$ functions modulo $m$, and flip those $k$ bits to `1`.
+- **Check(`key`):** inspect the same $k$ bits.
+  - If **any** bit is `0`, the key was **definitely never added** (zero false negatives) — return 404 immediately without touching Redis or the database.
+  - If **all $k$ bits** are `1`, the key is **possibly present** — go ahead and check the cache and database. Sometimes other keys happened to set those exact $k$ bits, giving a small **false-positive** rate.
+
+Lookup and insert both take **$O(k)$** time (typically $k \approx 7$ hashes). The memory savings are dramatic: roughly **10 bits per key** gives a **~1% false-positive rate** (~14.4 bits for 0.1%). So **100 million keys** fit in roughly **120 MB** of RAM, compared to several gigabytes for storing the keys in a hash set.
+
+```python
+import hashlib
+import math
+
+
+class BloomFilter:
+    """Compact membership test: zero false negatives, small false-positive rate."""
+
+    def __init__(self, expected_items: int, fp_rate: float = 0.01) -> None:
+        bits = math.ceil(-expected_items * math.log(fp_rate) / (math.log(2) ** 2))
+        self.m = max(bits, 8)
+        self.k = max(1, round((self.m / expected_items) * math.log(2)))
+        self.buf = bytearray((self.m + 7) // 8)
+
+    def _positions(self, key: str) -> list[int]:
+        digest = hashlib.sha256(key.encode()).digest()
+        h1 = int.from_bytes(digest[:8], "big")
+        h2 = int.from_bytes(digest[8:16], "big") | 1  # double hashing for k positions
+        return [(h1 + i * h2) % self.m for i in range(self.k)]
+
+    def add(self, key: str) -> None:
+        for pos in self._positions(key):
+            self.buf[pos // 8] |= 1 << (pos % 8)
+
+    def might_contain(self, key: str) -> bool:
+        return all(self.buf[pos // 8] & (1 << (pos % 8)) for pos in self._positions(key))
+```
+
+```python check
+bf = BloomFilter(expected_items=1_000, fp_rate=0.01)
+for i in range(1_000):
+    bf.add(f"event:{i}")
+# Zero false negatives: every added key must report True
+assert all(bf.might_contain(f"event:{i}") for i in range(1_000))
+# False-positive rate on unseen keys stays near ~1%
+fps = sum(bf.might_contain(f"missing:{i}") for i in range(2_000))
+assert fps / 2_000 < 0.03
+# Memory for 100M keys at 1% FP (~9.58 bits/key) is ~120 MB
+bits_per_key = -math.log(0.01) / (math.log(2) ** 2)
+assert 9.5 < bits_per_key < 9.7
+assert 115 < (100_000_000 * bits_per_key / 8 / 1e6) < 125
+```
+
+### Why you can't delete from a standard Bloom filter
+
+If you tried to remove `"event:42"` by flipping its $k$ bits back to `0`, you could clear a bit that `"event:99"` also depends on — turning a real key into a **false negative** and hiding existing data. When items are frequently deleted, use a **counting Bloom filter** (each slot is a 4-bit counter that increments on add and decrements on delete, at 4× the memory), a Cuckoo filter, or rebuild the bit array periodically from the database.
+
+### Where Bloom filters show up in system design
+
+- **Blocking cache penetration:** reject requests for non-existent IDs or taken/free username checks before they touch the database.
+- **LSM-tree storage engines** (RocksDB, Cassandra, LevelDB): each immutable SSTable file on disk keeps a small Bloom filter in RAM so reads skip files that definitely don't contain the key.
+- **Safe-browsing URL checks:** browsers keep a compact Bloom filter of malicious URLs locally and only query the remote server on a possible match.
+
+<Callout kind="invariant">
+A Bloom filter never says “no” when the key is really there. It only lets a small trickle of “maybe”s through to the slower store.
+</Callout>
 
 ## The cache is gone
 
@@ -95,6 +167,7 @@ If you depend on it, treat it that way:
 - When a popular entry runs out, let one request build it.
 - Handing out the old one while you build is better than waiting.
 - Spread out the ends with a bit of chance.
+- Put a Bloom filter (~10 bits/key for 1% false positives) in front of the cache when random missing keys can flood the database.
 - Know what happens without the cache. Work it out, don't hope.
 
 </Takeaways>
@@ -108,5 +181,11 @@ Many cache entries were filled together and run out together. Give each a slight
 <SelfTest question="The cache has 99% hits and restarts empty. What does the database see?">
 
 Up to a hundred times its usual load, since only 1 in 100 requests reached it before. If it can't take that, limit how many get through at once and fill the cache bit by bit.
+
+</SelfTest>
+
+<SelfTest question="Why can a Bloom filter say “definitely not present” with certainty, and why can't you simply delete a key from it?">
+
+Every added key sets its k hash bits to 1, so if any of those bits is still 0 the key was definitely never added. You can't clear those bits on delete because other keys may share them, which would create false negatives; you need a counting Bloom filter or periodic rebuilds instead.
 
 </SelfTest>

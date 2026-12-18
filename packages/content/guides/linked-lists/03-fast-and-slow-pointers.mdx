@@ -145,6 +145,115 @@ assert.equal(findDuplicate([2, 2, 2, 2]), 2);
 
 Whenever each item leads to exactly one other, you have arrows, and this method works. Another example: replace a number by the sum of the squares of its digits, again and again. Does it end in a circle?
 
+## Where two lists meet
+
+Two singly linked lists can start separately and later merge into the same shared tail, forming a Y shape. Find the first node they share, or `None` / `null` if they never meet. Remember that "shared" means the **same node in memory** (`is` in Python, `===` in TypeScript), not two separate nodes that happen to hold the same value.
+
+Three ways solve it, and each trades something different:
+
+| Approach | Time | Extra space | Idea |
+|---|---|---|---|
+| Hash set | $O(m + n)$ | $O(m)$ | Store every node of list A in a set, then walk list B until you hit one. |
+| Align by length | $O(m + n)$ | $O(1)$ | Count both lengths, advance the longer list by $\|m - n\|$, then walk together. |
+| Switch heads | $O(m + n)$ | $O(1)$ | Walk both lists; when a pointer hits the end, send it to the other head. |
+
+The third approach needs no length pass and handles every edge case in one short loop:
+
+<CodePair>
+
+```python
+def intersection(head_a: ListNode | None, head_b: ListNode | None) -> ListNode | None:
+    a, b = head_a, head_b
+    while a is not b:
+        a = a.next if a is not None else head_b
+        b = b.next if b is not None else head_a
+    return a
+```
+
+```typescript
+function intersection(headA: ListNode | null, headB: ListNode | null): ListNode | null {
+  let a = headA;
+  let b = headB;
+  while (a !== b) {
+    a = a !== null ? a.next : headB;
+    b = b !== null ? b.next : headA;
+  }
+  return a;
+}
+```
+
+</CodePair>
+
+```python check
+shared = list_from([8, 4, 5])
+a = list_from([4, 1])
+a.next.next = shared
+b = list_from([5, 6, 1])
+b.next.next.next = shared
+assert intersection(a, b) is shared
+
+# Equal-length prefixes meet on the first pass
+eq_a = list_from([1, 2])
+eq_a.next.next = shared
+eq_b = list_from([9, 8])
+eq_b.next.next = shared
+assert intersection(eq_a, eq_b) is shared
+
+# Same head
+assert intersection(shared, shared) is shared
+
+# Disjoint lists (different lengths and same values) meet at None
+assert intersection(list_from([1, 2, 3]), list_from([1, 2])) is None
+assert intersection(list_from([1, 2]), list_from([1, 2])) is None
+assert intersection(None, shared) is None
+assert intersection(None, None) is None
+```
+
+```typescript check
+const shared = listFrom([8, 4, 5])!;
+const a = listFrom([4, 1])!;
+a.next!.next = shared;
+const b = listFrom([5, 6, 1])!;
+b.next!.next!.next = shared;
+assert.equal(intersection(a, b), shared);
+
+// Equal-length prefixes meet on the first pass
+const eqA = listFrom([1, 2])!;
+eqA.next!.next = shared;
+const eqB = listFrom([9, 8])!;
+eqB.next!.next = shared;
+assert.equal(intersection(eqA, eqB), shared);
+
+// Same head
+assert.equal(intersection(shared, shared), shared);
+
+// Disjoint lists (different lengths and same values) meet at null
+assert.equal(intersection(listFrom([1, 2, 3]), listFrom([1, 2])), null);
+assert.equal(intersection(listFrom([1, 2]), listFrom([1, 2])), null);
+assert.equal(intersection(null, shared), null);
+assert.equal(intersection(null, null), null);
+```
+
+**Why does switching heads align them?** Call the unique part of list A length $a$, the unique part of list B length $b$, and the shared tail length $c$.
+
+- Pointer `a` walks all of list A ($a + c$ steps), steps onto `None`/`null` (1 step to switch), and then walks $b$ nodes into list B. That puts it at the first shared node after $a + c + b$ node steps.
+- Pointer `b` walks all of list B ($b + c$ steps), switches at `None`/`null`, and then walks $a$ nodes into list A. That puts it at the first shared node after $b + c + a$ node steps.
+
+Because $a + b + c = b + a + c$, both pointers reach the intersection on the exact same step.
+
+<Callout kind="invariant">
+After each pointer has switched heads once, both sit at the exact same distance from the end of their lists — so they enter any shared tail together, or reach the end together.
+</Callout>
+
+Check the two edge cases directly against the formula:
+
+- **Equal-length prefixes ($a = b$):** they meet after $a$ steps on the very first pass, before either pointer switches.
+- **Disjoint lists ($c = 0$):** pointer `a` walks $a$ nodes, steps onto `None`/`null`, switches to `head_b`, walks $b$ nodes, and steps onto `None`/`null`. Pointer `b` walks $b$ nodes, switches to `head_a`, walks $a$ nodes, and steps onto `None`/`null` on the same iteration. Now `a is b` (both are `None`/`null`), so the loop ends and returns `None`/`null`.
+
+<Callout kind="trap">
+Switch when the pointer itself is `None`/`null`, **not** when `a.next` is `None`/`null`. If you skip `None`/`null` by jumping straight from the last node of A to `head_b`, disjoint lists of different lengths will never agree and the loop will run forever.
+</Callout>
+
 ## How to recognise it
 
 - You need the **middle**, or a split into halves.

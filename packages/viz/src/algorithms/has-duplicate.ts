@@ -72,13 +72,13 @@ function hasDuplicate(nums: number[]): boolean {
         say:
           bucket.length === 0
             ? `${n} goes to door ${door} and knocks. The light is off, so ${n} is new.`
-            : `${n} goes to door ${door}. ${bucket.join(' and ')} lives there, but ${n} does not, so ${n} is new.`,
+            : `${n} goes to door ${door}. ${bucket.join(', ').replace(/, (\d+)$/, ' and $1')} ${bucket.length === 1 ? 'lives' : 'live'} there, but ${n} does not, so ${n} is new.`,
         view: [row(i), street({ value: n, door })],
       };
       bucket.push(n);
       yield {
         at: 'store',
-        say: `${n} moves in${bucket.length > 1 ? ' next to it' : ', and the light goes on'}.`,
+        say: `${n} moves in${bucket.length > 1 ? ` next to ${bucket.length === 2 ? 'it' : 'them'}` : ', and the light goes on'}.`,
         view: [row(i), street({ value: n, door })],
         row: { Value: n, 'Seen before this step': before, Result: `new, store ${n}` },
       };

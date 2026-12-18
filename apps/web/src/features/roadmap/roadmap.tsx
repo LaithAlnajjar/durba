@@ -3,20 +3,22 @@
 import type { Topic } from '@lt/content';
 import { listNames, type RoadList } from '@lt/content/lists';
 import Link from 'next/link';
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { usePreference } from '@/shared/preferences';
 import { ListSelect } from '@/shared/problems/list-select';
 import type { PlacedProblem } from '@/shared/problems/practice-list';
 import type { WrittenChapter } from '@/shared/progress/chapters';
+import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
 import { COLUMNS, places, ROWS } from './places';
 import { nextStep, type Standing, standingOf } from './roadmap-rules';
 import { TopicPanel } from './topic-panel';
+import { useLanes } from './use-lanes';
 
 const NEXT = { chapter: 'Read next', problem: 'Solve next', review: 'Solve again' };
 
-export type RoadTopic = Omit<Topic, 'arabic'> & { part: string };
+export type RoadTopic = Topic & { part: string };
 
 /**
  * Every topic as one window on a map, joined by lanes to what it builds on. A window fills with
@@ -51,9 +53,7 @@ export function Roadmap({
         <div>
           <h1>Roadmap</h1>
           <p className="visitor:hidden" aria-live="polite">
-            {state === 'offline'
-              ? 'Your progress can’t be loaded right now.'
-              : `${done} of ${topics.length} topics done`}
+            {state === 'offline' ? CANT_LOAD : `${done} of ${topics.length} topics done`}
           </p>
         </div>
         {here && next && (
@@ -152,73 +152,6 @@ function RoadMap({
       </ol>
     </div>
   );
-}
-
-interface Lanes {
-  width: number;
-  height: number;
-  paths: { from: string; to: string; d: string }[];
-}
-
-/**
- * Lanes are drawn from where the places really are on screen, so they meet each window exactly
- * whatever the width and however the names wrap. A lane leaves from under the name and arrives at
- * the top of the window; between neighbours on one row it runs from side to side.
- */
-function useLanes(map: RefObject<HTMLDivElement | null>, topics: RoadTopic[]): Lanes | null {
-  const [lanes, setLanes] = useState<Lanes | null>(null);
-  const links = topics.flatMap((t) => t.needs.map((need) => `${need}>${t.slug}`)).join(' ');
-  useEffect(() => {
-    const box = map.current;
-    if (!box) return;
-    const measure = () => {
-      if (getComputedStyle(box).getPropertyValue('--laned').trim() !== '1') {
-        setLanes(null);
-        return;
-      }
-      const origin = box.getBoundingClientRect();
-      const at = (slug: string) => {
-        const place = box.querySelector<HTMLElement>(`[data-slug="${slug}"]`);
-        const window = place?.querySelector<HTMLElement>('.road-window');
-        if (!place || !window) return undefined;
-        const w = window.getBoundingClientRect();
-        const p = place.querySelector('a')?.getBoundingClientRect() ?? w;
-        const x = w.left + w.width / 2 - origin.left;
-        return {
-          x,
-          top: w.top - origin.top,
-          bottom: p.bottom - origin.top,
-          middle: w.top + w.height / 2 - origin.top,
-          left: w.left - origin.left,
-          right: w.right - origin.left,
-        };
-      };
-      const r = (n: number) => Math.round(n * 10) / 10;
-      const paths = links.split(' ').flatMap((link) => {
-        const [need = '', slug = ''] = link.split('>');
-        const [a, b] = [at(need), at(slug)];
-        if (!a || !b) return [];
-        let d: string;
-        if (places[need]?.[1] === places[slug]?.[1]) {
-          const [x1, x2] = a.x < b.x ? [a.right + 6, b.left - 6] : [a.left - 6, b.right + 6];
-          const mid = (x1 + x2) / 2;
-          d = `M${r(x1)} ${r(a.middle)}C${r(mid)} ${r(a.middle)} ${r(mid)} ${r(b.middle)} ${r(x2)} ${r(b.middle)}`;
-        } else {
-          const [y1, y2] = [a.bottom + 4, b.top - 8];
-          const bend = (y2 - y1) * 0.5;
-          d = `M${r(a.x)} ${r(y1)}C${r(a.x)} ${r(y1 + bend)} ${r(b.x)} ${r(y2 - bend)} ${r(b.x)} ${r(y2)}`;
-        }
-        return [{ from: need, to: slug, d }];
-      });
-      setLanes({ width: r(origin.width), height: r(origin.height), paths });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    void document.fonts?.ready.then(measure);
-    return () => observer.disconnect();
-  }, [map, links]);
-  return lanes;
 }
 
 /** How far along a topic is, from 0 to 1: chapters and problems count the same. */

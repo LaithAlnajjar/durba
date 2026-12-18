@@ -29,4 +29,16 @@ patterns:
     approach: Ask which question the first one can't answer, and which of the two holds the truth
     invariant: Every copy can be rebuilt from the truth
     mistake: Writing to both and hoping that both work
+  - clue: You need unique IDs across many shards without a central bottleneck
+    approach: "Use time-ordered IDs (UUID v7 or 64-bit Snowflake: timestamp + worker + sequence)"
+    invariant: New IDs stay roughly sorted in time so B-tree inserts don't fragment
+    mistake: Using random UUID v4 on huge tables or forgetting NTP clock rollbacks
+  - clue: Users search inside free text for words, phrases or typos
+    approach: Use an inverted index — Postgres tsvector + GIN first, Elasticsearch via CDC/outbox at scale
+    invariant: The search index is a rebuildable copy, never the source of truth
+    mistake: Running LIKE '%term%' on a B-tree or dual-writing directly from the app
+  - clue: Users ask “what is near me?” within a radius
+    approach: PostGIS GiST or an in-memory quadtree for static places; Geohash/H3 grid (+ 8 neighbours) for moving drivers
+    invariant: Query neighbouring grid cells before filtering by exact distance
+    mistake: Indexing (lat, lng) in a plain B-tree or searching only one geohash cell
 ---

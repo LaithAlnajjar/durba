@@ -1,0 +1,332 @@
+---
+title: Expense splitter
+kind: low-level
+summary: Exact penny arithmetic, pluggable split rules, balance invariants, and debt simplification.
+prompt: Design an expense-splitting library like Splitwise. Friends record shared expenses split equally, by exact amounts, or by percentages, check who owes whom, and settle up.
+answers:
+  - ask: How should we handle money and rounding?
+    answer: Single currency for now, in integer cents. Never lose or invent a cent — if £10 is split three ways, someone pays the extra penny deterministically.
+  - ask: Which split methods must we support?
+    answer: Equal, exact amounts, and percentages. More split types (like shares) may come later.
+  - ask: Can someone pay for an expense they are not part of?
+    answer: Yes — for instance, Alice pays £30 for Bob and Charlie's lunch.
+  - ask: How do users check balances and settle up?
+    answer: Query any user's net balance, record a settlement payment between two users, and compute a simplified list of transfers that clears all debts.
+  - ask: One process or distributed?
+    answer: Design the in-memory library first; we'll discuss concurrency and persistence at the end.
+uses: [objects, solid, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const book = new ExpenseBook();
+
+book.addExpense({
+  id: 'e1',
+  payer: 'alice',
+  totalCents: 1000,
+  split: equalSplit(['alice', 'bob', 'charlie']),
+});
+// shares: alice 334, bob 333, charlie 333  (sum === 1000)
+
+book.balanceOf('alice');    // +666 (alice is owed 666 cents)
+book.balanceOf('bob');      // -333 (bob owes 333 cents)
+book.simplifyDebts();       // [{ from: 'bob', to: 'alice', cents: 333 }, { from: 'charlie', to: 'alice', cents: 333 }]
+book.recordSettlement('bob', 'alice', 333);
+book.balanceOf('bob');      // 0
+```
+
+Writing the calls first settles two tricky details immediately: money is always **integer cents**, and `split` is passed in as a **rule** (`equalSplit`, `exactSplit`, `percentSplit`) so adding a fourth split type later never touches `ExpenseBook`.
+
+## Objects and their rules
+
+- **`SplitRule`** is a pure function `(totalCents: number) => ReadonlyMap<UserId, number>` that computes each participant's share and enforces its own input rules.
+- **`Expense`** is an immutable record of who paid, how much, and the validated shares.
+- **`Transfer`** is an immutable value `{ from, to, cents }` representing a settlement payment.
+- **`ExpenseBook`** owns the ledger, enforces every invariant on entry, and answers balance and debt-simplification queries.
+
+The rules (invariants), kept inside `ExpenseBook` and each `SplitRule`:
+
+1. **Integer cents everywhere:** floats are rejected (`Number.isInteger`) so `0.1 + 0.2 !== 0.3` can never creep into the ledger.
+2. **Positive amounts:** every expense and settlement has `cents > 0`, and every expense has at least one participant.
+3. **Exact conservation per expense:** the computed shares are all non-negative integers and **always sum to `totalCents`**. `ExpenseBook` re-verifies this even for custom third-party `SplitRule` implementations.
+4. **Deterministic remainder allocation:** when a split leaves `r` remainder pennies (such as `1000 ÷ 3 = 333` with remainder `1`), sort participants by ID and award `+1` cent to the first `r` participants — never dropped, never random.
+5. **Global zero-sum:** across the whole book, the sum of all users' net balances is always **0**.
+
+<Diagram id="splitwise" caption="ExpenseBook delegates share calculation to a SplitRule, stores immutable Expenses, and produces simplified Transfers." />
+
+## Code
+
+```typescript
+type UserId = string;
+
+/** Computes each participant's exact share in integer cents. */
+type SplitRule = (totalCents: number) => Map<UserId, number>;
+
+interface Expense {
+  readonly id: string;
+  readonly payer: UserId;
+  readonly totalCents: number;
+  readonly shares: ReadonlyMap<UserId, number>;
+}
+
+interface Transfer {
+  readonly from: UserId;
+  readonly to: UserId;
+  readonly cents: number;
+}
+
+function assertPositiveInt(value: number, label: string): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive integer`);
+  }
+}
+
+function equalSplit(participants: readonly UserId[]): SplitRule {
+  const unique = [...new Set(participants)].sort();
+  if (unique.length === 0) throw new Error('At least one participant is required');
+  if (unique.length !== participants.length) throw new Error('Duplicate participants');
+
+  return (totalCents: number) => {
+    assertPositiveInt(totalCents, 'totalCents');
+    const base = Math.floor(totalCents / unique.length);
+    const remainder = totalCents % unique.length;
+    const shares = new Map<UserId, number>();
+    unique.forEach((user, index) => {
+      shares.set(user, base + (index < remainder ? 1 : 0));
+    });
+    return shares;
+  };
+}
+
+function exactSplit(amounts: Readonly<Record<UserId, number>>): SplitRule {
+  const entries = Object.entries(amounts);
+  if (entries.length === 0) throw new Error('At least one participant is required');
+
+  return (totalCents: number) => {
+    assertPositiveInt(totalCents, 'totalCents');
+    const shares = new Map<UserId, number>();
+    let sum = 0;
+    for (const [user, cents] of entries) {
+      if (!Number.isInteger(cents) || cents < 0) {
+        throw new Error(`Invalid share for ${user}`);
+      }
+      shares.set(user, cents);
+      sum += cents;
+    }
+    if (sum !== totalCents) {
+      throw new Error(`Exact shares (${sum}) must equal total (${totalCents})`);
+    }
+    return shares;
+  };
+}
+
+function percentSplit(percents: Readonly<Record<UserId, number>>): SplitRule {
+  const entries = Object.entries(percents).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) throw new Error('At least one participant is required');
+  const totalPct = entries.reduce((sum, [, pct]) => sum + pct, 0);
+  if (totalPct !== 100) throw new Error(`Percentages must sum to 100, got ${totalPct}`);
+  for (const [user, pct] of entries) {
+    if (!Number.isInteger(pct) || pct < 0) throw new Error(`Invalid percentage for ${user}`);
+  }
+
+  return (totalCents: number) => {
+    assertPositiveInt(totalCents, 'totalCents');
+    // Largest-remainder method (Hamilton) so pennies are never lost or invented.
+    const raw = entries.map(([user, pct]) => {
+      const exact = (totalCents * pct) / 100;
+      const floored = Math.floor(exact);
+      return { user, floored, frac: exact - floored };
+    });
+    let remainder = totalCents - raw.reduce((sum, r) => sum + r.floored, 0);
+    const byFrac = [...raw].sort((a, b) => b.frac - a.frac || a.user.localeCompare(b.user));
+    const shares = new Map<UserId, number>(raw.map((r) => [r.user, r.floored]));
+    for (let i = 0; i < remainder; i++) {
+      const pick = byFrac[i]!;
+      shares.set(pick.user, shares.get(pick.user)! + 1);
+    }
+    return shares;
+  };
+}
+
+class ExpenseBook {
+  readonly #expenses = new Map<string, Expense>();
+  readonly #balances = new Map<UserId, number>();
+
+  addExpense(input: { id: string; payer: UserId; totalCents: number; split: SplitRule }): Expense {
+    const { id, payer, totalCents, split } = input;
+    if (this.#expenses.has(id)) throw new Error(`Duplicate expense id: ${id}`);
+    assertPositiveInt(totalCents, 'totalCents');
+
+    // Compute and verify everything BEFORE mutating state.
+    const shares = split(totalCents);
+    if (shares.size === 0) throw new Error('Split must include at least one participant');
+    let sum = 0;
+    for (const [user, cents] of shares) {
+      if (!Number.isInteger(cents) || cents < 0) throw new Error(`Invalid share for ${user}`);
+      sum += cents;
+    }
+    if (sum !== totalCents) {
+      throw new Error(`Split sum (${sum}) does not match total (${totalCents})`);
+    }
+
+    const expense: Expense = { id, payer, totalCents, shares: new Map(shares) };
+    this.#expenses.set(id, expense);
+    this.#adjust(payer, totalCents);
+    for (const [user, cents] of shares) {
+      this.#adjust(user, -cents);
+    }
+    return expense;
+  }
+
+  recordSettlement(from: UserId, to: UserId, cents: number): void {
+    if (from === to) throw new Error('Cannot settle with yourself');
+    assertPositiveInt(cents, 'cents');
+    this.#adjust(from, cents);
+    this.#adjust(to, -cents);
+  }
+
+  /** Positive means others owe this user; negative means this user owes others. */
+  balanceOf(user: UserId): number {
+    return this.#balances.get(user) ?? 0;
+  }
+
+  /** Greedy debt simplification: clears all balances in at most N - 1 transfers. */
+  simplifyDebts(): Transfer[] {
+    const debtors: { user: UserId; owed: number }[] = [];
+    const creditors: { user: UserId; due: number }[] = [];
+
+    for (const [user, balance] of this.#balances) {
+      if (balance < 0) debtors.push({ user, owed: -balance });
+      else if (balance > 0) creditors.push({ user, due: balance });
+    }
+
+    debtors.sort((a, b) => b.owed - a.owed || a.user.localeCompare(b.user));
+    creditors.sort((a, b) => b.due - a.due || a.user.localeCompare(b.user));
+
+    const transfers: Transfer[] = [];
+    let i = 0;
+    let j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const debtor = debtors[i]!;
+      const creditor = creditors[j]!;
+      const amount = Math.min(debtor.owed, creditor.due);
+      transfers.push({ from: debtor.user, to: creditor.user, cents: amount });
+      debtor.owed -= amount;
+      creditor.due -= amount;
+      if (debtor.owed === 0) i++;
+      if (creditor.due === 0) j++;
+    }
+    return transfers;
+  }
+
+  #adjust(user: UserId, delta: number): void {
+    const next = (this.#balances.get(user) ?? 0) + delta;
+    if (next === 0) this.#balances.delete(user);
+    else this.#balances.set(user, next);
+  }
+}
+```
+
+**Why greedy simplification instead of minimum-transactions exact search?** Finding the mathematically absolute fewest transfers is NP-complete (equivalent to partitioning a set into the maximum number of zero-sum subsets). Matching the largest debtor with the largest creditor runs in $O(n \log n)$, guarantees at most $n - 1$ transfers, never alters anyone's net balance, and is easy to explain and verify in an interview. Mention that trade-off out loud.
+
+## Test
+
+```typescript
+const book = new ExpenseBook();
+
+// 1. Equal split with remainder penny: £10.00 / 3 -> alice 334, bob 333, charlie 333
+const dinner = book.addExpense({
+  id: 'dinner',
+  payer: 'alice',
+  totalCents: 1000,
+  split: equalSplit(['charlie', 'alice', 'bob']),
+});
+
+// 2. Chain of debts: bob pays £3.33 for charlie, so bob ends up even!
+book.addExpense({
+  id: 'coffee',
+  payer: 'bob',
+  totalCents: 333,
+  split: exactSplit({ charlie: 333 }),
+});
+
+book.simplifyDebts(); // [{ from: 'charlie', to: 'alice', cents: 666 }]
+```
+
+```typescript check
+assert.equal(dinner.shares.get('alice'), 334);
+assert.equal(dinner.shares.get('bob'), 333);
+assert.equal(dinner.shares.get('charlie'), 333);
+assert.equal(book.balanceOf('alice'), 666);
+assert.equal(book.balanceOf('bob'), 0);
+assert.equal(book.balanceOf('charlie'), -666);
+assert.deepEqual(book.simplifyDebts(), [{ from: 'charlie', to: 'alice', cents: 666 }]);
+
+// Settle up partially, then fully
+book.recordSettlement('charlie', 'alice', 200);
+assert.equal(book.balanceOf('charlie'), -466);
+assert.equal(book.balanceOf('alice'), 466);
+book.recordSettlement('charlie', 'alice', 466);
+assert.deepEqual(book.simplifyDebts(), []);
+
+// Percentage split with fractional pennies (1001 cents: 33%, 33%, 34%)
+const pctBook = new ExpenseBook();
+const e = pctBook.addExpense({
+  id: 'p1',
+  payer: 'alice',
+  totalCents: 1001,
+  split: percentSplit({ alice: 33, bob: 33, charlie: 34 }),
+});
+const shareSum = [...e.shares.values()].reduce((a, b) => a + b, 0);
+assert.equal(shareSum, 1001);
+assert.equal(pctBook.balanceOf('alice') + pctBook.balanceOf('bob') + pctBook.balanceOf('charlie'), 0);
+
+// Reject broken inputs without mutating state
+assert.throws(() => equalSplit([]), /At least one/);
+assert.throws(() => equalSplit(['alice', 'alice']), /Duplicate/);
+assert.throws(() => exactSplit({ alice: 500 })(1000), /must equal total/);
+assert.throws(() => percentSplit({ alice: 50, bob: 40 }), /sum to 100/);
+assert.throws(
+  () => pctBook.addExpense({ id: 'p1', payer: 'alice', totalCents: 100, split: equalSplit(['alice']) }),
+  /Duplicate expense/,
+);
+assert.throws(
+  () => pctBook.addExpense({ id: 'bad', payer: 'alice', totalCents: 10.5, split: equalSplit(['alice']) }),
+  /positive integer/,
+);
+// Buggy custom rule caught by ExpenseBook invariant check
+const badRule: SplitRule = () => new Map([['alice', 1]]);
+assert.throws(
+  () => pctBook.addExpense({ id: 'bad2', payer: 'alice', totalCents: 100, split: badRule }),
+  /does not match total/,
+);
+assert.equal(pctBook.balanceOf('alice') + pctBook.balanceOf('bob') + pctBook.balanceOf('charlie'), 0);
+```
+
+Notice the checks that earn the most trust:
+
+- **Exact penny conservation** on both `equalSplit(1000)` and `percentSplit(1001)`.
+- **Chain cancellation:** Alice pays for Bob and Charlie, Bob pays for Charlie -> `simplifyDebts()` collapses two expenses into a single transfer from Charlie straight to Alice.
+- **Invariant defence:** even a buggy custom `SplitRule` is caught before `#balances` is mutated, so the zero-sum invariant can never be broken.
+
+## Concurrency and change
+
+**"Two friends add expenses to the same group at the same millisecond?"**
+
+- In a multi-threaded server (Java/Python), `addExpense` reads `#expenses`, validates, and updates `#balances` for multiple users. Put a **per-group mutex** (`ReentrantLock` or `threading.Lock`) on each `ExpenseBook` (one book per group, never one global lock across all groups).
+- Across **multiple servers** backed by SQL, store immutable `expenses` and `expense_shares` rows inside a single ACID transaction, keyed by a client-generated **idempotency key** (`expense_id` primary key) so a retried tap never records dinner twice.
+
+**"Now add unequal shares — e.g. Alice gets 2 shares, Bob gets 1."**
+
+Write one new `ratioSplit(weights)` function returning a `SplitRule` (using the same largest-remainder allocation as `percentSplit`). `ExpenseBook` doesn't change a single line. That's the payoff of putting the Open/Closed seam where the prompt signalled variation.
+
+**"Now support multiple currencies (GBP, EUR, USD)."**
+
+Never add raw cents across different currencies. Replace `number` with a `Money` value object (`{ cents: number; currency: Currency }`), and either keep separate per-currency balances per user (`Map<Currency, Map<UserId, number>>`) or convert at recording time using an injected `ExchangeRate` port (storing the locked-in rate on the `Expense` so historical balances never drift when rates move tomorrow).
+
+**"Now let users edit or delete an expense."**
+
+In a financial ledger, prefer **append-only reversing entries** (or recomputing `#balances` from active expenses) over mutating historical balances in place. That preserves an audit trail and makes undo trivial.

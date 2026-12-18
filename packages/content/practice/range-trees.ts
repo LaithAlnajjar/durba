@@ -25,7 +25,7 @@ export const rangeTrees: TopicPractice = {
       problems: [
         {
           slug: 'design-segment-tree',
-          lesson: 'Build, ask and change',
+          lesson: 'Halve the range on the way down and combine children on the way up',
           must: true,
           chapter: 'segment-trees',
           visualizer: 'smallest-in-range',

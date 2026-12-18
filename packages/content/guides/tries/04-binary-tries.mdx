@@ -1,0 +1,191 @@
+---
+title: Binary tries
+summary: Store numbers bit by bit from most significant to least, so greedy choices maximise XOR.
+minutes: 12
+status: draft
+---
+
+Tries don't have to store letters. Any sequence of symbols works — including the **bits** of an integer.
+
+## Maximum XOR of two numbers
+
+Given a list of non-negative integers, find the largest value of `a ^ b` over any pair `(a, b)` in the list (including pairing a number with itself if the list has one element).
+
+Checking every pair takes $O(n^2)$. To do better, think about what makes an XOR large:
+
+- Two bits XOR to `1` when they **differ**, and `0` when they match.
+- A single `1` in bit position $b$ is worth $2^b$, which is strictly larger than **all lower bits combined** ($2^b - 1$).
+
+So when choosing the best partner for a number `x`, you should be **greedy from the most significant bit down to the least**: at every bit, prefer a number whose bit is the **opposite** of `x`'s bit. If such a number exists in the remaining candidates, lock in that `1` and narrow the candidates; otherwise accept `0` and move to the next bit.
+
+A **binary trie** makes that narrowing instant. Every node has at most two children (`0` and `1`), and every number is inserted as a fixed-width sequence of bits from the highest bit down to bit `0`.
+
+```text
+Insert 3 (011), 5 (101), 6 (110):
+          root
+         /    \
+       0        1
+        \      / \
+         1    0   1
+          \    \  /
+           1    1 0
+          (3) (5) (6)
+Query x = 5 (101):
+  bit 2 is 1 -> want 0 (exists) -> XOR bit 2 = 1
+  bit 1 is 0 -> want 1 (exists) -> XOR bit 1 = 1
+  bit 0 is 1 -> want 0 (missing, take 1) -> XOR bit 0 = 0
+Best XOR with 5 is 110₂ = 6 (paired with 3: 5 ^ 3 = 6).
+```
+
+<Callout kind="invariant">
+After descending from the most significant bit down to bit `b`, the current trie node represents all inserted numbers that achieve the maximum possible XOR with `x` in the upper bits `MSB..b`.
+</Callout>
+
+<Visualizer algo="binary-trie-xor" />
+
+## In code
+
+Insert numbers one by one (or build the whole trie first) and query the best partner for each. Using the bit length of the maximum element keeps the trie as shallow as possible:
+
+<CodePair>
+
+```python
+class BitNode:
+    def __init__(self) -> None:
+        self.children: list[BitNode | None] = [None, None]
+
+def max_xor(nums: list[int]) -> int:
+    if len(nums) < 2:
+        return 0
+    high_bit = max(nums).bit_length() - 1
+    if high_bit < 0:  # all numbers are 0
+        return 0
+
+    root = BitNode()
+    best = 0
+    for x in nums:
+        # Insert x from MSB to LSB
+        node = root
+        for b in range(high_bit, -1, -1):
+            bit = (x >> b) & 1
+            if node.children[bit] is None:
+                node.children[bit] = BitNode()
+            node = node.children[bit]
+
+        # Query the best partner for x among all inserted numbers
+        node = root
+        current = 0
+        for b in range(high_bit, -1, -1):
+            bit = (x >> b) & 1
+            want = 1 - bit
+            if node.children[want] is not None:
+                current |= 1 << b
+                node = node.children[want]
+            else:
+                node = node.children[bit]
+        best = max(best, current)
+
+    return best
+```
+
+```typescript
+class BitNode {
+  children: [BitNode | null, BitNode | null] = [null, null];
+}
+
+function maxXor(nums: number[]): number {
+  if (nums.length < 2) return 0;
+  let largest = 0;
+  for (const x of nums) if (x > largest) largest = x;
+  if (largest === 0) return 0;
+  const highBit = Math.floor(Math.log2(largest));
+
+  const root = new BitNode();
+  let best = 0;
+  for (const x of nums) {
+    let node = root;
+    for (let b = highBit; b >= 0; b--) {
+      const bit = (x >>> b) & 1;
+      if (node.children[bit] === null) node.children[bit] = new BitNode();
+      node = node.children[bit]!;
+    }
+
+    node = root;
+    let current = 0;
+    for (let b = highBit; b >= 0; b--) {
+      const bit = (x >>> b) & 1;
+      const want = 1 - bit;
+      if (node.children[want] !== null) {
+        current += 2 ** b;
+        node = node.children[want]!;
+      } else {
+        node = node.children[bit]!;
+      }
+    }
+    if (current > best) best = current;
+  }
+
+  return best;
+}
+```
+
+</CodePair>
+
+```python check
+assert max_xor([3, 10, 5, 25, 2, 8]) == 28  # 5 ^ 25
+assert max_xor([14, 70, 53, 83, 49, 91, 36, 80, 92, 51, 66, 70]) == 127
+assert max_xor([0]) == 0
+assert max_xor([0, 0, 0]) == 0
+assert max_xor([5, 5]) == 0
+assert max_xor([0, 1_000_000_000]) == 1_000_000_000
+
+# Cross-check against brute force
+sample = [3, 5, 6, 12, 19, 27, 31]
+brute = max(a ^ b for a in sample for b in sample)
+assert max_xor(sample) == brute
+```
+
+```typescript check
+assert.equal(maxXor([3, 10, 5, 25, 2, 8]), 28);
+assert.equal(maxXor([14, 70, 53, 83, 49, 91, 36, 80, 92, 51, 66, 70]), 127);
+assert.equal(maxXor([0]), 0);
+assert.equal(maxXor([0, 0, 0]), 0);
+assert.equal(maxXor([5, 5]), 0);
+assert.equal(maxXor([0, 1_000_000_000]), 1_000_000_000);
+
+const sample = [3, 5, 6, 12, 19, 27, 31];
+let brute = 0;
+for (const a of sample) for (const b of sample) brute = Math.max(brute, a ^ b);
+assert.equal(maxXor(sample), brute);
+```
+
+## What it costs
+
+Let $M = \max(\text{nums})$ and $B = \lfloor \log_2 M \rfloor + 1$ be the bit width (at most 31 for non-negative 32-bit integers).
+
+- **Time:** $O(n \cdot B) = O(n \log M)$ — each number does one insert walk and one query walk of length $B$.
+- **Space:** $O(n \cdot B)$ in the worst case for the trie nodes.
+
+## Mistakes people make
+
+- **Walking from the least significant bit (LSB) up.** Lower bits cannot override a higher bit; you must branch from the MSB down.
+- **Using variable bit lengths without leading zeros.** Every number must be padded to the same `high_bit` so that depth $d$ always corresponds to the same bit position.
+- **Signed 32-bit overflow in JavaScript/TypeScript.** `1 << 31` evaluates to `-2147483648` in JS; use unsigned right shift `>>>` when reading bits and `2 ** b` (or keep `b <= 30`) when building the answer.
+
+## Wrap-up
+
+<Takeaways>
+
+- Store integers as fixed-width bit paths from MSB to LSB in a 2-child binary trie.
+- To maximise XOR with `x`, greedily pick the opposite bit `1 - bit` at every level when that branch exists.
+- Total time and space are $O(n \log M)$, turning an $O(n^2)$ pair check into near-linear time.
+
+</Takeaways>
+
+<SelfTest question="Why must a binary trie for maximum XOR branch from the most significant bit downwards?">
+Because $2^b > 2^{b-1} + \dots + 1$. Gaining a `1` at a higher bit is always worth more than every lower bit combined, so choosing the opposite bit greedily from MSB to LSB is guaranteed optimal.
+</SelfTest>
+
+<SelfTest question="How can you extend the binary trie to support deleting numbers (for example, in a sliding window)?">
+Store a reference count on every node along a number's path. Increment on insert, decrement on delete, and treat any child with count `0` as absent during queries.
+</SelfTest>

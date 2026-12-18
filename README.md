@@ -25,14 +25,16 @@ sets a new one.
 | 4100 | API (NestJS), reached through the web app at `/api` |
 | 5442 | Postgres                                            |
 
-`pnpm db:backup` saves the database to `backups/`, one file a day. To bring one back into an empty database:
-`docker compose -f infra/compose.dev.yml exec -T postgres pg_restore -U lt -d life_tracker --clean --if-exists < backups/<date>.dump`.
+`pnpm db:backup` saves the dev database to `backups/`, one file a day. For production stacks,
+`scripts/backup-db.sh` creates verified dumps and `scripts/restore-db.sh` restores one cleanly — see
+[Self-hosting & production deployment](docs/deployment.md).
 
 ## Check it
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The API tests need Postgres (`pnpm db:up`) and use
-a database of their own, `life_tracker_test`. After changing a `*.schema.ts` file, run
-`pnpm db:generate` and commit the migration.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build`. `pnpm test` needs `python3` (for the Python
+code blocks in the guides) and Postgres (`pnpm db:up`), using a database of its own,
+`life_tracker_test`. `pnpm test:e2e` runs the Playwright browser tests against the web app. After changing a `*.schema.ts` file, run `pnpm db:generate` and commit the
+migration.
 
 ## Write a guide
 
@@ -58,6 +60,7 @@ A finished topic also has:
 
 ## Docs
 
+- [Self-hosting & production deployment](docs/deployment.md)
 - [Identity: Durba](docs/brand/identity.md)
 - [Architecture](docs/architecture.md)
 - [Interview prep progress](docs/interview-prep/PROGRESS.md)
@@ -65,8 +68,8 @@ A finished topic also has:
 
 ## Licence
 
-[MIT](LICENSE). The problem data, hints and solution write-ups from neetcode-gh/leetcode keep their own
-MIT notice, in [Third-party notices](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Third-party problem data (MIT) and bundled fonts (SIL OFL 1.1) keep their own
+notices, in [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ---
 

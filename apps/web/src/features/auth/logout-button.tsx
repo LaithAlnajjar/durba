@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { unsent } from '@/shared/health/health';
 import { clearKept } from '@/shared/health/kept';
+import { clearAllPending } from '@/shared/progress/pending-reads';
 
 export function LogoutButton() {
   const [failed, setFailed] = useState(false);
@@ -17,6 +18,7 @@ export function LogoutButton() {
     // 401 means the session had already ended.
     if (response && (response.ok || response.status === 401)) {
       clearKept();
+      clearAllPending();
       window.location.assign('/');
     } else setFailed(true);
   }

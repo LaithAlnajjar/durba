@@ -64,7 +64,7 @@ This is the hard part, and there's a well-known joke that it's one of the two ha
 
 Cache-aside is the usual way, but you may hear of others:
 
-- **Write-through**: every write goes to the cache and the database together. The cache is always filled. Each write is a bit slower.
+- **Write-through**: every write goes to the cache and the database together. The cache is always filled, so warm reads never miss — but you pay extra write latency and fill precious cache memory with newly written rows that nobody may ever read.
 - **Write-behind**: write to the cache, and to the database later. It's very quick. But if the cache dies before that, the data is gone. It's fine for counting views, and not for orders.
 
 ## How consistent does it have to be?

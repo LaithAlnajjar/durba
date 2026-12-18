@@ -83,12 +83,14 @@ function isPalindrome(text: string): boolean {
 ```python check
 assert is_palindrome("Was it a car or a cat I saw?")
 assert not is_palindrome("street")
-assert is_palindrome("") and is_palindrome(".,") and not is_palindrome("0P")
+assert is_palindrome("") and is_palindrome("a") and is_palindrome(".,") and not is_palindrome("0P")
 ```
 
 ```typescript check
 assert.equal(isPalindrome('Was it a car or a cat I saw?'), true);
 assert.equal(isPalindrome('street'), false);
+assert.equal(isPalindrome(''), true);
+assert.equal(isPalindrome('a'), true);
 assert.equal(isPalindrome('.,'), true);
 assert.equal(isPalindrome('0P'), false);
 ```
@@ -129,6 +131,10 @@ To get rid of the memory, notice that you don't need both values exactly. You on
 building on its right may be even higher than 4, but that doesn't matter. The minimum is 3 either way.
 
 <Visualizer algo="trap-rain" />
+
+<Callout kind="invariant">
+When the tallest wall seen from the left is no higher than the tallest seen from the right, `left`'s water is locked in by `left_max` — even if an even taller wall hides further right, the minimum can't change. Score `left` and step inward; otherwise do the mirror image on `right`.
+</Callout>
 
 This problem is rated hard, and most of the difficulty is in the first step: thinking about a single roof, not about whole puddles.
 

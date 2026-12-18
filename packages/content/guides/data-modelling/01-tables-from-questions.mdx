@@ -81,8 +81,98 @@ Say the question next to each table: "seats, to show which are free for an event
 - **Money** is a whole number of cents. `0.1 + 0.2` isn't 0.3 in floating point, and somebody has to explain the missing cent.
 - **Times** are stored with their zone, `timestamptz` in Postgres. "8 pm" means nothing without a place.
 - **Ids** have no meaning. An e-mail address looks like a good key, until somebody changes it.
-- **Numbered ids or random ones?** Numbers are small and stay in order. But they show the world how many customers you have, and the next one is easy to guess. Random ids (UUIDs) can be made anywhere, without asking the database. Newer kinds, such as UUID v7, begin with the time, so that new rows stay together on disk.
+- **Numbered ids or random ones?** Numbers are small and stay in order, which keeps B-tree indexes tight. Random ids (UUIDs) can be made anywhere without asking the database, and don't leak how many customers you have. Once you split data across many machines, choosing an id format becomes a design decision of its own.
 - **Deleting** often means "don't show it any more". A `cancelled_at` column keeps the history. But then every query has to remember it, so don't do it everywhere.
+
+## Generating unique IDs at scale
+
+On one database, `bigint generated always as identity` is ideal: 8 bytes, fast, and strictly ordered. The trouble starts when you [split your data across shards](/learn/scaling/splitting-the-data). Each shard has its own counter, so two shards will hand out id `42` at the same time.
+
+Trying to rescue auto-increment across shards runs into two traps:
+
+- **One central ID server** becomes a write bottleneck and a single point of failure.
+- **Offset counters** (shard 1 generates `1, 5, 9…`; shard 2 generates `2, 6, 10…`) break the moment you add a fifth shard, and their ids no longer reflect the order in which events happened across shards.
+
+So distributed systems choose between time-ordered 128-bit IDs and 64-bit bit-packed IDs:
+
+| Format | Size | Sortable by time? | Coordination | Main catch |
+| --- | --- | --- | --- | --- |
+| Auto-increment | 8 bytes | yes | single database | doesn't scale across shards; leaks counts |
+| **UUID v4** | 16 bytes | no (random) | none | random inserts split B-tree pages and hurt cache locality |
+| **UUID v7 / ULID** | 16 bytes | yes (48-bit ms prefix) | none | twice the size of `bigint` in every secondary index |
+| **Snowflake** | 8 bytes | yes (41-bit ms prefix) | unique worker id once | must handle server clock skew |
+
+Look closely at **UUID v4** versus **UUID v7**. A B-tree primary key keeps rows sorted by id. Random UUID v4 values land in random pages across the whole index, forcing constant disk reads and **page splits** as the table grows. **UUID v7** (and **ULID**) puts a 48-bit millisecond timestamp in the front and random bits in the tail: any server can generate them with zero coordination, and new rows still append cleanly to the right edge of the B-tree.
+
+When 8 bytes matter — high-volume feeds, chat messages, or tables with many secondary indexes — a **Snowflake ID** packs three fields into one 64-bit signed integer:
+
+```text
+0 | 41 bits: ms since custom epoch | 10 bits: worker id | 12 bits: sequence
+    (~69.7 years)                    (1,024 machines)     (4,096 per ms per machine)
+```
+
+- **1 sign bit**, always `0`, so the integer stays positive in every language.
+- **41 timestamp bits**: `2**41` milliseconds is about **69.7 years** from a chosen start date (epoch).
+- **10 worker bits**: up to 1,024 nodes (often split into 5 data-centre bits and 5 machine bits), assigned once at startup.
+- **12 sequence bits**: up to **4,096 IDs per millisecond** on every node — over **4 million IDs per second** per machine, with no network hop per ID.
+
+```python
+EPOCH_MS = 1_700_000_000_000  # custom start time in ms
+
+
+class Snowflake:
+    """Generates unique, time-ordered 64-bit IDs on one worker without network calls."""
+
+    def __init__(self, worker_id: int, now_ms) -> None:
+        if not 0 <= worker_id < 1024:
+            raise ValueError("worker_id must fit in 10 bits")
+        self.worker_id = worker_id
+        self.now_ms = now_ms
+        self.last_ms = -1
+        self.seq = 0
+
+    def next_id(self) -> int:
+        ms = self.now_ms()
+        if ms < self.last_ms:
+            raise RuntimeError("clock moved backwards")
+        if ms == self.last_ms:
+            self.seq = (self.seq + 1) & 0xFFF  # 12 bits: 0..4095
+            if self.seq == 0:  # exhausted this millisecond; wait for the next
+                while ms <= self.last_ms:
+                    ms = self.now_ms()
+        else:
+            self.seq = 0
+        self.last_ms = ms
+        return ((ms - EPOCH_MS) << 22) | (self.worker_id << 12) | self.seq
+```
+
+```python check
+t = [EPOCH_MS + 1000]
+gen = Snowflake(worker_id=7, now_ms=lambda: t[0])
+a, b = gen.next_id(), gen.next_id()
+assert a < b
+assert ((a >> 12) & 0x3FF) == 7 and (a & 0xFFF) == 0 and (b & 0xFFF) == 1
+t[0] += 5
+c = gen.next_id()
+assert c > b and (c & 0xFFF) == 0 and (c >> 22) == 1005
+t[0] -= 1
+try:
+    gen.next_id()
+    assert False, "expected clock-skew error"
+except RuntimeError:
+    pass
+assert round((2 ** 41) / 1000 / 86_400 / 365.25, 1) == 69.7
+```
+
+### When the clock walks backwards
+
+Snowflake's main failure mode is **clock skew**. Servers synchronise their wall clocks with NTP, which can step a clock backwards by a few milliseconds — or seconds — at any moment. If the generator blindly reuses an earlier millisecond, it can emit a duplicate ID.
+
+In production you defend in layers: for tiny backward steps (say under 5 ms), pause until the clock catches up; for larger jumps, refuse to issue IDs and alert so the node stops serving writes, or switch to a backup worker ID. You can also anchor the wall clock once at boot and advance it with a **monotonic clock** that never steps backwards.
+
+<Callout kind="interview">
+Don't default to "I'll use a UUID" without thinking. Say: "On one Postgres database I'd use `bigint` or UUID v7 so inserts stay in order on disk. Once we shard writes, I'd use 64-bit Snowflake IDs for compact, time-sortable primary keys and guard against NTP clock rollbacks."
+</Callout>
 
 <Takeaways>
 
@@ -90,6 +180,7 @@ Say the question next to each table: "seats, to show which are free for an event
 - Write each fact once. Equal numbers can still be two facts.
 - The id goes on the many side. Many to many needs a table of its own.
 - Work things out until that's too slow, and then store them on purpose.
+- Across shards, prefer time-ordered IDs (UUID v7 or 64-bit Snowflake) so B-tree inserts stay sequential.
 
 </Takeaways>
 
@@ -102,5 +193,11 @@ They're two facts. The seat's price is what it costs now and may change. The boo
 <SelfTest question="Students take courses. Where do you store who takes what?">
 
 In a table of its own, with one row for each student and course. A student has many courses and a course has many students, so neither row has room for a list. The grade can go there too, since it belongs to the pair.
+
+</SelfTest>
+
+<SelfTest question="Why can random UUID v4 primary keys hurt write performance, and how do UUID v7 and Snowflake avoid it?">
+
+Random UUID v4 values insert into scattered pages across the B-tree index, causing frequent page splits and poor cache locality. Both UUID v7 and Snowflake start with a timestamp prefix, so new rows append cleanly to the end of the index — and Snowflake fits in 8 bytes instead of 16.
 
 </SelfTest>

@@ -87,6 +87,9 @@ function isSearchTree(root: TreeNode | null): boolean {
 assert is_search_tree(tree_from([8, 3, 12, 1, 6, 10, 14]))
 assert not is_search_tree(tree_from([8, 3, 12, 1, 6, 5, 14]))
 assert not is_search_tree(tree_from([2, 2]))
+assert not is_search_tree(tree_from([2, None, 2]))
+assert is_search_tree(tree_from([-10, -20, -5]))
+assert is_search_tree(tree_from([42]))
 assert is_search_tree(None)
 ```
 
@@ -94,10 +97,13 @@ assert is_search_tree(None)
 assert.ok(isSearchTree(treeFrom([8, 3, 12, 1, 6, 10, 14])));
 assert.ok(!isSearchTree(treeFrom([8, 3, 12, 1, 6, 5, 14])));
 assert.ok(!isSearchTree(treeFrom([2, 2])));
+assert.ok(!isSearchTree(treeFrom([2, null, 2])));
+assert.ok(isSearchTree(treeFrom([-10, -20, -5])));
+assert.ok(isSearchTree(treeFrom([42])));
 assert.ok(isSearchTree(null));
 ```
 
-For the tree at the top the order is 1, 3, 6, 8, **5**. The 5 is smaller than the 8 before it, so stop.
+For the tree at the top the order is 1, 3, 6, 8, **5**. The 5 is smaller than the 8 before it, so stop. Like the limits approach, this takes $O(n)$ time and $O(h)$ space for the stack — with the bonus that an explicit stack won't hit Python's recursion limit on a long chain.
 
 Which one should you use? The limits are shorter and easier to explain. The sorted order is worth knowing because it solves many other problems, as you'll see in the [next chapter](/learn/binary-search-trees/k-th-smallest).
 

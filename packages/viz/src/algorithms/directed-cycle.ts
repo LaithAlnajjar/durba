@@ -23,7 +23,7 @@ def has_cycle(n: int, edges: list[list[int]]) -> bool:
         state[node] = DONE  # @done
         return False
 
-    return any(state[node] == NEW and leads_to_cycle(node) for node in range(n))
+    return any(state[node] == NEW and leads_to_cycle(node) for node in range(n))  # @end
 `,
   typescript: `
 function hasCycle(n: number, edges: number[][]): boolean {
@@ -42,7 +42,7 @@ function hasCycle(n: number, edges: number[][]): boolean {
     return false;
   }
 
-  return state.some((s, node) => s === 'new' && leadsToCycle(node));
+  return state.some((s, node) => s === 'new' && leadsToCycle(node)); // @end
 }
 `,
   call: { python: 'has_cycle(n, edges)', typescript: 'hasCycle(n, edges)' },
@@ -150,6 +150,11 @@ function hasCycle(n: number, edges: number[][]): boolean {
     for (let node = 0; node < n; node++) {
       if (state[node] === 'new' && (yield* leadsToCycle(node))) return true;
     }
+    yield {
+      at: 'end',
+      say: 'Every node is done without returning to an open path, so there is no loop.',
+      view: view(),
+    };
     return false;
   },
 });

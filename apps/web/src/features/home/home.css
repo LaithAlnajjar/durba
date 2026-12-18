@@ -132,6 +132,14 @@
       &:hover svg {
         translate: 0.25rem 0;
       }
+      @media (prefers-reduced-motion: reduce) {
+        & svg {
+          transition: none;
+        }
+        &:hover svg {
+          translate: none;
+        }
+      }
     }
   }
 }
@@ -177,8 +185,12 @@
   }
   & ol {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 2.4rem clamp(0.7rem, 1.6vw, 1.3rem);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem clamp(0.7rem, 2.5vw, 1.3rem);
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 2.4rem clamp(0.7rem, 1.6vw, 1.3rem);
+    }
     &[data-few] {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 2.4rem 2.25rem;

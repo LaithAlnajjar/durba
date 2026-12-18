@@ -90,7 +90,7 @@ This is **graceful degradation**. A worse answer is better than none. And it fol
 
 Now the trouble comes from the front: ten times more visitors than you can handle. If you let everyone in, everyone waits 30 seconds, gives up and presses reload. You're working at full speed, and **nobody** is served.
 
-So let in only as many as you can serve, and tell the others at once: "429, try again in 30 seconds". This is **load shedding**. It feels rude, but then most people get what they came for.
+So let in only as many as you can serve, and tell the others at once: "429, try again in 30 seconds". This is **load shedding** — and propagating that "slow down" signal upstream through bounded queues and `429` responses is **backpressure**, which stops callers from burying a struggling service deeper. It feels rude, but then most people get what they came for.
 
 Throw out what matters least first: the statistics before the page, the page before the payment.
 
@@ -160,6 +160,13 @@ The token bucket is built step by step in [the rate limiter class](/design/rate-
 ## Two of everything, in different places
 
 The rest is old-fashioned: for each box in your drawing, ask **what happens if it's gone?** If the answer is "everything stops", that's a **single point of failure**. Put a second one beside it, and not in the same building.
+
+Running across **multiple availability zones** inside one region protects against a power or building failure with ~1–2 ms latency between copies, so synchronous replication is practical. Surviving an entire **region outage** requires **multi-region failover**, which forces you to name two numbers:
+
+- **RPO (Recovery Point Objective):** how much recent data you can afford to lose (seconds of async replication lag, or zero with costly cross-region synchronous writes).
+- **RTO (Recovery Time Objective):** how long it takes to promote the standby region and move traffic over.
+
+Failover is always slower in reality than an arrow on a whiteboard: cached **DNS TTLs** keep sending some clients to the dead region for minutes, and the standby region starts with **cold caches** that can overwhelm its newly promoted database unless you shed load and warm caches gradually.
 
 Remember that the most common reason for failure isn't a broken machine. It's a **change** somebody made. Two servers with the same bad version fail together. So send a new version to 1% first, look at the numbers, and then go on. And make going back a matter of one click.
 

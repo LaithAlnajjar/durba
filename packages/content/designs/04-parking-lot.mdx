@@ -44,11 +44,15 @@ I agreed on these with the interviewer: no reservations, no floors, no payment. 
 
 I have **no class `Car`**. We only need its size and its number plate. And there's no `isFree` in the space: "taken" means that there's a ticket for it. If it stood in both places, the two could disagree.
 
-The rules, and all of them are kept by `ParkingLot`:
+The rules (invariants), and all of them are kept by `ParkingLot`:
 
-- A space has at most one vehicle.
-- A vehicle is in the lot at most once.
-- A vehicle is never on a space that's too small.
+- Every space ID is unique in the lot, and a space holds at most one vehicle.
+- A vehicle plate is inside the lot at most once.
+- A vehicle is never assigned to a space smaller than its own size.
+- Leaving cannot happen before entry (`now >= ticket.since`), and a closed ticket cannot be closed twice.
+- Total spaces always equals free spaces plus active tickets.
+
+**Extensibility seam vs YAGNI:** the prompt explicitly told us pricing will change, so `Pricing` is an injected strategy function from day one. Space selection (`#takeSpaceFor`) has only one rule right now, so it stays a private method until a second rule arrives.
 
 <Diagram id="parking-lot" />
 
@@ -81,11 +85,21 @@ class ParkingLot {
   #nextId = 1;
 
   constructor(spaces: readonly Space[], pricing: Pricing) {
-    for (const space of spaces) this.#free[space.size].push(space);
+    const seen = new Set<string>();
+    for (const space of spaces) {
+      if (seen.has(space.id)) throw new Error(`Duplicate space id: ${space.id}`);
+      seen.add(space.id);
+      this.#free[space.size].push(space);
+    }
     this.#pricing = pricing;
   }
 
+  get available(): number {
+    return this.#free.small.length + this.#free.medium.length + this.#free.large.length;
+  }
+
   enter(plate: string, size: Size, now: number): Ticket {
+    if (!plate.trim()) throw new Error('Number plate is required');
     if (this.#plates.has(plate)) throw new Error(`${plate} is already inside`);
     const space = this.#takeSpaceFor(size);
     if (!space) throw new Error('No space left for this size');
@@ -99,6 +113,7 @@ class ParkingLot {
   leave(ticketId: string, now: number): number {
     const ticket = this.#tickets.get(ticketId);
     if (!ticket) throw new Error('This ticket is not in use');
+    if (now < ticket.since) throw new Error('Exit time cannot precede entry');
     const due = this.#pricing(ticket.size, now - ticket.since);
     this.#tickets.delete(ticketId);
     this.#plates.delete(ticket.plate);
@@ -126,9 +141,9 @@ const perStartedHour =
     Math.max(1, Math.ceil(milliseconds / HOUR)) * cents[size];
 ```
 
-**Finding a space** takes the same time for 50 spaces as for 50,000, since the free ones are kept in lists by size. Going through all of them would also have been fine to start with. I'd say that, and then choose the list, because it's just as short.
+**Finding a space** is $O(1)$ — the same cost for 50 spaces as for 50,000, since free spaces sit in three stacks by size. Scanning a flat list would also work for a small lot; saying why the bucketed stacks are just as short shows good engineering taste.
 
-**The order in `leave`** matters: first work out the price, then free the space. If the pricing fails, the car is still inside, and nothing is half done.
+**The order in `leave`** matters: validate `now >= ticket.since` and compute `due` *before* mutating `#tickets`, `#plates`, and `#free`. If pricing throws, the lot's state stays completely untouched.
 
 ## Test
 
@@ -150,24 +165,43 @@ lot.leave(second.id, HOUR + 1); // 200: the second has begun
 ```typescript check
 assert.equal(first.space.id, 'S1');
 assert.equal(second.space.id, 'L1');
+assert.equal(lot.available, 2);
 assert.throws(() => lot.leave(first.id, 0), /not in use/);
-const t = lot.enter('C', 'large', 0);
-assert.throws(() => lot.enter('C', 'small', 0), /already inside/);
-assert.throws(() => lot.enter('D', 'medium', 0), /No space/);
-assert.equal(lot.leave(t.id, 0), 400);
+assert.throws(
+  () => new ParkingLot([{ id: 'S1', size: 'small' }, { id: 'S1', size: 'small' }], perStartedHour({ small: 100, medium: 200, large: 400 })),
+  /Duplicate/,
+);
+const t = lot.enter('C', 'large', 1000);
+assert.equal(lot.available, 1);
+assert.throws(() => lot.leave(t.id, 999), /precede entry/);
+assert.equal(lot.available, 1); // state untouched after failed leave
+assert.throws(() => lot.enter('C', 'small', 1000), /already inside/);
+assert.throws(() => lot.enter('D', 'medium', 1000), /No space/);
+assert.equal(lot.leave(t.id, 1000), 400);
+assert.equal(lot.available, 2);
 const price = perStartedHour({ small: 100, medium: 200, large: 400 });
 assert.equal(price('small', HOUR), 100);
 assert.equal(price('small', HOUR + 1), 200);
 assert.equal(price('medium', 2.25 * HOUR), 600);
-assert.equal(lot.enter('D', 'medium', 0).space.id, 'L1');
+assert.equal(lot.enter('D', 'medium', 2000).space.id, 'L1');
+// If pricing fails, space is not freed prematurely
+const brokenLot = new ParkingLot([{ id: 'M1', size: 'medium' }], () => {
+  throw new Error('pricing bug');
+});
+const bt = brokenLot.enter('E', 'medium', 0);
+assert.throws(() => brokenLot.leave(bt.id, HOUR), /pricing bug/);
+assert.equal(brokenLot.available, 0);
 ```
 
-The time comes in from outside, so "exactly one hour" can be tested without waiting. Other edges worth a test: the lot is full for this size but not for others, the same plate twice, a ticket twice, and a space that can be used again after somebody leaves.
+The time comes in from outside, so "exactly one hour" and "exit before entry" can be tested without waiting. Other edges worth checking: duplicate space IDs rejected at construction, lot full for one size while smaller spaces exist, same plate twice, closing a ticket twice, and pricing errors leaving state intact.
 
 ## Change it
 
-**"At night it costs half."** A new pricing function that also needs the time of arrival. So `Pricing` would get the ticket and the time, and not the duration. That's one line in `leave` and one new function. Should I have seen that? Perhaps, but two parameters were enough for what was asked.
+**"At night it costs half."** A new pricing function that needs the arrival time, not just the duration. Pass `(ticket, now)` to `Pricing` instead of `(size, milliseconds)` — one line changes in `leave`, and the new pricing rule lives in its own function.
 
-**"Some spaces can charge electric cars."** Now a space has a size **and** something else, and lists by size aren't enough any more. I'd replace `#takeSpaceFor` with a rule that picks from the free ones: `choose(free, vehicle)`. It's a private method, so nobody outside notices.
+**"Some spaces can charge electric cars, or we want the space nearest to each entrance."** Now a space has more than size, so three stacks aren't enough. Promote `#takeSpaceFor` to an injected `SpaceChooser` strategy (`choose(free, request)`). Because selection was hidden inside a private method, callers of `enter` don't change at all.
 
-**"Two cars at two entrances at the same moment?"** In this code there's no `await`, so in one process, `enter` runs to the end before the next begins. With a database behind it, or several servers, there'd be a gap. Then the rule belongs into a unique index: only one open ticket for each space.
+**"Two cars arrive at two entrances at the exact same millisecond?"**
+- In single-threaded JavaScript with no `await` inside `enter`, calls cannot interleave.
+- In a **multi-threaded server** (Java/Python), wrap the critical sections of `enter` and `leave` with a **per-lot mutex** (`ReentrantLock` or `threading.Lock`). Keep the critical section tiny: if payment is added later, **never call the payment gateway while holding the lot lock** — compute the amount, charge outside the lock, and mark the ticket paid/closed cleanly.
+- Across **multiple servers** backed by a database, process-level locks stop working; enforce the invariant in Postgres with a partial unique index (`unique (space_id) where closed_at is null`) and `select ... for update skip locked` when assigning a free space.

@@ -11,7 +11,7 @@ export default function RoadmapPage() {
     <main id="main" className="mx-auto max-w-[85rem] px-5 pt-8 pb-20 sm:px-12">
       <Roadmap
         topics={curriculum.flatMap((part) =>
-          part.topics.map(({ arabic, ...topic }) => ({ ...topic, part: part.title })),
+          part.topics.map((topic) => ({ ...topic, part: part.title })),
         )}
         chapters={getWrittenChapters()}
         problems={getPlacedProblems()}

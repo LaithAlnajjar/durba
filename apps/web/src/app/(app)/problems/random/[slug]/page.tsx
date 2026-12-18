@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getHints, getNotes, getProblems, getTopicName } from '@/features/problems/bank';
+import { getHints, getNotes, getProblems, getTopic, getTopicName } from '@/features/problems/bank';
 import { Hints } from '@/features/problems/hints';
 import { Markdown } from '@/features/problems/markdown';
 import { MyNotes, MyTries, StarButton } from '@/features/problems/my-progress';
@@ -9,7 +9,7 @@ import { RandomNext, RandomPlace } from '@/features/problems/random-step';
 import { Task } from '@/features/problems/task';
 import { TaughtIn } from '@/features/problems/taught-in';
 import { leetcodeUrl } from '@/shared/problems/links';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
 
 type Props = PageProps<'/problems/random/[slug]'>;
 
@@ -69,7 +69,7 @@ export default async function RandomProblemPage({ params }: Props) {
           <summary>Show the topic, the solutions and my notes</summary>
           <div className="grid gap-6">
             <p className="text-xl">
-              <Sign>{getTopicName(slug)}</Sign>
+              <Sign arabic={streetArabic(getTopic(slug)?.arabic)}>{getTopicName(slug)}</Sign>
             </p>
             <TaughtIn guides={getNotes(slug).taughtIn} />
             <p>

@@ -1,0 +1,214 @@
+---
+title: Real-time chat
+kind: high-level
+summary: Persistent WebSocket gateways, connection registries, per-conversation sequence IDs, receipts, and offline sync.
+prompt: Design a real-time chat system like WhatsApp or Slack. Users send 1:1 and small-group messages, see delivery and read receipts, and catch up cleanly after being offline.
+answers:
+  - ask: How many users, concurrent connections, and messages per day?
+    answer: 50 million daily active users, around 10 million concurrent online connections at peak, sending 2 billion messages a day.
+  - ask: What sizes of conversations do we need to support?
+    answer: Mostly 1:1 chats and small groups up to 100 members. Mention how you would adapt for huge broadcast channels (100,000+ members) if asked.
+  - ask: How strict must message ordering and delivery be?
+    answer: Every participant in a conversation must see messages in the exact same order, with at-least-once delivery and client deduplication so no message is lost or shown twice.
+  - ask: Do we need delivery receipts, read receipts, and multi-device sync?
+    answer: Yes — sent, delivered, and read receipts, plus users can have both a phone and a laptop connected at once.
+  - ask: What about voice/video calls, media attachments, and end-to-end encryption?
+    answer: Leave calls and media upload pipelines out (assume media is pre-uploaded to object storage and sent as a URL). Focus on text messaging, presence/routing, and sync.
+uses: [design-goals, requests-state, data-modelling, queues, scaling]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Send and receive messages in real time for 1:1 and small-group chats (up to 100 members).
+- Persist message history so offline devices catch up completely on reconnect.
+- Support multiple concurrent devices per user.
+- Show message status (`sent`, `delivered`, `read`) via receipts.
+
+**Left out:** audio/video calling, media transcoding, full-text search across history, and end-to-end key exchange (we'll note how E2EE interacts with server storage at the end).
+
+**Non-functional goals:**
+
+- **Delivery latency:** p99 under 250 ms when both users are online in the same region.
+- **Durability:** zero lost messages once the server sends an `ack` to the sender.
+- **Ordering:** strict total order **within each conversation**; cross-conversation ordering does not matter.
+- **Availability:** 99.95% for sending and receiving messages.
+
+## Rough numbers
+
+```text
+online sockets: 10M peak concurrent WebSockets
+gateway fleet:  10M / 100,000 sockets per host  = 100 WebSocket gateway servers
+messages:       2B/day                          ≈ 23,150 msg/s average, ~70,000 msg/s peak
+storage:        2B/day × 250 B/msg              = 500 GB/day ≈ 182.5 TB/year
+registry RAM:   10M online users × ~100 B       = 1 GB (fits easily in Redis)
+```
+
+What follows: **10 million live TCP sockets** cannot sit behind a normal stateless request/response pool — we need a dedicated fleet of ~100 **stateful WebSocket gateways**, each holding ~100,000 idle sockets in ~4 GB of RAM. Meanwhile, the mapping of *"which gateway holds Bob's phone?"* is only **1 GB**, which fits effortlessly in Redis. At 70,000 writes/s and 182 TB/year, the message store must be **sharded by `conversation_id`** from day one.
+
+```python check
+day = 86_400
+assert 10_000_000 // 100_000 == 100
+assert round(2_000_000_000 / day) == 23_148
+assert 2_000_000_000 * 250 / 1e9 == 500        # 500 GB/day
+assert 500 * 365 / 1_000 == 182.5              # 182.5 TB/year
+assert 10_000_000 * 100 / 1e9 == 1.0           # 1 GB connection registry
+```
+
+## API and data
+
+**Core entities:** `Conversation` (membership list), `Message` (immutable body keyed by `(conversation_id, seq)`), and `ReceiptWatermark` (each member's highest `delivered_seq` and `read_seq` in a conversation).
+
+Real-time frames flow over a persistent WebSocket (`wss://chat.example.com/v1/ws`), while initial load and offline catch-up use ordinary HTTP:
+
+```text
+WS Client -> Server:
+  { "type": "send", "conv_id": "c_9", "client_msg_id": "uuid-1", "body": "On my way" }
+  { "type": "receipt", "conv_id": "c_9", "kind": "read", "upto_seq": 42 }
+
+WS Server -> Client:
+  { "type": "ack", "conv_id": "c_9", "client_msg_id": "uuid-1", "seq": 42 }
+  { "type": "msg", "conv_id": "c_9", "seq": 42, "sender": "alice", "body": "On my way" }
+
+HTTP Catch-up (on reconnect):
+  GET /v1/conversations/{conv_id}/messages?after_seq=35&limit=50
+  200 { "messages": [ ... seq 36..42 ... ], "has_more": false }
+```
+
+In a partitioned store (Cassandra/ScyllaDB or sharded Postgres), partitioning by `conversation_id` and clustering by `seq` keeps every chat's history contiguous on disk for fast range scans:
+
+```sql
+create table messages (
+  conversation_id bigint not null,
+  seq             bigint not null,
+  client_msg_id   uuid not null,
+  sender_id       bigint not null,
+  body            text not null,
+  created_at      timestamptz not null default now(),
+  primary key (conversation_id, seq),
+  unique (conversation_id, sender_id, client_msg_id)
+);
+
+create table member_watermarks (
+  conversation_id bigint not null,
+  user_id         bigint not null,
+  delivered_seq   bigint not null default 0,
+  read_seq        bigint not null default 0,
+  primary key (conversation_id, user_id)
+);
+```
+
+Notice why `member_watermarks` stores **one high-water mark per member** instead of a row per `(message, member)`: in a 100-person group, reading 50 messages updates **one integer** (`read_seq = 150`), not 5,000 receipt rows.
+
+## The whole path
+
+<Diagram id="chat-system" caption="Stateful WebSocket gateways hold user connections. The Chat Service orders and persists each message, looks up recipient gateways in Redis, and pushes notifications for offline devices." />
+
+**Sending a message (online path):**
+
+1. Alice's device sends `{ conv_id, client_msg_id, body }` over her persistent WebSocket to her **WS Gateway**.
+2. The gateway forwards the RPC to the **Chat Service**, routed by `conversation_id` so one partition serialises sequence assignment for that chat.
+3. The Chat Service checks `client_msg_id` for idempotency, assigns the next monotonic `seq` for `conv_id`, and **persists the row to the Message DB** before doing anything else.
+4. Once durable, it returns `ack(seq)` to Alice (single grey tick: *sent*).
+5. It loads the conversation's member list (cached) and looks up every recipient's active `(device_id -> gateway_id)` entries in the **Connection Registry** (Redis, with a 60-second heartbeat TTL).
+6. For each online device, it pushes the message over an internal gRPC stream (or per-gateway pub/sub channel) to that device's WS Gateway, which writes the frame down the socket.
+7. For any user with **zero** online devices, it enqueues a compact payload onto the **Push Queue** so **Push Workers** wake their phone via APNs or FCM.
+
+<Diagram id="chat-delivery" caption="Persist first, ack second, fan out third. Sequence 42 is assigned once by the server so Alice and Bob always agree on message order." />
+
+## Going deeper: ordering, deduplication, and offline sync
+
+### Why client timestamps break ordering
+
+Never order chat messages by the sender's wall-clock timestamp — phones have skewed clocks, and offline devices send queued messages minutes later. Even two stateless API servers using `now()` will drift by milliseconds and swap two rapid replies.
+
+Instead, assign a **per-conversation monotonic sequence number** (`seq = 1, 2, 3, ...`) at the authoritative partition for `conversation_id` (via an atomic `INCR` / database sequence / single-writer partition). This gives us three superpowers at once:
+
+1. **Identical ordering everywhere:** every participant sorts by `seq`, never wall clocks.
+2. **Gap detection:** if Bob's phone has `seq = 40` and receives `seq = 42` over WebSocket, it knows instantly that `seq = 41` was missed and fetches `after_seq=40` via HTTP.
+3. **Trivial offline catch-up:** each device stores its own `last_seen_seq` per conversation locally. After a 3-hour flight, it reconnects and pulls only `seq > last_seen_seq`.
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class StoredMessage:
+    conv_id: str
+    seq: int
+    sender_id: str
+    client_msg_id: str
+    body: str
+
+
+class ConversationLog:
+    """Authoritative single-partition log: assigns monotonic seq and deduplicates retries."""
+
+    def __init__(self, conv_id: str) -> None:
+        self.conv_id = conv_id
+        self._messages: list[StoredMessage] = []
+        self._by_client_id: dict[tuple[str, str], StoredMessage] = {}
+
+    def append(self, sender_id: str, client_msg_id: str, body: str) -> StoredMessage:
+        key = (sender_id, client_msg_id)
+        if key in self._by_client_id:
+            return self._by_client_id[key]  # idempotent retry returns original seq
+        msg = StoredMessage(
+            conv_id=self.conv_id,
+            seq=len(self._messages) + 1,
+            sender_id=sender_id,
+            client_msg_id=client_msg_id,
+            body=body,
+        )
+        self._messages.append(msg)
+        self._by_client_id[key] = msg
+        return msg
+
+    def catch_up(self, after_seq: int, limit: int = 50) -> list[StoredMessage]:
+        return self._messages[after_seq : after_seq + limit]
+```
+
+```python check
+log = ConversationLog("c_9")
+m1 = log.append("alice", "u1", "Hello")
+m1_retry = log.append("alice", "u1", "Hello")  # network dropped ack, Alice retried
+m2 = log.append("bob", "u2", "Hi back!")
+m3 = log.append("alice", "u3", "Meet at 6?")
+
+assert m1 == m1_retry
+assert [m.seq for m in (m1, m2, m3)] == [1, 2, 3]
+# Offline device had seq=1 before losing signal; catches up cleanly with no gaps or dupes.
+missed = log.catch_up(after_seq=1)
+assert [(m.seq, m.body) for m in missed] == [(2, "Hi back!"), (3, "Meet at 6?")]
+```
+
+<Callout kind="trap">
+Using WebSocket delivery as the only mechanism to guarantee messages arrive. Mobile networks silently drop half-open TCP connections for 30+ seconds. Treat the WebSocket push as a **low-latency hint** and the durable `ConversationLog` + `after_seq` HTTP catch-up as the source of truth.
+</Callout>
+
+## Going deeper: small groups vs large channels
+
+Routing behaves very differently as group size grows:
+
+| Dimension | Small group (≤ 100 members) | Large channel (100,000+ members) |
+| --- | --- | --- |
+| **Delivery fan-out** | Look up each member's gateway in Redis and push directly | Publish once to a channel topic; only gateways with active viewers subscribed to that channel forward it |
+| **Offline push** | Send APNs/FCM push notifications to offline members | Opt-in mentions/announcements only (never blast 100k pushes per message) |
+| **Receipts** | Track per-member `delivered_seq` and `read_seq` watermarks | Disable per-user receipts; show an approximate view counter instead |
+| **Presence ("online")** | Subscribe to friends' heartbeats (lazy, only for open chats) | Never broadcast join/leave events; show approximate online count |
+
+**Handling gateway crashes cleanly:** because gateways are stateful, losing one gateway disconnects 100,000 clients at once. Never let all 100,000 reconnect in the same millisecond (**reconnect storm**). Clients reconnect with **exponential backoff plus random jitter** (e.g. 1–15 seconds), register with a healthy gateway, and immediately run `after_seq` catch-up for their active conversations.
+
+## Wrap up
+
+**What fails first?** At 10× scale (100M concurrent sockets, 700,000 msg/s), the **Redis connection registry** and **hot group chats** saturate first. Shard the connection registry by `user_id` across a Redis cluster, keep gateway-to-gateway routing regional (multi-region active-active with cross-region message replication for international chats), and coalesce rapid receipt updates (send at most one `read_seq` update per second per conversation).
+
+**How would we notice?** Watch end-to-end send-to-deliver p99 latency (measured with synthetic canary accounts), WebSocket disconnect rate, gateway file-descriptor and memory utilisation, Message DB write latency, and push notification queue depth.
+
+**Interviewer pushback:**
+
+- *"How does multi-device sync work if Alice reads a chat on her laptop while her phone is also open?"* — Every device has its own entry in `user_devices:{user_id}` in the Connection Registry. When Alice sends a message or advances `read_seq` from her laptop, the Chat Service fans that event out to **Alice's other connected devices** too, so her phone's unread badge clears within milliseconds.
+- *"What if the product adds end-to-end encryption (like Signal/WhatsApp)?"* — The architecture stays almost identical: the server still assigns `seq`, stores the opaque ciphertext blob in `messages`, routes frames through gateways, and sends wake-up pushes. Only server-side full-text search and link previews stop working, because the server never sees plaintext.
+- *"Why WebSockets instead of Server-Sent Events (SSE) or HTTP long polling?"* — Chat is **bidirectional and chatty** (typing indicators, receipts, pings, and messages flow both ways). WebSockets avoid repeated HTTP header overhead and work cleanly across mobile and desktop; HTTP long polling can remain as a fallback behind strict corporate proxies.

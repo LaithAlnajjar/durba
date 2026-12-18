@@ -43,12 +43,18 @@ function evensFirst(nums: number[]): number {
 ```python check
 e = [3, 8, 5, 2, 6]
 assert evens_first(e) == 3 and e == [8, 2, 6, 3, 5]
+assert evens_first([]) == 0
+odds = [1, 3, 5]
+assert evens_first(odds) == 0 and odds == [1, 3, 5]
 ```
 
 ```typescript check
 const e = [3, 8, 5, 2, 6];
 assert.equal(evensFirst(e), 3);
 assert.deepEqual(e, [8, 2, 6, 3, 5]);
+assert.equal(evensFirst([]), 0);
+const odds = [1, 3, 5];
+assert.equal(evensFirst(odds), 0);
 ```
 
 At any moment the list has three parts: evens, then odds, then what you haven't looked at yet. When you meet an even number, the first odd one makes room for it. This is the heart of [quick sort](/learn/arrays-strings/sorting-and-comparators#quick-sort), with "is smaller than the pivot" as the
@@ -66,6 +72,10 @@ With three values, use two borders. `low` is the end of the zeros and `high` is 
 | after `high` | 2 |
 
 The job is done when the unknown zone is empty, so when `i` passes `high`.
+
+<Callout kind="invariant">
+At the start of every turn: indices before `low` are `0`, indices from `low` to `i - 1` are `1`, indices after `high` are `2`, and only `i..high` has not been inspected yet.
+</Callout>
 
 <Visualizer algo="sort-colors" />
 
@@ -146,6 +156,7 @@ data = [7, 2, 9, 4, 4, 1, 8]
 for k, want in enumerate(sorted(data)):
     assert kth_smallest(list(data), k) == want
 assert kth_smallest([5, 5, 5], 1) == 5
+assert kth_smallest([42], 0) == 42
 ```
 
 ```typescript check
@@ -153,9 +164,11 @@ const data = [7, 2, 9, 4, 4, 1, 8];
 [...data].sort((a, b) => a - b).forEach((want, k) => {
   assert.equal(kthSmallest([...data], k), want);
 });
+assert.equal(kthSmallest([5, 5, 5], 1), 5);
+assert.equal(kthSmallest([42], 0), 42);
 ```
 
-It's the same three-zone loop, with the pivot where the 1 was. On average each round throws away a good part of the list, so the work is roughly $n + \frac{n}{2} + \frac{n}{4} + \dots < 2n$, which is **$O(n)$ expected**. With very bad luck it's $O(n^2)$. Compare that with sorting, $O(n \log n)$, and a
+It's the same three-zone loop, with the pivot where the 1 was. On average each round throws away a good part of the list, so the work is roughly $n + \frac{n}{2} + \frac{n}{4} + \dots < 2n$, which is **$O(n)$ expected** time and **$O(1)$ extra space** (because it loops instead of recursing). With very bad luck on pivot choices it's $O(n^2)$. Compare that with sorting, $O(n \log n)$, and a
 [heap](/learn/heaps), $O(n \log k)$.
 
 ## How to recognise it

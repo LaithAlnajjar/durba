@@ -20,34 +20,38 @@ status: draft
 
 ## Scope and goals
 
-**It does:** start an export, show its progress, download the file, and send an e-mail when it's ready.
+**Functional requirements:** start an export, show its progress, download the completed file, and send an e-mail when it's ready.
 
-**Left out:** choosing columns, regular exports, importing.
+**Left out:** choosing columns, recurring scheduled exports, and importing data back.
 
-**Goals:**
+**Non-functional goals:**
 
-- **Start:** answers within a second, however large the customer is.
-- **Never lost:** once we say "started", it ends with a file or with a clear "that didn't work".
-- **Private:** only people of this company can download it, and it's gone after seven days.
-- **How long:** small ones shouldn't wait for large ones.
+- **Start latency:** p99 under 500 ms, however large the customer is.
+- **Durability (never lost):** once we reply `202`, the job ends in either `done` with a file or `failed` with a clear error — never stuck in `running` for ever.
+- **Privacy and retention:** only members of that company can download it, and it's deleted after seven days.
+- **Fairness:** small exports must not sit behind 20-minute giant exports.
 
 ## Rough numbers
 
 ```text
-20,000 a day            ≈ 1 every 4 seconds
-on Monday morning       ≈ 5 a second for a while
-average, say 30 s each  → 5 × 30 = 150 at once
-file, 20 MB on average  → 400 GB a day, 2.8 TB in 7 days
+20,000 a day              ≈ 1 every 4.3 seconds
+Monday morning peak       ≈ 5 a second for a burst
+average, 30 s each        → 5 × 30 = 150 concurrent jobs (Little's Law)
+file, 20 MB on average    → 400 GB a day, 2.8 TB stored across 7 days
+upload bandwidth at peak  → 5 × 20 MB/s ≈ 100 MB/s across workers
 ```
 
-What follows: starting one is easy. The **work** is what counts. 150 at once is much for a Monday, and nobody minds waiting a few minutes. So we let them queue, and don't buy workers for the peak. The files belong in object storage.
+What follows: starting a job is trivial. The **background work** and **read load on the database** are what matter. Buying 150 workers purely for Monday morning wastes money, and customers don't mind waiting a minute, so we absorb peaks with a queue and keep a steady worker pool (say 30–50 workers). Files are far too large for the database and belong in object storage (S3/GCS), streamed in multipart chunks so a worker never holds a 5 GB file in RAM.
 
 ```python check
 assert round(86_400 / 20_000, 1) == 4.3
 assert 5 * 30 == 150 and 20_000 * 20 / 1000 == 400 and 400 * 7 == 2800
+assert 5 * 20 == 100  # MB/s peak upload throughput
 ```
 
 ## API and data
+
+**Core entities:** `ExportJob` (state, progress, lease expiry, output key) and the stored **export file** in object storage.
 
 ```text
 POST /exports
@@ -96,9 +100,9 @@ The last line is the answer to "presses five times". The second insert fails, an
 4. At the end it puts the file together, sets `done`, and writes the e-mail into the outbox.
 5. The download checks whether the person belongs to this company, and gives out a signed address.
 
-**Why no separate queue?** One job every four seconds. A table can do that easily, we need the row for the status anyway, and there's no [gap between saving and sending](/learn/queues/saved-but-never-sent). At hundreds of jobs a second, I'd think about it again.
+**Why no separate queue (SQS/Kafka) from day one?** One job every four seconds is tiny. Postgres handles `for update skip locked` effortlessly, we already need the `exports` table for status and progress, and putting both in one row eliminates the **dual-write hazard** ([saving the row without enqueuing the message](/learn/queues/saved-but-never-sent)). At hundreds of jobs a second — or when multiple independent consumers need to subscribe — I'd move dispatch to SQS or Kafka fed by an outbox.
 
-Taking a job without two workers getting the same one:
+Taking a job without two workers getting the same one (pessimistic row locking with `skip locked`, so workers never block each other):
 
 ```sql
 update exports
@@ -117,28 +121,33 @@ returning *;
 
 It's at part 80 of 100, and the server restarts. What happens?
 
-While it works, it moves `locked_until` forward every minute: "I'm still here". If it dies, that stops. After five minutes another worker may take the row. That's the second half of the `where` above.
+While it works, it renews its **lease** by pushing `locked_until` forward every minute: "I'm still alive". If it crashes, renewal stops. After five minutes another worker reclaims the row via the second half of the `where` clause above.
 
-**Does it start from the beginning?** It doesn't have to. After each part, it saves `next_part`. The new one goes on at 80. And if the old one died after writing part 80 and before saving the number, then part 80 is written again, **under the same name**, with the same content. So it doesn't matter.
+**Does it start from the beginning?** It doesn't have to. After each chunk of 10,000 rows, it uploads that multipart chunk and saves `next_part` (and the cursor `last_id`). The new worker resumes at part 80. If the old worker died after uploading part 80 but before saving `next_part`, part 80 is overwritten under the **same part number** — making chunk writes idempotent.
 
-**What if the old one isn't dead, only slow?** Then two work on the same export. That's why each worker, when it saves its progress, also checks that it still holds the job: `where id = … and tries = 2`. If no row changes, someone else has taken over, and it stops.
+**What if the old worker isn't dead, only paused by GC or a network blip?** Then two zombie workers touch the same export. That's where `tries` acts as a **fencing token** (optimistic locking): every progress update runs `where id = $1 and tries = $2`. Once a second worker claims the row, `tries` increments from `1` to `2`, so the slow first worker's update matches zero rows and it aborts cleanly.
+
+**Dual-write on completion:** when the last part finishes, the worker sets `status = 'done'` and inserts the "export ready" notification into an **outbox table in the same database transaction**. That way we never mark an export done without sending the e-mail, nor send an e-mail for a file that wasn't committed.
 
 **After three tries** it becomes `failed`, the customer gets a message, and we get an alarm. It's better to say that it didn't work than to show "running" for ever.
 
-## Going deeper: the large ones
+## Going deeper: the large ones and backpressure
 
-A customer with 20 minutes of work takes up a worker, and if eight of them come at once, a small customer waits behind them. So there are **two kinds of workers**: some take only small jobs (by the number of rows, which we know in advance), and some take any. Small ones always get through.
+A customer with 20 minutes of work occupies a worker, and if eight huge customers click export at once, small customers wait behind them (head-of-line blocking). So we split workers into **two pools**: an express pool that only claims small jobs (estimated by row count upfront) and a general pool that takes any job. Small exports always finish in seconds.
 
-Reading must not slow down the product for everyone else. So the workers read from a **replica**. And they go by id, "the next 10,000 after this one", and not by page number, because that gets [slower with each page](/learn/requests-state/design-the-api).
+Reading must not slow down the product for everyone else. So workers read from a **read replica**, stream rows with **keyset pagination** (`where id > last_id order by id limit 10000`, never `OFFSET`, which gets [slower with each page](/learn/requests-state/design-the-api)), and apply **backpressure**: cap concurrent exports per company (enforced by the partial unique index) and throttle replica query rate if replica lag climbs.
 
-**One exact moment?** A transaction that stays open for 20 minutes would give that. But it makes cleaning up hard for the database, and it's gone if the worker dies. I'd rather go without it, and write the start time into the file. They said that's acceptable.
+**One exact moment?** A repeatable-read transaction kept open for 20 minutes would give a strict snapshot, but it blocks Postgres `VACUUM`, swells dead tuples, and dies if the worker restarts. I'd avoid long transactions and record the `started_at` timestamp in the export metadata — the customer confirmed that's acceptable.
 
 ## Wrap up
 
-**What fails first?** The waiting time on Monday morning. We'd see it in the **age of the oldest waiting job**, and add workers.
+**What fails first?** Queue wait time on Monday morning, or read-replica lag if too many giant exports scan at once. Watch **oldest queued job age** and **replica replication lag**, and autoscale workers within a hard ceiling so workers can't overwhelm the replica.
 
-**What else do I watch?** The share of exports that end in `failed`, and whether the nightly clean-up has run. If it hasn't, we're keeping personal data for longer than we promised. I'd also give the storage itself a rule to delete after seven days. Then there are two nets.
+**What else do I watch?** Failed job rate, zombie lease recoveries (`tries > 1`), and whether the nightly clean-up ran. Pair the clean-up job with an **object-storage lifecycle rule** that expires objects after 7 days — two independent nets for privacy compliance.
 
-**Security:** the signed address lives for only five minutes, and the check happens before we give it out. The e-mail contains a link to **our** page and not to the file. Otherwise anyone the e-mail is forwarded to could download everything.
+**Security:** the signed URL lives for only five minutes, and we check company ownership on `GET /exports/{id}/file` every time. The e-mail links to **our** authenticated page, never straight to the signed URL, so forwarding an e-mail never leaks personal data.
 
-**With more time:** tell them about progress without polling, and exports every week by themselves.
+**Interviewer pushback:**
+
+- *"What if one enterprise customer has 100 million rows (50 GB)?"* — One worker streaming serially would take hours. Split the customer's ID range into parallel sub-tasks (fan-out across workers writing separate shards `part-0001.csv.gz`, …) and return a manifest or zip archive of parts instead of one monolithic file.
+- *"Why not stream the file straight back in the HTTP response?"* — HTTP connections drop, load balancers time out after 60 seconds, and every retry would re-scan the database. Decoupling via object storage makes downloads resumable and cheap to retry.

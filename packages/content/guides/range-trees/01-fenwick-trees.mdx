@@ -34,13 +34,13 @@ You get the lowest 1 with `i & -i`, as you saw with the [masks](/learn/bits/mask
 
 ## Moving along
 
-**The sum of the first `i`.** Take the block that ends at `i`. It covers `i & -i` numbers. In front of it, the next block ends at `i - (i & -i)`. Continue there until you get to 0.
+**The sum of the first `i`.** Take the block that ends at `i`. It covers `i & -i` numbers. In front of it, the next block ends at `i - (i & -i)` (which is the same as `i & (i - 1)`, removing the lowest 1). Continue there until you get to 0.
 
 **A change at `i`.** The block at `i` contains this number. The next larger block that contains it ends at `i + (i & -i)`. Continue until you're past the end.
 
 <Visualizer algo="sum-blocks" />
 
-Why at most $\log n$ steps? When asking, each step removes one 1 from `i`, and there are at most $\log n$ of them. When changing, the block at least doubles each time.
+Why at most $\log n$ steps? When asking, each step removes one 1 from `i`, and there are at most $\lfloor \log_2 n \rfloor + 1$ of them. When changing, the lowest 1 moves at least one bit left, so the block size at least doubles each time — again at most $\lfloor \log_2 n \rfloor + 1$ steps. Both operations take $O(\log n)$ time, and the tree uses $O(n)$ space.
 
 <Callout kind="invariant">
 `blocks[i]` is the sum of the last `i & -i` numbers up to position `i`.
@@ -116,7 +116,7 @@ The sum from `a` to `b` is `total(b) - total(a - 1)`, as always with prefix sums
 Two details:
 
 - `add` **adds** something. If a number gets a new value, add the **difference**, so the new one minus the old one. For this, you have to keep the list itself too.
-- To build it, add the numbers one by one. That's $O(n \log n)$.
+- To build it, add the numbers one by one in $O(n \log n)$ (or copy the values into `blocks[1..n]` and pass each `blocks[i]` once to its parent `i + (i & -i)` for an $O(n)$ build).
 
 ## Counting instead of adding
 
@@ -187,7 +187,7 @@ assert.deepEqual(smallerToTheRight([5, 2, 6, 1]), [2, 1, 1, 0]);
 assert.deepEqual(smallerToTheRight([-1, -1]), [0, 0]);
 ```
 
-You can also count such pairs while [merging](/learn/recursion/divide-and-conquer), but this one is easier to adapt.
+You can also count such pairs while [merging](/learn/recursion/divide-and-conquer), but this one is easier to adapt. Both run in $O(n \log n)$ time and $O(n)$ space.
 
 ## When does it work?
 

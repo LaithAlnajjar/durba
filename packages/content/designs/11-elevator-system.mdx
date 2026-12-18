@@ -1,0 +1,369 @@
+---
+title: Elevator controller
+kind: low-level
+summary: Multi-car state machine, LOOK direction invariants, pluggable dispatch policy, and a deterministic step clock.
+prompt: Design the software controller for a bank of elevators in an office building. Passengers press up/down buttons in the hallway and choose floor buttons inside each car.
+answers:
+  - ask: How many floors and how many elevator cars?
+    answer: Configurable at construction — say floors 1 to 20 and 3 cars, all serving every floor.
+  - ask: How should a car decide which stop to visit next?
+    answer: Keep travelling in the current direction while there are stops ahead, then reverse if stops wait behind, otherwise go idle (the LOOK algorithm).
+  - ask: How should a hallway call pick which car responds?
+    answer: Assign the best car immediately — prefer a car already heading past that floor in the same direction, then the nearest idle car, with a fallback for busy cars. That policy may change later for peak morning traffic.
+  - ask: How do we model movement and door timing?
+    answer: Advance time deterministically with a `step()` method — one step moves a car one floor or holds doors open for one tick. No background threads or real timers inside the core model.
+  - ask: Should we model weight sensors, emergency stops, or express zones?
+    answer: Leave them out of the first version, though we'll discuss adding maintenance mode and concurrency at the end.
+uses: [objects, solid, testing-designs]
+status: draft
+---
+
+## Scope, as calls
+
+```typescript fragment
+const bank = new ElevatorBank({
+  minFloor: 1,
+  maxFloor: 10,
+  carIds: ['A', 'B'],
+  dispatch: nearestDirectionAware,
+});
+
+const assigned = bank.requestHall(5, 'up'); // picks the best car, e.g. 'A'
+bank.step();                                // moves A from floor 1 -> 2
+bank.requestCab('A', 8);                    // passenger inside A presses 8
+bank.snapshot('A');                         // { id: 'A', floor: 2, direction: 'up', doorsOpen: false, ... }
+```
+
+Writing the caller API first pins down two critical design choices immediately: **time is explicit** via `step()` (so tests never sleep), and **dispatching is an injected policy** (`DispatchPolicy`), because the prompt told us dispatch rules will change for morning rush hour.
+
+## Objects and their rules
+
+- **`HallCall`** is an immutable value `{ floor, direction }` for a hallway button press.
+- **`CarSnapshot`** is a read-only view of a car's current floor, direction, door state, and pending stops — passed to `DispatchPolicy` and returned to callers so nobody can mutate a car's internals directly.
+- **`ElevatorCar`** owns a single car's state machine: its current floor, travel direction (`up`, `down`, or `idle`), whether its doors are open, and its pending stops split into upward and downward sets.
+- **`DispatchPolicy`** is a pure function `(cars: readonly CarSnapshot[], call: HallCall) => string` that chooses which car ID takes a hallway call.
+- **`ElevatorBank`** owns all cars, validates floor bounds and car IDs, routes hall calls through `DispatchPolicy`, routes cab calls directly to the named car, and ticks every car in lockstep on `step()`.
+
+The rules (invariants), enforced by `ElevatorCar` and `ElevatorBank`:
+
+1. **Valid floors only:** every car stays within `[minFloor, maxFloor]`, and out-of-range hall or cab calls are rejected before mutating state.
+2. **No movement with open doors:** a car either closes its doors *or* moves one floor on a tick — never both, and doors are never open while moving.
+3. **LOOK direction invariant:** while moving `up`, a car serves every stop strictly above its current floor before reversing `down`; while moving `down`, it serves every stop strictly below before reversing `up`. It never oscillates back and forth between two floors.
+4. **Idle means empty:** a car is `idle` if and only if it has no remaining pending stops (other than doors currently closing at its current floor).
+5. **Dispatch validation:** `ElevatorBank` verifies that a custom `DispatchPolicy` returns a known car ID before assigning the stop.
+
+**Extensibility seam vs YAGNI:** `DispatchPolicy` is injected from day one because the prompt flags changing dispatch heuristics. Individual car motion follows one well-defined safety rule (LOOK), so it lives cleanly inside `ElevatorCar`.
+
+<Diagram id="elevator-system" caption="ElevatorBank owns multiple ElevatorCar state machines and delegates hall-call assignment to an injected DispatchPolicy." />
+
+## Code
+
+```typescript
+type Direction = 'up' | 'down';
+type TravelDirection = Direction | 'idle';
+
+interface HallCall {
+  readonly floor: number;
+  readonly direction: Direction;
+}
+
+interface CarSnapshot {
+  readonly id: string;
+  readonly floor: number;
+  readonly direction: TravelDirection;
+  readonly doorsOpen: boolean;
+  readonly pendingStops: readonly number[];
+}
+
+type DispatchPolicy = (cars: readonly CarSnapshot[], call: HallCall) => string;
+
+class ElevatorCar {
+  readonly id: string;
+  readonly #minFloor: number;
+  readonly #maxFloor: number;
+  #floor: number;
+  #direction: TravelDirection = 'idle';
+  #doorsOpen = false;
+  readonly #stops = new Set<number>();
+
+  constructor(id: string, minFloor: number, maxFloor: number, startFloor = minFloor) {
+    if (startFloor < minFloor || startFloor > maxFloor) {
+      throw new Error(`Start floor ${startFloor} out of bounds [${minFloor}, ${maxFloor}]`);
+    }
+    this.id = id;
+    this.#minFloor = minFloor;
+    this.#maxFloor = maxFloor;
+    this.#floor = startFloor;
+  }
+
+  addStop(floor: number): void {
+    if (!Number.isInteger(floor) || floor < this.#minFloor || floor > this.#maxFloor) {
+      throw new Error(`Floor ${floor} out of bounds [${this.#minFloor}, ${this.#maxFloor}]`);
+    }
+    // Already stopped right here: open doors immediately without adding a future stop.
+    if (floor === this.#floor && (this.#direction === 'idle' || this.#doorsOpen)) {
+      this.#doorsOpen = true;
+      return;
+    }
+    this.#stops.add(floor);
+    if (this.#direction === 'idle') {
+      this.#direction = floor > this.#floor ? 'up' : 'down';
+    }
+  }
+
+  /** Advance one deterministic tick: close doors, or move one floor and open on arrival. */
+  step(): void {
+    if (this.#doorsOpen) {
+      this.#doorsOpen = false;
+      this.#updateDirection();
+      return;
+    }
+
+    this.#updateDirection();
+    if (this.#direction === 'idle') return;
+
+    this.#floor += this.#direction === 'up' ? 1 : -1;
+
+    if (this.#stops.has(this.#floor)) {
+      this.#stops.delete(this.#floor);
+      this.#doorsOpen = true;
+      this.#updateDirection();
+    }
+  }
+
+  snapshot(): CarSnapshot {
+    return {
+      id: this.id,
+      floor: this.#floor,
+      direction: this.#direction,
+      doorsOpen: this.#doorsOpen,
+      pendingStops: [...this.#stops].sort((a, b) => a - b),
+    };
+  }
+
+  /** LOOK invariant: keep current direction while stops exist ahead, then reverse or idle. */
+  #updateDirection(): void {
+    const hasAbove = [...this.#stops].some((f) => f > this.#floor);
+    const hasBelow = [...this.#stops].some((f) => f < this.#floor);
+
+    if (this.#direction === 'up') {
+      this.#direction = hasAbove ? 'up' : hasBelow ? 'down' : 'idle';
+    } else if (this.#direction === 'down') {
+      this.#direction = hasBelow ? 'down' : hasAbove ? 'up' : 'idle';
+    } else {
+      this.#direction = hasAbove ? 'up' : hasBelow ? 'down' : 'idle';
+    }
+  }
+}
+
+/**
+ * Scores each car for a hall call (lower is better):
+ * 1. Idle car or car already heading toward the floor in the matching direction -> distance.
+ * 2. Car heading in the opposite direction or already past the floor -> distance + penalty.
+ */
+const nearestDirectionAware: DispatchPolicy = (cars, call) => {
+  if (cars.length === 0) throw new Error('No cars available');
+
+  const score = (car: CarSnapshot): number => {
+    const distance = Math.abs(car.floor - call.floor);
+    if (car.direction === 'idle') return distance;
+
+    const movingTowardsUp =
+      car.direction === 'up' && call.direction === 'up' && car.floor <= call.floor;
+    const movingTowardsDown =
+      car.direction === 'down' && call.direction === 'down' && car.floor >= call.floor;
+
+    if (movingTowardsUp || movingTowardsDown) return distance;
+    // Penalise cars that must finish their sweep and reverse first.
+    return distance + 1_000 + car.pendingStops.length * 10;
+  };
+
+  let best = cars[0]!;
+  let bestScore = score(best);
+  for (let i = 1; i < cars.length; i++) {
+    const candidate = cars[i]!;
+    const s = score(candidate);
+    if (s < bestScore || (s === bestScore && candidate.id.localeCompare(best.id) < 0)) {
+      best = candidate;
+      bestScore = s;
+    }
+  }
+  return best.id;
+};
+
+interface BankConfig {
+  readonly minFloor: number;
+  readonly maxFloor: number;
+  readonly carIds: readonly string[];
+  readonly dispatch?: DispatchPolicy;
+}
+
+class ElevatorBank {
+  readonly #minFloor: number;
+  readonly #maxFloor: number;
+  readonly #cars = new Map<string, ElevatorCar>();
+  readonly #dispatch: DispatchPolicy;
+
+  constructor(config: BankConfig) {
+    if (!Number.isInteger(config.minFloor) || !Number.isInteger(config.maxFloor)) {
+      throw new Error('Floors must be integers');
+    }
+    if (config.minFloor >= config.maxFloor) {
+      throw new Error('maxFloor must exceed minFloor');
+    }
+    if (config.carIds.length === 0) {
+      throw new Error('At least one elevator car is required');
+    }
+    this.#minFloor = config.minFloor;
+    this.#maxFloor = config.maxFloor;
+    this.#dispatch = config.dispatch ?? nearestDirectionAware;
+
+    for (const id of config.carIds) {
+      if (this.#cars.has(id)) throw new Error(`Duplicate car id: ${id}`);
+      this.#cars.set(id, new ElevatorCar(id, config.minFloor, config.maxFloor));
+    }
+  }
+
+  requestHall(floor: number, direction: Direction): string {
+    this.#assertFloor(floor);
+    if (floor === this.#minFloor && direction === 'down') {
+      throw new Error('Cannot request down from the lowest floor');
+    }
+    if (floor === this.#maxFloor && direction === 'up') {
+      throw new Error('Cannot request up from the highest floor');
+    }
+
+    const snapshots = [...this.#cars.values()].map((c) => c.snapshot());
+    const chosenId = this.#dispatch(snapshots, { floor, direction });
+    const car = this.#cars.get(chosenId);
+    if (!car) throw new Error(`Dispatch policy returned unknown car: ${chosenId}`);
+
+    car.addStop(floor);
+    return chosenId;
+  }
+
+  requestCab(carId: string, floor: number): void {
+    this.#assertFloor(floor);
+    const car = this.#cars.get(carId);
+    if (!car) throw new Error(`Unknown car: ${carId}`);
+    car.addStop(floor);
+  }
+
+  step(): void {
+    for (const car of this.#cars.values()) {
+      car.step();
+    }
+  }
+
+  snapshot(carId: string): CarSnapshot {
+    const car = this.#cars.get(carId);
+    if (!car) throw new Error(`Unknown car: ${carId}`);
+    return car.snapshot();
+  }
+
+  #assertFloor(floor: number): void {
+    if (!Number.isInteger(floor) || floor < this.#minFloor || floor > this.#maxFloor) {
+      throw new Error(`Floor ${floor} out of bounds [${this.#minFloor}, ${this.#maxFloor}]`);
+    }
+  }
+}
+```
+
+**Why `step()` instead of `setInterval` or `async` sleeps?** Pushing time to the boundary turns a flaky real-time simulation into a deterministic state machine. Every subtle race — a passenger pressing floor 2 while a car passes floor 3 heading up to 6 — can be reproduced in a 5-line unit test that runs in microseconds.
+
+## Test
+
+```typescript
+const bank = new ElevatorBank({
+  minFloor: 1,
+  maxFloor: 10,
+  carIds: ['A', 'B'],
+});
+
+// Send car A upward toward floors 6 and 4, while B stays idle at floor 1.
+bank.requestCab('A', 6);
+bank.step(); // A -> 2
+bank.step(); // A -> 3
+// Passenger inside A presses 2 (behind A) and 4 (ahead of A):
+// LOOK invariant requires visiting 4 and 6 BEFORE reversing down to 2!
+bank.requestCab('A', 2);
+bank.requestCab('A', 4);
+
+const visits: number[] = [];
+for (let i = 0; i < 15; i++) {
+  bank.step();
+  const snap = bank.snapshot('A');
+  if (snap.doorsOpen) visits.push(snap.floor);
+}
+```
+
+```typescript check
+// Car A must finish its upward sweep (4, 6) before reversing down to 2.
+assert.deepEqual(visits, [4, 6, 2]);
+assert.equal(bank.snapshot('A').direction, 'idle');
+assert.equal(bank.snapshot('A').doorsOpen, false);
+assert.deepEqual(bank.snapshot('A').pendingStops, []);
+
+// Direction-aware dispatch: put A at floor 3 heading up to 9, B idle at floor 1.
+// Hall call at floor 5 going UP should pick A (distance 2, same direction) over idle B (distance 4).
+const bank2 = new ElevatorBank({ minFloor: 1, maxFloor: 10, carIds: ['A', 'B'] });
+bank2.requestCab('A', 9);
+bank2.step(); // A -> 2
+bank2.step(); // A -> 3 (up)
+assert.equal(bank2.requestHall(5, 'up'), 'A');
+
+// Hall call at floor 5 going DOWN should prefer idle B (distance 4) over A heading UP (penalised).
+assert.equal(bank2.requestHall(5, 'down'), 'B');
+
+// Pressing the current floor on an idle car opens doors immediately without moving.
+const bank3 = new ElevatorBank({ minFloor: 1, maxFloor: 5, carIds: ['A'] });
+bank3.requestHall(1, 'up');
+assert.equal(bank3.snapshot('A').doorsOpen, true);
+assert.equal(bank3.snapshot('A').floor, 1);
+bank3.step(); // closes doors without moving
+assert.equal(bank3.snapshot('A').doorsOpen, false);
+assert.equal(bank3.snapshot('A').floor, 1);
+
+// Boundary & validation checks
+assert.throws(() => bank3.requestHall(0, 'up'), /out of bounds/);
+assert.throws(() => bank3.requestHall(1, 'down'), /lowest floor/);
+assert.throws(() => bank3.requestHall(5, 'up'), /highest floor/);
+assert.throws(() => bank3.requestCab('Z', 3), /Unknown car/);
+assert.throws(
+  () => new ElevatorBank({ minFloor: 5, maxFloor: 5, carIds: ['A'] }),
+  /maxFloor must exceed/,
+);
+assert.throws(
+  () => new ElevatorBank({ minFloor: 1, maxFloor: 5, carIds: ['A', 'A'] }),
+  /Duplicate car id/,
+);
+// Buggy dispatch policy caught before mutating state
+const badBank = new ElevatorBank({
+  minFloor: 1,
+  maxFloor: 5,
+  carIds: ['A'],
+  dispatch: () => 'GHOST',
+});
+assert.throws(() => badBank.requestHall(3, 'up'), /unknown car/);
+assert.deepEqual(badBank.snapshot('A').pendingStops, []);
+```
+
+Notice what the tests prove:
+
+- **LOOK sweep order:** adding floor `2` while car A is at floor `3` heading to `6` never pulls it backwards; it visits `[4, 6, 2]` in exact order.
+- **No movement while doors are open:** opening doors consumes one tick to close before moving again.
+- **Direction-aware dispatch:** a car already passing floor 5 upward wins over a further idle car, while a downward call at floor 5 goes to the idle car instead of forcing an upward car to reverse.
+
+## Concurrency and change
+
+**"What if two hallway buttons and three cab buttons are pressed on different threads while `step()` runs?"**
+
+- Hardware button presses and the motor control loop arrive asynchronously. In a multi-threaded controller (Java/C++/Rust), do **not** put separate locks on each `ElevatorCar` and call `dispatch` across them (which invites inconsistent snapshots or deadlocks). Protect the tiny in-memory state of `ElevatorBank` with a single **bank-level mutex** — or better yet, run the controller as a **single-threaded actor/event loop** that drains an event queue (`HallCall`, `CabCall`, `Tick`) in strict FIFO order. Because `step()` and `requestHall()` take microseconds, one event loop handles thousands of events per second with zero lock contention.
+
+**"Now add morning rush-hour zoning (cars A and B serve floors 1–10, cars C and D serve 11–20) or an out-of-service maintenance mode."**
+
+- Add `status: 'active' | 'maintenance'` and `servedFloors: ReadonlySet<number>` to `ElevatorCar` and `CarSnapshot`. In `ElevatorBank.requestHall`, filter snapshots to active cars serving `floor` before invoking `DispatchPolicy` — and if a car enters maintenance mode, reassign its unserved hall calls through the same `DispatchPolicy`.
+
+**"Now distinguish hall calls with direction from cab calls so a car heading up doesn't stop for a downward hall call on the way up."**
+
+- Right now `#stops` is one `Set<number>`, which works cleanly when `nearestDirectionAware` avoids assigning opposite-direction calls unless necessary. To handle mixed hall calls strictly, split `#stops` inside `ElevatorCar` into `#upStops` and `#downStops` (or track `{ floor, direction? }` per stop), stopping only for cab calls and hall calls matching `#direction` during a sweep, and serving opposite-direction calls only when reversing at the turnaround floor. No caller of `ElevatorBank` changes.

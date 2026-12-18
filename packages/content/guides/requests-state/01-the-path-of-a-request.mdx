@@ -43,9 +43,16 @@ It gives you a second thing: you can update your servers one by one, and nobody 
 
 ### Layer 4 or layer 7
 
-A **layer 4** load balancer only sees addresses and ports. It passes on whole connections, without reading them. That's very fast, but it can't tell one request from another.
+A **layer 4** load balancer only sees addresses and ports (TCP/UDP). It passes whole connections straight through without decrypting or reading them. That makes it fast and cheap on CPU, and a strong fit for huge fleets of long-lived WebSockets or non-HTTP protocols — though it cannot route by URL or retry a single failed HTTP call.
 
-A **layer 7** load balancer reads each HTTP request. So it can send `/api` to one group of servers and `/images` to another, handle the TLS so the servers don't have to, and try another server when one fails. Most web designs use this kind. An **API gateway** is a layer 7 load balancer that also checks keys and [limits callers](/learn/operations/when-a-part-is-slow#limits-for-each-caller).
+A **layer 7** load balancer reads each HTTP request. It can **terminate TLS** once at the edge (so your app servers don't burn CPU on handshakes, using a private network or mTLS inside), send `/api` to one group of servers and `/images` to another, and retry a safe read on another server when one fails. Most web designs use this kind. An **API gateway** is a layer 7 load balancer that also checks keys and [limits callers](/learn/operations/when-a-part-is-slow#limits-for-each-caller).
+
+| | Layer 4 (TCP / UDP) | Layer 7 (HTTP / gRPC) |
+| --- | --- | --- |
+| Sees | IP addresses and ports | URL paths, headers, cookies, methods |
+| TLS | passes encrypted stream through | terminates TLS at the edge |
+| Overhead | very low CPU, millions of connections | higher CPU, inspects every request |
+| Best for | raw TCP, gaming, huge WebSocket fleets | web APIs, path routing, auth & rate limits |
 
 ### And if it dies?
 

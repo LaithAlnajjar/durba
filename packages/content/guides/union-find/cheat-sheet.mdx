@@ -110,7 +110,7 @@ assert.equal(uf.groups, 2);
 | | Time | Space |
 |---|---|---|
 | set up | $O(n)$ | $O(n)$ |
-| one `find` or `union` | practically $O(1)$ | $O(1)$ |
+| one `find` or `union` | $O(\alpha(n))$ amortised (practically $O(1)$) | $O(1)$ |
 | with sorting first | $O(E \log E)$ | $O(n)$ |
 
 ## Getting a number for each member

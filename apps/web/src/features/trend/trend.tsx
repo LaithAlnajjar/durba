@@ -2,6 +2,7 @@
 
 import type { WeighIn } from '@lt/shared';
 import { X } from 'lucide-react';
+import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { dateOfDay, dayOfDate } from '@/shared/health/days';
 import { change, useHealth } from '@/shared/health/health';
@@ -33,7 +34,10 @@ export function Trend() {
         <h1>Trend</h1>
         {state === 'ready' && (
           <span className="text-muted">
-            {thisWeek < 4 ? `${thisWeek} of 4 this week` : `${thisWeek} this week`}
+            {thisWeek < 4 ? `${thisWeek} of 4 this week` : `${thisWeek} this week`} ·{' '}
+            <Link href="/goal" className="font-semibold text-[var(--ink)]">
+              Goal
+            </Link>
           </span>
         )}
       </header>

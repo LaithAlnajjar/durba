@@ -30,9 +30,10 @@ sets a new one.
 
 ## Check it
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. The API tests need Postgres (`pnpm db:up`) and use
-a database of their own, `life_tracker_test`. After changing a `*.schema.ts` file, run
-`pnpm db:generate` and commit the migration.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. `pnpm test` needs `python3` (for the Python
+code blocks in the guides) and Postgres (`pnpm db:up`), using a database of its own,
+`life_tracker_test`. After changing a `*.schema.ts` file, run `pnpm db:generate` and commit the
+migration.
 
 ## Write a guide
 
@@ -65,8 +66,8 @@ A finished topic also has:
 
 ## Licence
 
-[MIT](LICENSE). The problem data, hints and solution write-ups from neetcode-gh/leetcode keep their own
-MIT notice, in [Third-party notices](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Third-party problem data (MIT) and bundled fonts (SIL OFL 1.1) keep their own
+notices, in [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ---
 

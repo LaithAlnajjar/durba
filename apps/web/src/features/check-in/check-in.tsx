@@ -136,9 +136,7 @@ function Suggest({ log, date, today }: { log: HealthLog; date: string; today: st
           </p>
         ) : (
           <p>
-            <span className="text-3xl font-bold tabular-nums text-[var(--kcal-text)]">
-              {n(suggested)}
-            </span>{' '}
+            <span className="figure text-[2.5rem] text-[var(--kcal-text)]">{n(suggested)}</span>{' '}
             kcal a day
             {current !== null && current !== suggested && (
               <span className="health-note"> instead of {n(current)}</span>

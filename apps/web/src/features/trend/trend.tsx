@@ -50,7 +50,7 @@ export function Trend() {
         <>
           {now ? (
             <section>
-              <p className="text-[2.75rem] font-bold leading-none tabular-nums">
+              <p className="figure text-[3.25rem]">
                 {now.trend.toFixed(1)} <span className="text-2xl font-semibold">kg</span>
               </p>
               <p className="health-note mt-1">{speedText(now.kgPerWeek)}</p>

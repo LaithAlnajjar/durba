@@ -1,4 +1,3 @@
-import '@fontsource-variable/rubik';
 import type { ReactNode } from 'react';
 import { SearchDialog } from '@/features/search/search-dialog';
 import { NotWhileLogging } from '@/shared/health/not-while-logging';

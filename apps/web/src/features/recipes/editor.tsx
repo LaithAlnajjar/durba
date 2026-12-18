@@ -283,9 +283,7 @@ function Numbers({
         <>
           <div>
             <p className="tabular-nums">
-              <span className="text-[2.25rem] font-bold leading-none text-[var(--kcal-text)]">
-                {per100g.kcal}
-              </span>{' '}
+              <span className="figure text-[2.75rem] text-[var(--kcal-text)]">{per100g.kcal}</span>{' '}
               <span className="font-semibold text-[var(--kcal-text)]">kcal</span>{' '}
               <span className="font-semibold text-[var(--protein-text)]">
                 · {per100g.protein} g protein

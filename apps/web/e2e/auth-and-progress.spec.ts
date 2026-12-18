@@ -14,8 +14,19 @@ test.describe('authenticated Durba Prep flows', () => {
     await expect(page.locator('.facade li[data-lit]')).toHaveCount(12);
     await page.getByRole('button', { name: 'Create account' }).click();
 
-    // Lands on signed-in home / (not /welcome) with bilingual topic sign
+    // A new account sets up first: Prep only, code in Python, then Today.
+    await expect(page).toHaveURL(/\/start$/);
+    await page.getByRole('button', { name: /Interview prep/ }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Python' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Health' }),
+    ).toHaveCount(0);
+
+    // Prep's home has the next chapter, with its bilingual topic sign
+    await page.goto('/prep');
     await expect(page.locator('.home-next')).toBeVisible();
     await expect(page.locator('.home-next .sign [lang="ar"][dir="rtl"]')).toBeVisible();
 

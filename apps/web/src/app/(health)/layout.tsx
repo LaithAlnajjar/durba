@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { SearchDialog } from '@/features/search/search-dialog';
-import { NotWhileLogging } from '@/shared/health/not-while-logging';
+import { BarsUnlessBusy } from '@/shared/health/bars-unless-busy';
 import { KeepOffline } from '@/shared/keep-offline';
 import { SiteHeader } from '@/shared/site-header';
 
@@ -11,9 +11,9 @@ export default function HealthLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <NotWhileLogging>
+      <BarsUnlessBusy>
         <SiteHeader search={<SearchDialog />} />
-      </NotWhileLogging>
+      </BarsUnlessBusy>
       <div className="health">{children}</div>
       <KeepOffline />
     </>

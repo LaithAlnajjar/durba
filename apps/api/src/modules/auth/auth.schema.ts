@@ -1,5 +1,6 @@
+import type { AccountSetup } from '@lt/shared';
 import { sql } from 'drizzle-orm';
-import { index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /** Accounts are shared by every area; each life area gets its own Postgres schema. */
 export const platform = pgSchema('platform');
@@ -9,6 +10,8 @@ export const users = platform.table('users', {
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   displayName: text('display_name'),
+  /** Null for accounts made before setting up existed: they use everything. */
+  setup: jsonb('setup').$type<AccountSetup>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

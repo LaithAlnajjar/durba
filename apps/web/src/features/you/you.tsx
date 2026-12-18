@@ -1,9 +1,10 @@
 'use client';
 
+import { type Module, modules } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useAccount } from '@/shared/account';
+import { saveSetup, useAccount } from '@/shared/account';
 import type { CodeLanguage, Preferences } from '@/shared/preference-options';
 
 type Theme = Preferences['theme'];
@@ -20,6 +21,11 @@ const LANGUAGES: { value: CodeLanguage; label: string }[] = [
   { value: 'typescript', label: 'TypeScript' },
   { value: 'java', label: 'Java' },
 ];
+
+const MODULE_NAMES: Record<Module, { name: string; words: string }> = {
+  prep: { name: 'Interview prep', words: 'Guides, problems and reviews.' },
+  health: { name: 'Health', words: 'Training, food and weight.' },
+};
 
 /** The account, how Durba looks, each module's settings, your data, and signing out. */
 export function You({ signOut }: { signOut: ReactNode }) {
@@ -61,6 +67,43 @@ export function You({ signOut }: { signOut: ReactNode }) {
           <Choice label="Code in" options={LANGUAGES} value={code} onChange={setCode} />
         </div>
       </section>
+
+      {me && (
+        <section aria-labelledby="you-modules">
+          <h2 id="you-modules" className="you-heading">
+            What you use Durba for
+          </h2>
+          <div className="health-card you-settings">
+            {modules.map((module) => {
+              const on = me.setup.modules.includes(module);
+              return (
+                <label key={module} className="you-switch">
+                  <span className="flex-1">
+                    <b className="block">{MODULE_NAMES[module].name}</b>
+                    <span className="health-note">{MODULE_NAMES[module].words}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={on}
+                    checked={on}
+                    // At least one stays on.
+                    disabled={on && me.setup.modules.length === 1}
+                    onChange={() =>
+                      saveSetup({
+                        ...me.setup,
+                        modules: on
+                          ? me.setup.modules.filter((m) => m !== module)
+                          : [...me.setup.modules, module],
+                      })
+                    }
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {state !== 'visitor' && (
         <>

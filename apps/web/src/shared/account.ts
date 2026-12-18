@@ -1,6 +1,6 @@
 'use client';
 
-import type { MeResponse } from '@lt/shared';
+import type { AccountSetup, MeResponse } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { isVisitor } from './visitor';
 
@@ -51,3 +51,19 @@ export function useAccount(): Account {
 export function setMe(me: MeResponse): void {
   set({ state: 'ready', me });
 }
+
+/** Saves what you picked while setting up. Returns false when it couldn't be saved. */
+export async function saveSetup(setup: AccountSetup): Promise<boolean> {
+  const response = await fetch('/api/auth/me/setup', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(setup),
+  }).catch(() => null);
+  if (!response?.ok) return false;
+  setMe((await response.json()) as MeResponse);
+  return true;
+}
+
+/** Whether a module is in use. Before anything is picked, everything is. */
+export const uses = (setup: AccountSetup | undefined, module: AccountSetup['modules'][number]) =>
+  !setup || setup.modules.length === 0 || setup.modules.includes(module);

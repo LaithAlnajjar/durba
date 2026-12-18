@@ -66,7 +66,7 @@ jarring wasn't the colours but everything else changing too: the bar, the type, 
 | #   | Part                                                                       | State       |
 | --- | -------------------------------------------------------------------------- | ----------- |
 | 1   | The shell: one bar, module rows, the You page                              | built       |
-| 2   | One look: shared type and components, Health moved onto them               | in progress |
-| 3   | Onboarding: modules on the account, `/start`, Health and Prep setup, Today | not started |
+| 2   | One look: shared type and components, Health moved onto them               | built       |
+| 3   | Onboarding: modules on the account, `/start`, Health and Prep setup, Today | built       |
 | 4   | Health polish, screen by screen                                            | not started |
 | 5   | Checks, docs                                                               | not started |

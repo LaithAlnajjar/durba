@@ -3,6 +3,7 @@
 import type { HealthLog } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useAccount, uses } from '@/shared/account';
 import { checkInDue } from '@/shared/health/check-in-rules';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
@@ -38,6 +39,8 @@ export function Today({
   questions: QuestionRef[];
 }) {
   const { state, log, session } = useHealth();
+  const { me } = useAccount();
+  const health = uses(me?.setup, 'health');
   const now = new Date();
   const today = dayOf(now);
   const date = localDate(now);
@@ -58,7 +61,8 @@ export function Today({
           Your log can’t be loaded. Connect once, and from then on it works offline.
         </p>
       )}
-      {state === 'ready' && (
+      {me && !me.setup.done && <FinishSetup health={me.setup.modules.includes('health')} />}
+      {state === 'ready' && health && (
         <>
           <Track log={log} date={whenEaten(log, now).date} />
           {session ? (
@@ -81,9 +85,9 @@ export function Today({
           )}
         </>
       )}
-      <Prep chapters={chapters} questions={questions} today={today} />
-      {fasting && <NotFasting log={log} date={date} />}
-      {state === 'ready' && (
+      {uses(me?.setup, 'prep') && <Prep chapters={chapters} questions={questions} today={today} />}
+      {fasting && health && <NotFasting log={log} date={date} />}
+      {state === 'ready' && health && (
         <div className="today-actions">
           <Link href={add.href} className="today-add">
             {add.label}
@@ -94,6 +98,23 @@ export function Today({
         </div>
       )}
     </main>
+  );
+}
+
+/** Until setting up is done or dismissed: where it stopped. */
+function FinishSetup({ health }: { health: boolean }) {
+  return (
+    <Link href={health ? '/start/health' : '/start'} className="today-row today-setup">
+      <span className="flex-1">
+        <b className="block">Finish setting up</b>
+        <span className="health-note">
+          {health
+            ? 'Your goal, body and weight give your first targets.'
+            : 'Pick what Durba is for.'}
+        </span>
+      </span>
+      <ChevronRight size={18} aria-hidden className="text-muted" />
+    </Link>
   );
 }
 

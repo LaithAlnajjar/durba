@@ -1,4 +1,11 @@
-import { SESSION_TTL_SECONDS, signSessionToken, verifySessionToken } from '@lt/shared';
+import {
+  type AccountSetup,
+  SESSION_TTL_SECONDS,
+  SETUP_BEFORE,
+  SETUP_NEW,
+  signSessionToken,
+  verifySessionToken,
+} from '@lt/shared';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { ENV, type Env } from '../../platform/config/env';
@@ -38,7 +45,7 @@ export class AuthService implements OnModuleInit {
     // The unique email decides, so two requests at once can't both succeed.
     const [user] = await this.db
       .insert(users)
-      .values({ email, passwordHash })
+      .values({ email, passwordHash, setup: SETUP_NEW })
       .onConflictDoNothing({ target: users.email })
       .returning();
     return user ? this.startSession(user, userAgent) : null;
@@ -73,6 +80,17 @@ export class AuthService implements OnModuleInit {
   }
 
   /** Resolves a token to its live session and user; null when invalid, expired or revoked. */
+  async saveSetup(userId: string, setup: AccountSetup): Promise<AuthUser> {
+    const [user] = await this.db
+      .update(users)
+      .set({ setup })
+      .where(eq(users.id, userId))
+      .returning();
+    // The session was just checked, so the account is there.
+    if (!user) throw new Error('The signed-in account is gone');
+    return toAuthUser(user);
+  }
+
   async resolve(token: string | undefined): Promise<{ sessionId: string; user: AuthUser } | null> {
     const payload = await verifySessionToken(token, this.env.AUTH_SECRET);
     if (!payload) return null;
@@ -109,5 +127,10 @@ export class AuthService implements OnModuleInit {
 }
 
 function toAuthUser(user: User): AuthUser {
-  return { id: user.id, email: user.email, displayName: user.displayName };
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    setup: user.setup ?? SETUP_BEFORE,
+  };
 }

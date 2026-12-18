@@ -63,7 +63,18 @@ export function Train() {
       />
     );
   }
-  if (pasting) return <Paste log={log} onClose={() => setPasting(false)} />;
+  // Setting up opens `/train?show=paste`.
+  if (pasting || view.show === 'paste') {
+    return (
+      <Paste
+        log={log}
+        onClose={() => {
+          setPasting(false);
+          if (view.show === 'paste') home();
+        }}
+      />
+    );
+  }
   if (state === 'ready') {
     if (view.show === 'exercises') return <ExerciseList log={log} />;
     if (view.show === 'exercise') return <ExercisePage id={view.id} log={log} />;

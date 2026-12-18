@@ -1,4 +1,4 @@
-export type Module = 'health' | 'prep';
+import type { Module } from '@lt/shared';
 
 /** A module's own places, in the row under the bar. `also` are paths that count as that place. */
 export const MODULE_PLACES: Record<Module, { href: string; name: string; also?: string[] }[]> = {

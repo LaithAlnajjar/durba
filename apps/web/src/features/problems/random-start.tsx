@@ -10,8 +10,8 @@ import { ownLists, withOwnLists } from '@/shared/problems/own-lists';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
 import { SignInTo } from '@/shared/sign-in-link';
+import { FillWindow, WithPlant } from '@/shared/town-widgets';
 import { listName, startRun } from './random-rules';
-import { FillWindow, WithPlant } from './town-bits';
 
 /** Carry on with a list in random order, or start one. */
 export function RandomStart({ problems: all }: { problems: { slug: string; lists: ListId[] }[] }) {

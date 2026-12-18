@@ -13,9 +13,9 @@ import { SolvedCount } from '@/shared/problems/solved-count';
 import { StatusWindow } from '@/shared/problems/status-window';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
-import { Sign } from '@/shared/sign';
+import { Sign, streetArabic } from '@/shared/sign';
+import { FillWindow, WithPlant } from '@/shared/town-widgets';
 import { type Filters, filterProblems, type ListedProblem, noFilters } from './filter';
-import { FillWindow, WithPlant } from './town-bits';
 
 const DIFFICULTIES: Filters['difficulty'][] = ['any', 'Easy', 'Medium', 'Hard'];
 
@@ -29,7 +29,13 @@ const STATUSES: [Filters['status'], string][] = [
   ['starred', 'Starred'],
 ];
 
-export function ProblemList({ problems: all }: { problems: ListedProblem[] }) {
+export function ProblemList({
+  problems: all,
+  topicArabic,
+}: {
+  problems: ListedProblem[];
+  topicArabic: Record<string, string>;
+}) {
   const companies = [...new Set(all.flatMap((p) => p.askedAt))].sort();
   const [filters, setFilters] = useFilters();
   const { problems: progress } = useProgress();
@@ -143,7 +149,7 @@ export function ProblemList({ problems: all }: { problems: ListedProblem[] }) {
       {groups.map(([topic, group]) => (
         <section key={topic} className="mt-12">
           <h2 className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-2xl">
-            <Sign>{topic}</Sign>
+            <Sign arabic={streetArabic(topicArabic[topic])}>{topic}</Sign>
             <span className="flex items-center gap-2.5 whitespace-nowrap text-lg text-muted">
               <FillWindow share={solved(group) / group.length} />
               <SolvedCount solved={solved(group)} total={group.length} />

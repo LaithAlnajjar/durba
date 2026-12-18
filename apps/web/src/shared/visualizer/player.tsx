@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  activeLines,
-  type Input,
-  inputToText,
-  type Step,
-  type Tone,
-  textToInput,
-  trace,
-} from '@lt/viz';
+import { activeLines, type Input, type Step, type Tone } from '@lt/viz';
 import { Maximize2, Minimize2, SlidersHorizontal } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { LanguageSwitch } from '../language-switch';
+import { DryRun } from './dry-run';
+import { InputForm } from './input-form';
 import { Views } from './widgets';
 
 export interface PlayerCode {
@@ -61,8 +55,13 @@ export function VisualizerPlayer({
   useEffect(() => {
     if (!expanded) return;
     document.documentElement.style.overflow = 'hidden';
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onEscape);
     return () => {
       document.documentElement.style.overflow = '';
+      window.removeEventListener('keydown', onEscape);
     };
   }, [expanded]);
 
@@ -116,6 +115,7 @@ export function VisualizerPlayer({
           <button
             type="button"
             className="icon-button"
+            aria-pressed={expanded}
             aria-label={expanded ? 'Leave full screen' : 'Full screen'}
             title={expanded ? 'Leave full screen' : 'Full screen'}
             onClick={() => setExpanded(!expanded)}
@@ -237,38 +237,6 @@ function Code({
   );
 }
 
-function DryRun({ steps }: { steps: Step[] }) {
-  const rows = steps.flatMap((step) => (step.row ? [step.row] : []));
-  const columns = Object.keys(rows[0] ?? {});
-  if (columns.length === 0) return null;
-  return (
-    <details className="dry-run">
-      <summary>The same run as a table</summary>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              {columns.map((c) => (
-                <th key={c}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: rows never move
-              <tr key={i}>
-                {columns.map((c) => (
-                  <td key={c}>{row[c]}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
 function Legend({ legend }: { legend: Partial<Record<Tone, string>> }) {
   const entries = Object.entries(legend);
   if (entries.length === 0) return null;
@@ -281,55 +249,5 @@ function Legend({ legend }: { legend: Partial<Record<Tone, string>> }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function InputForm({
-  algo,
-  input,
-  onRun,
-}: {
-  algo: string;
-  input: Input;
-  onRun: (steps: Step[]) => void;
-}) {
-  const [text, setText] = useState(() => inputToText(input));
-  const [problem, setProblem] = useState<string>();
-
-  async function run(event: FormEvent) {
-    event.preventDefault();
-    // Loaded on demand: most readers never change the input.
-    const { algorithms } = await import('@lt/viz/algorithms');
-    const algorithm = algorithms[algo];
-    if (!algorithm) return;
-    const read = textToInput(algorithm, text);
-    if ('problem' in read) {
-      setProblem(read.problem);
-      return;
-    }
-    try {
-      onRun(trace(algorithm, read.input).steps);
-      setProblem(undefined);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'That input did not work.');
-    }
-  }
-
-  return (
-    <form className="viz-input" onSubmit={run}>
-      {Object.entries(text).map(([name, value]) => (
-        <label key={name}>
-          {name}
-          <input
-            value={value}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(event) => setText({ ...text, [name]: event.target.value })}
-          />
-        </label>
-      ))}
-      <button type="submit">Run it</button>
-      {problem && <p role="alert">{problem}</p>}
-    </form>
   );
 }

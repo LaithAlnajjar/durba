@@ -924,7 +924,11 @@
   .viz .viz-node,
   .viz td,
   .viz line,
-  .viz .viz-visitor {
+  .viz .viz-visitor,
+  .viz .viz-graph .viz-place > rect,
+  .viz .viz-list rect,
+  .viz .viz-timeline .viz-span,
+  .viz .viz-timeline .viz-moment {
     transition: none;
   }
 }

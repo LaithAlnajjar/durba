@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { dayAndMonth } from '@/shared/dates';
 import { isRead } from '@/shared/progress/chapters';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { completeChapter, useProgress } from '@/shared/progress/progress';
@@ -55,6 +56,3 @@ export function Completed({
     </section>
   );
 }
-
-const dayAndMonth = (date: string) =>
-  new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });

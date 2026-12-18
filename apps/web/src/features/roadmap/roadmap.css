@@ -139,6 +139,9 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
   a:hover > &::after {
     opacity: 1;

@@ -91,10 +91,10 @@
   }
   & label {
     display: inline-block;
-    width: 2.1rem;
+    width: 2.5rem;
     height: 2.9rem;
     margin-right: 0.4rem;
-    border-radius: 1.05rem 1.05rem 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
     background: var(--unread);
     vertical-align: middle;
     cursor: pointer;
@@ -142,38 +142,6 @@
   @media (width >= 40rem) {
     width: 8.5rem;
     margin-right: 1rem;
-  }
-}
-
-/* A small window that fills from the sill as you solve, as on the roadmap. */
-.fill-window {
-  flex: none;
-  width: 1rem;
-  height: 1.35rem;
-  border-radius: 99rem 99rem 0 0;
-  background:
-    linear-gradient(
-      to right,
-      transparent calc(50% - 0.75px),
-      var(--trim) 0 calc(50% + 0.75px),
-      transparent 0
-    ),
-    linear-gradient(to top, var(--read) var(--lit), var(--window-dark) var(--lit));
-  box-shadow:
-    0 0 0 0.12rem var(--trim),
-    0 0.22rem 0 -0.02rem var(--trim-dark);
-}
-
-/* A potted plant beside an empty state. */
-.with-plant {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.9rem;
-  & > svg {
-    flex: none;
-    width: 1.75rem;
-    height: 2.35rem;
-    overflow: visible;
   }
 }
 

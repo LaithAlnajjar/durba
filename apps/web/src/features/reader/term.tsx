@@ -30,7 +30,7 @@ export function Term({
         aria-expanded={open}
         aria-controls={id}
         onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((current) => !current)}
       >
         {children}
       </button>

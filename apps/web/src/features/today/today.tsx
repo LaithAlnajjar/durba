@@ -3,6 +3,7 @@
 import type { HealthLog } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { checkInDue } from '@/shared/health/check-in-rules';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
 import { change, useHealth } from '@/shared/health/health';
@@ -72,6 +73,12 @@ export function Today({
             <Training log={log} today={today} fasting={fasting} />
           )}
           <Weight log={log} today={today} />
+          {checkInDue(log, date) && (
+            <Link href="/check-in" className="today-row">
+              <b className="flex-1">Weekly check-in</b>
+              <ChevronRight size={18} aria-hidden className="text-muted" />
+            </Link>
+          )}
         </>
       )}
       <Prep chapters={chapters} questions={questions} today={today} />

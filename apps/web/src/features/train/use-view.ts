@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * works and a reload stays put. The page itself never changes, so it all works offline.
  */
 export interface View {
-  show?: 'exercises' | 'exercise' | 'workouts' | 'workout' | 'plan';
+  show?: 'exercises' | 'exercise' | 'workouts' | 'workout' | 'plan' | 'run';
   id?: string;
   /** A workout of the plan to start, as Today's Start does. */
   start?: string;

@@ -15,6 +15,8 @@ import { Finished } from './finished';
 import { Logging } from './logging';
 import { Paste } from './paste';
 import { PlanEditor } from './plan-editor';
+import { history } from './run-rules';
+import { Runs } from './runs';
 import { Sending } from './sending';
 import { go, home, useView } from './use-view';
 import { WorkoutList, WorkoutPage } from './workouts';
@@ -68,6 +70,7 @@ export function Train() {
     if (view.show === 'workouts') return <WorkoutList log={log} />;
     if (view.show === 'workout') return <WorkoutPage id={view.id} log={log} />;
     if (view.show === 'plan') return <PlanEditor log={log} />;
+    if (view.show === 'run') return <Runs id={view.id} log={log} />;
   }
 
   const today = dayOf(new Date());
@@ -96,6 +99,7 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
   const { plan, workouts } = log;
   const today = dayOf(new Date());
   const next = nextWorkout(plan, workouts);
+  const lately = history(workouts, log.runs).slice(0, 3);
   const start = (
     workout: Pick<Plan['workouts'][number], 'name' | 'exercises'> & { id: string | null },
   ) => {
@@ -179,22 +183,44 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
         </button>
       </div>
 
-      {workouts.length > 0 && (
+      <button
+        type="button"
+        className="health-text -mt-2 self-start px-1"
+        onClick={() => go({ show: 'run' })}
+      >
+        Log a run
+      </button>
+
+      {lately.length > 0 && (
         <section>
           <h2 className="mb-2">Lately</h2>
-          {workouts.slice(0, 3).map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              className="train-choice"
-              onClick={() => go({ show: 'workout', id: w.id })}
-            >
-              <span>{w.name}</span>
-              <span className="!flex-none text-muted">{whenText(w.startedAt, today)}</span>
-            </button>
-          ))}
+          {lately.map((done) =>
+            done.kind === 'run' ? (
+              <button
+                key={done.run.id}
+                type="button"
+                className="train-choice"
+                onClick={() => go({ show: 'run', id: done.run.id })}
+              >
+                <span>
+                  Run <span className="text-muted">{done.run.km} km</span>
+                </span>
+                <span className="!flex-none text-muted">{whenText(done.at, today)}</span>
+              </button>
+            ) : (
+              <button
+                key={done.workout.id}
+                type="button"
+                className="train-choice"
+                onClick={() => go({ show: 'workout', id: done.workout.id })}
+              >
+                <span>{done.workout.name}</span>
+                <span className="!flex-none text-muted">{whenText(done.at, today)}</span>
+              </button>
+            ),
+          )}
           <button type="button" className="train-choice" onClick={() => go({ show: 'workouts' })}>
-            <span className="font-semibold">All workouts</span>
+            <span className="font-semibold">All workouts{log.runs.length > 0 && ' and runs'}</span>
             <ChevronRight size={18} aria-hidden className="text-muted" />
           </button>
         </section>

@@ -10,6 +10,7 @@ import { weightTrend } from '@/shared/health/weight-rules';
 import { dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
 import { TrendChart } from './trend-chart';
+import { Waist } from './waist';
 
 const DAY = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
@@ -67,6 +68,7 @@ export function Trend() {
             </section>
           )}
           <History weighIns={log.weighIns} />
+          <Waist waists={log.waists} today={today} />
         </>
       )}
     </main>

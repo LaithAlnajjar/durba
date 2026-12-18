@@ -1,4 +1,4 @@
-import type { HealthLog } from '@lt/shared';
+import { EMPTY_LOG, type HealthLog } from '@lt/shared';
 import type { Change } from './change-rules';
 import type { Session } from './session-rules';
 
@@ -19,7 +19,10 @@ export function readKept(
   user = localStorage.getItem(USER),
 ): { user: string; kept: Kept } | undefined {
   const saved = user && localStorage.getItem(keyOf(user));
-  return saved ? { user, kept: JSON.parse(saved) as Kept } : undefined;
+  if (!saved) return undefined;
+  const kept = JSON.parse(saved) as Kept;
+  // A copy kept before food and goals existed has none of them.
+  return { user, kept: { ...kept, log: { ...EMPTY_LOG, ...kept.log } } };
 }
 
 /** False when the phone has no room, or doesn't allow it. */

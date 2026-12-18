@@ -1,4 +1,4 @@
-import type { HealthLog, Workout } from '@lt/shared';
+import { EMPTY_LOG, type HealthLog, type Workout } from '@lt/shared';
 import { expect, it } from 'vitest';
 import { dayOfDate } from '@/shared/health/days';
 import { speedText, trainingDay } from './today-rules';
@@ -6,7 +6,7 @@ import { speedText, trainingDay } from './today-rules';
 const workout = (planWorkoutId: string, date: string) =>
   ({ id: date, planWorkoutId, startedAt: `${date}T18:00:00` }) as Workout;
 const log = (workouts: Workout[], ids = ['upper', 'lower']): HealthLog => ({
-  exercises: [],
+  ...EMPTY_LOG,
   plan: { perWeek: null, workouts: ids.map((id) => ({ id, name: id, exercises: [] })) },
   workouts,
   weighIns: [],

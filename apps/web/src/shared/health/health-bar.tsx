@@ -1,6 +1,6 @@
 'use client';
 
-import { Dumbbell, House, TrendingDown } from 'lucide-react';
+import { Dumbbell, House, TrendingDown, Utensils } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useHealth } from './health';
@@ -8,6 +8,7 @@ import { useHealth } from './health';
 const PLACES = [
   { href: '/', name: 'Today', Icon: House },
   { href: '/train', name: 'Train', Icon: Dumbbell },
+  { href: '/food', name: 'Food', Icon: Utensils },
   { href: '/trend', name: 'Trend', Icon: TrendingDown },
 ];
 
@@ -20,7 +21,7 @@ export function HealthBar() {
   return (
     <nav aria-label="Main" className="health-bar">
       {PLACES.map(({ href, name, Icon }) => (
-        <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+        <Link key={href} href={href} aria-current={isHere(pathname, href) ? 'page' : undefined}>
           <Icon size={22} aria-hidden />
           {name}
         </Link>
@@ -31,3 +32,7 @@ export function HealthBar() {
     </nav>
   );
 }
+
+/** `/food/recipes` is still Food. */
+const isHere = (pathname: string, href: string) =>
+  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);

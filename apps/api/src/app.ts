@@ -13,6 +13,8 @@ export async function createApp(): Promise<NestExpressApplication> {
   // Requests arrive through the web app's /api proxy.
   app.set('trust proxy', 'loopback');
   app.use(cookieParser());
+  // Room for a phone photo of a label or a meal.
+  app.useBodyParser('json', { limit: '9mb' });
   app.enableShutdownHooks();
   return app;
 }

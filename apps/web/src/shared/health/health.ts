@@ -1,6 +1,6 @@
 'use client';
 
-import type { HealthLog, MeResponse } from '@lt/shared';
+import { EMPTY_LOG, type HealthLog, type MeResponse } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { isVisitor, markVisitor } from '../visitor';
 import { addChange, applyChange, type Change, requestOf } from './change-rules';
@@ -17,7 +17,7 @@ interface Health extends Kept {
 }
 
 const NOTHING: Kept = {
-  log: { exercises: [], plan: { perWeek: null, workouts: [] }, workouts: [], weighIns: [] },
+  log: EMPTY_LOG,
   waiting: [],
   session: null,
 };

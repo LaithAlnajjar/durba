@@ -1,0 +1,240 @@
+---
+title: Distributed task scheduler
+kind: high-level
+summary: One-off delayed jobs and recurring cron, partitioned time-bucket polling vs timing wheels, worker leases with fencing tokens, backoff, and DLQs.
+prompt: Design a distributed task scheduler like AWS EventBridge Scheduler or Temporal's timer service. Internal services schedule millions of one-off delayed jobs and recurring cron tasks to run reliably at their target time.
+answers:
+  - ask: How many jobs are scheduled, and how accurate must firing time be?
+    answer: About 100 million job executions per day across one-off delays and recurring cron schedules. Firing within 1–2 seconds of the scheduled timestamp is accurate enough.
+  - ask: What delivery guarantee do workers expect?
+    answer: At-least-once execution. Never silently drop a due job; workers handle idempotency on their side, though we should minimise duplicate runs.
+  - ask: How long can a job take to run, and what happens if a worker crashes mid-job?
+    answer: Most jobs finish in seconds, some take up to 10 minutes. If a worker dies or hangs, another worker must pick up the job automatically.
+  - ask: What if a downstream target is temporarily down?
+    answer: Retry with exponential backoff and jitter up to a configurable limit, then move persistently failing jobs to a dead-letter queue for inspection.
+  - ask: Do we need DAG workflows (job B waits for job A)?
+    answer: No. Focus on independent delayed and recurring jobs, reliable claiming, and failure recovery.
+uses: [design-goals, data-modelling, queues, scaling, operations]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Schedule a **one-off** job for a specific UTC timestamp (`run_at`), with an optional idempotency key.
+- Create, pause, or delete a **recurring** cron schedule (e.g. `0 9 * * MON`).
+- Execute due jobs across a worker fleet with retries, exponential backoff, and dead-lettering.
+- Query a job's status and execution history.
+
+**Left out:** multi-step DAG orchestration, arbitrary user code sandboxing (workers call internal HTTP/gRPC endpoints or registered handlers), and sub-millisecond real-time triggers.
+
+**Non-functional goals:**
+
+- **Trigger accuracy:** 99% of jobs start within 2 seconds of `run_at`.
+- **Reliability:** at-least-once execution with zero lost scheduled jobs once acknowledged (`201 Created`).
+- **Spike resilience:** survive massive top-of-the-hour bursts (thousands of cron jobs aligned to `:00:00`).
+- **Safety against zombies:** a paused or slow worker must never overwrite a newer worker's completion.
+
+## Rough numbers
+
+```text
+daily executions: 100M jobs/day                ≈ 1,160 jobs/s average
+top-of-hour burst: 50× spike at :00:00 UTC     ≈ 58,000 jobs/s for a few seconds
+payload + meta:   1 kB/job × 100M/day          = 100 GB/day, ~3 TB for 30-day history
+polling shards:   64 shards × 1,000 jobs/s     = 64,000 jobs/s claim capacity
+```
+
+What follows: average throughput (**1,160 jobs/s**) is gentle, so storage and steady writes are easy. The trap is **cron synchronisation**: everyone schedules daily reports at `00:00 UTC` or `09:00 UTC`, creating a 50× spike in a single second. We need **partitioned time buckets** so dozens of dispatchers can claim due jobs in parallel without fighting over one table lock, plus a **ready queue** that buffers execution spikes cleanly.
+
+```python check
+day = 86_400
+assert round(100_000_000 / day) == 1_157
+assert round(100_000_000 / day * 50) == 57_870
+assert 100_000_000 * 1_000 / 1e9 == 100        # 100 GB/day
+assert 100 * 30 / 1_000 == 3.0                 # 3 TB for 30 days
+```
+
+## API and data
+
+**Core entities:** `Schedule` (recurring cron definition), `Job` (a single concrete execution due at `run_at`, with `status`, `attempt`, `leased_until`, and a monotonic `fencing_token`).
+
+```text
+POST /v1/jobs
+  Headers: Idempotency-Key: inv_4821_reminder
+  { "run_at": "2026-07-01T09:00:00Z", "handler": "send_invoice", "payload": { "id": 4821 }, "max_attempts": 5 }
+  201 { "job_id": "j_9021", "status": "scheduled" }
+
+POST /v1/schedules
+  { "cron": "0 9 * * *", "timezone": "Europe/London", "handler": "daily_digest", "payload": {} }
+  201 { "schedule_id": "s_44", "next_run_at": "2026-07-02T08:00:00Z" }
+
+DELETE /v1/jobs/{job_id}
+  204 No Content  (cancels if still scheduled)
+```
+
+Storing jobs in a sharded relational database (or Cassandra/DynamoDB partitioned by `(shard_id, bucket_minute)`) lets dispatchers scan only **the current minute's bucket** instead of indexing billions of future jobs:
+
+```sql
+create table jobs (
+  job_id          uuid primary key,
+  shard_id        smallint not null,       -- hash(job_id) % 64
+  bucket_minute   bigint not null,         -- floor(extract(epoch from run_at) / 60)
+  run_at          timestamptz not null,
+  status          text not null check (status in ('scheduled', 'leased', 'succeeded', 'dead', 'cancelled')),
+  attempt         int not null default 0,
+  max_attempts    int not null default 5,
+  fencing_token   bigint not null default 0,
+  leased_until    timestamptz,
+  schedule_id     uuid,                    -- null for one-off jobs
+  idempotency_key text unique,
+  payload         jsonb not null
+);
+
+create index jobs_due_idx on jobs (shard_id, bucket_minute, run_at)
+  where status in ('scheduled', 'leased');
+```
+
+Look closely at `jobs_due_idx`: it is a **partial index** covering only active (`scheduled` or `leased`) jobs, grouped by `(shard_id, bucket_minute)`. Once a job finishes (`succeeded`, `dead`, or `cancelled`), it drops out of the index automatically, keeping the polling index tiny and warm in RAM forever.
+
+## The whole path
+
+<Diagram id="task-scheduler" caption="Clients write jobs into sharded time buckets. Dispatchers claim due jobs with monotonic fencing tokens and push them onto a ready queue for workers." />
+
+**Scheduling and execution lifecycle:**
+
+1. **Schedule:** the **Scheduler API** validates `run_at`, computes `shard_id = hash(job_id) % 64` and `bucket_minute`, and inserts the row into the **Job Store** (using `idempotency_key` so retried API calls return the existing `job_id`).
+2. **Claim (dispatcher loop):** each **Dispatcher** owns a subset of the 64 shards (assigned via a coordinator like etcd/ZooKeeper or consistent hashing). Every 500 ms it queries its owned shards for `bucket_minute <= now_minute` where:
+   - `status = 'scheduled' and run_at <= now()`, **or**
+   - `status = 'leased' and leased_until <= now()` (reclaiming jobs whose worker died).
+   Using `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 200`, it atomically sets `status = 'leased'`, increments `attempt` and **`fencing_token = fencing_token + 1`**, sets `leased_until = now() + 60s`, and commits.
+3. **Enqueue & run:** the dispatcher pushes `{ job_id, fencing_token, payload }` onto the **Ready Queue** (Kafka or SQS). **Workers** pull tasks, run the handler, and heartbeat every 20 seconds to extend `leased_until` for long-running tasks.
+4. **Complete or retry:**
+   - On success, the worker updates `status = 'succeeded' WHERE job_id = $1 AND fencing_token = $2`. If the job belongs to a recurring `schedule_id`, the **same transaction** inserts the next occurrence computed from the cron expression (so recurring schedules never double-fire or lose their chain!).
+   - On transient failure, the worker computes `next_run_at = now() + backoff(attempt)` and resets `status = 'scheduled'`, updating `bucket_minute` to match.
+   - If `attempt >= max_attempts`, the worker marks `status = 'dead'` and copies the job to the **Dead-Letter Queue (DLQ)** for alerting and replay.
+
+## Going deeper: polling buckets vs timing wheels
+
+Two designs compete for triggering delayed jobs at scale:
+
+| Design | How it finds due jobs | Strengths | Trade-offs |
+| --- | --- | --- | --- |
+| **Partitioned time-bucket polling** | Dispatchers poll DB shards for `bucket_minute <= now` every 500 ms | Durable by default, trivial crash recovery, handles arbitrary future dates (years ahead) | 500 ms–1 s granularity; must shard buckets for top-of-hour bursts |
+| **Hierarchical timing wheels** | In-memory circular array of slots ticking every 100 ms | Sub-second precision, $O(1)$ insert/tick, zero DB polling when idle | Volatile RAM state — must rebuild the near-term window from durable storage on restart |
+
+**My choice:** **partitioned time-bucket polling** as the durable backbone, with an optional **1-minute lookahead timing wheel** inside each dispatcher if sub-second accuracy is later required. Why? For a 1–2 second SLA, polling 64 shards with a partial index is simple, rock-solid across restarts, and trivially scales horizontally by adding shards.
+
+**Smoothing top-of-the-hour cron spikes:** when clients don't need exact `:00:00` firing (e.g. "send daily digest around 9 am"), offer a `jitter_window_s` parameter (say 300 seconds) that deterministically spreads jobs across `09:00:00–09:05:00` by hashing `schedule_id`. That turns a 58,000 jobs/s cliff into a calm 1,000 jobs/s plateau.
+
+## Going deeper: leases, fencing tokens, and zombie workers
+
+Suppose Worker A claims job `j_1` with a 60-second lease, then hits a 70-second GC pause or network partition. At `t = 61`, a dispatcher sees `leased_until <= now()` and hands `j_1` to Worker B. At `t = 65`, Worker A wakes up — now **two workers think they own `j_1`**!
+
+A **lease alone** does not stop Worker A from corrupting downstream state or overwriting Worker B's status update. Pairing the lease with a monotonically increasing **fencing token** (incremented on every claim) closes the loophole:
+
+- Worker A receives `token = 1`; Worker B receives `token = 2`.
+- Every heartbeat, status update, and downstream write carries its `token`.
+- The Job Store (and any fencing-aware downstream store) rejects any write whose `token < current_fencing_token`. Worker A's stale write fails cleanly instead of stomping on Worker B.
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass
+class Job:
+    job_id: str
+    run_at: int
+    status: str = "scheduled"  # scheduled | leased | succeeded | dead
+    attempt: int = 0
+    max_attempts: int = 3
+    fencing_token: int = 0
+    leased_until: int | None = None
+
+
+class SchedulerStore:
+    def __init__(self, lease_s: int = 60) -> None:
+        self.jobs: dict[str, Job] = {}
+        self.dlq: list[str] = []
+        self.lease_s = lease_s
+
+    def add(self, job: Job) -> None:
+        self.jobs[job.job_id] = job
+
+    def claim_due(self, now: int) -> list[tuple[str, int]]:
+        claimed: list[tuple[str, int]] = []
+        for job in self.jobs.values():
+            due = job.status == "scheduled" and job.run_at <= now
+            expired = job.status == "leased" and job.leased_until is not None and job.leased_until <= now
+            if due or expired:
+                job.status = "leased"
+                job.attempt += 1
+                job.fencing_token += 1
+                job.leased_until = now + self.lease_s
+                claimed.append((job.job_id, job.fencing_token))
+        return claimed
+
+    def complete(self, job_id: str, token: int) -> bool:
+        job = self.jobs[job_id]
+        if job.status != "leased" or job.fencing_token != token:
+            return False  # reject stale/zombie worker
+        job.status = "succeeded"
+        job.leased_until = None
+        return True
+
+    def fail(self, job_id: str, token: int, now: int, base_backoff_s: int = 10) -> bool:
+        job = self.jobs[job_id]
+        if job.status != "leased" or job.fencing_token != token:
+            return False
+        if job.attempt >= job.max_attempts:
+            job.status = "dead"
+            job.leased_until = None
+            self.dlq.append(job_id)
+        else:
+            delay = base_backoff_s * (2 ** (job.attempt - 1))
+            job.status = "scheduled"
+            job.run_at = now + delay
+            job.leased_until = None
+        return True
+```
+
+```python check
+store = SchedulerStore(lease_s=60)
+store.add(Job(job_id="j1", run_at=100, max_attempts=3))
+
+# Worker A claims j1 at t=100 -> token 1, leased until 160
+assert store.claim_due(now=100) == [("j1", 1)]
+# Worker A stalls past t=160; Worker B reclaims j1 at t=165 -> token 2
+assert store.claim_due(now=165) == [("j1", 2)]
+
+# Zombie Worker A wakes up and tries to complete with token 1 -> REJECTED!
+assert store.complete("j1", token=1) is False
+assert store.jobs["j1"].status == "leased"
+
+# Worker B fails transiently -> exponential backoff (attempt 2 -> 20s delay -> run_at=190)
+assert store.fail("j1", token=2, now=170) is True
+assert store.jobs["j1"].status == "scheduled"
+assert store.jobs["j1"].run_at == 190
+
+# Attempt 3 claims at t=190 -> token 3; fails again -> max_attempts reached -> DLQ
+assert store.claim_due(now=190) == [("j1", 3)]
+assert store.fail("j1", token=3, now=195) is True
+assert store.jobs["j1"].status == "dead"
+assert store.dlq == ["j1"]
+```
+
+<Callout kind="trap">
+Assuming the scheduler guarantees **exactly-once** execution of side effects. Even with fencing tokens on the Job Store, a worker can charge a credit card and crash 1 millisecond before reporting `complete()`. Always document the contract as **at-least-once** and require handlers to pass `job_id` as an idempotency key to downstream services.
+</Callout>
+
+## Wrap up
+
+**What fails first?** At 10× scale (1 billion jobs/day, 580k top-of-hour burst), **noisy tenants** are the first operational outage: one broken service schedules 2 million failing jobs that fill the shared Ready Queue and starve everyone else's timely jobs. Fix this with **per-tenant rate limits** at ingestion, **separate priority/tenant queues** (or fair-scheduling weighted queues), and **circuit breakers** that slow down retries to an already-down downstream target.
+
+**How would we notice?** Track **schedule lag** (`actual_start_time - run_at`, alert if p99 > 5 s), active lease expirations (a spike means workers are crashing or heartbeats are failing), DLQ ingress rate, and Ready Queue depth per priority tier.
+
+**Interviewer pushback:**
+
+- *"What if a recurring hourly cron job is paused or our scheduler has a 4-hour outage — should it fire 4 times on recovery?"* — Make the misfire policy explicit on the schedule (`skip_missed`, `fire_once`, or `catch_up_all`). Default to `fire_once`: when the dispatcher recovers, run the latest missed occurrence once and compute `next_run_at` strictly greater than `now()`, preventing a thundering herd of stale runs.
+- *"How do you handle daylight saving time (DST) for cron schedules like '02:30 Europe/London'?"* — Always store the schedule's **IANA timezone** (`Europe/London`) alongside the cron expression, store concrete `jobs.run_at` in **UTC**, and compute each `next_run_at` using a standard tzdata library right when the previous run finishes (never by blindly adding `86_400` seconds).
+- *"What if a job fails permanently in the DLQ and we fix the bug — how do operators replay it?"* — Expose a bulk `POST /v1/dlq/replay` endpoint that clones or resets selected `dead` jobs to `scheduled` with `attempt = 0` and staggered `run_at` timestamps so replaying 50,000 dead jobs doesn't create a second self-inflicted spike.

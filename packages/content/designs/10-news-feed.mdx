@@ -1,0 +1,233 @@
+---
+title: News feed
+kind: high-level
+summary: Fan-out on write vs read, the hybrid celebrity split, Redis sorted-set timelines, and cursor pagination.
+prompt: Design a social news feed like X or Instagram's following timeline. Users follow other accounts, publish short posts, and scroll a reverse-chronological feed of posts from everyone they follow.
+answers:
+  - ask: How many users, posts, and feed reads?
+    answer: 100 million daily active users. Each user opens their feed about 10 times a day, and together they publish 10 million posts a day.
+  - ask: How many accounts does a typical user follow, and what about celebrities?
+    answer: Most people follow around 200 accounts and have a few hundred followers. A small fraction of accounts have millions of followers — up to 50 million.
+  - ask: How fresh must a new post appear in a follower's feed?
+    answer: Within a few seconds for normal accounts. Eventual consistency is fine; a celebrity post taking 5–10 seconds to appear is acceptable.
+  - ask: Is the feed purely chronological, or do we need ranking?
+    answer: Start reverse-chronological, but leave a clean seam so a ranking model can score candidates later without rewriting storage.
+  - ask: Should we cover media uploads, comments, and likes?
+    answer: Assume images and videos are already uploaded to object storage and referenced by URL. Focus on publishing posts and building the home timeline.
+uses: [design-goals, data-modelling, caching, queues, scaling]
+status: draft
+---
+
+## Scope and goals
+
+**Functional requirements:**
+
+- Publish a short post (text plus optional media URLs).
+- Follow and unfollow another account.
+- Fetch a paginated home timeline of recent posts from followed accounts, newest first.
+
+**Left out:** direct media transcoding, full-text search, threaded replies, like counters, and ads — though we will leave an explicit ranking seam for future personalisation.
+
+**Non-functional goals:**
+
+- **Feed read latency:** p99 under 200 ms. Reading the feed is the core user experience.
+- **Post publish latency:** p99 under 500 ms; the author should see their own post immediately (read-your-own-writes).
+- **Availability:** 99.95% for feed reads, favouring availability over strict global ordering.
+- **Freshness:** eventual consistency — new posts should appear in followers' feeds within 5 seconds.
+
+## Rough numbers
+
+```text
+feed reads:     100M DAU × 10/day          ≈ 11,600 QPS average, ~35,000 QPS peak
+post writes:    10M posts/day              ≈ 116 writes/s average, ~350 writes/s peak
+read:write:     ~100:1 overall
+fan-out (avg):  116 posts/s × 200 followers ≈ 23,200 timeline inserts/s
+post storage:   10M/day × 1 kB             = 10 GB/day ≈ 3.65 TB/year
+timeline cache: 20M active RAM users × 500 IDs × ~64 B (Redis ZSET) ≈ 640 GB
+```
+
+What follows: reads outnumber post writes by **100:1**, and computing a feed on the fly by joining 200 followed accounts on every scroll would mean millions of database lookups a second. Precomputing each active user's timeline in Redis keeps feed reads fast, and storing only `(post_id, timestamp)` pairs (capped at the newest 500 posts) fits the hot active working set in **640 GB** across a modest Redis cluster. The only place precomputation breaks is **celebrities**, where one post would trigger 50 million cache writes.
+
+```python check
+day = 86_400
+assert round(1_000_000_000 / day) == 11_574
+assert round(10_000_000 / day) == 116
+assert round(1_000_000_000 / 10_000_000) == 100
+assert round((10_000_000 / day) * 200) == 23_148
+assert 10_000_000 * 1_000 * 365 / 1e12 == 3.65  # 3.65 TB/year
+assert 20_000_000 * 500 * 64 / 1e9 == 640       # 640 GB hot ZSET cache
+```
+
+## API and data
+
+**Core entities:** `Post` (immutable content authored by one user), `Follow` (directed edge `follower_id -> followee_id`), and `TimelineEntry` (a cached pointer `(post_id, created_at)` in a reader's feed).
+
+```text
+POST /v1/posts
+  { "body": "Hello from London", "media_urls": ["https://cdn…/1.jpg"] }
+  201 { "id": "728491029384", "created_at": "2026-04-01T10:00:00Z" }
+
+PUT /v1/follows/{followee_id}     -> 204 No Content
+DELETE /v1/follows/{followee_id}  -> 204 No Content
+
+GET /v1/feed?limit=20&cursor=1743501600000:728491029384
+  200 {
+    "items": [{ "id": "728491029380", "author": { ... }, "body": "..." }],
+    "next_cursor": "1743501120000:728491029310"
+  }
+```
+
+Posts use a **time-sortable 64-bit ID** (such as Snowflake: 41 bits of millisecond timestamp, 10 bits of machine ID, 12 bits of sequence). That gives chronological ordering from the ID alone and makes keyset cursor pagination trivial.
+
+```sql
+create table posts (
+  id          bigint primary key,
+  author_id   bigint not null,
+  body        text not null,
+  media_urls  jsonb not null default '[]',
+  created_at  timestamptz not null default now()
+);
+create index posts_author_id_idx on posts (author_id, id desc);
+
+create table follows (
+  follower_id bigint not null,
+  followee_id bigint not null,
+  created_at  timestamptz not null default now(),
+  primary key (follower_id, followee_id)
+);
+create index follows_followee_idx on follows (followee_id, follower_id);
+```
+
+Notice the two indexes on `follows`: the primary key answers *"who does Alice follow?"* (needed for celebrity merge and cache rebuilds), while `follows_followee_idx` answers *"who follows Alice?"* (needed by fan-out workers).
+
+## The whole path
+
+<Diagram id="news-feed" caption="Normal posts fan out asynchronously into followers' Redis sorted sets. Feed reads merge that cache with recent posts from followed celebrities, then hydrate post bodies." />
+
+**Write path (publishing a post):**
+
+1. The **Post API** validates the payload, writes the post row to the **Post DB** (sharded by `author_id` once a single primary saturates), and inserts the post ID into the author's own timeline cache immediately so they see their post right away.
+2. In the same transaction, it records an event in an [outbox](/learn/queues/saved-but-never-sent) which relays `{ post_id, author_id, created_at }` to the **Fan-out queue**.
+3. **Fan-out workers** read the event and check the author's follower count (or cached `is_celebrity` flag).
+   - If the author has **≤ 50,000 followers**, the worker fetches active follower IDs in pages and pipelines `ZADD timeline:{follower_id} {created_at_ms} {post_id}` plus `ZREMRANGEBYRANK timeline:{follower_id} 0 -501` in Redis to keep each timeline capped at 500 entries.
+   - If the author has **> 50,000 followers** (a celebrity), the worker **stops** — it only updates a small `author_posts:{author_id}` sorted set (last 100 posts) and never writes to millions of followers.
+
+**Read path (opening the feed):**
+
+1. The **Feed API** reads `limit` post IDs strictly older than `cursor` from the reader's Redis sorted set (`timeline:{user_id}`).
+2. In parallel, it fetches the list of **celebrities** the reader follows (usually 0–20 accounts, cached in Redis) and pulls their recent post IDs from `author_posts:{celeb_id}`.
+3. It **k-way merges** the cached timeline with the celebrity post IDs, deduplicates, applies the optional ranking step, and slices the top `limit` IDs.
+4. Finally, it **hydrates** those 20 post IDs (and their unique author profiles) via batch lookup against a Post Cache (`MGET`) with fallback to the Post DB, and returns the page with `next_cursor`.
+
+## Going deeper: fan-out strategies and the hybrid split
+
+Choosing when to assemble the feed is the centrepiece of this design. Compare the three approaches:
+
+| Strategy | Write cost | Read cost | Failure mode |
+| --- | --- | --- | --- |
+| **Fan-out on write** (push) | $O(\text{followers})$ — catastrophic for celebrities | $O(1)$ single Redis ZSET read | Hot celebrity clogs workers for minutes; wasted writes to dormant users |
+| **Fan-out on read** (pull) | $O(1)$ single post insert | $O(\text{followees})$ scatter-gather across shards | Slow p99 when a user follows 2,000 accounts |
+| **Hybrid (threshold)** | Bounded at ≤ 50k active followers per post | 1 ZSET read + small merge of followed celebs | Slightly more read-path code; threshold needs tuning |
+
+This is the classic [prepared in advance](/learn/caching/prepared-in-advance) trade-off. Why does the hybrid threshold work so cleanly? Follower counts follow a steep power law: well over 99% of accounts have fewer than 50,000 followers, so almost all posts fan out cheaply in milliseconds. The remaining < 0.1% of celebrity accounts are merged at read time, and because most readers follow only a handful of celebrities, merging 5–20 small sorted sets in memory takes under 5 milliseconds.
+
+**Skip dormant users during fan-out:** if a user hasn't opened the app in 30 days, don't maintain their Redis timeline at all. When they eventually return, the Feed API detects a cache miss and rebuilds their top 500 entries once via fan-out on read. That cuts both Redis memory and fan-out write traffic by more than half.
+
+### Cursor pagination, never `OFFSET`
+
+Never paginate a live feed with `OFFSET 20 LIMIT 20`. While a user reads page 1, three new posts arrive at the top; page 2 then shifts by three rows and shows three duplicates. Instead, pass an opaque **keyset cursor** encoding `(created_at_ms, post_id)` of the last item returned, and fetch entries strictly before that tuple.
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class PostRef:
+    created_at_ms: int
+    post_id: int
+    author_id: str
+
+
+def merge_feed_page(
+    cached_timeline: list[PostRef],
+    celebrity_posts: list[list[PostRef]],
+    cursor: tuple[int, int] | None,
+    limit: int,
+) -> tuple[list[PostRef], tuple[int, int] | None]:
+    """Merge precomputed timeline with followed celebrities using keyset pagination."""
+    seen: set[int] = set()
+    candidates: list[PostRef] = []
+
+    for source in [cached_timeline, *celebrity_posts]:
+        for ref in source:
+            if ref.post_id in seen:
+                continue
+            if cursor is not None and (ref.created_at_ms, ref.post_id) >= cursor:
+                continue
+            seen.add(ref.post_id)
+            candidates.append(ref)
+
+    candidates.sort(key=lambda p: (p.created_at_ms, p.post_id), reverse=True)
+    page = candidates[:limit]
+    next_cursor = (page[-1].created_at_ms, page[-1].post_id) if len(page) == limit else None
+    return page, next_cursor
+```
+
+```python check
+cached = [
+    PostRef(1000, 10, "bob"),
+    PostRef(900, 9, "carol"),
+    PostRef(700, 7, "bob"),
+]
+celeb_a = [
+    PostRef(950, 11, "taylor"),
+    PostRef(800, 8, "taylor"),
+]
+celeb_b = [
+    PostRef(950, 12, "nasa"),   # same timestamp as post 11; tie-break by post_id
+    PostRef(900, 9, "carol"),   # duplicate should be ignored
+]
+
+page1, cursor1 = merge_feed_page(cached, [celeb_a, celeb_b], cursor=None, limit=3)
+assert [p.post_id for p in page1] == [10, 12, 11]
+assert cursor1 == (950, 11)
+
+# New post arrives at t=1100 while reader scrolls; cursor prevents duplicates!
+cached_with_new = [PostRef(1100, 15, "bob"), *cached]
+page2, cursor2 = merge_feed_page(cached_with_new, [celeb_a, celeb_b], cursor=cursor1, limit=3)
+assert [p.post_id for p in page2] == [9, 8, 7]
+assert cursor2 == (700, 7)
+
+page3, cursor3 = merge_feed_page(cached_with_new, [celeb_a, celeb_b], cursor=cursor2, limit=3)
+assert page3 == []
+assert cursor3 is None
+```
+
+## Going deeper: caching, hydration, and the ranking seam
+
+**Store IDs in timelines, not full post bodies.** If a post has 50,000 followers and we copy its 1 kB JSON body into 50,000 timelines, one post consumes 50 MB of RAM — and editing or deleting that post requires hunting down 50,000 copies. Storing only the 8-byte `post_id` and hydrating the 20 visible posts from a shared `post:{id}` cache means:
+
+- A deletion or edit only invalidates **one** `post:{id}` key (the hydrator silently skips deleted IDs).
+- Timeline memory stays tiny and predictable.
+
+**Leaving a clean ranking seam:** when product asks to move from reverse-chronological to a ranked feed, the storage layer does not change at all. Insert a three-stage pipeline inside the Feed API:
+
+1. **Candidate generation:** pull the top ~200 recent post IDs (cached timeline + followed celebrities + optional out-of-network recommendations).
+2. **Scoring:** hydrate lightweight features (author affinity, post age, engagement counts) and pass the 200 candidates to a stateless ranking service.
+3. **Re-ranking and filtering:** apply diversity rules (no three consecutive posts from the same author), strip muted/blocked accounts, and return the top 20.
+
+<Callout kind="trap">
+Fanning out into a user's timeline on `follow` synchronously during the HTTP request. If someone follows 10 accounts in a row during onboarding, backfilling all their posts synchronously stalls the API. Instead, mark the follow row committed and backfill the last ~20 posts asynchronously — or let the next feed read merge newly followed accounts on the fly.
+</Callout>
+
+## Wrap up
+
+**What fails first?** At 10× traffic (350,000 feed QPS), two hotspots emerge: **celebrity `author_posts` keys** in Redis (every follower reads the same key) and **Post Cache keys** for viral posts. Replicate hot Redis keys across read replicas and add a tiny 5-second in-process L1 cache on Feed API servers for viral post bodies and celebrity post lists.
+
+**How would we notice?** Track feed read p99 latency (alert > 200 ms), fan-out queue consumer lag (alert if > 5 seconds behind), Redis timeline cache hit ratio, and empty-feed error rate.
+
+**Interviewer pushback:**
+
+- *"What happens when a user unfollows someone or deletes a post?"* — For a **deleted post**, mark `deleted_at` in the Post DB and delete the single `post:{id}` cache entry; the hydrator filters out missing posts on read so we never need to scrub 50,000 timelines. For an **unfollow**, filter out posts whose `author_id` is no longer in the user's cached following set (or async-trim their ZSET in the background).
+- *"What if a normal user with 49,000 followers goes viral and crosses 50,000 overnight?"* — Keep the celebrity classification dynamic with hysteresis (promote to celebrity above 50,000 followers, demote only below 40,000 to avoid flapping). Once promoted, the Feed API automatically includes them in the reader's celebrity list on the next read.
+- *"What if the Redis timeline cluster loses a shard?"* — Redis timelines are a **derived cache**, never the source of truth. On a shard miss, the Feed API falls back to fan-out on read from `posts` read replicas (capped at the user's 100 most recently active followees to protect the DB) and refills the new Redis shard lazily.

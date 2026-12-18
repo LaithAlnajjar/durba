@@ -44,9 +44,9 @@ Where the build stands. Updated with each finished piece; details are in the git
   you would try. What is due also shows on home and on the roadmap, where it is the first next step.
 - **System design.** `/design` is a second track beside the algorithms. 11 topics with 38 chapters: the
   design interview, seven topics for whole systems (goals, requests, data,
-  scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Seven
-  problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications, and
-  the rate limiter as a class and as a service. A problem has a clock with a plan, answers you would get
+  scaling, caching, queues, operations) and three topics for classes (objects, SOLID, testing). Nine
+  problems to practise: URL shortener, deck of cards, export jobs, parking lot, email notifications,
+  rate limiter as a class and as a service, nearby places, and Splitwise. A problem has a clock with a plan, answers you would get
   from the interviewer, a worked design to open stage by stage, and a scorecard (0, 1 or 2 points for
   each thing) saved to the account. The code in it runs in the tests, and the SQL was run on Postgres by
   hand.
@@ -78,12 +78,10 @@ Started on 2026-12-12, each in its own session:
 1. **Deployment.** Pick a cheap host with HTTPS, so the app is usable online and installs on a phone. Then a
    production compose file, Caddy and nightly backups.
 2. **Guide coverage.** Done: top-down DP has its own place in DP foundations, and a check per topic lists the
-   ideas a guide must teach. It found 12 missing and 11 thin concepts. The three core ones are fixed: common
-   design patterns, rate limiting and load balancers. The rest, none of them core, are ranked in
-   [COVERAGE.md](COVERAGE.md). Pick which to write.
-3. **Design.** More detail in the houses and the home page, and a navbar that is clearly a bar, with a logo mark
-   and aligned items. Directions on the canvas first.
-4. **Repository.** A new name, a check for secrets and licences, then public if it's safe.
+   ideas a guide must teach. All 363 concepts across 43 topics are now taught (0 thin, 0 missing in
+   [COVERAGE.md](COVERAGE.md)), with all guides, cheat sheets, practice lists, glossary and walkthroughs audited.
+3. **Design.** Done: richer houses, home page, navbar, arched-window logo mark, and regenerated PWA/Apple PNG icons.
+4. **Repository.** Public-repo audit done ([public-repo-audit.md](../public-repo-audit.md)): zero secrets in git history, third-party font & library notices added, and manual checklist ready before flipping public.
 
 After deployment: importing NeetCode progress (R5), the only requirement in scope that isn't built. It needs a
 real export to build against.

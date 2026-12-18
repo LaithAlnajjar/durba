@@ -148,9 +148,7 @@ function order(n: number, edges: number[][]): number[] {
           free.length
             ? `${list(free)} waited only for this, so now ${free.length > 1 ? "they're" : "it's"} free.`
             : '',
-          still.length
-            ? `${list(still)} still ${still.length > 1 ? 'have' : 'has'} to wait.`
-            : '',
+          still.length ? `${list(still)} still ${still.length > 1 ? 'have' : 'has'} to wait.` : '',
           after.length ? '' : 'Nothing waits for it.',
         ]
           .filter(Boolean)

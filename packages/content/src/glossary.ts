@@ -78,7 +78,8 @@ export const glossary: Term[] = [
   {
     word: 'circuit breaker',
     also: ['circuit breakers'],
-    meaning: 'A guard that stops calling a failing service for a while instead of waiting on timeouts.',
+    meaning:
+      'A guard that stops calling a failing service for a while instead of waiting on timeouts.',
     href: '/learn/operations/when-a-part-is-slow',
   },
   {
@@ -135,7 +136,8 @@ export const glossary: Term[] = [
   {
     word: 'Fenwick tree',
     also: ['Fenwick trees'],
-    meaning: 'An array of power-of-two block sums that answers prefix sums and updates in O(log n).',
+    meaning:
+      'An array of power-of-two block sums that answers prefix sums and updates in O(log n).',
     href: '/learn/range-trees/fenwick-trees',
   },
   {
@@ -152,7 +154,8 @@ export const glossary: Term[] = [
   {
     word: 'heap',
     also: ['heaps', 'min-heap', 'max-heap'],
-    meaning: 'A complete binary tree in a list that always keeps the smallest or largest item on top.',
+    meaning:
+      'A complete binary tree in a list that always keeps the smallest or largest item on top.',
     href: '/learn/heaps/how-a-heap-works',
   },
   {
@@ -169,7 +172,8 @@ export const glossary: Term[] = [
   {
     word: 'index',
     also: ['indexes'],
-    meaning: 'A sorted lookup structure on one or more database columns so queries avoid full scans.',
+    meaning:
+      'A sorted lookup structure on one or more database columns so queries avoid full scans.',
     href: '/learn/data-modelling/indexes',
   },
   {
@@ -186,7 +190,8 @@ export const glossary: Term[] = [
   },
   {
     word: 'lazy propagation',
-    meaning: 'Recording a range update on a segment tree node and pushing it to children only when needed.',
+    meaning:
+      'Recording a range update on a segment tree node and pushing it to children only when needed.',
     href: '/learn/range-trees/segment-trees',
   },
   {
@@ -216,7 +221,8 @@ export const glossary: Term[] = [
   },
   {
     word: 'outbox',
-    meaning: 'A table written in the same database transaction as the change so an event is never lost.',
+    meaning:
+      'A table written in the same database transaction as the change so an event is never lost.',
     href: '/learn/queues/saved-but-never-sent',
   },
   {
@@ -227,7 +233,8 @@ export const glossary: Term[] = [
   },
   {
     word: 'path compression',
-    meaning: 'Pointing visited nodes directly toward their root during Union-Find lookups to keep trees flat.',
+    meaning:
+      'Pointing visited nodes directly toward their root during Union-Find lookups to keep trees flat.',
     href: '/learn/union-find/compression-and-rank',
   },
   {

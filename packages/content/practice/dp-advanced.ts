@@ -46,7 +46,8 @@ export const dpAdvanced: TopicPractice = {
         },
         {
           slug: 'stone-game',
-          lesson: 'Your lead is the pile you take minus the other player’s best lead on what remains',
+          lesson:
+            'Your lead is the pile you take minus the other player’s best lead on what remains',
           summary:
             'Two players take turns and take a pile from either end of a row. Both play as well as possible. Does the first one win?',
           example: { input: 'piles = [5, 3, 4, 5]', output: 'true' },

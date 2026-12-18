@@ -234,7 +234,9 @@ function OpenExercise({
   const weightOf = (weight: number) => changeWeight(session, weight, exercise.repMin);
   const { unit } = entry;
   const card = useRef<HTMLElement>(null);
-  useEffect(() => card.current?.scrollIntoView({ block: 'nearest' }), []);
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   return (
     <section ref={card} className="health-card log-card" aria-label={exercise.name}>

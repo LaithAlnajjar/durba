@@ -87,8 +87,9 @@ export function PrayerTimes({ log, today }: { log: HealthLog; today: string }) {
         <b className="tabular-nums">{clock(times.maghrib, city)}</b>.
       </p>
       <p className="health-note">
-        Worked out from the sun: Fajr at 18° below the horizon, Maghrib at sunset. Your mosque’s
-        times may differ by a minute or two.{' '}
+        Worked out from the sun: Fajr at 18° below the horizon, Maghrib at sunset
+        {place.maghribDelay ? ` and ${place.maghribDelay} minutes, as published there` : ''}. Your
+        mosque’s times may differ by a minute or two.{' '}
         <button type="button" className="health-text !min-h-0" onClick={() => setPicking(true)}>
           Change city
         </button>

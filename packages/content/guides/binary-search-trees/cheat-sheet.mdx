@@ -103,21 +103,29 @@ function remove(node: TreeNode | null, value: number): TreeNode | null {
 
 ```python check
 tree = tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5])
-assert fits(tree)
+assert fits(tree) and fits(None)
+assert not fits(tree_from([8, 3, 12, 1, 6, 5, 14])) and not fits(tree_from([2, 2]))
 assert [largest_up_to(tree, n) for n in (0, 7, 20)] == [None, 6, 14]
+assert tree_to_array(delete(tree, 99)) == [8, 3, 12, 1, 6, None, 14, None, None, 5]
 assert tree_to_array(delete(tree, 8)) == [12, 3, 14, 1, 6, None, None, None, None, 5]
+assert delete(tree_from([5]), 5) is None
 ```
 
 ```typescript check
 const tree = treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5]);
 assert.ok(fits(tree));
+assert.ok(fits(null));
+assert.ok(!fits(treeFrom([8, 3, 12, 1, 6, 5, 14])));
+assert.ok(!fits(treeFrom([2, 2])));
 assert.deepEqual([0, 7, 20].map((n) => largestUpTo(tree, n)), [undefined, 6, 14]);
+assert.deepEqual(treeToArray(remove(tree, 99)), [8, 3, 12, 1, 6, null, 14, null, null, 5]);
 assert.deepEqual(treeToArray(remove(tree, 8)), [12, 3, 14, 1, 6, null, null, null, null, 5]);
+assert.equal(remove(treeFrom([5]), 5), null);
 ```
 
 ## Costs
 
-Find, insert and delete: $O(h)$. The k-th smallest: $O(h + k)$. Checking the whole tree: $O(n)$. The height $h$ is $\log n$ when balanced, and $n$ when values arrived in sorted order.
+Find, insert and delete: $O(h)$ time ($O(1)$ space iteratively, $O(h)$ recursively). The k-th smallest: $O(h + k)$ time and $O(h)$ space. Checking the whole tree: $O(n)$ time and $O(h)$ space. The height $h$ is $\log n$ when balanced, and $n$ when values arrived in sorted order.
 
 ## Test these
 

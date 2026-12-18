@@ -58,7 +58,8 @@ people.sort((a, b) => a.age - b.age || a.name.localeCompare(b.name));
 assert.deepEqual(people.map((p) => p.name), ['Lin', 'Omar', 'Ana']);
 ```
 
-The `||` reads as "if the ages are equal, compare the names".
+The `||` reads as "if the ages are equal, compare the names". JavaScript's `sort` is **stable** (since ES2019),
+so items that compare equal keep their original order.
 
 ### The grid trap
 
@@ -149,8 +150,10 @@ for (let head = 0; head < queue.length; head++) {
 assert.deepEqual(order, [1, 2, 3, 4]);
 ```
 
-Each item is added once and read once, so the whole run is linear. This shape is all you need for a
-[breadth-first search](/learn/graph-traversal).
+Each item is added once and read once, so the whole run is linear. The trade-off is that already-read items
+stay in the array until the function returns, so space scales with the total number of pushes rather than the
+peak queue size. For a [breadth-first search](/learn/graph-traversal), every node is pushed at most once anyway,
+so this shape is all you need.
 
 ## A heap
 
@@ -225,6 +228,9 @@ const out: number[] = [];
 while (smallestFirst.size > 0) out.push(smallestFirst.pop() as number);
 assert.deepEqual(out, [1, 1, 2, 4, 5, 6, 9]);
 assert.equal(smallestFirst.pop(), undefined);
+smallestFirst.push(42);
+assert.equal(smallestFirst.pop(), 42);
+assert.equal(smallestFirst.size, 0);
 ```
 
 You say which of two items goes first, so the same class works for the largest first or for objects. Don't try to

@@ -72,12 +72,16 @@ function hasCloseDuplicate(nums: number[], k: number): boolean {
 assert has_close_duplicate([4, 1, 2, 4], 3) is True
 assert has_close_duplicate([4, 1, 2, 4], 2) is False
 assert has_close_duplicate([1, 1], 0) is False
+assert has_close_duplicate([], 3) is False
+assert has_close_duplicate([9], 1) is False
 ```
 
 ```typescript check
 assert.equal(hasCloseDuplicate([4, 1, 2, 4], 3), true);
 assert.equal(hasCloseDuplicate([4, 1, 2, 4], 2), false);
 assert.equal(hasCloseDuplicate([1, 1], 0), false);
+assert.equal(hasCloseDuplicate([], 3), false);
+assert.equal(hasCloseDuplicate([9], 1), false);
 ```
 
 The set never holds repeats, because we return as soon as one turns up. So its size is the number of positions it covers.
@@ -130,12 +134,16 @@ function findRearrangements(text: string, word: string): number[] {
 ```python check
 assert find_rearrangements("cbaebabacd", "abc") == [0, 6]
 assert find_rearrangements("abab", "ab") == [0, 1, 2]
+assert find_rearrangements("abc", "abc") == [0]
+assert find_rearrangements("aaa", "b") == []
 assert find_rearrangements("a", "abc") == []
 ```
 
 ```typescript check
 assert.deepEqual(findRearrangements('cbaebabacd', 'abc'), [0, 6]);
 assert.deepEqual(findRearrangements('abab', 'ab'), [0, 1, 2]);
+assert.deepEqual(findRearrangements('abc', 'abc'), [0]);
+assert.deepEqual(findRearrangements('aaa', 'b'), []);
 assert.deepEqual(findRearrangements('a', 'abc'), []);
 ```
 
@@ -153,7 +161,7 @@ A common follow-up is "can you avoid comparing all 26?" Yes: keep a number `matc
 
 ## Mistakes people make
 
-- **Reading the answer too early.** Until `k` items are in, the window isn't full.
+- **Reading the answer too early.** Until `k` items are in, the window isn't full (and if `k > len(nums)`, no window ever fills).
 - **Starting the best at 0.** With negative numbers the best total can be below 0. Start with the first full window.
 - **Removing the wrong item.** It's `nums[right - k]`, the one just outside.
 - **Counts that stay in the map at 0**, which makes two equal windows look different.

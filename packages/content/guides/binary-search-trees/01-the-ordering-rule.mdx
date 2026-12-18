@@ -63,7 +63,7 @@ assert.ok(!find(tree, 7));
 assert.ok(!find(null, 1));
 ```
 
-There's no recursion here, and none is needed. You only ever go to **one** side, so nothing has to be remembered for the way back.
+There's no recursion here, and none is needed. You only ever go to **one** side, so nothing has to be remembered for the way back — that makes iterative search $O(1)$ extra memory.
 
 <Callout kind="invariant">
 If the value is in the tree, it's in the part below the current node. Everything else has been ruled out by a comparison.
@@ -121,16 +121,20 @@ function rangeSum(node: TreeNode | null, low: number, high: number): number {
 ```python check
 tree = tree_from([8, 3, 12, 1, 6, None, 14, None, None, 5])
 assert range_sum(tree, 4, 12) == 8 + 6 + 5 + 12
+assert range_sum(tree, 5, 5) == 5
+assert range_sum(tree, 20, 30) == 0
 assert range_sum(None, 0, 9) == 0
 ```
 
 ```typescript check
 const sample = treeFrom([8, 3, 12, 1, 6, null, 14, null, null, 5]);
 assert.equal(rangeSum(sample, 4, 12), 8 + 6 + 5 + 12);
+assert.equal(rangeSum(sample, 5, 5), 5);
+assert.equal(rangeSum(sample, 20, 30), 0);
 assert.equal(rangeSum(null, 0, 9), 0);
 ```
 
-The 1 is never visited. Node 3 is too small, so only its right side is worth a look.
+The 1 is never visited. Node 3 is too small, so only its right side is worth a look. In the worst case (when every value falls in range), this visits all $n$ nodes in $O(n)$ time and $O(h)$ call-stack space.
 
 **Where do two values meet?** In an ordinary tree you [ask both sides](/learn/binary-trees/lowest-common-ancestor). Here the values tell you. While both are smaller than the node, go left. While both are larger, go right. As soon as they part, or one of them **is** the node, this is the lowest common ancestor.
 
@@ -172,6 +176,8 @@ assert.equal(meetingPoint(bst, 1, 5).val, 3);
 assert.equal(meetingPoint(bst, 5, 14).val, 8);
 assert.equal(meetingPoint(bst, 3, 5).val, 3);
 ```
+
+That runs in $O(h)$ time and $O(1)$ extra space, assuming both `p` and `q` exist in the tree. (If either might be missing, search for them first.)
 
 ## The nearest value
 
@@ -215,15 +221,19 @@ function balanced(nums: number[]): TreeNode | null {
 
 ```python check
 assert tree_to_array(balanced([1, 3, 5, 6, 8, 12, 14])) == [6, 3, 12, 1, 5, 8, 14]
+assert tree_to_array(balanced([5])) == [5]
+assert tree_to_array(balanced([1, 2])) == [1, None, 2]
 assert balanced([]) is None
 ```
 
 ```typescript check
 assert.deepEqual(treeToArray(balanced([1, 3, 5, 6, 8, 12, 14])), [6, 3, 12, 1, 5, 8, 14]);
+assert.deepEqual(treeToArray(balanced([5])), [5]);
+assert.deepEqual(treeToArray(balanced([1, 2])), [1, null, 2]);
 assert.equal(balanced([]), null);
 ```
 
-The two halves differ in size by at most one, at every node. So the tree is as low as it can be.
+The two halves differ in size by at most one, at every node. So the tree is as low as it can be. Building it visits each number once in $O(n)$ time, using $O(\log n)$ call-stack space on top of the $O(n)$ tree itself.
 
 ## Mistakes people make
 

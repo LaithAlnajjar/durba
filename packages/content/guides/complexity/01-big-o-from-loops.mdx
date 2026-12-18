@@ -39,10 +39,14 @@ function total(nums: number[]): number {
 
 ```python check
 assert total([4, 1, 6]) == 11
+assert total([]) == 0
+assert total([-3, 3]) == 0
 ```
 
 ```typescript check
 assert.equal(total([4, 1, 6]), 11);
+assert.equal(total([]), 0);
+assert.equal(total([-3, 3]), 0);
 ```
 
 Call the length of the list $n$. The line inside the loop runs $n$ times. The lines outside run once each.
@@ -112,10 +116,16 @@ function countEqualPairs(nums: number[]): number {
 
 ```python check
 assert count_equal_pairs([2, 5, 2, 2]) == 3
+assert count_equal_pairs([]) == 0
+assert count_equal_pairs([7]) == 0
+assert count_equal_pairs([1, 2, 3]) == 0
 ```
 
 ```typescript check
 assert.equal(countEqualPairs([2, 5, 2, 2]), 3);
+assert.equal(countEqualPairs([]), 0);
+assert.equal(countEqualPairs([7]), 0);
+assert.equal(countEqualPairs([1, 2, 3]), 0);
 ```
 
 The inner loop gets shorter each time: $n-1$ steps, then $n-2$, down to 0. Added up, that is
@@ -152,12 +162,16 @@ function halvings(n: number): number {
 </CodePair>
 
 ```python check
+assert halvings(1) == 0
+assert halvings(15) == 3
 assert halvings(16) == 4
 assert halvings(1_000_000) == 19
 assert halvings(2_000_000) == 20
 ```
 
 ```typescript check
+assert.equal(halvings(1), 0);
+assert.equal(halvings(15), 3);
 assert.equal(halvings(16), 4);
 assert.equal(halvings(1_000_000), 19);
 assert.equal(halvings(2_000_000), 20);
@@ -165,7 +179,8 @@ assert.equal(halvings(2_000_000), 20);
 
 For 16 this takes 4 steps: 8, 4, 2, 1. For a million it takes only 19, and for two million it takes 20.
 **Doubling the input adds one step.** This is $O(\log n)$, called **logarithmic**. The logarithm of $n$ is
-simply how many times you can halve $n$ before you reach 1.
+simply how many times you can halve $n$ before you reach 1. Dividing by 3 or 10 instead of 2 only changes
+the step count by a constant factor, so we omit the base and write $O(\log n)$.
 
 Whenever code throws away half of what is left at every step, think $\log n$.
 
@@ -194,6 +209,7 @@ one without looking like it.
 | `nums[1:]`, `nums.slice(1)` | $O(n)$: copies the items |
 | `max(nums)`, `sum(nums)`, `Math.max(...nums)` | $O(n)$ |
 | `nums.insert(0, x)`, `nums.unshift(x)` | $O(n)$: every item moves along by one |
+| `s += ch` inside a loop | $O(k)$ per append for a string of length $k$ ($O(n^2)$ over $n$ characters) |
 | `sorted(nums)`, `nums.sort()` | $O(n \log n)$ |
 
 Here is the trap in action. It looks like one loop:
@@ -222,6 +238,10 @@ and not the input you were given.
 - A few variables: $O(1)$.
 - A copy of the list, or a set that may hold every item: $O(n)$.
 - A grid with a cell for every pair: $O(n^2)$.
+
+Watch for hidden memory too: recursive calls live on the call stack (covered in
+[Recursion cost](/learn/complexity/recursion-cost)), and even in-place sorting uses internal scratch space
+($O(\log n)$ for quicksort, $O(n)$ for Python's Timsort).
 
 Memory is often the price of speed. The slow check for duplicates compares pairs and uses $O(1)$ memory.
 The fast one uses a set and $O(n)$ memory. Name both numbers when you present a solution, and mention the

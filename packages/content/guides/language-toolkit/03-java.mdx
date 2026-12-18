@@ -161,3 +161,8 @@ char letter = (char) ('a' + 2);    // 'c'
 <SelfTest question="How do you make a PriorityQueue that returns the longest word first?">
 `new PriorityQueue<>((a, b) -> Integer.compare(b.length(), a.length()))`. Swapping `a` and `b` turns the order around.
 </SelfTest>
+
+<SelfTest question="Why can (a, b) -> a - b produce the wrong sort order in Java?">
+Because 32-bit `int` subtraction overflows silently. If `a` is `-2_000_000_000` and `b` is `2_000_000_000`, `a - b`
+wraps around to a positive number, putting the smaller value after the larger one. Use `Integer.compare(a, b)`.
+</SelfTest>

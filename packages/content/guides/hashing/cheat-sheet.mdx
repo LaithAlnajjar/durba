@@ -70,6 +70,17 @@ for word in ["tea", "eat", "top"]:
 ```
 
 ```typescript
+// Seen before?
+const seen = new Set<number>();
+let duplicate: number | undefined;
+for (const x of [4, 7, 1, 7]) {
+  if (seen.has(x)) {
+    duplicate = x;
+    break;
+  }
+  seen.add(x);
+}
+
 // Partner
 const position = new Map<number, number>();
 let pair: number[] = [];
@@ -90,7 +101,9 @@ for (const x of 'banana') counts.set(x, (counts.get(x) ?? 0) + 1);
 const groups = new Map<string, string[]>();
 for (const word of ['tea', 'eat', 'top']) {
   const key = [...word].sort().join('');
-  groups.set(key, [...(groups.get(key) ?? []), word]);
+  const group = groups.get(key);
+  if (group) group.push(word);
+  else groups.set(key, [word]);
 }
 ```
 
@@ -101,6 +114,7 @@ assert x is not None and pair == (2, 3) and counts["a"] == 3 and groups == {"aet
 ```
 
 ```typescript check
+assert.equal(duplicate, 7);
 assert.deepEqual(pair, [2, 3]);
 assert.equal(counts.get('a'), 3);
 assert.deepEqual([...groups.keys()], ['aet', 'opt']);

@@ -42,7 +42,7 @@ in. That costs $O(n)$ but happens rarely, so adding a key is still constant on a
 | Memory for $n$ keys | $O(n)$ | $O(n)$ |
 
 The worst case happens when all keys land in the same house and the map turns into a plain list. With a good hash function that's so unlikely that everyone
-works with the expected cost.
+works with the expected cost. Keep one detail in mind: hashing a string or tuple of length $k$ takes $O(k)$ time, not $O(1)$, because every part has to be read to compute the hash.
 
 <Callout kind="interview">
 Say "expected constant time", not just "constant time". It shows you know collisions exist.
@@ -99,7 +99,7 @@ with one question: `n` is a start if `n - 1` is missing.
 There's a loop inside a loop, so is it $O(n^2)$? No. The inner loop runs only from a start, and each number belongs to exactly one run. Over the whole program, the inner loop visits each
 number at most once. The total is $O(n)$.
 
-Loop over the set and not over the original list. If the list contains the same start many times, you would count its run many times.
+Loop over the set and not over the original list. If the list contains the same start many times, you would count its run many times. For an empty list, the loop never runs and `best` stays `0`.
 
 ## How to recognise it
 

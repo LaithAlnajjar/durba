@@ -46,12 +46,18 @@ function bestTradeSlow(prices: number[]): number {
 assert best_trade_slow([5, 3, 8, 2, 4]) == 5
 assert best_trade_slow([9, 6, 4, 1]) == 0
 assert best_trade_slow([7]) == 0
+assert best_trade_slow([]) == 0
+assert best_trade_slow([4, 4, 4]) == 0
+assert best_trade_slow([2, 8]) == 6
 ```
 
 ```typescript check
 assert.equal(bestTradeSlow([5, 3, 8, 2, 4]), 5);
 assert.equal(bestTradeSlow([9, 6, 4, 1]), 0);
 assert.equal(bestTradeSlow([7]), 0);
+assert.equal(bestTradeSlow([]), 0);
+assert.equal(bestTradeSlow([4, 4, 4]), 0);
+assert.equal(bestTradeSlow([2, 8]), 6);
 ```
 
 Describe this to your interviewer even if you don't write it. It does three jobs. It proves you
@@ -100,8 +106,9 @@ along with us.
 
 <Visualizer algo="best-trade" />
 
-Five steps replace ten pairs. For 100,000 days, 100,000 steps replace five billion, and it finishes in a
-fraction of a second.
+Five steps replace ten pairs. On each day we do only two things: compare `price - cheapest` against `best`,
+then update `cheapest` if today's price is lower. For 100,000 days, 100,000 steps replace five billion,
+and it finishes in a fraction of a second.
 
 ### Why it is correct
 

@@ -42,8 +42,8 @@ our trade, these are worth asking:
 
 The same questions work on almost any problem. Look at each part in turn:
 
-- **The input.** Can it be empty? Can it hold duplicates, zeros or negative numbers? Is it sorted? How
-  big can it get?
+- **The input.** Can it be empty? Can it hold duplicates, zeros or negative numbers? Is it sorted? May I
+  modify it in place? How big can it get?
 - **The output.** A value, a position, a list, or true and false? If several answers are correct, does it
   matter which one I return?
 - **No answer.** What should I return when nothing fits?
@@ -85,6 +85,7 @@ run your code against these at the end.
 | `[5, 3, 8, 2, 4]` | 5 | A normal case |
 | `[9, 6, 4, 1]` | 0 | No trade makes money |
 | `[7]` | 0 | There is no later day to sell on |
+| `[]` | 0 | Empty input (if allowed) |
 | `[4, 4, 4]` | 0 | Every price is equal |
 
 ## Watch how you did it

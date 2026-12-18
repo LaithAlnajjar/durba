@@ -28,7 +28,7 @@ A stack whose values only fall (or only rise) is called **monotonic**. You don't
 The stack holds exactly the days that haven't found their answer. From bottom to top, their temperatures never rise.
 </Callout>
 
-**Cost.** There's a `while` in a `for`, but each day is put on once and taken off at most once. So it's $O(n)$ in total.
+**Cost.** There's a `while` in a `for`, but each day is put on once and taken off at most once. So time is $O(n)$ in total, and memory is $O(n)$ in the worst case (when temperatures keep falling and every day stays on the stack).
 
 Store **positions**, not values. You need them to work out the distance, and the value is one lookup away.
 
@@ -82,10 +82,18 @@ function spans(prices: number[]): number[] {
 
 ```python check
 assert spans([100, 80, 60, 70, 60, 75, 85]) == [1, 1, 1, 2, 1, 4, 6]
+assert spans([]) == []
+assert spans([5]) == [1]
+assert spans([5, 5, 5]) == [1, 2, 3]
+assert spans([1, 2, 3, 4]) == [1, 2, 3, 4]
 ```
 
 ```typescript check
 assert.deepEqual(spans([100, 80, 60, 70, 60, 75, 85]), [1, 1, 1, 2, 1, 4, 6]);
+assert.deepEqual(spans([]), []);
+assert.deepEqual(spans([5]), [1]);
+assert.deepEqual(spans([5, 5, 5]), [1, 2, 3]);
+assert.deepEqual(spans([1, 2, 3, 4]), [1, 2, 3, 4]);
 ```
 
 The days taken off are gone for good. Is that all right? Yes: today is at least as expensive as they were, and more recent. Any later day that could look past today could look past them too.
@@ -132,14 +140,18 @@ function countGroups(target: number, positions: number[], speeds: number[]): num
 ```python check
 assert count_groups(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]) == 3
 assert count_groups(10, [3], [3]) == 1
+assert count_groups(10, [], []) == 0
+assert count_groups(10, [0, 4], [5, 3]) == 1  # both arrive at time 2.0
 ```
 
 ```typescript check
 assert.equal(countGroups(12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]), 3);
 assert.equal(countGroups(10, [3], [3]), 1);
+assert.equal(countGroups(10, [], []), 0);
+assert.equal(countGroups(10, [0, 4], [5, 3]), 1); // both arrive at time 2
 ```
 
-It's usually listed as a stack problem, with the groups on the stack. But only the top is ever compared and nothing below is used again, so a single variable does it. It's good to notice that.
+It's usually listed as a stack problem, with the groups on the stack. But only the top is ever compared and nothing below is used again, so a single variable does it. Sorting dominates the cost: $O(n \log n)$ time and $O(n)$ space. It's good to notice that.
 
 ## The largest rectangle
 
@@ -157,10 +169,10 @@ That's the previous smaller and the next smaller one, for every bar. And a singl
 At the end, some bars are still open. The trick is to pretend there's one more bar with height 0. It's lower than all others, so it closes them, and you don't need a second loop.
 
 <Callout kind="trap">
-The width isn't `right - position of the bar`. The bars between the new top and this one were taller and have been taken off, but the rectangle runs through them too. So it begins right **after** the new top.
+The width isn't `right - position of the bar`. The bars between the new top and this one were taller and have been taken off, but the rectangle runs through them too. So it begins right **after** the new top: `width = right - stack[-1] - 1` when the stack isn't empty, or `right` when it is (meaning the rectangle reaches all the way to index 0).
 </Callout>
 
-This is among the hardest standard questions. If you get it in an interview, first say the sentence about the rectangle being as high as some bar. Everything else follows from it.
+If two bars have the same height, popping on `>=` or `>` both give the right maximum: with `>=`, the earlier bar closes early, and the later equal bar inherits its full width to the left. This is among the hardest standard questions. If you get it in an interview, first say the sentence about the rectangle being as high as some bar. Everything else follows from it.
 
 ## How to recognise it
 

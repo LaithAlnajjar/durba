@@ -168,7 +168,9 @@ assert smallest == 1 and peek == 2
 
 Two habits help. For the **largest** item, store negative numbers and flip the sign when you take them out. To
 keep extra information, push a tuple such as `(distance, name)`. Tuples compare by their first part, then by
-the second if the first is equal. [Heaps](/learn/heaps) has the rest.
+the second if the first is equal. If the second part isn't comparable (like a `ListNode` or `TreeNode`), add a
+tiebreaker counter in between, such as `(node.val, idx, node)`, so Python never compares two nodes directly.
+[Heaps](/learn/heaps) has the rest.
 
 ## Sorting by your own rule
 
@@ -224,8 +226,9 @@ Python has no list or map that stays sorted while you change it. LeetCode lets y
 
 ## Where Python bites
 
-- **`//` rounds down, not towards zero.** `-7 // 2` is `-4`. Java gives `-3`. If a problem asks you to cut off the
-  decimals, write `int(-7 / 2)`.
+- **`//` rounds down, not towards zero, and `%` matches the divisor's sign.** `-7 // 2` is `-4` (Java gives
+  `-3`; write `int(-7 / 2)` to cut off decimals), while `-7 % 3` is `2` (always non-negative for a positive
+  divisor).
 - **`is` is not `==`.** `is` asks whether two names point to the same object. Use it for `None` and `==` for
   everything else.
 - **Deep recursion fails.** Python stops after about 1,000 nested calls. Mention it when the depth could reach the
@@ -234,7 +237,7 @@ Python has no list or map that stays sorted while you change it. LeetCode lets y
   list. Use `path=None` and create the list inside.
 
 ```python check
-assert -7 // 2 == -4 and int(-7 / 2) == -3
+assert -7 // 2 == -4 and int(-7 / 2) == -3 and -7 % 3 == 2
 ```
 
 <Callout kind="interview">

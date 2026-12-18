@@ -84,14 +84,20 @@ function canCarry(trips: number[][], seats: number): boolean {
 ```python check
 assert can_carry([[2, 1, 5], [3, 3, 7]], 4) is False
 assert can_carry([[2, 1, 5], [3, 5, 7]], 3) is True
+assert can_carry([], 0) is True
+assert can_carry([[5, 0, 1000]], 5) is True
+assert can_carry([[5, 0, 1]], 4) is False
 ```
 
 ```typescript check
 assert.equal(canCarry([[2, 1, 5], [3, 3, 7]], 4), false);
 assert.equal(canCarry([[2, 1, 5], [3, 5, 7]], 3), true);
+assert.equal(canCarry([], 0), true);
+assert.equal(canCarry([[5, 0, 1000]], 5), true);
+assert.equal(canCarry([[5, 0, 1]], 4), false);
 ```
 
-With trips from 1 to 5 and from 5 to 7, the first group leaves before the second gets in. Both changes land on position 5 and are added together, so the order within a position doesn't matter.
+With trips from 1 to 5 and from 5 to 7, the first group leaves before the second gets in. Both changes land on position 5 and are added together, so the order within a position doesn't matter. With $t$ trips and a road of length $L$ (here $1{,}000$), this runs in $O(t + L)$ time and $O(L)$ memory.
 
 ## When the positions are huge
 

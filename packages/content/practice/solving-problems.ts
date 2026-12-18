@@ -27,7 +27,7 @@ export const solvingProblems: TopicPractice = {
         },
         {
           slug: 'sign-of-the-product-of-an-array',
-          lesson: 'Ask whether you need the whole result or only part of it',
+          lesson: 'Track only the sign instead of multiplying everything and risking overflow',
           summary:
             'Imagine multiplying all the numbers in a list. Return 1 if the result would be positive, -1 if negative and 0 if it would be zero.',
           example: {

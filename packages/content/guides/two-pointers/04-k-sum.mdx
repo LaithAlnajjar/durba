@@ -43,6 +43,8 @@ The sorted order offers two cheap shortcuts. They don't change the complexity, b
 - If the fixed number is above 0, stop. Everything to its right is above 0 too, so no sum can reach 0.
 - If the fixed number plus the two smallest after it is already above 0, stop as well.
 
+Watch out when the target isn't 0: for a negative target such as `-10`, stopping when `nums[i] > target` is a bug (for example, `[-5, -4, -1]` sums to `-10` even though `-5 > -10`). For a general target and $k$ numbers, the safe early exit is `nums[i] * k > target` (or checking the sum of the $k$ smallest remaining values against `target`).
+
 ## Four, five, any number
 
 For four numbers, fix two and run two pointers: $O(n^3)$. In general, fixing $k - 2$ numbers gives $O(n^{k-1})$. Instead of writing more and more nested loops, let the function call itself with one number fewer, until only two are left:
@@ -116,13 +118,18 @@ function kSum(nums: number[], target: number, k: number): number[][] {
 assert k_sum([2, -3, 1, -1, -1, 0, 4], 0, 3) == [[-3, -1, 4], [-3, 1, 2], [-1, -1, 2], [-1, 0, 1]]
 assert k_sum([1, 0, -1, 0, -2, 2], 0, 4) == [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
 assert k_sum([2, 2, 2, 2, 2], 8, 4) == [[2, 2, 2, 2]]
+assert k_sum([0, 0, 0, 0], 0, 3) == [[0, 0, 0]]
 assert k_sum([1], 1, 3) == []
+assert k_sum([], 0, 3) == []
 ```
 
 ```typescript check
 assert.deepEqual(kSum([2, -3, 1, -1, -1, 0, 4], 0, 3), [[-3, -1, 4], [-3, 1, 2], [-1, -1, 2], [-1, 0, 1]]);
 assert.deepEqual(kSum([1, 0, -1, 0, -2, 2], 0, 4), [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]);
+assert.deepEqual(kSum([2, 2, 2, 2, 2], 8, 4), [[2, 2, 2, 2]]);
+assert.deepEqual(kSum([0, 0, 0, 0], 0, 3), [[0, 0, 0]]);
 assert.deepEqual(kSum([1], 1, 3), []);
+assert.deepEqual(kSum([], 0, 3), []);
 ```
 
 Note `i > start` and not `i > 0`. Inside a deeper search, the first number is allowed to equal the one fixed before it. That's what makes (2, 2, 2, 2) possible.

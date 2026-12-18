@@ -31,7 +31,7 @@ Each bracket goes on once and comes off at most once, so it's $O(n)$ time and $O
 
 ## You already have one
 
-A list is a stack, if you only touch its end. Both operations cost $O(1)$ ([on average](/learn/complexity/amortised-cost)):
+A list is a stack, if you only touch its end. Both operations cost $O(1)$ ([amortised](/learn/complexity/amortised-cost)):
 
 | | Python | TypeScript |
 |---|---|---|
@@ -113,6 +113,7 @@ for (const v of [5, 3, 7, 3]) s.push(v);
 assert.equal(s.getMin(), 3);
 s.pop();
 s.pop();
+assert.equal(s.getMin(), 3);
 assert.equal(s.top(), 3);
 s.pop();
 assert.equal(s.getMin(), 5);
@@ -173,12 +174,16 @@ function decode(text: string): string {
 assert decode("3[a2[c]]") == "accaccacc"
 assert decode("2[abc]3[cd]ef") == "abcabccdcdcdef"
 assert decode("10[a]") == "a" * 10
+assert decode("") == ""
+assert decode("abc") == "abc"
 ```
 
 ```typescript check
 assert.equal(decode('3[a2[c]]'), 'accaccacc');
 assert.equal(decode('2[abc]3[cd]ef'), 'abcabccdcdcdef');
 assert.equal(decode('10[a]'), 'aaaaaaaaaa');
+assert.equal(decode(''), '');
+assert.equal(decode('abc'), 'abc');
 ```
 
 On `3[a2[c]]`:
@@ -194,7 +199,7 @@ On `3[a2[c]]`:
 | `]` | "acc" | 0 | ("", 3) |
 | `]` | "accaccacc" | 0 | |
 
-`times * 10 + digit` is there for numbers with more than one digit. It's easy to forget.
+`times * 10 + digit` is there for numbers with more than one digit. It's easy to forget. Also watch the complexity: repeated nesting can grow the result much faster than the input, so time and space are proportional to the **output** length, not just the input length.
 
 This is exactly what your computer does when a function calls itself. It sets aside the variables of the outer call, and continues with them later. That pile is even called the [call stack](/learn/recursion), and you can always replace recursion with a stack of your own.
 
@@ -248,12 +253,16 @@ function evaluate(tokens: string[]): number {
 assert evaluate(["4", "13", "5", "/", "+"]) == 6
 assert evaluate(["2", "7", "-"]) == -5
 assert evaluate(["-7", "2", "/"]) == -3
+assert evaluate(["42"]) == 42
+assert evaluate(["-3", "4", "*"]) == -12
 ```
 
 ```typescript check
 assert.equal(evaluate(['4', '13', '5', '/', '+']), 6);
 assert.equal(evaluate(['2', '7', '-']), -5);
 assert.equal(evaluate(['-7', '2', '/']), -3);
+assert.equal(evaluate(['42']), 42);
+assert.equal(evaluate(['-3', '4', '*']), -12);
 ```
 
 **The first one you take off is the right-hand number.** With plus, it doesn't matter. With minus and divide, it does.

@@ -62,11 +62,15 @@ function groupByCounts(words: string[]): string[][] {
 ```python check
 assert group_by_counts(["tea", "pot", "eat", "top", "ant"]) == [["tea", "eat"], ["pot", "top"], ["ant"]]
 assert len(group_by_counts(["abbbbbbbbbbb", "aaaaaaaaaaab"])) == 2
+assert group_by_counts([]) == []
+assert group_by_counts(["", ""]) == [["", ""]]
 ```
 
 ```typescript check
 assert.deepEqual(groupByCounts(['tea', 'pot', 'eat', 'top', 'ant']), [['tea', 'eat'], ['pot', 'top'], ['ant']]);
 assert.equal(groupByCounts(['abbbbbbbbbbb', 'aaaaaaaaaaab']).length, 2);
+assert.deepEqual(groupByCounts([]), []);
+assert.deepEqual(groupByCounts(['', '']), [['', '']]);
 ```
 
 For short words, sorting is simpler and just as fast in practice. Mention the counting version when words can be long.
@@ -105,7 +109,14 @@ def same_shape(a: str, b: str) -> bool:
 
 ```typescript
 function shape(word: string): string {
-  return [...word].map((letter) => word.indexOf(letter)).join(',');
+  const first = new Map<string, number>();
+  const parts: number[] = [];
+  for (let i = 0; i < word.length; i++) {
+    const letter = word[i];
+    if (!first.has(letter)) first.set(letter, i);
+    parts.push(first.get(letter)!);
+  }
+  return parts.join(',');
 }
 
 const sameShape = (a: string, b: string): boolean => shape(a) === shape(b);
@@ -116,12 +127,16 @@ const sameShape = (a: string, b: string): boolean => shape(a) === shape(b);
 ```python check
 assert shape("egg") == (0, 1, 1)
 assert same_shape("egg", "add") and not same_shape("foo", "bar") and not same_shape("badc", "baba")
+assert same_shape("", "") and not same_shape("a", "aa")
 ```
 
 ```typescript check
 assert.equal(shape('egg'), '0,1,1');
 assert.equal(sameShape('egg', 'add'), true);
+assert.equal(sameShape('foo', 'bar'), false);
 assert.equal(sameShape('badc', 'baba'), false);
+assert.equal(sameShape('', ''), true);
+assert.equal(sameShape('a', 'aa'), false);
 ```
 
 People often solve this with one map from letters of `a` to letters of `b`, and forget the other direction. For "badc" and "baba", that map has no conflict: b → b, a → a, d → b, c → a. But b and d both became b, which isn't allowed. The shape

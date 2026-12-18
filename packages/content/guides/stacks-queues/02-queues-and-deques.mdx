@@ -101,6 +101,8 @@ q = RingQueue(3)
 assert [q.enqueue(v) for v in (1, 2, 3, 4)] == [True, True, True, False]
 assert q.dequeue() == 1 and q.enqueue(5)
 assert [q.dequeue() for _ in range(4)] == [2, 3, 5, None]
+single = RingQueue(1)
+assert single.enqueue(9) is True and single.enqueue(8) is False and single.dequeue() == 9 and single.dequeue() is None
 ```
 
 ```typescript check
@@ -109,6 +111,11 @@ assert.deepEqual([1, 2, 3, 4].map((v) => q.enqueue(v)), [true, true, true, false
 assert.equal(q.dequeue(), 1);
 assert.equal(q.enqueue(5), true);
 assert.deepEqual([q.dequeue(), q.dequeue(), q.dequeue(), q.dequeue()], [2, 3, 5, null]);
+const single = new RingQueue(1);
+assert.equal(single.enqueue(9), true);
+assert.equal(single.enqueue(8), false);
+assert.equal(single.dequeue(), 9);
+assert.equal(single.dequeue(), null);
 ```
 
 The remainder (`%`) does the going round: in a ring of 3, the place after 2 is $(2 + 1) \bmod 3 = 0$.
@@ -189,23 +196,28 @@ class QueueFromStacks {
 ```python check
 t = QueueFromStacks()
 t.push(1); t.push(2)
-assert t.pop() == 1
+assert t.peek() == 1 and t.pop() == 1
 t.push(3)
 assert [t.pop(), t.pop()] == [2, 3]
+t.push(4)
+assert t.pop() == 4
 ```
 
 ```typescript check
 const t = new QueueFromStacks();
 t.push(1);
 t.push(2);
+assert.equal(t.peek(), 1);
 assert.equal(t.pop(), 1);
 t.push(3);
 assert.deepEqual([t.pop(), t.pop()], [2, 3]);
+t.push(4);
+assert.equal(t.pop(), 4);
 ```
 
 **Why only when it's empty?** If you poured earlier, newer items would land on top of older ones, and the order would be broken.
 
-**What does it cost?** A single `pop` can take $O(n)$, when everything is poured over. But each item is poured **once** in its life: on, over, off. Spread over all operations, that's $O(1)$ each. It's the same argument as for the [growing array](/learn/complexity/amortised-cost), and explaining it is what the question is for.
+**What does it cost?** A single `pop` can take $O(n)$, when everything is poured over. But each item is poured **once** in its life: pushed onto `inbox`, moved to `outbox`, popped from `outbox`. Spread over all operations, that's **amortised $O(1)$** per operation (with $O(n)$ memory). It's the same argument as for the [growing array](/learn/complexity/amortised-cost), and explaining it is what the question is for.
 
 ## How to recognise it
 
@@ -226,12 +238,12 @@ assert.deepEqual([t.pop(), t.pop()], [2, 3]);
 - A queue serves the oldest, and a stack the newest.
 - Never remove from the front of a plain list. Use a deque, or a front position.
 - A ring uses its places again, with the help of the remainder.
-- Two stacks make a queue at $O(1)$ on average.
+- Two stacks make a queue at amortised $O(1)$ per operation.
 
 </Takeaways>
 
 <SelfTest question="How do you count the calls in the last 3,000 milliseconds, if you're told the time of each call as it comes in?">
-Keep a queue of times. Add the new one at the back, and remove from the front while the oldest is more than 3,000 older. The length of the queue is the answer. Each time is added and removed once, so it's $O(1)$ on average.
+Keep a queue of times. Add the new one at the back, and remove from the front while the oldest is more than 3,000 older. The length of the queue is the answer. Each time is added and removed once, so it's amortised $O(1)$ per call.
 </SelfTest>
 
 <SelfTest question="Can you build a stack out of a single queue?">

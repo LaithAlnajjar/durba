@@ -26,10 +26,36 @@ const BACK: [Muscle, string][] = [
   ['calves', 'M50 168c-5-2-9 0-10 5-1 9 1 16 4 21 3 1 5 0 6-3 1-8 1-16 0-23z'],
 ];
 
+export type Side = 'front' | 'back';
+const SIDES = { front: FRONT, back: BACK };
+
 /** A small body with an exercise's muscles lit, from the side that shows the first one. */
 export function Body({ muscles, className }: { muscles: Muscle[]; className?: string }) {
   const [main] = muscles;
-  const side = main && !FRONT.some(([m]) => m === main) ? BACK : FRONT;
+  const side = main && !FRONT.some(([m]) => m === main) ? 'back' : 'front';
+  return (
+    <Figure
+      side={side}
+      className={className}
+      fill={(m) => (muscles.includes(m) ? 'var(--muscle-on)' : 'var(--muscle)')}
+    />
+  );
+}
+
+/** One side of a body, each muscle in its own colour. Muscles can be tapped when `onMuscle` is given. */
+export function Figure({
+  side,
+  fill,
+  className,
+  chosen,
+  onMuscle,
+}: {
+  side: Side;
+  fill: (muscle: Muscle) => string;
+  className?: string;
+  chosen?: Muscle;
+  onMuscle?: (muscle: Muscle) => void;
+}) {
   return (
     <svg viewBox="14 0 92 232" aria-hidden="true" className={className}>
       <g fill="var(--skin)">
@@ -37,15 +63,23 @@ export function Body({ muscles, className }: { muscles: Muscle[]; className?: st
         <path d="M54 28h12v10H54z" />
         <Both d={SHAPE} />
       </g>
-      {side.map(([muscle, d]) => (
-        <g key={muscle} fill={muscles.includes(muscle) ? 'var(--muscle-on)' : 'var(--muscle)'}>
+      {SIDES[side].map(([muscle, d]) => (
+        // The list beside the body does the same for keyboards and screen readers.
+        // biome-ignore lint/a11y/noStaticElementInteractions: a shape can't be a button
+        <g
+          key={muscle}
+          fill={fill(muscle)}
+          stroke={chosen === muscle ? 'var(--ink)' : undefined}
+          strokeWidth={chosen === muscle ? 2 : undefined}
+          className={onMuscle && 'cursor-pointer'}
+          onClick={onMuscle && (() => onMuscle(muscle))}
+        >
           <Both d={d} />
         </g>
       ))}
     </svg>
   );
 }
-
 function Both({ d }: { d: string }) {
   return (
     <>

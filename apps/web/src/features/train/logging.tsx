@@ -3,6 +3,7 @@
 import type { Exercise, HealthLog, Workout } from '@lt/shared';
 import { Check, Pencil, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { shortDate } from '@/shared/dates';
 import { muscleNames } from '@/shared/health/exercises';
 import { finish, keepSession } from '@/shared/health/health';
 import { advice, timesDone } from '@/shared/health/progression-rules';
@@ -12,6 +13,7 @@ import {
   changeReps,
   changeWeight,
   currentSet,
+  doLater,
   finishSession,
   fixSet,
   isDone,
@@ -22,6 +24,7 @@ import {
   removeSet,
   type Session,
   type SessionExercise,
+  swapExercise,
 } from '@/shared/health/session-rules';
 import { repsText, weightText } from '@/shared/health/text';
 import { Body } from './body';
@@ -41,7 +44,7 @@ export function Logging({
   onFinished: (workout: Workout) => void;
 }) {
   const [past, setPast] = useState<Session[]>([]);
-  const [view, setView] = useState<'list' | 'add' | 'edit' | 'leave'>('list');
+  const [view, setView] = useState<'list' | 'add' | 'swap' | 'edit' | 'leave'>('list');
 
   /** Makes a step that Undo takes back. */
   function step(next: Session) {
@@ -64,6 +67,20 @@ export function Logging({
   const open = session.open === null ? undefined : session.exercises[session.open];
   const openedExercise = open && exerciseOf(open.exerciseId);
 
+  if (view === 'swap' && session.open !== null) {
+    const index = session.open;
+    return (
+      <PickExercise
+        exercises={log.exercises}
+        taken={session.exercises.map((e) => e.exerciseId)}
+        onPick={(exercise) => {
+          step(swapExercise(session, index, exercise, log));
+          setView('list');
+        }}
+        onClose={() => setView('list')}
+      />
+    );
+  }
   if (view === 'add') {
     return (
       <PickExercise
@@ -95,6 +112,7 @@ export function Logging({
             Finish
           </button>
         </div>
+        {session.past && <p className="health-note -mt-1">{shortDate(session.startedAt)}</p>}
         <ol
           className="log-marks"
           aria-label={`${session.exercises.filter(isDone).length} of ${session.exercises.length} exercises done`}
@@ -142,6 +160,12 @@ export function Logging({
               step={step}
               onEdit={() => setView('edit')}
               onRemove={() => step(removeExercise(session, i))}
+              onSwap={() => setView('swap')}
+              onLater={
+                session.exercises.some((e, j) => j !== i && !isDone(e))
+                  ? () => step(doLater(session, i))
+                  : undefined
+              }
             />
           );
         }
@@ -186,6 +210,8 @@ function OpenExercise({
   step,
   onEdit,
   onRemove,
+  onSwap,
+  onLater,
 }: {
   exercise: Exercise;
   entry: SessionExercise;
@@ -194,6 +220,8 @@ function OpenExercise({
   step: (next: Session) => void;
   onEdit: () => void;
   onRemove: () => void;
+  onSwap: () => void;
+  onLater?: () => void;
 }) {
   const current = currentSet(session);
   const set = entry.sets[current];
@@ -329,12 +357,22 @@ function OpenExercise({
             Did it, didn’t count
           </button>
         )}
-        {!begun && (
-          <button type="button" className="health-text text-muted" onClick={onRemove}>
+      </div>
+      {!begun && (
+        <div className="flex justify-between gap-3 border-t border-line text-muted">
+          <button type="button" className="health-text" onClick={onSwap}>
+            Swap
+          </button>
+          {onLater && (
+            <button type="button" className="health-text" onClick={onLater}>
+              Do it later
+            </button>
+          )}
+          <button type="button" className="health-text" onClick={onRemove}>
             Not today
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

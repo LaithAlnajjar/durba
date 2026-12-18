@@ -1,6 +1,6 @@
 # Health stage 1: build plan
 
-> Status: approved 2026-12-17. Parts 1 to 3 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
+> Status: approved 2026-12-17. Parts 1 to 4 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
 
 **Goal:** from 1 January, a full gym session is logged in Durba, with no signal, without opening Notes.
 
@@ -102,8 +102,11 @@ share more than half of their exercises are taken as the same one, so the plan c
 its workouts. They also give the first session numbers to beat. They become the start of the history, and can be deleted
 once part 4 shows it.
 
-**Left for part 4 from the logging screen:** changing the order of exercises, and changing a plan workout. Until then you
-can add an exercise to today's workout, or leave one out with "Not today".
+**In a workout,** an exercise can be swapped for another or done later, which moves it after the others still to do.
+A saved workout can be opened again to fix a number. It keeps its date.
+
+**The Train page's other views** (exercises, one exercise, workouts, one workout, the plan) change only the address, as
+`/train?show=exercise&id=…`. The page stays the same, so they work offline, and the phone's back gesture works.
 
 ## Checks
 

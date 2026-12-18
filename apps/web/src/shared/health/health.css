@@ -76,6 +76,7 @@
   color: var(--ink);
   font-size: 1rem;
   min-height: 3rem;
+  padding-inline: 0.75rem;
 }
 /* A button that is only words, with room around it for a thumb. */
 .health-text {

@@ -6,6 +6,7 @@ import {
   changeReps,
   changeWeight,
   currentSet,
+  doLater,
   finishSession,
   fixSet,
   logSet,
@@ -13,8 +14,10 @@ import {
   openExercise,
   removeExercise,
   removeSet,
+  reopen,
   type Session,
   startSession,
+  swapExercise,
 } from './session-rules';
 
 const exercise = (id: string): Exercise => ({
@@ -163,4 +166,54 @@ it('saves only what you did, ending at the last set', () => {
       { exerciseId: 'curl', unit: 'lb', sets: sets([null, null]), note: '' },
     ],
   });
+});
+
+it('swaps an exercise for today, with as many sets', () => {
+  const session = swapExercise(start(), 0, exercise('dip'), log);
+  expect(session.exercises.map((e) => e.exerciseId)).toEqual(['dip', 'curl']);
+  expect(show(session)).toBe('20x8 20x8');
+  expect(session.open).toBe(0);
+});
+
+it('moves an exercise after the others still to do', () => {
+  let session = startSession(
+    {
+      id: null,
+      name: 'Any',
+      exercises: ['row', 'curl', 'dip'].map((exerciseId) => ({ exerciseId, sets: 1 })),
+    },
+    log,
+    'today',
+    now,
+  );
+  session = logSet(openExercise(session, 2), now);
+  session = doLater(openExercise(session, 0), 0);
+  expect(session.exercises.map((e) => e.exerciseId)).toEqual(['curl', 'row', 'dip']);
+  expect(session.open).toBe(0);
+});
+
+it('reopens a saved workout to fix it, and keeps when it ended', () => {
+  const [saved] = log.workouts;
+  if (!saved) throw new Error('no workout');
+  let session = reopen(saved);
+  expect(show(session)).toBe('90x11* 90x9*');
+  session = changeReps(fixSet(openExercise(session, 0), 1), 10);
+  session = addSet(openExercise(logSet(session, later), 0));
+  session = logSet(session, later);
+  expect(finishSession(session)).toEqual({
+    planWorkoutId: 'upper',
+    name: 'Upper',
+    startedAt: saved.startedAt,
+    finishedAt: saved.finishedAt,
+    exercises: [
+      { exerciseId: 'row', unit: 'lb', note: '', sets: sets([90, 11], [90, 10], [90, 10]) },
+      { exerciseId: 'dip', unit: 'lb', note: '', sets: sets([20, 8]) },
+    ],
+  });
+});
+
+it('keeps the time of the last set when a set is fixed afterwards', () => {
+  let session = logSet(start(), now);
+  session = logSet(changeReps(fixSet(session, 0), 12), later);
+  expect(session.lastSetAt).toBe(now.toISOString());
 });

@@ -1,4 +1,12 @@
-import type { Exercise, HealthLog, Plan, WeightUnit, WorkoutInput, WorkoutSet } from '@lt/shared';
+import type {
+  Exercise,
+  HealthLog,
+  Plan,
+  WeightUnit,
+  Workout,
+  WorkoutInput,
+  WorkoutSet,
+} from '@lt/shared';
 import { startingSets, timesDone } from './progression-rules';
 
 /** A set of a workout in progress. Until it's done, its numbers are only a suggestion. */
@@ -27,6 +35,8 @@ export interface Session {
   open: number | null;
   /** Which set of the open exercise is being fixed after it was done. */
   fixing: number | null;
+  /** A workout from an earlier day, opened to fix it. It keeps the time it ended. */
+  past?: boolean;
 }
 
 /** Sets to plan for an exercise you have never done. */
@@ -72,6 +82,50 @@ export function addExercise(session: Session, exercise: Exercise, log: HealthLog
     exercises: [...session.exercises, sessionExercise(exercise, log, sets)],
     open: session.exercises.length,
     fixing: null,
+  };
+}
+
+/** Changes an exercise for another one, for today only, as when a machine is taken. */
+export function swapExercise(
+  session: Session,
+  index: number,
+  exercise: Exercise,
+  log: HealthLog,
+): Session {
+  const sets = session.exercises[index]?.sets.length ?? SETS;
+  const exercises = session.exercises.map((e, i) =>
+    i === index ? sessionExercise(exercise, log, sets) : e,
+  );
+  return { ...session, exercises, open: index, fixing: null };
+}
+
+/** Moves an exercise after the others still to do, and opens the next one. */
+export function doLater(session: Session, index: number): Session {
+  const later = session.exercises[index];
+  if (!later) return session;
+  const others = session.exercises.filter((_, i) => i !== index);
+  const lastToDo = others.findLastIndex((e) => !isDone(e));
+  const exercises = others.toSpliced(lastToDo + 1, 0, later);
+  return { ...session, exercises, open: firstToDo(exercises, index), fixing: null };
+}
+
+/** A saved workout, opened again to fix it. */
+export function reopen(workout: Workout): Session {
+  return {
+    id: workout.id,
+    planWorkoutId: workout.planWorkoutId,
+    name: workout.name,
+    startedAt: workout.startedAt,
+    lastSetAt: workout.finishedAt,
+    exercises: workout.exercises.map(({ exerciseId, unit, sets }) => ({
+      exerciseId,
+      unit,
+      from: sets,
+      sets: sets.map((set) => ({ ...set, done: true })),
+    })),
+    open: null,
+    fixing: null,
+    past: true,
   };
 }
 
@@ -135,7 +189,7 @@ export function logSet(session: Session, now: Date): Session {
       return newWeight && !set.done && done?.reps != null ? { ...set, reps: done.reps } : set;
     });
   });
-  return openNext({ ...next, fixing: null, lastSetAt: now.toISOString() }, session.open);
+  return openNext({ ...next, fixing: null, lastSetAt: endOf(session, now) }, session.open);
 }
 
 /** You did the rest of the exercise, but didn't count. */
@@ -144,8 +198,12 @@ export function logUncounted(session: Session, now: Date): Session {
   const next = changeSets(session, (sets) =>
     sets.map((set) => (set.done ? set : { ...set, reps: null, done: true })),
   );
-  return openNext({ ...next, fixing: null, lastSetAt: now.toISOString() }, session.open);
+  return openNext({ ...next, fixing: null, lastSetAt: endOf(session, now) }, session.open);
 }
+
+/** A workout from another day keeps its end, and so does fixing a set. */
+const endOf = ({ past, fixing, lastSetAt }: Session, now: Date) =>
+  past || (fixing !== null && lastSetAt) ? lastSetAt : now.toISOString();
 
 export function addSet(session: Session): Session {
   const next = changeSets(session, (sets) => {

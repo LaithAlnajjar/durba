@@ -1,7 +1,7 @@
 import type { Exercise, Muscle, Workout } from '@lt/shared';
 import { expect, it } from 'vitest';
 import { dayOfDate } from './days';
-import { leastTrained, muscleSets, shade } from './muscle-rules';
+import { leastTrained, muscleExercises, muscleSets, shade } from './muscle-rules';
 
 const exercise = (id: string, ...muscles: Muscle[]): Exercise => ({
   id,
@@ -53,4 +53,25 @@ it('names the muscles that got the least', () => {
 
 it('has three shades', () => {
   expect([0, 1, 5, 6, 20].map(shade)).toEqual(['none', 'some', 'some', 'plenty', 'plenty']);
+});
+
+it('says which exercises trained a muscle, the most first', () => {
+  const press = exercise('press', 'chest', 'triceps');
+  const pressdown = exercise('pressdown', 'triceps');
+  const found = muscleExercises(
+    'triceps',
+    [press, pressdown, exercise('row', 'back')],
+    [
+      workout('2027-01-10', 'press', 10),
+      workout('2027-01-09', 'pressdown', 10, 9),
+      workout('2027-01-08', 'pressdown', null),
+      workout('2027-01-08', 'row', 10),
+      workout('2027-01-01', 'press', 10, 10, 10),
+    ],
+    dayOfDate('2027-01-10'),
+  );
+  expect(found).toEqual([
+    { exercise: pressdown, sets: 2 },
+    { exercise: press, sets: 1 },
+  ]);
 });

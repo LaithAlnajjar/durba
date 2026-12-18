@@ -1,24 +1,32 @@
 'use client';
 
-import type { HealthLog, Workout } from '@lt/shared';
+import type { HealthLog, Plan, Workout } from '@lt/shared';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { shortDate } from '@/shared/dates';
 import { keepSession, useHealth } from '@/shared/health/health';
-import { nextWorkout } from '@/shared/health/plan-rules';
+import { nextWorkout, thisWeek } from '@/shared/health/plan-rules';
 import { type Session, startSession } from '@/shared/health/session-rules';
+import { whenText } from '@/shared/health/text';
+import { dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
+import { BodyMap } from './body-map';
+import { ExerciseList, ExercisePage } from './exercises';
 import { Finished } from './finished';
 import { Logging } from './logging';
 import { Paste } from './paste';
+import { PlanEditor } from './plan-editor';
 import { Sending } from './sending';
+import { go, home, useView } from './use-view';
+import { WorkoutList, WorkoutPage } from './workouts';
 
 /**
  * Everything about training on one page. A workout opens in place, so starting one never waits for a
- * page to load.
+ * page to load, and the other views only change the address.
  */
 export function Train() {
   const { state, log, session } = useHealth();
+  const view = useView();
   const [finished, setFinished] = useState<{ workout: Workout; session: Session }>();
   const [pasting, setPasting] = useState(false);
 
@@ -45,14 +53,25 @@ export function Train() {
     );
   }
   if (pasting) return <Paste log={log} onClose={() => setPasting(false)} />;
+  if (state === 'ready') {
+    if (view.show === 'exercises') return <ExerciseList log={log} />;
+    if (view.show === 'exercise') return <ExercisePage id={view.id} log={log} />;
+    if (view.show === 'workouts') return <WorkoutList log={log} />;
+    if (view.show === 'workout') return <WorkoutPage id={view.id} log={log} />;
+    if (view.show === 'plan') return <PlanEditor log={log} />;
+  }
 
+  const today = dayOf(new Date());
+  const week = thisWeek(log.plan, log.workouts, today);
   return (
     <main id="main" aria-busy={state === 'loading'}>
       <header className="health-top">
         <h1>Train</h1>
-        <Link href="/" className="health-text grid place-items-center text-muted">
-          Durba
-        </Link>
+        {state === 'ready' && log.plan.workouts.length > 0 && (
+          <span className="text-muted">
+            {week.done} of {week.planned} this week
+          </span>
+        )}
       </header>
       {state === 'visitor' && <SignInTo>log your workouts</SignInTo>}
       {state === 'offline' && (
@@ -60,28 +79,40 @@ export function Train() {
       )}
       {state === 'ready' && <Start log={log} onPaste={() => setPasting(true)} />}
       <Sending />
+      <Link href="/" className="health-text mt-6 inline-flex items-center text-muted">
+        Durba home
+      </Link>
     </main>
   );
 }
 
 function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
   const { plan, workouts } = log;
+  const today = dayOf(new Date());
   const next = nextWorkout(plan, workouts);
-  const start = (workout: Parameters<typeof startSession>[0]) =>
+  const start = (
+    workout: Pick<Plan['workouts'][number], 'name' | 'exercises'> & { id: string | null },
+  ) => {
+    home();
     keepSession(startSession(workout, log, crypto.randomUUID(), new Date()));
-  const lastDone = (id: string) => workouts.find((w) => w.planWorkoutId === id);
-  const about = (workout: typeof next) => {
-    const last = workout && lastDone(workout.id);
-    return last ? `Last done ${shortDate(last.finishedAt)}` : 'Not done yet';
+  };
+  const about = (id: string) => {
+    const last = workouts.find((w) => w.planWorkoutId === id);
+    return last ? whenText(last.startedAt, today) : 'Not done yet';
+  };
+  const lastDone = (id: string) => {
+    const when = about(id);
+    if (when === 'Not done yet') return when;
+    return `Last done ${['Today', 'Yesterday'].includes(when) ? when.toLowerCase() : when}`;
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {next ? (
         <button type="button" className="train-next" onClick={() => start(next)}>
           <span>
             <b>{next.name}</b>
-            {about(next)}
+            {next.exercises.length === 0 ? 'No exercises yet' : lastDone(next.id)}
           </span>
           <span className="train-start">Start</span>
         </button>
@@ -98,54 +129,70 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
         </section>
       )}
 
-      <section className="mt-5">
-        <h2 className="mb-2">{next ? 'Or another one' : 'Or just start'}</h2>
-        {plan.workouts
-          .filter((w) => w !== next)
-          .map((w) => (
-            <button key={w.id} type="button" className="train-choice" onClick={() => start(w)}>
-              <span>
-                <b>{w.name}</b>
-                <span className="health-note">{about(w)}</span>
-              </span>
-            </button>
-          ))}
-        <button
-          type="button"
-          className="train-choice"
-          onClick={() => start({ id: null, name: 'Workout', exercises: [] })}
-        >
-          <span>
-            <b>Empty workout</b>
-            <span className="health-note">Add exercises as you go</span>
-          </span>
-        </button>
-        {next && (
-          <button type="button" className="train-choice" onClick={onPaste}>
-            <span>
-              <b>Paste a workout</b>
-              <span className="health-note">From your notes</span>
-            </span>
-          </button>
-        )}
-      </section>
-
-      {workouts.length > 0 && (
-        <section className="mt-5">
-          <h2 className="mb-2">Lately</h2>
-          <ul>
-            {workouts.slice(0, 5).map((w) => (
-              <li
+      {plan.workouts.length > 1 && (
+        <section className="health-card !py-1.5" aria-label="Other workouts">
+          {plan.workouts
+            .filter((w) => w !== next)
+            .map((w) => (
+              <button
                 key={w.id}
-                className="flex min-h-11 items-center justify-between border-t border-line px-1"
+                type="button"
+                className="flex min-h-12 w-full items-center gap-2 border-t border-line text-left first:border-0"
+                onClick={() => start(w)}
               >
-                <span>{w.name}</span>
-                <span className="text-muted">{shortDate(w.finishedAt)}</span>
-              </li>
+                <b className="flex-1 font-semibold">{w.name}</b>
+                <span className="text-[0.9375rem] text-muted">{about(w.id)}</span>
+                <ChevronRight size={18} aria-hidden className="text-muted" />
+              </button>
             ))}
-          </ul>
         </section>
       )}
-    </>
+      {plan.workouts.length > 0 && (
+        <div className="-mt-2 flex justify-between gap-3 px-1">
+          <button type="button" className="health-text" onClick={() => go({ show: 'plan' })}>
+            Change the plan
+          </button>
+          <button type="button" className="health-text" onClick={onPaste}>
+            Paste a workout
+          </button>
+        </div>
+      )}
+
+      {workouts.length > 0 && <BodyMap log={log} today={today} />}
+
+      <div className="flex gap-2.5">
+        <button
+          type="button"
+          className="health-plain"
+          onClick={() => start({ id: null, name: 'Workout', exercises: [] })}
+        >
+          Empty workout
+        </button>
+        <button type="button" className="health-plain" onClick={() => go({ show: 'exercises' })}>
+          Exercises
+        </button>
+      </div>
+
+      {workouts.length > 0 && (
+        <section>
+          <h2 className="mb-2">Lately</h2>
+          {workouts.slice(0, 3).map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              className="train-choice"
+              onClick={() => go({ show: 'workout', id: w.id })}
+            >
+              <span>{w.name}</span>
+              <span className="!flex-none text-muted">{whenText(w.startedAt, today)}</span>
+            </button>
+          ))}
+          <button type="button" className="train-choice" onClick={() => go({ show: 'workouts' })}>
+            <span className="font-semibold">All workouts</span>
+            <ChevronRight size={18} aria-hidden className="text-muted" />
+          </button>
+        </section>
+      )}
+    </div>
   );
 }

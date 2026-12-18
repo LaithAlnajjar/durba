@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { ExerciseInput, HealthLog, Plan, WorkoutInput } from '@lt/shared';
+import {
+  DEFAULT_SETTINGS,
+  type ExerciseInput,
+  type HealthLog,
+  type Plan,
+  type WorkoutInput,
+} from '@lt/shared';
 import { expect, it } from 'vitest';
 import { signedIn, useApi, type Visitor } from '../../../test/api';
 
@@ -11,6 +17,14 @@ const NOTHING: HealthLog = {
   plan: { perWeek: null, workouts: [] },
   workouts: [],
   weighIns: [],
+  foods: [],
+  foodEntries: [],
+  days: [],
+  phases: [],
+  settings: DEFAULT_SETTINGS,
+  checkIns: [],
+  runs: [],
+  waists: [],
 };
 
 const bench: ExerciseInput = {
@@ -74,6 +88,7 @@ it('saves everything you log, and returns it unchanged', async () => {
   expect(await logOf(visitor)).toEqual(NOTHING);
   const { ids, plan, workout } = await train(visitor, 'mine');
   expect(await logOf(visitor)).toEqual({
+    ...NOTHING,
     exercises: [{ id: ids.exercise, ...bench, name: 'mine' }],
     plan,
     workouts: [{ id: ids.workout, ...workout }],

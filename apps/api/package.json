@@ -13,6 +13,7 @@
     "user:create": "node --env-file-if-exists=.env -r @swc-node/register src/scripts/create-user.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
     "@lt/shared": "workspace:*",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",

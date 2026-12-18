@@ -1,4 +1,4 @@
-import type { Exercise, HealthLog } from '@lt/shared';
+import { EMPTY_LOG, type Exercise, type HealthLog } from '@lt/shared';
 import { expect, it } from 'vitest';
 import {
   addExercise,
@@ -33,6 +33,7 @@ const exercise = (id: string): Exercise => ({
   hidden: false,
 });
 const log: HealthLog = {
+  ...EMPTY_LOG,
   exercises: [exercise('row'), exercise('curl'), exercise('dip')],
   plan: { perWeek: null, workouts: [] },
   workouts: [

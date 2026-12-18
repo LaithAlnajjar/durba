@@ -9,6 +9,10 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** For reading nutrition labels and estimating meals. Without it, those two say they aren't set up. */
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  /** For USDA FoodData Central. `DEMO_KEY` works, with only a few searches an hour. */
+  USDA_API_KEY: z.string().min(1).default('DEMO_KEY'),
 });
 
 export type Env = z.infer<typeof envSchema>;

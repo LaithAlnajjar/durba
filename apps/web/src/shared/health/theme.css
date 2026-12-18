@@ -20,6 +20,16 @@
   --skin: #383334;
   --muscle: #4a4344;
   --muscle-on: #ffb59e;
+
+  /* Sand is calories, blue is protein. `-text` is for words on the page. */
+  --kcal: #f3cf9b;
+  --on-kcal: #2b1d08;
+  --kcal-text: #f3cf9b;
+  --kcal-dim: #6b5a3f;
+  --protein: #9ed0dc;
+  --on-protein: #0b2329;
+  --protein-text: #9ed0dc;
+  --protein-dim: #3f5b62;
 }
 :root[data-theme="light"]:has(.health) {
   --page: #ffffff;
@@ -39,4 +49,11 @@
   --skin: #e3dbd8;
   --muscle: #cdc3bf;
   --muscle-on: #c2411f;
+
+  --kcal: #f3cf9b;
+  --kcal-text: #8a5a14;
+  --kcal-dim: #f8e6cb;
+  --protein: #9ed0dc;
+  --protein-text: #22687a;
+  --protein-dim: #d3ebf0;
 }

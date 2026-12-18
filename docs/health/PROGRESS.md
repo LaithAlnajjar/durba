@@ -5,20 +5,19 @@ Read this first on every run. Each session works in its own worktree under `.cla
 
 ## Parts
 
-| #   | Part                | Branch                  | State          | Session                                                  |
-| --- | ------------------- | ----------------------- | -------------- | -------------------------------------------------------- |
-| 1   | Shared data         | `feat/health-food-data` | merged         | main                                                     |
-| 2   | Food log and search | `feat/health-food-log`  | in progress    | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
-| 3   | Recipes and labels  | `feat/health-recipes`   | ready to start | card task_8dad7680                                       |
-| 4   | Estimated meals     | `feat/health-estimates` | merged         | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
-| 5   | Lanes on Today      | `feat/health-lanes`     | merged         | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
-| 6   | Goals and fasting   | `feat/health-goals`     | merged         | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
-| 7   | Check-in            | `feat/health-check-in`  | ready to start | card task_c8273367                                       |
-| 8   | Later (stage 4)     | `feat/health-later`     | ready to start | card task_c675a30d                                       |
+| #   | Part                | Branch                  | State  | Session                                                  |
+| --- | ------------------- | ----------------------- | ------ | -------------------------------------------------------- |
+| 1   | Shared data         | `feat/health-food-data` | merged | main                                                     |
+| 2   | Food log and search | `feat/health-food-log`  | merged | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
+| 3   | Recipes and labels  | `feat/health-recipes`   | merged | local_c16df452-8766-4366-9a88-d1f5631983f1               |
+| 4   | Estimated meals     | `feat/health-estimates` | merged | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
+| 5   | Lanes on Today      | `feat/health-lanes`     | merged | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
+| 6   | Goals and fasting   | `feat/health-goals`     | merged | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
+| 7   | Check-in            | `feat/health-check-in`  | merged | local_41a7a1cc-d212-486f-9487-9fda4d8abe79               |
+| 8   | Later (stage 4)     | `feat/health-later`     | merged | local_23c4d945-f18c-4b68-a40f-47f8a5552302               |
 
-Parts 3, 7 and 8 have their briefs written as session cards (ids in the table). The app wouldn't start them from
-a turn that began with a session event, so they wait for a click, or for a run started by Laith's own message, which
-can start them with `start_session` and `proposal_id`.
+**All eight parts are merged into `feat/health-stage-2`.** Lint, types, tests (273 web, 62 API) and the build pass on
+it together, and one look at phone width in dark and light on a separate database found nothing wrong.
 
 ## Migrations to run on the dev database
 
@@ -30,6 +29,9 @@ Run `pnpm db:migrate` once for each, after merging. None have been run on the de
 
 - **Drop the test databases** the sessions left, once they're no longer needed:
   `life_tracker_part4`, `life_tracker_part5`, `life_tracker_part6` (and `life_tracker_test`, from stage 1).
+- **Try on the iPhone:** the barcode camera (the browser pane blocks cameras), a real label and a real meal estimate
+  once the key is set, and a fasting day.
+- **Light-mode lane colours:** paler than Round 4's light boards (see part 5). Say if they should be deeper.
 
 - **`ANTHROPIC_API_KEY`** in `apps/api/.env`, for label photos and estimated meals. Without it they say they aren't
   set up; everything else works.
@@ -90,3 +92,50 @@ Run `pnpm db:migrate` once for each, after merging. None have been run on the de
 - A fast shorter than 10 days holds the target the whole way through.
 - "Lower to 3 a week" remembers the old number only until the page reloads; after that it says what the plan asks now.
 - Fasting mode starts with today to 29 days later as its dates, and asks for the weigh-in moment with nothing picked.
+
+### Part 2, food log and search
+
+- Open Food Facts and USDA are asked at once, 5 s each, and their results take turns (at most 20), so neither hides
+  the other; if one fails the other's still show.
+- Products without calories or protein are left out; kcal is worked out from kJ when that's all there is; per 100 g,
+  kcal is capped at 900 and each nutrient at 100 g, because some products are typed in wrong.
+- USDA search uses only Foundation and SR Legacy foods (plain ingredients), with Atwater calories when the plain
+  figure is missing.
+- Changing an entry's grams scales its own numbers; the food is never read again, so the past doesn't change.
+- Frequent foods are those eaten twice or more at the same meal in the last 60 days.
+- Scanner: `barcode-detector` 3.2.6 with `zxing-wasm` 3.1.9, pinned; the wasm is bundled under `/_next/static/media`, so
+  scanning works offline, and it loads only when the camera opens.
+- Copying between a fasting and a normal day matches the meals up.
+
+### Part 3, recipes and labels
+
+- Claude is asked for the label exactly as printed (per 100 g or per serving, kcal or kJ); the server does the
+  arithmetic, so the numbers aren't left to the model.
+- A reading is refused when 100 g gives more than 950 kcal or more than 105 g of nutrients, a serving has no weight,
+  or the kcal are more than max(30, 25%) from the macros; it is asked again once, then 502. No label in the photo: 422.
+- Checking a label uses the by-hand form, filled in. A recipe's portion is 300 g until changed; "Cooked it again"
+  clears the pot weight and changes the recipe in place.
+
+### Part 7, check-in
+
+- A check-in on day D looks at food from D−7 to D−1, and at weigh-ins up to and including D (morning weigh-ins).
+- The calorie average uses the last 28 days, to match `share = complete ÷ 28`; the 10-of-14 hold uses the last 14.
+- An unusual week's days are left out of the average and the share, but still count for 10-of-14, so one unusual
+  week doesn't also hold the next.
+- Limits apply in order: the 1% floor, the 150 kcal step, then resting energy, which wins if they conflict.
+- The target is rounded to 10, like `targets()`.
+- The sentence explains by weight when the weight points the same way as the change, otherwise by maintenance.
+- A late check-in is keyed by the check-in day and counts as done for 7 days from it.
+
+### Part 8, stage 4
+
+- Runs are logged on Train (`/train?show=run`), sit in the history mixed with workouts, with pace. They don't count
+  towards Today's training marks yet.
+- The rest timer keeps its end time in `lt:rest`, so it survives closing the app; it starts on logging a set, not on
+  fixing one, and says once that it won't ring while the phone is locked.
+- Waist shows on Trend as one quiet line until the first measurement; a reminder after 14 days, only once you've
+  measured before.
+- Prayer times: Fajr at 18° (Jordan's Ministry of Awqaf and the Muslim World League both use it), Maghrib at sunset
+  plus the minutes each country adds (5 for Jordan's cities, 3 for Dubai), kept in the built-in city list. Far north in
+  summer, Fajr falls back to 18/60 of the night. Built-in cities show times in their own time zone. Tests match
+  published times within 3 minutes for Amman, Dubai and London.

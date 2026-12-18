@@ -1,7 +1,8 @@
 # Health Module — Requirements
 
 > Status: v0.1 draft, 2026-12-15. Written from two rounds of questions and a sample of the workout notes.
-> Being built: see the [plan](PLAN.md).
+> Stage 1 is built ([plan](PLAN.md)). Stages 2 to 4 are built on `feat/health-stage-2` ([plan](PLAN-2.md),
+> [progress and decisions](PROGRESS.md)), not yet merged to main or tried on the phone.
 > Working name: **Durba Health**.
 
 ---
@@ -232,16 +233,19 @@ Postgres schema `health`, and features under `apps/web/src/features`.
 
 ## 6. Stages
 
-| Stage                          | Delivers                                                                        | Done when                                             |
-| ------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **0. Hosting**                 | Durba online over HTTPS, with nightly backups                                   | It opens on the phone away from home                  |
-| **1. Train** ([plan](PLAN.md)) | Today, workouts, weight                                                         | A full gym session is logged without Notes            |
-| **2. Food**                    | Goals, food log, lanes on Today, recipes, labels, estimated meals, fasting mode | A week is logged, including a meal out                |
-| **3. Check-in**                | Adaptive target, weekly page, phases history                                    | The first suggestion can be explained in one sentence |
-| **4. Later**                   | Runs, rest timer, waist, prayer-time city                                       | Wanted by then                                        |
+| Stage                           | Delivers                                                                        | Done when                                             |
+| ------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **0. Hosting**                  | Durba online over HTTPS, with nightly backups                                   | It opens on the phone away from home                  |
+| **1. Train** ([plan](PLAN.md))  | Today, workouts, weight                                                         | A full gym session is logged without Notes            |
+| **2. Food** ([plan](PLAN-2.md)) | Goals, food log, lanes on Today, recipes, labels, estimated meals, fasting mode | A week is logged, including a meal out                |
+| **3. Check-in**                 | Adaptive target, weekly page, phases history                                    | The first suggestion can be explained in one sentence |
+| **4. Later**                    | Runs, rest timer, waist, prayer-time city                                       | Wanted by then                                        |
+
+Stages 2 to 4 are built. Two things wait for real use: estimated meals and label photos need `ANTHROPIC_API_KEY`, and
+the barcode camera has only been tried off the phone. Runs don't yet count towards Today's training marks.
 
 The log starts fresh at the **new year**, so stages 0 and 1 come first. Stage 2 should be ready before Ramadan.
-Until stage 3, the target is the starting formula, or a number you type in.
+The target is the starting formula, or a number you type in, until a check-in is accepted.
 
 ## 7. Not planned
 

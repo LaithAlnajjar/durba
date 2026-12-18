@@ -1,6 +1,6 @@
 # Health stages 2 to 4: build plan
 
-> Status: written 2026-12-18, being built. Requirement codes (F1, G2, R5…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
+> Status: written 2026-12-18. All eight parts are built and merged into `feat/health-stage-2` (2026-12-19). Requirement codes (F1, G2, R5…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
 > Progress and every decision taken along the way: [PROGRESS.md](PROGRESS.md). Stage 1: [PLAN.md](PLAN.md).
 
 **Goal:** before Ramadan (about 8 February 2027), a whole week of food is logged in Durba, including a meal out,
@@ -83,6 +83,16 @@ says so in its report, and it is merged first.
 **Links between parts** are plain addresses, so no feature imports another:
 `/food?add=1&meal=…`, `/food/estimate?date=…&meal=…`, `/food/label?barcode=…`, `/food/recipes`, `/goal`,
 `/check-in`.
+
+## What was built, beside the plan
+
+- Each part was built as planned, in the files it owned. The only shared file more than one part changed was
+  `health.module.ts`, one line each.
+- Routes added beside the plan: `GET /health/estimates/ready`; labels answer 422 when the photo shows no label.
+  Estimates and labels are throttled at 20 a minute per account.
+- Runs sit in Train's history but don't count towards Today's training marks yet.
+- Prayer times are worked out in `features/goal/prayer-rules.ts` and shown only on `/goal`, not on Today.
+- The decisions each part took are in [PROGRESS.md](PROGRESS.md).
 
 ## Checks
 

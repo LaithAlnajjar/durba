@@ -5,16 +5,16 @@ Read this first on every run. The plan is [PLAN-2.md](PLAN-2.md). Integration br
 
 ## Parts
 
-| #   | Part                 | Branch                  | State       | Session |
-| --- | -------------------- | ----------------------- | ----------- | ------- |
-| 1   | Shared data          | `feat/health-food-data` | in progress | main    |
-| 2   | Food log and search  | `feat/health-food-log`  | not started |         |
-| 3   | Recipes and labels   | `feat/health-recipes`   | not started |         |
-| 4   | Estimated meals      | `feat/health-estimates` | not started |         |
-| 5   | Lanes on Today       | `feat/health-lanes`     | not started |         |
-| 6   | Goals and fasting    | `feat/health-goals`     | not started |         |
-| 7   | Check-in             | `feat/health-check-in`  | not started |         |
-| 8   | Later (stage 4)      | `feat/health-later`     | not started |         |
+| #   | Part                | Branch                  | State       | Session |
+| --- | ------------------- | ----------------------- | ----------- | ------- |
+| 1   | Shared data         | `feat/health-food-data` | in progress | main    |
+| 2   | Food log and search | `feat/health-food-log`  | not started |         |
+| 3   | Recipes and labels  | `feat/health-recipes`   | not started |         |
+| 4   | Estimated meals     | `feat/health-estimates` | not started |         |
+| 5   | Lanes on Today      | `feat/health-lanes`     | not started |         |
+| 6   | Goals and fasting   | `feat/health-goals`     | not started |         |
+| 7   | Check-in            | `feat/health-check-in`  | not started |         |
+| 8   | Later (stage 4)     | `feat/health-later`     | not started |         |
 
 ## Migrations to run on the dev database
 

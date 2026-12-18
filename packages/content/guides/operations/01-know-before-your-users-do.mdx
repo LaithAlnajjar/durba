@@ -32,7 +32,7 @@ Start at the user's end, with four numbers for each service:
 - **How much** comes in? Requests per second.
 - **How many** fail? As a share.
 - **How long** does it take? As p50 and p99, [not as an average](/learn/design-goals/goals-in-numbers).
-- **How full** is it? The thing that runs out first: connections, memory, the queue's oldest message.
+- **How full** is it? The thing that runs out first: connections, memory, and for queues the **age of the oldest message** (consumer lag), not raw queue depth — 50,000 jobs drained in 3 seconds is healthy, whereas 500 stuck jobs waiting 15 minutes means workers are falling behind.
 
 Then add one or two that only **your** product has. "Tickets sold per minute" is worth more than all the others. If it falls to zero on a Friday evening, something's broken, even when every server says that it's fine.
 

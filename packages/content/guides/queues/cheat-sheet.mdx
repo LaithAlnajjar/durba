@@ -29,4 +29,12 @@ patterns:
     approach: A saga, where each step has a counter-step and the state is stored
     invariant: After a crash you know how far it got
     mistake: Doing something that can't be undone too early
+  - clue: You compute rolling counts, trends or fraud windows over a live event stream
+    approach: Partition an event log by key, aggregate in tumbling/sliding/session windows by event time with watermarks and checkpoints, and upsert to an idempotent sink
+    invariant: Checkpoints bind state and log offsets together so replays never double-count
+    mistake: Grouping by processing time or assuming “exactly once” removes the need for an idempotent sink
+  - clue: Consumer lag climbs faster than workers can drain the queue
+    approach: Scale workers if downstream can handle it, otherwise apply backpressure and shed low-priority work upstream
+    invariant: Unbounded lag turns a queue into a memory/disk outage
+    mistake: Letting the queue grow indefinitely while hoping traffic drops
 ---

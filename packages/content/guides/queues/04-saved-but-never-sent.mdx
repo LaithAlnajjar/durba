@@ -55,7 +55,14 @@ It sends a message and dies before it can mark it as sent. After the restart, it
 
 The same on the other side: the worker writes "message 841 is done" in the same transaction as its own work. That's sometimes called an **inbox**.
 
-Instead of asking the table again and again, the relay can also read the database's own log of changes. It's called **change data capture**. It's quicker, and there's one more thing to run. Start with the table.
+Instead of asking the table again and again, the relay can also read the database's own write-ahead log (WAL). That is **change data capture (CDC)** — tools such as Debezium tail the log and publish every committed outbox or table change to Kafka.
+
+| Approach | Latency | Database load | Operational cost |
+| --- | --- | --- | --- |
+| **Polling outbox** | 100 ms – 1 s | periodic `SELECT` + `UPDATE` on outbox | tiny — plain SQL and one small worker |
+| **Log-based CDC** | tens of ms | near zero (reads replication log) | higher — run and monitor a CDC connector and schema changes |
+
+Start with a polling outbox until poll load or latency actually hurts. And remember that the exact same dual-write hazard applies whenever you update a database **and** a [search index](/learn/data-modelling/indexes#full-text-search-and-inverted-indexes) or a cache: write to the database first, and drive secondary copies from the outbox or CDC stream.
 
 ## Longer stories: several steps, several services
 

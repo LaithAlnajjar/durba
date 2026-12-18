@@ -89,4 +89,38 @@ export const messages: Record<string, Diagram> = {
       { from: 'app', to: 'also' },
     ],
   },
+  'stream-pipeline': {
+    kind: 'parts',
+    label:
+      'A stream worker reads from a partitioned event log, keeps windowed state with periodic checkpoints, and writes idempotently to an output store.',
+    parts: [
+      { id: 'log', title: 'Event log', at: [0, 0.5], look: 'queue', lines: ['partitioned'] },
+      {
+        id: 'worker',
+        title: 'Stream worker',
+        at: [1.05, 0.5],
+        lines: ['windows + state'],
+        here: true,
+      },
+      {
+        id: 'sink',
+        title: 'Output store',
+        at: [2.1, 0.5],
+        look: 'store',
+        lines: ['idempotent sink'],
+      },
+      {
+        id: 'ckpt',
+        title: 'Checkpoints',
+        at: [1.05, 1.75],
+        look: 'store',
+        lines: ['state + offsets'],
+      },
+    ],
+    links: [
+      { from: 'log', to: 'worker', text: 'events' },
+      { from: 'worker', to: 'sink', text: 'upsert' },
+      { from: 'worker', to: 'ckpt', text: 'snapshot', later: true },
+    ],
+  },
 };

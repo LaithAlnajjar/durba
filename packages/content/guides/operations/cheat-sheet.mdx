@@ -29,4 +29,8 @@ patterns:
     approach: Take back the latest change, then ask since when, for whom, and where the time goes
     invariant: The cause explains everything you've seen
     mistake: Fixing the first odd thing you find
+  - clue: The system must survive an entire region going dark
+    approach: Define RPO and RTO, replicate to a standby region, keep DNS TTLs short, and warm cold caches under load shedding
+    invariant: Failover only works if it has been rehearsed and the standby can absorb cold-cache traffic
+    mistake: Assuming DNS switches everyone instantly or forgetting cold caches on the standby primary
 ---

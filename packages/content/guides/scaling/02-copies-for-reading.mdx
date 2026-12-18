@@ -66,6 +66,86 @@ Two data centres, and the line between them is cut. A user writes in one of them
 
 That's the **CAP theorem** without the letters. It only speaks about the time when the line is cut. Choose for each action: a bank transfer refuses, a "like" accepts.
 
+## Leader election and quorums
+
+Saying "a majority agrees on a new primary" hides two of the hardest problems in distributed systems: how a cluster picks **one** leader without split brain, and how replicas agree on the latest value without a single leader at all.
+
+### Picking one leader (Raft intuition)
+
+Consensus protocols such as **Raft** and **Paxos** keep a cluster of $N$ nodes aligned around one leader by dividing time into numbered **terms** (or epochs):
+
+1. **Heartbeats.** While the leader is healthy, it sends periodic heartbeats to every follower.
+2. **Randomised timeout.** If a follower hears nothing for its election timeout — picked randomly, say between 150 ms and 300 ms — it increments the term, votes for itself, and asks every peer for a vote. Randomised timeouts stop two followers from starting at the exact same millisecond and tying forever.
+3. **Majority wins.** Each node votes at most once per term, and only for a candidate whose log is at least as up to date as its own. A candidate becomes leader only with a **majority** ($\lfloor N/2 \rfloor + 1$).
+
+Why does a majority prevent two leaders? Because **any two majorities of $N$ nodes must share at least one node**, and that node can only vote for one candidate in a given term.
+
+### Stopping zombie leaders with fencing tokens
+
+Electing a new leader isn't enough by itself. Suppose the old leader didn't crash — it froze for 15 seconds during a garbage-collection pause or network hiccup. The cluster detects silence and elects a new leader in term 5. Then the old leader wakes up, still convinced it is the leader of term 4, and sends an outdated write straight to storage.
+
+The fix is a **fencing token**: a number that strictly increases with every new leader (its term or epoch). Every write carries the leader's token, and the storage layer remembers the highest token it has ever seen. Any write with a smaller token is rejected on arrival.
+
+<Diagram id="fencing-token" caption="The storage layer checks the token on every write, so a paused old leader cannot overwrite a newer leader's work." />
+
+<Callout kind="invariant">
+A leader's lease is only a hint; the storage layer checking a monotonic fencing token is what actually stops split brain.
+</Callout>
+
+### Quorum reads and writes ($W + R > N$)
+
+Some databases (Cassandra, DynamoDB-style clusters) skip a single leader per shard and let any replica coordinate reads and writes. Each key is copied to $N$ nodes:
+
+- A write succeeds once **$W$** nodes store it.
+- A read asks **$R$** nodes and returns the value with the newest timestamp or version.
+
+Whenever **$W + R > N$**, the set of nodes that received the write and the set of nodes you read from **must overlap** on at least one node — so the reader is guaranteed to see the latest version.
+
+<Diagram id="quorum-overlap" caption="With N = 3, W = 2 and R = 2, Node B sits in both sets, so the reader always sees v2." />
+
+| Setting ($N = 3$) | Reads | Writes | Fault tolerance |
+| --- | --- | --- | --- |
+| **$W = 2, R = 2$** | medium | medium | survives 1 dead node for both reads and writes |
+| **$W = 3, R = 1$** | fastest | slowest | **any** dead node blocks writes |
+| **$W = 1, R = 3$** | slowest | fastest | **any** dead node blocks reads |
+| **$W = 1, R = 1$** | fastest | fastest | no overlap ($1 + 1 \le 3$): eventual consistency |
+
+Watch out for **strict vs sloppy quorums**. A *strict* quorum rejects a write if fewer than $W$ of the key's $N$ home nodes are reachable. A *sloppy* quorum accepts the write on a healthy stand-in node (*hinted handoff*) to stay available during a network partition, forwarding it home later — which temporarily breaks the $W + R > N$ guarantee until the home node recovers.
+
+### Why clusters use 3 or 5 nodes, not 4
+
+Adding a fourth node to a 3-node cluster sounds safer, yet it actually makes resilience **worse**:
+
+| Nodes ($N$) | Majority needed | Dead nodes tolerated |
+| --- | --- | --- |
+| 3 | 2 | **1** |
+| 4 | 3 | **1** (no extra safety, higher failure surface) |
+| 5 | 3 | **2** |
+| 6 | 4 | **2** |
+| 7 | 4 | **3** |
+
+```python check
+quorum = lambda n: n // 2 + 1
+tolerated = lambda n: n - quorum(n)
+assert [(n, quorum(n), tolerated(n)) for n in (3, 4, 5, 6, 7)] == [
+    (3, 2, 1),
+    (4, 3, 1),
+    (5, 3, 2),
+    (6, 4, 2),
+    (7, 4, 3),
+]
+assert 2 + 2 > 3 and not (1 + 1 > 3)
+```
+
+A 4-node cluster still only survives 1 dead node, while forcing every write to wait for 3 acknowledgements instead of 2 and giving one more machine a chance to fail. That is why consensus groups (etcd, ZooKeeper, Raft primaries) almost always run in odd sizes: **3** for most workloads, **5** when you must survive a machine failure *during* planned maintenance.
+
+### Multi-region failover
+
+Within one region, synchronous replication between availability zones adds only 1–2 ms. Across continents (Europe to US), a round trip is 100–150 ms, so multi-region setups choose between two shapes:
+
+- **Active–passive:** one region takes all writes and replicates asynchronously to a standby region. Local writes stay fast and consistency stays simple, at the cost of a brief failover window (**RTO**, recovery time) and potentially losing the last few seconds of un-replicated writes (**RPO**, recovery point).
+- **Active–active:** every region accepts local writes for low latency worldwide. You either pin each user or tenant to one **home region** (avoiding conflicts) or resolve concurrent edits across regions with last-write-wins timestamps or conflict-free data types (CRDTs).
+
 ## What copies can't do
 
 Each replica has to repeat **every** write. Ten copies give you ten times the reading, but not one bit more writing. And each has all of the data, so they don't help if it no longer fits on one machine.
@@ -77,6 +157,8 @@ For that, you need to split it. That's the [next chapter](/learn/scaling/splitti
 - One place takes the writes, and copies answer the reads.
 - Copies are behind. Let people read their own writes from the primary.
 - Waiting for a copy costs time and saves you from losing confirmed data.
+- Consensus picks one leader via majority votes and terms; fencing tokens stop paused old leaders from corrupting storage.
+- Quorum reads and writes guarantee overlap when $W + R > N$, and odd cluster sizes (3 or 5) maximise fault tolerance per node.
 - Copies don't help with writes, nor with size.
 
 </Takeaways>
@@ -90,5 +172,17 @@ The write went to the primary, and the read to a replica that hadn't received it
 <SelfTest question="Writes are too many for one database. Why don't more replicas help?">
 
 Every replica has to carry out every write as well. So each copy has the same write load as the primary. You have to split the data, so that each machine gets only a part of the writes.
+
+</SelfTest>
+
+<SelfTest question="Why do consensus clusters almost always run 3 or 5 nodes instead of 4?">
+
+A 3-node cluster needs a majority of 2 and tolerates 1 failure. A 4-node cluster needs a majority of 3 and still tolerates only 1 failure, while adding more coordination overhead and another machine that can fail. Odd sizes give the most fault tolerance per node.
+
+</SelfTest>
+
+<SelfTest question="A paused old primary wakes up after a new primary was elected and sends a write. What stops it from overwriting newer data?">
+
+A fencing token — a strictly increasing term or epoch number attached to every write. The storage layer tracks the highest token it has seen and rejects any write carrying an older token.
 
 </SelfTest>

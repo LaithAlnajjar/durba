@@ -54,6 +54,14 @@ In a shop, look at each thing by itself:
 
 So paying gets the strict and slow treatment, and the rest doesn't. If you ask for strict everywhere, you pay for it everywhere. Write the goal next to the action, not at the top of the page.
 
+### Three switches that shape the whole design
+
+When pinning down non-functional goals, three questions usually decide the architecture before you draw a single box:
+
+- **Consistency vs availability and latency.** When a network link breaks, do you refuse the write to stay exact, or accept it and reconcile later (CAP)? Even when the network is healthy, waiting for synchronous copies across machines adds latency every time — only pay that cost on actions that need it.
+- **Read-to-write ratio.** A 100:1 read-heavy app leans on caches, CDNs and read replicas; a 1:10 write-heavy stream leans on queues, batching and sharding.
+- **Contention.** Will thousands of people fight over the **exact same row** at the same second (the last concert ticket, a flash sale, a viral counter)? High contention needs explicit concurrency control, not just more app servers.
+
 ## Write it down
 
 At the end, there should be something like this on the board:

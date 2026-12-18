@@ -35,10 +35,13 @@ def percentile(times: list[float], p: int) -> float:
 t = [20, 21, 22, 22, 23, 24, 25, 26, 30, 900]
 assert round(sum(t) / len(t)) == 111
 assert percentile(t, 50) == 23 and percentile(t, 90) == 30 and percentile(t, 99) == 900
+assert round(1 - 0.99 ** 20, 2) == 0.18
 assert round(1 - 0.99 ** 100, 3) == 0.634
 ```
 
-Why care about 1 in 100? Because it isn't 1 in 100 **people**. If a page makes 100 requests, and each has a 1 in 100 chance of being slow, then about **63 of 100** pages have at least one slow part. The rare case becomes the normal one.
+Why care about 1 in 100? Because it isn't 1 in 100 **people**. Modern pages fan out to many downstream services in parallel and wait for the **slowest** one to reply — a phenomenon called **tail latency amplification**. If a page fans out to 20 calls, each with a 1% chance of being slow, **18% of pages** hit the slow tail. At 100 calls, about **63 of 100** pages have at least one slow part. The rare case becomes the normal one.
+
+That is why high fan-out architectures put strict timeouts on every sub-call, make optional panels degradable, and for critical read-only calls sometimes fire a **hedged request** (if a replica hasn't answered after its p95 time, send the same read to a second replica and take whichever finishes first).
 
 <Callout kind="insight">
 Percentiles can't be averaged. If one server has a p99 of 100 ms and another 300 ms, the p99 of both together is not 200 ms. You need the times themselves, or counts of how many fell into each range.

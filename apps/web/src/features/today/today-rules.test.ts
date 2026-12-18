@@ -29,7 +29,7 @@ it('steps back after a workout today', () => {
     log([workout('upper', '2027-01-06')], ['upper', 'lower', 'legs']),
     wednesday,
   );
-  expect(day).toEqual({ kind: 'rest', why: 'trained', done: 1, planned: 3 });
+  expect(day).toEqual({ kind: 'rest', why: 'trained', name: 'upper', done: 1, planned: 3 });
 });
 
 it('rests once the week is done', () => {

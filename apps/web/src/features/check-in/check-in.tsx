@@ -10,6 +10,13 @@ import { SignInTo } from '@/shared/sign-in-link';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dayText = (date: string) => DAY.format(new Date(date));
+/** `6 – 12 December`, or `29 Nov – 5 Dec` across two months. */
+const weekText = (from: string, to: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: from.slice(5, 7) === to.slice(5, 7) ? 'long' : 'short',
+    timeZone: 'UTC',
+  }).formatRange(new Date(from), new Date(to));
 const NUMBER = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const n = (value: number) => NUMBER.format(value);
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -26,9 +33,7 @@ export function CheckIn() {
       <header className="health-top !pb-0">
         <h1>Check-in</h1>
         {state === 'ready' && (
-          <span className="text-muted">
-            {dayText(dateOfDay(day - 7))} to {dayText(dateOfDay(day - 1))}
-          </span>
+          <span className="text-muted">{weekText(dateOfDay(day - 7), dateOfDay(day - 1))}</span>
         )}
       </header>
       {state === 'visitor' && <SignInTo>check in on your week</SignInTo>}

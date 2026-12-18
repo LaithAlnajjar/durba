@@ -5,16 +5,20 @@ Read this first on every run. Each session works in its own worktree under `.cla
 
 ## Parts
 
-| #   | Part                | Branch                  | State       | Session                                                  |
-| --- | ------------------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| 1   | Shared data         | `feat/health-food-data` | merged      | main                                                     |
-| 2   | Food log and search | `feat/health-food-log`  | in progress | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
-| 3   | Recipes and labels  | `feat/health-recipes`   | not started |                                                          |
-| 4   | Estimated meals     | `feat/health-estimates` | merged      | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
-| 5   | Lanes on Today      | `feat/health-lanes`     | merged      | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
-| 6   | Goals and fasting   | `feat/health-goals`     | merged      | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
-| 7   | Check-in            | `feat/health-check-in`  | not started |                                                          |
-| 8   | Later (stage 4)     | `feat/health-later`     | not started |                                                          |
+| #   | Part                | Branch                  | State          | Session                                                  |
+| --- | ------------------- | ----------------------- | -------------- | -------------------------------------------------------- |
+| 1   | Shared data         | `feat/health-food-data` | merged         | main                                                     |
+| 2   | Food log and search | `feat/health-food-log`  | in progress    | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
+| 3   | Recipes and labels  | `feat/health-recipes`   | ready to start | card task_8dad7680                                       |
+| 4   | Estimated meals     | `feat/health-estimates` | merged         | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
+| 5   | Lanes on Today      | `feat/health-lanes`     | merged         | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
+| 6   | Goals and fasting   | `feat/health-goals`     | merged         | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
+| 7   | Check-in            | `feat/health-check-in`  | ready to start | card task_c8273367                                       |
+| 8   | Later (stage 4)     | `feat/health-later`     | ready to start | card task_c675a30d                                       |
+
+Parts 3, 7 and 8 have their briefs written as session cards (ids in the table). The app wouldn't start them from
+a turn that began with a session event, so they wait for a click, or for a run started by Laith's own message, which
+can start them with `start_session` and `proposal_id`.
 
 ## Migrations to run on the dev database
 

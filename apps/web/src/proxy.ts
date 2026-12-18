@@ -3,30 +3,65 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { SIGNED_IN_COOKIE } from '@/shared/visitor';
 
 const YEAR = 365 * 24 * 60 * 60;
+const PLACEHOLDER_SECRETS = new Set([
+  'change-me-to-at-least-32-random-characters',
+  'ci-only-secret-change-in-production-0000',
+  'only-for-tests-change-in-production-0000',
+]);
+
+function readSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('AUTH_SECRET must be set to at least 32 characters (run `pnpm setup:env`)');
+  }
+  if (process.env.NODE_ENV === 'production' && PLACEHOLDER_SECRETS.has(secret)) {
+    throw new Error('AUTH_SECRET must not use a placeholder value in production');
+  }
+  return secret;
+}
 
 /**
  * Every page is open. This only tells pages whether someone is signed in, and shows visitors the landing
  * page at home. The API checks the session before returning any personal data.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error('AUTH_SECRET is not set (run `pnpm setup:env`)');
+  const secret = readSecret();
+  const isHttps =
+    request.nextUrl.protocol === 'https:' ||
+    request.headers.get('x-forwarded-proto') === 'https' ||
+    process.env.COOKIE_SECURE === 'true';
 
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, secret);
   const marked = request.cookies.has(SIGNED_IN_COOKIE);
   if (session) {
     const response = NextResponse.next();
-    if (!marked) response.cookies.set(SIGNED_IN_COOKIE, '1', { maxAge: YEAR, sameSite: 'lax' });
+    if (!marked) {
+      response.cookies.set(SIGNED_IN_COOKIE, '1', {
+        path: '/',
+        maxAge: YEAR,
+        sameSite: 'lax',
+        secure: isHttps,
+      });
+    }
     return response;
   }
   const response =
     request.nextUrl.pathname === '/'
       ? NextResponse.rewrite(new URL('/welcome', request.url))
       : NextResponse.next();
-  if (marked) response.cookies.delete(SIGNED_IN_COOKIE);
+  if (marked) {
+    response.cookies.set(SIGNED_IN_COOKIE, '', {
+      path: '/',
+      maxAge: 0,
+      sameSite: 'lax',
+      secure: isHttps,
+    });
+  }
   return response;
 }
 
 export const config = {
-  matcher: ['/((?!api/|_next/|.*\\.(?:svg|png|js|json|webmanifest)$).*)'],
+  matcher: [
+    '/((?!api/|_next/|healthz$|robots\\.txt$|favicon\\.ico$|sitemap\\.xml$|.*\\.(?:svg|png|js|json|webmanifest)$).*)',
+  ],
 };

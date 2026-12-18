@@ -21,21 +21,29 @@ export function useApi(): void {
 }
 
 export const getApp = () => app;
+export const getUrl = () => url;
 
 /** A browser: it has its own address, since sign-in is limited by address, and keeps its cookie. */
 export class Visitor {
   cookie = '';
   private readonly address = Array.from({ length: 4 }, () => randomInt(1, 255)).join('.');
 
-  async send(method: string, path: string, body?: unknown): Promise<Response> {
+  async send(
+    method: string,
+    path: string,
+    body?: unknown,
+    extraHeaders?: Record<string, string>,
+  ): Promise<Response> {
     const response = await fetch(url + path, {
       method,
       headers: {
         'x-forwarded-for': this.address,
         cookie: this.cookie,
-        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...extraHeaders,
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body:
+        body !== undefined ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
     });
     const [cookie] = response.headers.getSetCookie();
     if (cookie !== undefined) this.cookie = cookie.split(';')[0] ?? '';

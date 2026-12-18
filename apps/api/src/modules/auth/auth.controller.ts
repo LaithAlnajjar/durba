@@ -1,8 +1,8 @@
+import { createHash } from 'node:crypto';
 import {
   type LoginRequest,
   loginRequestSchema,
   type MeResponse,
-  type RegisterRequest,
   registerRequestSchema,
   SESSION_COOKIE,
 } from '@lt/shared';
@@ -10,9 +10,13 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Inject,
+  Logger,
   Post,
   Req,
   Res,
@@ -25,12 +29,22 @@ import { ZodPipe } from '../../platform/http/zod.pipe';
 import { AuthService, type IssuedSession } from './auth.service';
 import type { AuthenticatedRequest, AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
+import { LoginGuard } from './login-guard';
 import { Public } from './public.decorator';
+
+const registerBodyPipe = new ZodPipe(registerRequestSchema);
+
+function hashEmail(email: string): string {
+  return createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 16);
+}
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly auth: AuthService,
+    private readonly loginGuard: LoginGuard,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -38,10 +52,14 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
   async register(
-    @Body(new ZodPipe(registerRequestSchema)) body: RegisterRequest,
+    @Body() rawBody: unknown,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {
+    if (!this.env.ALLOW_REGISTRATION) {
+      throw new ForbiddenException('Registration is closed');
+    }
+    const body = registerBodyPipe.transform(rawBody);
     const session = await this.auth.register(body.email, body.password, req.get('user-agent'));
     if (!session) throw new ConflictException('This email already has an account');
     return this.signIn(res, session);
@@ -56,8 +74,37 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {
+    const decision = this.loginGuard.check(body.email);
+    if (!decision.allowed) {
+      res.setHeader('Retry-After', String(decision.retryAfterSeconds));
+      this.logger.warn(
+        JSON.stringify({
+          event: 'auth.login_locked',
+          emailHash: hashEmail(body.email),
+          ip: req.ip,
+          retryAfterSeconds: decision.retryAfterSeconds,
+        }),
+      );
+      throw new HttpException(
+        'Too many failed login attempts. Try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const session = await this.auth.login(body.email, body.password, req.get('user-agent'));
-    if (!session) throw new UnauthorizedException('Email or password is incorrect');
+    if (!session) {
+      this.loginGuard.recordFailure(body.email);
+      this.logger.warn(
+        JSON.stringify({
+          event: 'auth.login_failed',
+          emailHash: hashEmail(body.email),
+          ip: req.ip,
+        }),
+      );
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    this.loginGuard.recordSuccess(body.email);
     return this.signIn(res, session);
   }
 

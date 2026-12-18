@@ -1,19 +1,20 @@
-import type {
-  ChapterProgress,
-  DesignAttempt,
-  MarginNote,
-  NewAnswer,
-  NewAttempt,
-  NewDesignAttempt,
-  NewMarginNote,
-  PracticeRun,
-  PrepProgress,
-  ProblemNotes,
-  ProblemProgress,
-  QuestionProgress,
-  Run,
+import {
+  type ChapterProgress,
+  type DesignAttempt,
+  MAX_READ_SECTIONS,
+  type MarginNote,
+  type NewAnswer,
+  type NewAttempt,
+  type NewDesignAttempt,
+  type NewMarginNote,
+  type PracticeRun,
+  type PrepProgress,
+  type ProblemNotes,
+  type ProblemProgress,
+  type QuestionProgress,
+  type Run,
 } from '@lt/shared';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
@@ -132,6 +133,15 @@ export class PrepService {
   }
 
   async changeMarginNote(userId: string, id: string, note: string): Promise<MarginNote> {
+    const [existing] = await this.db
+      .select({ quote: marginNotes.quote })
+      .from(marginNotes)
+      .where(and(eq(marginNotes.userId, userId), eq(marginNotes.id, id)))
+      .limit(1);
+    if (!existing) throw new NotFoundException();
+    if (existing.quote.trim() === '' && note.trim() === '') {
+      throw new BadRequestException("Note can't be empty without a quote");
+    }
     const [row] = await this.db
       .update(marginNotes)
       .set({ note })
@@ -154,13 +164,14 @@ export class PrepService {
     chapter: string,
     sections: string[],
   ): Promise<ChapterProgress> {
+    const unique = [...new Set(sections)].slice(0, MAX_READ_SECTIONS);
     const [row] = await this.db
       .insert(chapterReading)
-      .values({ userId, topic, chapter, sections })
+      .values({ userId, topic, chapter, sections: unique })
       .onConflictDoUpdate({
         target: [chapterReading.userId, chapterReading.topic, chapterReading.chapter],
         set: {
-          sections: sql`array(select distinct unnest(${chapterReading.sections} || excluded.sections))`,
+          sections: sql`array(select s from unnest(${chapterReading.sections} || excluded.sections) with ordinality as t(s, ord) group by s order by min(ord) limit ${sql.raw(String(MAX_READ_SECTIONS))})`,
           lastReadAt: sql`now()`,
         },
       })

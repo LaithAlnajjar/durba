@@ -3,7 +3,8 @@ import { loadEnv } from '../config/env';
 import { createDatabase } from './client';
 
 async function main(): Promise<void> {
-  const { db, pool } = createDatabase(loadEnv().DATABASE_URL);
+  const env = loadEnv();
+  const { db, pool } = createDatabase(env.DATABASE_URL, { ssl: env.DATABASE_SSL });
   await migrate(db, { migrationsFolder: 'drizzle' });
   await pool.end();
   console.log('Migrations applied.');

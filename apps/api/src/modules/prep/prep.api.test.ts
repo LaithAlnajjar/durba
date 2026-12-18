@@ -112,9 +112,21 @@ it('changes and removes your own notes in a guide, and refuses empty ones', asyn
   expect((await progressOf(visitor)).marginNotes).toEqual([]);
   const empty = { topic: 'a', chapter: 'b', section: 'c', quote: ' ', before: '', note: '' };
   expect((await visitor.send('POST', '/prep/margin-notes', empty)).status).toBe(400);
+
+  const noteOnly = await visitor.json<MarginNote>('POST', '/prep/margin-notes', {
+    topic: 'hashing',
+    chapter: 'counting',
+    section: 'why',
+    quote: '',
+    before: '',
+    note: 'whole chapter note',
+  });
+  expect(
+    (await visitor.send('PATCH', `/prep/margin-notes/${noteOnly.id}`, { note: '   ' })).status,
+  ).toBe(400);
 });
 
-it('adds newly read sections to the ones already read', async () => {
+it('adds newly read sections to the ones already read, capped at 100 unique entries', async () => {
   const visitor = await signedIn();
   const read = (sections: string[]) =>
     visitor.json<{ sections: string[] }>('POST', '/prep/chapters/hashing/counting/read', {
@@ -123,6 +135,12 @@ it('adds newly read sections to the ones already read', async () => {
   await read(['start', 'one']);
   expect((await read(['one', 'two'])).sections.sort()).toEqual(['one', 'start', 'two']);
   expect((await read([])).sections).toHaveLength(3);
+
+  const batch1 = Array.from({ length: 60 }, (_, i) => `sec-${i}`);
+  const batch2 = Array.from({ length: 60 }, (_, i) => `sec-${i + 50}`);
+  await read(batch1);
+  const capped = await read(batch2);
+  expect(capped.sections).toHaveLength(100);
 });
 
 it('keeps one run for each list, and the latest one first', async () => {

@@ -33,6 +33,10 @@ patterns:
     approach: Preorder plus inorder, or one order with marks for gaps
     invariant: The reader takes values in the order the writer wrote them
     mistake: Building the right side first from preorder
+  - clue: Inorder traversal in $O(1)$ extra space (no recursion or stack)
+    approach: Morris traversal — thread each inorder predecessor's right pointer back to the node, then erase it on return
+    invariant: Every edge is crossed at most three times, and every temporary thread is removed before finishing
+    mistake: Stopping the predecessor loop only on `pred.right == None` (forgetting `pred.right != node`), or leaving threads behind on early exit
 ---
 
 ## Templates
@@ -130,7 +134,7 @@ assert.deepEqual(visited, [1, 2, 3, 4, 6, 7]);
 
 ## Costs
 
-Everything here visits each node once: $O(n)$ time. Depth-first needs $O(h)$ space for the height, level order $O(w)$ for the widest level. The height is $\log n$ when balanced and $n$ at worst.
+Everything here visits each node once: $O(n)$ time. Depth-first needs $O(h)$ space for the height (or $O(1)$ with Morris traversal), level order $O(w)$ for the widest level. The height is $\log n$ when balanced and $n$ at worst.
 
 ## Test these
 

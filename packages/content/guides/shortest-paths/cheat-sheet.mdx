@@ -9,6 +9,14 @@ patterns:
     approach: Dijkstra with a heap
     invariant: What comes out of the heap is final
     mistake: Stopping when the goal is found, not when it comes out
+  - clue: Need the actual shortest path, not only its cost
+    approach: Record `parent[other] = node` whenever `best[other]` improves, then walk back from `goal` and reverse
+    invariant: "`parent[v]` always points to the predecessor behind `best[v]`"
+    mistake: Walking back when `goal` was never reached, or overwriting `parent` on equal distances
+  - clue: Shortest path to one known goal on a grid or map
+    approach: A* search — Dijkstra ordered by `f(u) = g(u) + h(u)` with an admissible heuristic
+    invariant: Every unexpanded node on an optimal path has `f(y) <= optimal distance`
+    mistake: Using an overestimating heuristic, or storing `f` instead of `g` in `best`
   - clue: Make the worst step of a way as small as possible
     approach: Dijkstra with max instead of plus
     invariant: Going on never makes a way better
@@ -132,6 +140,7 @@ assert.deepEqual(cheapest(3, [[0, 1, 1], [1, 2, 1], [0, 2, 5]], 0, 2), [0, 1, 2]
 | all the same | BFS | $O(V + E)$ |
 | 0 or 1 | 0-1 BFS | $O(V + E)$ |
 | 0 and up | Dijkstra | $O(E \log V)$ |
+| 0 and up, one goal with a distance estimate | A* search | $O(E \log V)$ worst case, much less in practice |
 | anything, no loops | topological order | $O(V + E)$ |
 | some negative | Bellman-Ford | $O(V \cdot E)$ |
 | limited to `k` steps | `k` rounds | $O(k \cdot E)$ |

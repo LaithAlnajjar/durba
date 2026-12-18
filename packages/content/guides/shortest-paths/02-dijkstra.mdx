@@ -74,9 +74,120 @@ On a graph in which nearly everything is connected with everything, there's a ve
 
 Stop when the goal **comes out of the heap**. Not when you first find it. When it's found, a better way may still be waiting. When it comes out, it's final.
 
-And if you need the way itself, remember for each place **from where** you reached it, whenever you write down a better distance. At the end, go back from the goal and turn the list round.
-
 To count **how many** shortest ways there are, keep a number for each place too, with 1 at the start. A shorter way replaces it with the number of the place you came from. An equally long way adds that number to it.
+
+## Rebuilding the path
+
+Distances alone tell you *how far*, not *which roads to take*. To recover the shortest path itself, keep a `parent` map (or array) alongside `best`. Every time an edge from `node` to `other` produces a strictly shorter distance, record `parent[other] = node`.
+
+Once the goal is popped from the heap, walk backwards from `goal` through `parent` until you reach `start`, then reverse the list. If the heap empties without reaching `goal`, no path exists — return an empty path rather than trying to walk backwards from a missing node.
+
+<CodePair>
+
+```python
+from heapq import heappop, heappush
+
+def shortest_path(
+    graph: dict[int, list[tuple[int, int]]],
+    start: int,
+    goal: int,
+) -> tuple[float, list[int]]:
+    best: dict[int, float] = {start: 0}
+    parent: dict[int, int | None] = {start: None}
+    heap: list[tuple[float, int]] = [(0, start)]
+
+    while heap:
+        distance, node = heappop(heap)
+        if distance > best[node]:
+            continue
+        if node == goal:
+            path: list[int] = []
+            cur: int | None = goal
+            while cur is not None:
+                path.append(cur)
+                cur = parent[cur]
+            path.reverse()
+            return distance, path
+        for other, cost in graph.get(node, []):
+            new_dist = distance + cost
+            if new_dist < best.get(other, float("inf")):
+                best[other] = new_dist
+                parent[other] = node
+                heappush(heap, (new_dist, other))
+
+    return float("inf"), []
+```
+
+```typescript
+function shortestPath(
+  graph: Map<number, [number, number][]>,
+  start: number,
+  goal: number,
+): { distance: number; path: number[] } {
+  const best = new Map<number, number>([[start, 0]]);
+  const parent = new Map<number, number | null>([[start, null]]);
+  const heap = new Heap<[number, number]>((a, b) => a[0] < b[0]);
+  heap.push([0, start]);
+
+  while (heap.size > 0) {
+    const [distance, node] = heap.pop()!;
+    if (distance > best.get(node)!) continue;
+    if (node === goal) {
+      const path: number[] = [];
+      let cur: number | null = goal;
+      while (cur !== null) {
+        path.push(cur);
+        cur = parent.get(cur) ?? null;
+      }
+      path.reverse();
+      return { distance, path };
+    }
+    for (const [other, cost] of graph.get(node) ?? []) {
+      const next = distance + cost;
+      if (next >= (best.get(other) ?? Infinity)) continue;
+      best.set(other, next);
+      parent.set(other, node);
+      heap.push([next, other]);
+    }
+  }
+
+  return { distance: Infinity, path: [] };
+}
+```
+
+</CodePair>
+
+```python check
+g = {
+    0: [(1, 7), (2, 2)],
+    1: [(3, 1)],
+    2: [(1, 3), (3, 10)],
+    3: [],
+    4: [],
+}
+assert shortest_path(g, 0, 3) == (6, [0, 2, 1, 3])
+assert shortest_path(g, 0, 0) == (0, [0])
+assert shortest_path(g, 0, 4) == (float("inf"), [])
+```
+
+```typescript check
+const g = new Map<number, [number, number][]>([
+  [0, [[1, 7], [2, 2]]],
+  [1, [[3, 1]]],
+  [2, [[1, 3], [3, 10]]],
+  [3, []],
+  [4, []],
+]);
+assert.deepEqual(shortestPath(g, 0, 3), { distance: 6, path: [0, 2, 1, 3] });
+assert.deepEqual(shortestPath(g, 0, 0), { distance: 0, path: [0] });
+assert.deepEqual(shortestPath(g, 0, 4), { distance: Infinity, path: [] });
+```
+
+<Callout kind="invariant">
+`parent[v]` always points to the predecessor that gave `v` its current `best[v]`. Because `parent[v]` is only overwritten on a **strictly** shorter distance (`<`, not `<=`), the parent chain is guaranteed to be acyclic and end at `start`.
+</Callout>
+
+Storing `parent` adds $O(V)$ space, and walking back takes at most $O(V)$ steps, so the overall complexity stays $O(E \log V)$.
 
 ## The cost of a way doesn't have to be a sum
 

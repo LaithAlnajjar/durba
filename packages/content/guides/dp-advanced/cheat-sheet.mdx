@@ -33,6 +33,10 @@ patterns:
     approach: State of the visited set and the last place
     invariant: Only the set counts, not the order
     mistake: Forgetting where you are
+  - clue: Count integers in `[L, R]` (up to $10^{18}$) with a property of their digits
+    approach: Digit DP from MSB to LSB with `(pos, tight, state)` and `count(R) - count(L - 1)`
+    invariant: Once `tight` is false, remaining digits are unconstrained and states repeat
+    mistake: Treating leading zeros as real digits, or turning `tight` back on when `d == 9`
 ---
 
 ## Which state?
@@ -44,6 +48,7 @@ patterns:
 | what happened at the child | node and situation | $O(n)$ |
 | which ones are used | a set | $O(2^n \cdot n)$ |
 | which are used, and where I am | a set and the last one | $O(2^n \cdot n^2)$ |
+| integers up to $N$ with a digit rule | position, tight flag, digit state | $O(\log N \cdot \|S\| \cdot 10)$ |
 
 ## Templates
 

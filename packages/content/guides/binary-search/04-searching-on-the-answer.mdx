@@ -192,6 +192,102 @@ When a list has nothing on one side of the cut, infinity stands in, so it never 
 
 If this comes up, start with the merge, say what it costs, and then draw the cut. A clear picture with a small mistake in the code beats memorised lines you can't explain.
 
+## Searching over real numbers
+
+Everything so far searched over integers. What if the answer is a **real number** — say, $\sqrt{x}$ to six decimal places, or the longest equal pieces you can cut from ribbons when fractional lengths are allowed?
+
+The monotone idea is identical: pick a bracket `[low, high]` where one end says yes and the other says no, test `mid = (low + high) / 2`, and move the matching boundary directly to `mid` (no `+ 1` or `- 1`, because there is no "next" real number).
+
+The trap is the **loop condition**. People instinctively write `while high - low > eps:`. On floating-point numbers, that can **loop forever**: a 64-bit IEEE-754 float only has 53 bits of significand (~15–17 decimal digits). If `low` and `high` are around $10^{10}$ and `eps = 1e-9`, the gap between two adjacent representable floats is larger than `eps`, so `(low + high) / 2` rounds back to `low` or `high` and the bracket never shrinks.
+
+<Callout kind="trap">
+Avoid `while high - low > eps:` when `low` and `high` can be large or `eps` is very small. Run a **fixed number of iterations** (typically 60 to 100) instead: every step halves the interval, so 80 steps shrink a range of $10^{12}$ to less than $10^{-12}$, and the loop is guaranteed to terminate.
+</Callout>
+
+<Callout kind="invariant">
+After $k$ halvings, the true answer still lies in `[low, high]` and the uncertainty is at most $(\text{high}_0 - \text{low}_0) / 2^k$.
+</Callout>
+
+Here are two classic examples — continuous square root and cutting $k$ equal fractional ribbons:
+
+<CodePair>
+
+```python
+def real_sqrt(x: float) -> float:
+    low, high = 0.0, max(1.0, x)  # for 0 < x < 1, sqrt(x) > x
+    for _ in range(80):
+        mid = (low + high) / 2
+        if mid * mid <= x:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2
+
+def max_ribbon_length(ribbons: list[float], k: int) -> float:
+    low, high = 0.0, float(max(ribbons, default=0.0))
+    for _ in range(80):
+        mid = (low + high) / 2
+        if mid == 0.0 or sum(int(r / mid) for r in ribbons) >= k:
+            low = mid
+        else:
+            high = mid
+    return low
+```
+
+```typescript
+function realSqrt(x: number): number {
+  let low = 0;
+  let high = Math.max(1, x); // for 0 < x < 1, sqrt(x) > x
+  for (let i = 0; i < 80; i++) {
+    const mid = (low + high) / 2;
+    if (mid * mid <= x) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+function maxRibbonLength(ribbons: number[], k: number): number {
+  let low = 0;
+  let high = ribbons.length > 0 ? Math.max(...ribbons) : 0;
+  for (let i = 0; i < 80; i++) {
+    const mid = (low + high) / 2;
+    let pieces = 0;
+    if (mid > 0) {
+      for (const r of ribbons) pieces += Math.floor(r / mid);
+    }
+    if (mid === 0 || pieces >= k) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+```
+
+</CodePair>
+
+```python check
+assert abs(real_sqrt(2.0) - 2.0 ** 0.5) < 1e-12
+assert abs(real_sqrt(0.25) - 0.5) < 1e-12
+assert abs(real_sqrt(0.0) - 0.0) < 1e-12
+assert abs(real_sqrt(1e12) - 1e6) < 1e-6
+assert abs(max_ribbon_length([9, 7, 5], 3) - 5.0) < 1e-9
+assert abs(max_ribbon_length([9, 7, 5], 4) - 4.5) < 1e-9
+assert abs(max_ribbon_length([1.0], 4) - 0.25) < 1e-9
+```
+
+```typescript check
+assert.ok(Math.abs(realSqrt(2) - Math.SQRT2) < 1e-12);
+assert.ok(Math.abs(realSqrt(0.25) - 0.5) < 1e-12);
+assert.ok(Math.abs(realSqrt(0)) < 1e-12);
+assert.ok(Math.abs(realSqrt(1e12) - 1e6) < 1e-6);
+assert.ok(Math.abs(maxRibbonLength([9, 7, 5], 3) - 5) < 1e-9);
+assert.ok(Math.abs(maxRibbonLength([9, 7, 5], 4) - 4.5) < 1e-9);
+assert.ok(Math.abs(maxRibbonLength([1], 4) - 0.25) < 1e-9);
+```
+
+Notice the upper bound in `real_sqrt`: `max(1.0, x)`. When $0 < x < 1$, $\sqrt{x}$ is **larger** than $x$ (for example $\sqrt{0.25} = 0.5$), so setting `high = x` would exclude the answer.
+
+**Cost:** $I$ iterations times the cost of one check, where $I = \lceil \log_2((\text{high} - \text{low}) / \varepsilon) \rceil$ (typically 60–100 iterations, effectively a small constant factor).
+
 ## How to recognise it
 
 - "Find the **smallest** (largest) value such that…", and checking a value is easy.

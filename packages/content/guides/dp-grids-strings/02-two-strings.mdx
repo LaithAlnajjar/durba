@@ -183,16 +183,178 @@ The last letter came either from the first text or from the second. Whenever you
 
 ## Patterns with a star
 
-In a pattern, `.` stands for any letter, and `x*` for any number of `x`, even none at all. Does `c*a*b` fit `aab`?
+In regular expression matching, `.` stands for any single letter, and `x*` stands for **zero or more** copies of the preceding character `x` (so `.*` matches any run of characters, including none). Does `c*a*b` fit `aab`?
 
-The star is the only difficult part. If the pattern ends with `x*`, there are two possibilities:
+The star is the only subtle piece, because `x*` acts as one unit of two characters. Think from the left (indices `i` in `text` and `j` in `pattern`) or from the right (prefix lengths `i` and `j`):
 
-- It stands for **nothing**. Then drop both characters from the pattern: `works[i][j − 2]`.
-- It stands for **at least one** letter. Then the last letter of the text must fit `x`. Take that letter away, and **keep the star**, because it may stand for more: `works[i − 1][j]`.
+- **Next character is `x*` (zero or more `x`):**
+  1. **Use zero copies:** skip both `x` and `*` in the pattern — move to `(i, j + 2)` top-down (or look back to `dp[i][j - 2]` bottom-up).
+  2. **Use one or more copies:** valid only if `text` still has a character and it matches `x` (either `x == text[i]` or `x == '.'`). Consume that character from `text` and **keep `x*` in place** so it can match again — move to `(i + 1, j)` top-down (or look up to `dp[i - 1][j]` bottom-up).
+- **No star attached to `pattern[j]`:** `text` must have a matching character, and both move forward by one.
 
-With `or` between them, every number of repetitions is covered, and you never need a loop for "how often".
+With `or` between the two star choices, every repetition count — 0, 1, 2, … — is covered without an inner loop.
 
-This one is easiest to write [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo), as `works(i, j)` with exactly these cases. The edges of the table are the tricky part here (an empty text can still match `a*b*`), and as stopping cases they're easier to get right.
+### Top-down with memoisation
+
+Writing it [top-down](/learn/dp-foundations/recursion-to-table#top-down-recursion-with-a-memo) reads directly like the rules above, and handles tricky edge cases automatically — like an empty text `""` matching `"a*b*c*"`, because when `i == len(text)` the zero-copies branch still runs whenever `pattern[j + 1] == '*'`:
+
+<CodePair>
+
+```python
+from functools import cache
+
+def matches_top_down(text: str, pattern: str) -> bool:
+    @cache
+    def works(i: int, j: int) -> bool:
+        """Whether text[i:] matches pattern[j:]."""
+        if j == len(pattern):
+            return i == len(text)
+        first_match = i < len(text) and pattern[j] in (text[i], ".")
+        if j + 1 < len(pattern) and pattern[j + 1] == "*":
+            # 0 copies of pattern[j], OR 1+ copies (consume text[i], keep pattern[j:])
+            return works(i, j + 2) or (first_match and works(i + 1, j))
+        return first_match and works(i + 1, j + 1)
+
+    return works(0, 0)
+```
+
+```typescript
+function matchesTopDown(text: string, pattern: string): boolean {
+  const known = new Map<number, boolean>();
+
+  function works(i: number, j: number): boolean {
+    if (j === pattern.length) return i === text.length;
+    const key = i * (pattern.length + 1) + j;
+    if (known.has(key)) return known.get(key)!;
+
+    const firstMatch = i < text.length && (pattern[j] === text[i] || pattern[j] === '.');
+    const result = j + 1 < pattern.length && pattern[j + 1] === '*'
+      ? works(i, j + 2) || (firstMatch && works(i + 1, j))
+      : firstMatch && works(i + 1, j + 1);
+    known.set(key, result);
+    return result;
+  }
+
+  return works(0, 0);
+}
+```
+
+</CodePair>
+
+```python check
+assert matches_top_down("aab", "c*a*b")
+assert matches_top_down("", "a*b*")
+assert not matches_top_down("", "a*b")
+assert matches_top_down("ab", ".*")
+assert not matches_top_down("mississippi", "mis*is*p*.")
+assert matches_top_down("mississippi", "mis*is*ip*.")
+assert matches_top_down("aaa", "a*a")
+assert matches_top_down("a", "ab*")
+assert matches_top_down("", "")
+```
+
+```typescript check
+assert.ok(matchesTopDown('aab', 'c*a*b'));
+assert.ok(matchesTopDown('', 'a*b*'));
+assert.ok(!matchesTopDown('', 'a*b'));
+assert.ok(matchesTopDown('ab', '.*'));
+assert.ok(!matchesTopDown('mississippi', 'mis*is*p*.'));
+assert.ok(matchesTopDown('mississippi', 'mis*is*ip*.'));
+assert.ok(matchesTopDown('aaa', 'a*a'));
+assert.ok(matchesTopDown('a', 'ab*'));
+assert.ok(matchesTopDown('', ''));
+```
+
+### Bottom-up table
+
+Turning the exact same recurrence into a bottom-up table uses prefix lengths: `dp[i][j]` is whether the first `i` characters of `text` match the first `j` characters of `pattern`.
+
+The base row (`i = 0`, empty text) is the edge case that trips people up: `dp[0][0] = True`, and whenever `pattern[j - 1] == '*'`, that `x*` pair can match zero characters, so `dp[0][j] = dp[0][j - 2]`. Every other cell in the first row is `False`, and every cell in the first column (`j = 0`, `i > 0`) is `False`:
+
+<CodePair>
+
+```python
+def matches(text: str, pattern: str) -> bool:
+    m, n = len(text), len(pattern)
+    dp = [[False] * (n + 1) for _ in range(m + 1)]
+    dp[0][0] = True
+    for j in range(2, n + 1):
+        if pattern[j - 1] == "*":
+            dp[0][j] = dp[0][j - 2]
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if pattern[j - 1] == "*":
+                zero = dp[i][j - 2]
+                one_more = pattern[j - 2] in (text[i - 1], ".") and dp[i - 1][j]
+                dp[i][j] = zero or one_more
+            elif pattern[j - 1] in (text[i - 1], "."):
+                dp[i][j] = dp[i - 1][j - 1]
+
+    return dp[m][n]
+```
+
+```typescript
+function matches(text: string, pattern: string): boolean {
+  const m = text.length;
+  const n = pattern.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array<boolean>(n + 1).fill(false));
+  dp[0][0] = true;
+  for (let j = 2; j <= n; j++) {
+    if (pattern[j - 1] === '*') dp[0][j] = dp[0][j - 2];
+  }
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (pattern[j - 1] === '*') {
+        const zero = dp[i][j - 2];
+        const oneMore = (pattern[j - 2] === text[i - 1] || pattern[j - 2] === '.') && dp[i - 1][j];
+        dp[i][j] = zero || oneMore;
+      } else if (pattern[j - 1] === text[i - 1] || pattern[j - 1] === '.') {
+        dp[i][j] = dp[i - 1][j - 1];
+      }
+    }
+  }
+
+  return dp[m][n];
+}
+```
+
+</CodePair>
+
+```python check
+assert matches("aab", "c*a*b")
+assert matches("", "a*b*")
+assert not matches("", "a*b")
+assert matches("ab", ".*")
+assert matches("ab", ".*c*")
+assert not matches("mississippi", "mis*is*p*.")
+assert matches("mississippi", "mis*is*ip*.")
+assert matches("aaa", "a*a")
+assert matches("a", "ab*")
+assert matches("abbbcd", "ab*.*d")
+assert not matches("a", "")
+```
+
+```typescript check
+assert.ok(matches('aab', 'c*a*b'));
+assert.ok(matches('', 'a*b*'));
+assert.ok(!matches('', 'a*b'));
+assert.ok(matches('ab', '.*'));
+assert.ok(matches('ab', '.*c*'));
+assert.ok(!matches('mississippi', 'mis*is*p*.'));
+assert.ok(matches('mississippi', 'mis*is*ip*.'));
+assert.ok(matches('aaa', 'a*a'));
+assert.ok(matches('a', 'ab*'));
+assert.ok(matches('abbbcd', 'ab*.*d'));
+assert.ok(!matches('a', ''));
+```
+
+<Callout kind="trap">
+Watch the empty-text check: if `i == len(text)`, you **cannot** immediately return `False` — the remaining pattern might be `a*b*`, which matches zero letters. Only when `j == len(pattern)` are you done. Also confirm with the interviewer that a valid pattern never starts with a bare `*` or contains `**`.
+</Callout>
+
+Both versions visit at most $(m + 1)(n + 1)$ states and do $O(1)$ work per state, giving $O(m \cdot n)$ time and $O(m \cdot n)$ space (reducible to $O(n)$ space bottom-up by keeping the current and previous row).
 
 ## How to recognise it
 

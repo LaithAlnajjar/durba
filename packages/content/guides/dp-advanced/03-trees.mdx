@@ -89,12 +89,14 @@ function fewestCameras(root: TreeNode | null): number {
 assert fewest_cameras(tree_from([0, 0, None, 0, 0])) == 1
 assert fewest_cameras(tree_from([0])) == 1
 assert fewest_cameras(tree_from([0, 0, None, 0, None, 0, None, None, 0])) == 2
+assert fewest_cameras(None) == 0
 ```
 
 ```typescript check
 assert.equal(fewestCameras(treeFrom([0, 0, null, 0, 0])), 1);
 assert.equal(fewestCameras(treeFrom([0])), 1);
 assert.equal(fewestCameras(treeFrom([0, 0, null, 0, null, 0, null, null, 0])), 2);
+assert.equal(fewestCameras(null), 0);
 ```
 
 An empty child can't hold a camera, so that costs infinity. It needs nothing, so it counts as seen. And at the root, "not seen yet" is no longer allowed, because nobody comes after it.

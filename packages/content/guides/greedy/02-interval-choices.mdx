@@ -25,6 +25,84 @@ When you've got to the end of the piece and no letter inside asks for more, you 
 
 It's an interval problem in disguise. Each letter covers the range from its first to its last position. Ranges that overlap have to stay together, so this is [merging](/learn/intervals/merge-and-insert), without sorting, because the text gives you the starts in order.
 
+### Partition labels
+
+To turn that idea into code, make two short passes:
+
+1. Walk the string once and record `last[ch]`, the **last index** where each character appears.
+2. Walk the string again with `start` (beginning of the current piece) and `end` (the furthest last-occurrence required by any character seen in this piece). At each index `i`, push `end = max(end, last[s[i]])`. Whenever `i == end`, every letter inside `s[start..end]` has finished, so record the piece length `end - start + 1` and set `start = i + 1`.
+
+Trace it on `"abcacded"` (indices 0 to 7, where `last = {a: 3, b: 1, c: 4, d: 7, e: 6}`):
+
+| `i` | `s[i]` | `last[s[i]]` | `end` | Cut? | Piece length |
+|---|---|---|---|---|---|
+| 0 | `a` | 3 | 3 | no | — |
+| 1 | `b` | 1 | 3 | no | — |
+| 2 | `c` | 4 | 4 | no | — |
+| 3 | `a` | 3 | 4 | no | — |
+| 4 | `c` | 4 | 4 | **yes** (`i == end`) | `4 - 0 + 1 = 5` (`"abcac"`) |
+| 5 | `d` | 7 | 7 | no | — |
+| 6 | `e` | 6 | 7 | no | — |
+| 7 | `d` | 7 | 7 | **yes** (`i == end`) | `7 - 5 + 1 = 3` (`"ded"`) |
+
+<CodePair>
+
+```python
+def partition_labels(s: str) -> list[int]:
+    last = {ch: i for i, ch in enumerate(s)}
+    sizes: list[int] = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end:
+            sizes.append(end - start + 1)
+            start = i + 1
+    return sizes
+```
+
+```typescript
+function partitionLabels(s: string): number[] {
+  const last = new Map<string, number>();
+  for (let i = 0; i < s.length; i++) last.set(s[i], i);
+
+  const sizes: number[] = [];
+  let start = 0;
+  let end = 0;
+  for (let i = 0; i < s.length; i++) {
+    end = Math.max(end, last.get(s[i])!);
+    if (i === end) {
+      sizes.push(end - start + 1);
+      start = i + 1;
+    }
+  }
+  return sizes;
+}
+```
+
+</CodePair>
+
+```python check
+assert partition_labels("abcacded") == [5, 3]
+assert partition_labels("ababcbacadefegdehijhklij") == [9, 7, 8]
+assert partition_labels("a") == [1]
+assert partition_labels("abcdef") == [1, 1, 1, 1, 1, 1]
+assert partition_labels("aaaaa") == [5]
+assert partition_labels("abacdc") == [3, 3]
+assert partition_labels("") == []
+```
+
+```typescript check
+assert.deepEqual(partitionLabels('abcacded'), [5, 3]);
+assert.deepEqual(partitionLabels('ababcbacadefegdehijhklij'), [9, 7, 8]);
+assert.deepEqual(partitionLabels('a'), [1]);
+assert.deepEqual(partitionLabels('abcdef'), [1, 1, 1, 1, 1, 1]);
+assert.deepEqual(partitionLabels('aaaaa'), [5]);
+assert.deepEqual(partitionLabels('abacdc'), [3, 3]);
+assert.deepEqual(partitionLabels(''), []);
+```
+
+Two linear passes take $O(n)$ time. The `last` map stores at most one entry per distinct character, so extra space is $O(|\Sigma|)$ — $O(1)$ for a fixed alphabet like lowercase English letters.
+
 ## The smallest card has no choice
 
 You have a hand of cards, and you want to lay them all out in rows of `k` cards that follow each other, such as 3, 4, 5. Is it possible?

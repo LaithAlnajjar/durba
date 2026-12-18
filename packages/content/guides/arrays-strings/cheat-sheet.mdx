@@ -25,6 +25,10 @@ patterns:
     approach: Sort with a comparison of `a, b` against `b, a`
     invariant: "Consistent: if a goes before b and b before c, then a goes before c"
     mistake: Returning true or false from a comparator
+  - clue: Sort integers in a small known range (or evenly spread values) in linear time
+    approach: Counting sort with offset `v - low` and prefix sums, or bucket sort across `n` buckets
+    invariant: Prefix sum `counts[v - low]` marks the end slot for `v`; scanning backwards preserves stability
+    mistake: Using counting sort when the value span $k$ is huge, or assuming bucket sort stays $O(n)$ on skewed data
   - clue: Rotate a square
     approach: Flip over the diagonal, then reverse each row
     invariant: "`(r, c)` ends at `(c, n - 1 - r)`"
@@ -51,6 +55,8 @@ patterns:
 | Insertion | $O(n^2)$ | $O(n^2)$ | $O(1)$ | Yes |
 | Merge | $O(n \log n)$ | $O(n \log n)$ | $O(n)$ | Yes |
 | Quick | $O(n \log n)$ expected | $O(n^2)$ | $O(\log n)$ expected | No |
+| Counting | $O(n + k)$ | $O(n + k)$ | $O(n + k)$ | Yes (with prefix sums) |
+| Bucket | $O(n + b)$ expected | $O(n^2)$ | $O(n + b)$ | Yes (with stable inner sort) |
 
 ## Grid facts
 

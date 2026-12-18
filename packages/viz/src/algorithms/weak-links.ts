@@ -132,11 +132,15 @@ function bridges(n: number, edges: number[][]): number[][] {
         if (to === parent) continue;
         if ((time[to] as number) >= 0) {
           if ((time[to] as number) > (time[node] as number)) continue;
-          low[node] = Math.min(low[node] as number, time[to] as number);
+          const before = low[node] as number;
+          low[node] = Math.min(before, time[to] as number);
           edgeTones[edge] = 'waiting';
           yield {
             at: 'shortcut',
-            say: `${to} has been visited, at time ${time[to]}. So from ${node}, there's another way back up to it: low becomes ${low[node]}.`,
+            say:
+              low[node] < before
+                ? `${to} has been visited, at time ${time[to]}. So from ${node}, there's another way back up to it: low becomes ${low[node]}.`
+                : `${to} has been visited, at time ${time[to]}. ${node} can already reach time ${low[node]}, so low stays ${low[node]}.`,
             view: view(),
           };
           continue;

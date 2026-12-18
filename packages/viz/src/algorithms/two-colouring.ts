@@ -27,7 +27,7 @@ def two_teams(n: int, edges: list[list[int]]) -> bool:
                     queue.append(other)  # @assign
                 elif team[other] == team[node]:
                     return False  # @clash
-    return True
+    return True  # @end
 `,
   typescript: `
 function twoTeams(n: number, edges: number[][]): boolean {
@@ -53,7 +53,7 @@ function twoTeams(n: number, edges: number[][]): boolean {
       }
     }
   }
-  return true;
+  return true; // @end
 }
 `,
   call: { python: 'two_teams(n, edges)', typescript: 'twoTeams(n, edges)' },
@@ -145,6 +145,11 @@ function twoTeams(n: number, edges: number[][]): boolean {
         }
       }
     }
+    yield {
+      at: 'end',
+      say: 'Every edge joins two different teams, so two teams are enough.',
+      view: view(),
+    };
     return true;
   },
 });

@@ -25,6 +25,10 @@ patterns:
     approach: One order for becoming possible, a heap for choosing
     invariant: The heap holds exactly what is possible now
     mistake: Ticking through empty time
+  - clue: Tasks that need a rest between repeats, or no equal neighbours
+    approach: Max-heap of remaining counts plus a resting queue
+    invariant: Running the most frequent task first prevents an idle tail
+    mistake: Returning a resting task to the heap before its cooldown ends
 ---
 
 ## Costs
@@ -88,6 +92,20 @@ function kLargest(nums: number[], k: number): Heap<number> {
   return best; // best.peek() is the k-th largest
 }
 
+function mergeAll(lists: number[][]): number[] {
+  const fronts = new Heap<[value: number, which: number, at: number]>((a, b) => a[0] < b[0]);
+  lists.forEach((nums, which) => {
+    if (nums.length > 0) fronts.push([nums[0], which, 0]);
+  });
+  const result: number[] = [];
+  while (fronts.size > 0) {
+    const [value, which, at] = fronts.pop()!;
+    result.push(value);
+    if (at + 1 < lists[which].length) fronts.push([lists[which][at + 1], which, at + 1]);
+  }
+  return result;
+}
+
 class RunningMedian {
   private low = new Heap<number>((a, b) => a > b);
   private high = new Heap<number>((a, b) => a < b);
@@ -120,6 +138,7 @@ assert seen == [5, 3.5, 5, 6.5]
 
 ```typescript check
 assert.equal(kLargest([4, 9, 2, 7], 2).peek(), 7);
+assert.deepEqual(mergeAll([[2, 6], [], [1, 7]]), [1, 2, 6, 7]);
 const m = new RunningMedian();
 assert.deepEqual([5, 2, 8, 9].map((v) => (m.add(v), m.median())), [5, 3.5, 5, 6.5]);
 ```

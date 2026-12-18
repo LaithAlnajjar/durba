@@ -67,10 +67,14 @@ function closest(points: number[][], k: number): number[][] {
 
 ```python check
 assert sorted(closest([[3, 3], [5, -1], [-2, 4], [1, 0]], 2)) == [[1, 0], [3, 3]]
+assert closest([[1, 2], [3, 4]], 0) == []
+assert sorted(closest([[1, 0], [0, 1]], 2)) == [[0, 1], [1, 0]]
 ```
 
 ```typescript check
 assert.deepEqual(closest([[3, 3], [5, -1], [-2, 4], [1, 0]], 2).sort(), [[1, 0], [3, 3]]);
+assert.deepEqual(closest([[1, 2], [3, 4]], 0), []);
+assert.equal(closest([[1, 0], [0, 1]], 2).length, 2);
 ```
 
 There's no square root. If one squared distance is smaller than another, so is the distance itself, and whole numbers are exact.
@@ -133,7 +137,7 @@ for (let k = 1; k <= 7; k++) {
 }
 ```
 
-On average the part that's left is about half as large each time: $n + n/2 + n/4 + \dots$, which is less than $2n$. So it's $O(n)$ on average. If the pivot is the worst possible every time, it's $O(n^2)$. With a random pivot that's extremely unlikely.
+On average the part that's left is about half as large each time: $n + n/2 + n/4 + \dots$, which is less than $2n$. So it's $O(n)$ on average. If the pivot is the worst possible every time, it's $O(n^2)$. With a random pivot that's extremely unlikely. Keeping the equal values in their own count also stops all-equal inputs from slipping into $O(n^2)$.
 
 This version builds new lists, which is easy to read. The one that swaps inside the list needs no extra space, and uses the same [partitioning](/learn/two-pointers/partitioning).
 

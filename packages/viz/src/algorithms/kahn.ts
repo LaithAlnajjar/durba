@@ -115,10 +115,11 @@ function order(n: number, edges: number[][]): number[] {
       ready.push(i);
       tones[i] = 'waiting';
     }
+    const list = (items: number[]) => items.join(', ').replace(/, (\d+)$/, ' and $1');
     yield {
       at: 'ready',
       say: ready.length
-        ? `${ready.join(' and ')} ${ready.length > 1 ? 'wait' : 'waits'} for nothing. Into the queue.`
+        ? `${list(ready)} ${ready.length > 1 ? 'wait' : 'waits'} for nothing. Into the queue.`
         : 'Everything waits for something. Nothing can begin.',
       view: view(),
     };
@@ -145,10 +146,10 @@ function order(n: number, edges: number[][]): number[] {
         say: [
           `Take ${node}.`,
           free.length
-            ? `${free.join(' and ')} waited only for this, so now ${free.length > 1 ? "they're" : "it's"} free.`
+            ? `${list(free)} waited only for this, so now ${free.length > 1 ? "they're" : "it's"} free.`
             : '',
           still.length
-            ? `${still.join(' and ')} still ${still.length > 1 ? 'have' : 'has'} to wait.`
+            ? `${list(still)} still ${still.length > 1 ? 'have' : 'has'} to wait.`
             : '',
           after.length ? '' : 'Nothing waits for it.',
         ]
@@ -162,7 +163,7 @@ function order(n: number, edges: number[][]): number[] {
     yield {
       at: 'end',
       say: left
-        ? `Nothing is free, but ${left} are left. They wait for each other, so there's no order.`
+        ? `Nothing is free, but ${left} ${left === 1 ? 'is' : 'are'} left. ${left === 1 ? 'It waits' : 'They wait'} in a loop, so there's no order.`
         : 'All of them are done, so this is a valid order.',
       view: view(),
     };

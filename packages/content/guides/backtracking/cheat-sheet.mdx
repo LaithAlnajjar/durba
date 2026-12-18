@@ -29,6 +29,10 @@ patterns:
     approach: One per row, and a set for each kind of line
     invariant: The sets describe the pieces on the board
     mistake: Scanning the whole board for each check
+  - clue: Cut a text into valid pieces, or split items into k equal buckets
+    approach: Choose where the next piece ends, or place largest items first and skip equal buckets
+    invariant: Every piece in chosen is valid, and symmetric choices are tried once
+    mistake: Trying identical buckets separately, or forgetting to memoise when suffixes repeat
 ---
 
 ## Template

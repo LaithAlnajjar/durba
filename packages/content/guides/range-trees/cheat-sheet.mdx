@@ -94,6 +94,39 @@ class Fenwick {
     return result;
   }
 }
+
+class MinTree {
+  private readonly n: number;
+  private readonly tree: number[];
+
+  constructor(nums: number[]) {
+    this.n = nums.length;
+    this.tree = [...new Array<number>(this.n).fill(0), ...nums];
+    for (let i = this.n - 1; i > 0; i--) {
+      this.tree[i] = Math.min(this.tree[2 * i], this.tree[2 * i + 1]);
+    }
+  }
+
+  change(i: number, value: number): void {
+    let p = i + this.n;
+    this.tree[p] = value;
+    for (p >>= 1; p > 0; p >>= 1) {
+      this.tree[p] = Math.min(this.tree[2 * p], this.tree[2 * p + 1]);
+    }
+  }
+
+  ask(left: number, right: number): number { // right is not included
+    let result = Infinity;
+    let l = left + this.n, r = right + this.n;
+    while (l < r) {
+      if (l & 1) result = Math.min(result, this.tree[l++]);
+      if (r & 1) result = Math.min(result, this.tree[--r]);
+      l >>= 1;
+      r >>= 1;
+    }
+    return result;
+  }
+}
 ```
 
 </CodePair>
@@ -112,6 +145,11 @@ assert t.ask(2, 5) == 1
 const f = new Fenwick(4);
 [3, 1, 4, 2].forEach((n, i) => f.add(i + 1, n));
 assert.deepEqual([0, 1, 2, 3, 4].map((i) => f.total(i)), [0, 3, 4, 8, 10]);
+const t = new MinTree([5, 2, 7, 4, 6]);
+assert.equal(t.ask(2, 5), 4);
+assert.equal(t.ask(0, 2), 2);
+t.change(4, 1);
+assert.equal(t.ask(2, 5), 1);
 ```
 
 ## Costs
@@ -119,7 +157,7 @@ assert.deepEqual([0, 1, 2, 3, 4].map((i) => f.total(i)), [0, 3, 4, 8, 10]);
 | | Build | Ask | Change | Space |
 |---|---|---|---|---|
 | Prefix sums | $O(n)$ | $O(1)$ | $O(n)$ | $O(n)$ |
-| Fenwick | $O(n \log n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
+| Fenwick | $O(n)$ or $O(n \log n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
 | Segment tree | $O(n)$ | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
 
 ## Ask first

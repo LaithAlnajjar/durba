@@ -37,6 +37,8 @@ And if there are more tasks than gaps? Then nothing is idle, and the answer is s
 from collections import Counter
 
 def total_time(tasks: str, pause: int) -> int:
+    if not tasks:
+        return 0
     counts = Counter(tasks).values()
     most = max(counts)
     last_block = sum(1 for count in counts if count == most)
@@ -45,6 +47,7 @@ def total_time(tasks: str, pause: int) -> int:
 
 ```typescript
 function totalTime(tasks: string, pause: number): number {
+  if (tasks.length === 0) return 0;
   const counts = new Map<string, number>();
   for (const task of tasks) counts.set(task, (counts.get(task) ?? 0) + 1);
   const most = Math.max(...counts.values());
@@ -60,6 +63,7 @@ assert total_time("AAABBC", 2) == 7
 assert total_time("AAABBB", 2) == 8
 assert total_time("AABBCC", 1) == 6
 assert total_time("AAAB", 0) == 4
+assert total_time("", 2) == 0
 ```
 
 ```typescript check
@@ -67,6 +71,7 @@ assert.equal(totalTime('AAABBC', 2), 7);
 assert.equal(totalTime('AAABBB', 2), 8);
 assert.equal(totalTime('AABBCC', 1), 6);
 assert.equal(totalTime('AAAB', 0), 4);
+assert.equal(totalTime('', 2), 0);
 ```
 
 Learn the simulation anyway. It also gives you the order, and it still works when the rules get stranger.

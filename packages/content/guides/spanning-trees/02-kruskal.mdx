@@ -26,9 +26,9 @@ It's the same argument as in the [last chapter](/learn/spanning-trees/prim). Loo
 
 ## The cost
 
-Sorting takes $O(E \log E)$. After that, each edge needs two `find`s, which are practically free. So the sorting decides.
+Sorting takes $O(E \log E)$ (which is the same as $O(E \log V)$, since $E \le V^2$). After that, each edge needs two `find`s and at most one `union`, costing $O(E \cdot \alpha(V))$ in total. So the sorting decides. Space is $O(V)$ for Union-Find plus whatever sorting needs.
 
-You can stop as soon as $n - 1$ cables are built. Nothing after that can be useful.
+You can stop as soon as $n - 1$ cables are built. Nothing after that can be useful. Like Prim, Kruskal works with negative edge costs too.
 
 ## Prim or Kruskal?
 

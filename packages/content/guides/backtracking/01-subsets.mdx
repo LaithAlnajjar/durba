@@ -55,7 +55,7 @@ Writing `result.append(chosen)`. That stores the **same list** every time, and s
 
 ## What it costs
 
-There are $2^n$ subsets, and copying one takes up to $n$ steps. So it's $O(n \cdot 2^n)$. You can't do better, because the answer itself is that long.
+There are $2^n$ subsets, and copying one takes up to $n$ steps. So it's $O(n \cdot 2^n)$. You can't do better, because the answer itself is that long. More generally, a decision tree with branching factor $b$ and depth $d$ has up to $b^d$ leaves, times the work done at each leaf.
 
 The space, apart from the answer, is only $O(n)$: the one list, and as many open calls as there are decisions.
 
@@ -186,7 +186,7 @@ assert.deepEqual(meanings('23'), ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce'
 assert.deepEqual(meanings(''), []);
 ```
 
-Where's the undo? There's none, and none is needed. `so_far + letter` makes a **new** text for the next call, so nothing of your own has changed. That's the trade: either share one list and undo, or copy at every step. Copying is shorter to write and costs a bit more.
+Where's the undo? There's none, and none is needed. `so_far + letter` makes a **new** text for the next call, so nothing of your own has changed. That's the trade: either share one list and undo, or copy at every step. Copying is shorter to write and costs a bit more. Since a phone digit maps to at most 4 letters, `n` digits produce up to $4^n$ strings of length `n`, costing $O(n \cdot 4^n)$.
 
 ## When is it backtracking?
 

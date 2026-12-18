@@ -95,7 +95,7 @@ for (const f of [longestRising, longestRisingTable]) {
 
 The answer is the best over every end, so the top-down version calls `ending_at` once for each place. Its depth can reach `n`, when the numbers rise all the way. For a few thousand numbers, prefer the table.
 
-If you want the row itself, remember for each number **which one came before it**. Then start at the end of the longest one, and go back.
+If you want the row itself, keep a `prev` array alongside `best` that records which index `j` gave the best length for `i` (or `-1` if `nums[i]` starts a new row). After filling the table, start at the index with the largest `best[i]`, walk backwards through `prev` until `-1`, and reverse the collected values.
 
 ## Faster: which ends are worth keeping?
 
@@ -118,7 +118,7 @@ When a new number `n` comes, there are two cases:
 
 **Why does the list always rise?** Take a row of length 5, and drop its last number. You have a row of length 4 that ends with something smaller. So the smallest end for 4 is smaller than the one for 5.
 
-And because it rises, you can use [binary search](/learn/binary-search) to find the place. That makes it $O(n \log n)$.
+And because it rises, you can use [binary search](/learn/binary-search) to find the place. That makes it $O(n \log n)$ time and $O(n)$ space.
 
 This version has no top-down form. It isn't a recursion over questions any more, but one pass that keeps a clever list up to date.
 

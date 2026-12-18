@@ -8,7 +8,7 @@ export const unionFind: TopicPractice = {
       problems: [
         {
           slug: 'design-union-find',
-          lesson: 'The class you should be able to write without thinking',
+          lesson: 'Combine path halving and union by size for near-constant lookups',
           chapter: 'compression-and-rank',
           visualizer: 'shorten-the-way',
         },

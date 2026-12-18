@@ -47,7 +47,7 @@ So taking `c` is never a mistake. This is called the **cut property**, and it's 
 
 ## The cost
 
-Each cable enters the heap at most twice, so it's $O(E \log V)$.
+Each cable enters the heap at most twice, and in a simple graph $E \le V^2$ so $\log E = O(\log V)$. That gives $O(E \log V)$ time and $O(V + E)$ space. Unlike Dijkstra, Prim also works with **negative** edge costs, because the cut property only compares single cables across a cut — never sums of paths.
 
 Some problems give you **points on a map**, where every pair can be connected. Then there are about $n^2$ cables, and it's better to do without the heap: for each village outside, remember the cheapest cable to the network. Each round, pick the smallest, then update the others. That's $O(n^2)$, and you never have to store the cables.
 
@@ -93,13 +93,14 @@ function connectPoints(points: number[][]): number {
 ```python check
 assert connect_points([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]) == 20
 assert connect_points([[3, 12], [-2, 5], [-4, 1]]) == 18
-assert connect_points([[0, 0]]) == 0
+assert connect_points([[0, 0]]) == 0 and connect_points([]) == 0
 ```
 
 ```typescript check
 assert.equal(connectPoints([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]), 20);
 assert.equal(connectPoints([[3, 12], [-2, 5], [-4, 1]]), 18);
 assert.equal(connectPoints([[0, 0]]), 0);
+assert.equal(connectPoints([]), 0);
 ```
 
 ## One line away from Dijkstra

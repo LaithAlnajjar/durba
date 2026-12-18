@@ -17,14 +17,14 @@ export const dpGridsStrings: TopicPractice = {
         },
         {
           slug: 'unique-paths-ii',
-          lesson: 'The same with closed cells',
+          lesson: 'Blocked cells contribute zero ways to their neighbours',
           summary: 'The same robot, but squares with a 1 are closed.',
           example: { input: 'obstacleGrid = [[0, 0, 0], [0, 1, 0], [0, 0, 0]]', output: '2' },
           chapter: 'grids',
         },
         {
           slug: 'minimum-path-sum',
-          lesson: 'The cheaper way in',
+          lesson: 'Pay the cell plus the cheaper of coming from above or the left',
           summary: 'Each square has a cost. Return the cheapest way, moving only right or down.',
           example: { input: 'grid = [[1, 3, 1], [1, 5, 1], [4, 2, 1]]', output: '7' },
           chapter: 'grids',
@@ -135,7 +135,7 @@ export const dpGridsStrings: TopicPractice = {
         },
         {
           slug: 'longest-palindromic-subsequence',
-          lesson: 'A table over ranges',
+          lesson: 'Match both ends to add two, or drop whichever end leaves more',
           summary: 'Letters may be dropped. How long is the longest palindrome that can be left?',
           example: { input: 's = "bbbab"', output: '4' },
           chapter: 'palindromes',

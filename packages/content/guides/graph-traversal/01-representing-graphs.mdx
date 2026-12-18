@@ -136,3 +136,7 @@ The lists hold 40,000 entries, two per edge. The table needs 100 million places,
 <SelfTest question="You're given pairs of people who have met, and have to find out who could have infected whom. What are the nodes and the edges, and do the edges have a direction?">
 People are the nodes and meetings the edges. Without times, a meeting works both ways. If the time is given, it matters too, since an infection can only be passed on later.
 </SelfTest>
+
+<SelfTest question="You build an adjacency map by looping over edges only, for n = 5 nodes and edges [[0, 1], [1, 2]]. Which nodes are missing, and why does it matter?">
+Nodes 3 and 4 have no edges, so they never enter the map. Any algorithm that loops over the map's keys will undercount components or omit them from an ordering.
+</SelfTest>

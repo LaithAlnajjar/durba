@@ -19,7 +19,7 @@ That's what makes it useful. Any graph with arrows is, seen from far enough away
 
 ## The slow way
 
-From each place, find everything that can be reached. Two places belong together if each is in the other's list. That takes a search per place, so $O(n \cdot (n + m))$. For a few hundred places, it's fine.
+From each place, find everything that can be reached. Two places belong together if each is in the other's list. That takes a search per place, so $O(V \cdot (V + E))$. For a few hundred places, it's fine.
 
 ## Two searches are enough
 
@@ -39,7 +39,9 @@ When you start in the second round, every arrow that leads out of this group goe
 
 **Why does the last place in the list stand in a group without arrows from outside?** Take two groups, with an arrow from A to B. If the search starts in A, it goes through B before A's starting point is finished. If it starts in B, it can't get to A, so B is finished completely, and A comes later. Either way, some place in A is finished last. So the group that is furthest in front has the last place.
 
-Both searches go over each place and each arrow once: $O(n + m)$. It's called Kosaraju's algorithm.
+Both searches visit each node once and follow each arrow once, and reversing the graph takes one pass over the edges: $O(V + E)$ time and $O(V + E)$ space. This is called **Kosaraju's algorithm**.
+
+A second $O(V + E)$ method, **Tarjan's algorithm**, finds the same components in a single depth-first search by tracking a discovery `time`, a `low` value, and a stack of active nodes — the same `time`/`low` idea you'll see in [Bridges](/learn/advanced-graphs/bridges). Kosaraju needs two passes, but it's much simpler to write without bugs under interview pressure.
 
 <Callout kind="language">
 In Python, the recursion stops at about 1,000 calls. For large graphs, set `sys.setrecursionlimit` higher, or keep a list of open places yourself.

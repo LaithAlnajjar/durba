@@ -137,13 +137,14 @@ function earliestFinish(time: number[], edges: number[][]): number {
           tones[to] = 'waiting';
         }
       }
+      const list = (items: number[]) => items.join(', ').replace(/, (\d+)$/, ' and $1');
       yield {
         at: later.length + same.length ? ['take', 'pass'] : 'take',
         say: [
           `Task ${node} starts at ${start[node]} and finishes at ${end}.`,
-          later.length ? `So ${later.join(' and ')} can't start before ${end}.` : '',
+          later.length ? `So ${list(later)} can't start before ${end}.` : '',
           same.length
-            ? `${same.join(' and ')} ${same.length > 1 ? 'have' : 'has'} to wait at least that long anyway.`
+            ? `${list(same)} ${same.length > 1 ? 'have' : 'has'} to wait at least that long anyway.`
             : '',
         ]
           .filter(Boolean)

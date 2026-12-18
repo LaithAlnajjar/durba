@@ -164,7 +164,10 @@ function groups(n: number, edges: number[][]): number[][] {
         at: 'second',
         say:
           group.length > 1
-            ? `Start at ${start}. You can reach ${sorted.filter((g) => g !== start).join(' and ')}, so they belong together.`
+            ? `Start at ${start}. You can reach ${sorted
+                .filter((g) => g !== start)
+                .join(', ')
+                .replace(/, (\d+)$/, ' and $1')}, so they belong together.`
             : `Start at ${start}. Nothing new can be reached, so it stands alone.`,
         view: [turned(), row('from the end', last), row('groups', names())],
       };

@@ -33,7 +33,7 @@ export const dpFoundations: TopicPractice = {
           lesson: 'Take it and skip one, or leave it',
           must: true,
           summary:
-            'Each house holds some money, and two neighbouring houses can not both be robbed. Return the most you can take.',
+            'Each house holds some money, and two neighbouring houses can’t both be robbed. Return the most you can take.',
           example: { input: 'nums = [2, 7, 9, 3, 1]', output: '12' },
           chapter: 'designing-the-state',
           visualizer: 'rob-houses',
@@ -48,7 +48,7 @@ export const dpFoundations: TopicPractice = {
         },
         {
           slug: 'delete-and-earn',
-          lesson: 'House robber in disguise',
+          lesson: 'Group equal values so adjacent numbers can’t both be taken',
           summary:
             'Taking a number earns its value, but removes every number that is one larger or one smaller. Return the most you can earn.',
           example: { input: 'nums = [2, 2, 3, 3, 3, 4]', output: '9' },
@@ -58,7 +58,7 @@ export const dpFoundations: TopicPractice = {
           slug: 'house-robber-iii',
           lesson: 'The same choice on a tree',
           summary:
-            'The houses form a binary tree. A house and its parent can not both be robbed. Return the most you can take.',
+            'The houses form a binary tree. A house and its parent can’t both be robbed. Return the most you can take.',
           example: { input: 'root = [3, 2, 3, null, 3, null, 1]', output: '7' },
           chapter: 'designing-the-state',
         },
@@ -82,7 +82,7 @@ export const dpFoundations: TopicPractice = {
           lesson: 'Try every last coin',
           must: true,
           summary:
-            'Pay an amount with as few coins as possible. Each kind of coin can be used as often as you like. Return -1 if it can not be done.',
+            'Pay an amount with as few coins as possible. Each kind of coin can be used as often as you like. Return -1 if it can’t be done.',
           example: { input: 'coins = [1, 2, 5], amount = 11', output: '3' },
           chapter: 'one-dimensional-problems',
           visualizer: 'fewest-coins',

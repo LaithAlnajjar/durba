@@ -66,3 +66,7 @@ Yes. Put even levels into one team and odd levels into the other. Every edge joi
 <SelfTest question="Five people sit around a table, and nobody wants to be in a team with their direct neighbours. Are two teams enough?">
 No. They form a loop of length five, which is odd. Going around, the last would need a team different from both of its neighbours, and those are in different teams.
 </SelfTest>
+
+<SelfTest question="A graph has two disconnected parts: a 4-node square and a 3-node triangle. If you only start colouring at node 0 in the square, what happens?">
+You'd finish the square cleanly and wrongly return true, missing the odd cycle in the triangle. Always loop over every uncoloured node.
+</SelfTest>

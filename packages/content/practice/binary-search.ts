@@ -147,7 +147,7 @@ export const binarySearch: TopicPractice = {
         },
         {
           slug: 'split-array-largest-sum',
-          lesson: 'The same ship in disguise',
+          lesson: 'Binary search the maximum part sum and greedily count parts',
           summary:
             'Cut a list into k parts so that the largest sum of a part is as small as possible. Return that sum.',
           example: {

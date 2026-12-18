@@ -70,7 +70,13 @@ Swapping with any smaller child. It has to be the **smaller one of the two**, be
 
 You have $n$ items at once. Adding them one by one costs $O(n \log n)$.
 
-There's a faster way. Take the list as it is, and let items sink, starting from the last one that has children and going back to the first. It looks like $n$ times $\log n$ as well. But half of the items are at the bottom and don't sink at all. A quarter can sink one level, an eighth two levels. Added up, that stays below $2n$ swaps. So turning a list into a heap costs $O(n)$.
+There's a faster way. Take the list as it is, and let items sink, starting from the last one that has children (`n // 2 - 1`, since indices from `n // 2` onwards are leaves) and going back to the first. It looks like $n$ times $\log n$ as well. But half of the items are leaves at the bottom and don't sink at all. At most $n/4$ can sink 1 level, $n/8$ can sink 2 levels, $n/16$ can sink 3 levels, and so on:
+
+$$
+\frac{n}{4} \cdot 1 + \frac{n}{8} \cdot 2 + \frac{n}{16} \cdot 3 + \dots = n \sum_{h=1}^{\infty} \frac{h}{2^{h+1}} = n
+$$
+
+Added up, that's at most $n$ swaps (and at most $2n$ comparisons, two children per step). So turning a list into a heap costs $O(n)$ time and $O(1)$ extra space.
 
 That's a favourite question: **"What does `heapify` cost?" $O(n)$**, not $O(n \log n)$.
 

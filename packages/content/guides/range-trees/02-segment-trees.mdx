@@ -31,7 +31,7 @@ Someone asks for a range. Start at the top, and look at how the block and the ra
 
 <Visualizer algo="smallest-in-range" />
 
-**Why is it fast?** Case 3 happens only where an end of the range cuts through a block. There are two ends, so it's at most two blocks on each level. With $\log n$ levels, that's $O(\log n)$.
+**Why is it fast?** Case 3 happens only where an end of the range cuts through a block. There are two ends, so at most two blocks split on each level, visiting at most 4 nodes per level. With $\lceil \log_2 n \rceil$ levels, every query visits at most $4 \log_2 n$ nodes: $O(\log n)$ time.
 
 ## Changing
 
@@ -147,7 +147,7 @@ How does `ask` work here? It starts at the leaves and goes up with both ends. If
 
 ## What can be combined?
 
-`combine` can be any operation where the **brackets don't matter**: `(a · b) · c` is the same as `a · (b · c)`. And you need a value for "nothing" that changes nothing:
+`combine` can be any operation that is **associative** — where the brackets don't matter: `(a · b) · c` is the same as `a · (b · c)`. And you need an **identity** value for "nothing" that changes nothing:
 
 | Question | combine | nothing |
 |---|---|---|

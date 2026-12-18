@@ -1,6 +1,6 @@
 # Health stage 1: build plan
 
-> Status: approved 2026-12-17. Parts 1 to 5 are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
+> Status: approved 2026-12-17. All six parts are built. Requirement codes (W1, T4…) point to [REQUIREMENTS.md](REQUIREMENTS.md).
 
 **Goal:** from 1 January, a full gym session is logged in Durba, with no signal, without opening Notes.
 

@@ -75,7 +75,7 @@ button.
   first hint pinned to the code like a note, a house for each return that lights one more window
   until it's yours, topics as blue street signs, and a footer at the end of the street with lamps,
   plants and the name.
-- **Signed in**, home is one house with a window for each topic. It fills with light as you read, and
+- **Signed in**, Prep's home (`/prep`) is one house with a window for each topic. It fills with light as you read, and
   your topic has the strongest contrast. What to do now stands beside it: the chapter, its parts as
   small windows and one button. It is the grandest house in town: a tiled frieze under the cornice, a
   studded door with two lanterns, an olive tree and a vine. The words and the house share the page's

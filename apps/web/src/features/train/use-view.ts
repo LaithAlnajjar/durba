@@ -7,6 +7,8 @@ import { useSyncExternalStore } from 'react';
 export interface View {
   show?: 'exercises' | 'exercise' | 'workouts' | 'workout' | 'plan';
   id?: string;
+  /** A workout of the plan to start, as Today's Start does. */
+  start?: string;
 }
 
 const listeners = new Set<() => void>();
@@ -36,6 +38,7 @@ export function useView(): View {
   return {
     show: (params.get('show') as View['show']) ?? undefined,
     id: params.get('id') ?? undefined,
+    start: params.get('start') ?? undefined,
   };
 }
 

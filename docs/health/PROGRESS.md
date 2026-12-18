@@ -10,9 +10,9 @@ Read this first on every run. Each session works in its own worktree under `.cla
 | 1   | Shared data         | `feat/health-food-data` | merged      | main                                                     |
 | 2   | Food log and search | `feat/health-food-log`  | in progress | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
 | 3   | Recipes and labels  | `feat/health-recipes`   | not started |                                                          |
-| 4   | Estimated meals     | `feat/health-estimates` | in progress | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
-| 5   | Lanes on Today      | `feat/health-lanes`     | in progress | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
-| 6   | Goals and fasting   | `feat/health-goals`     | in progress | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
+| 4   | Estimated meals     | `feat/health-estimates` | merged      | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
+| 5   | Lanes on Today      | `feat/health-lanes`     | merged      | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
+| 6   | Goals and fasting   | `feat/health-goals`     | merged      | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
 | 7   | Check-in            | `feat/health-check-in`  | not started |                                                          |
 | 8   | Later (stage 4)     | `feat/health-later`     | not started |                                                          |
 
@@ -23,6 +23,9 @@ Run `pnpm db:migrate` once for each, after merging. None have been run on the de
 - `0009_health_food` (part 1)
 
 ## Waiting on Laith
+
+- **Drop the test databases** the sessions left, once they're no longer needed:
+  `life_tracker_part4`, `life_tracker_part5`, `life_tracker_part6` (and `life_tracker_test`, from stage 1).
 
 - **`ANTHROPIC_API_KEY`** in `apps/api/.env`, for label photos and estimated meals. Without it they say they aren't
   set up; everything else works.
@@ -50,3 +53,36 @@ Run `pnpm db:migrate` once for each, after merging. None have been run on the de
 - **Health API tests from part 1 on use `food.api.test.ts`** beside `health.api.test.ts`; the API takes JSON up to 9 MB,
   for photos.
 - **Sessions don't edit this file;** they report their decisions, and the coordinator copies them here on merging.
+
+### Part 4, estimated meals
+
+- An answer is checked before it's shown: low ≤ likely ≤ high, and the likely kcal within max(60, 25%) of its macros.
+  One that fails is asked again once, then the API gives up with 502.
+- At most 20 estimates a minute per account, so a stuck loop on the phone can't run up a bill.
+- Small, normal and big are the lower quartile, median and upper quartile of your last 60 meals of that kind, with the
+  same split of protein, carbs and fat; below 5 meals they use fixed numbers per meal.
+- Without a key only sizes are offered, with a line saying estimates aren't set up; without signal, the same, and it
+  suggests describing the meal later.
+- Changing the likely kcal past the range widens the range. The question and its answer are kept in the description.
+- An entry saved by size is named like "Normal lunch"; describing it later keeps its id.
+
+### Part 5, lanes on Today
+
+- The week's average uses complete days this week; until one is complete, every day with food logged counts.
+- "Still on target" shows only when the average is at or below the target, and not with fewer than 2 days.
+- While fasting the header says "Fasting, day N", not "Ramadan": the mode isn't only for Ramadan.
+- The lanes show the day that food logged now belongs to, so after midnight on a fasting night they show the evening
+  before.
+- On a fasting day the main button is "Add iftar" until iftar is logged; the workout's Start is grey and says "After
+  iftar", as Round 4 shows.
+- Light mode uses the shared `--kcal` and `--protein`, which are paler than Round 4's light boards (`#e3a947`,
+  `#3a8ba0`). Left as it is for now; changing it means changing `theme.css` for all of Health.
+
+### Part 6, goals and fasting
+
+- Starting a goal on the day the current one started replaces it, rather than ending it before it began.
+- A phase ends at its own end date or the day before the next one starts, whichever comes first.
+- Main lifts in a phase's history compare the first and last time in the phase (exercises done at least twice, top 3).
+- A fast shorter than 10 days holds the target the whole way through.
+- "Lower to 3 a week" remembers the old number only until the page reloads; after that it says what the plan asks now.
+- Fasting mode starts with today to 29 days later as its dates, and asks for the weigh-in moment with nothing picked.

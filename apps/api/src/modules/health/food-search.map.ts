@@ -92,8 +92,10 @@ export function fromUsda(food: UsdaFood): FoundFood | null {
 export function mergeFound(off: FoundFood[], usda: FoundFood[], most = 20): FoundFood[] {
   const merged: FoundFood[] = [];
   for (let i = 0; i < Math.max(off.length, usda.length); i++) {
-    if (off[i]) merged.push(off[i]);
-    if (usda[i]) merged.push(usda[i]);
+    const a = off[i];
+    const b = usda[i];
+    if (a) merged.push(a);
+    if (b) merged.push(b);
   }
   return merged.slice(0, most);
 }

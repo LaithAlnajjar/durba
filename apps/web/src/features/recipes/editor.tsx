@@ -192,7 +192,7 @@ export function Editor({ recipe, onClose }: { recipe: Food | undefined; onClose:
             <input
               ref={cookedField}
               inputMode="decimal"
-              className="tabular-nums"
+              className="min-w-0 tabular-nums"
               placeholder="–"
               value={draft.cooked}
               onChange={(e) => set({ cooked: e.target.value })}

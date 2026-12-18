@@ -112,6 +112,7 @@ export function FoodForm({
             <input
               id="label-energy"
               inputMode="decimal"
+              className="min-w-0"
               value={typed.energy}
               onChange={(e) => set({ energy: e.target.value })}
             />

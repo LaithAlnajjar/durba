@@ -107,6 +107,8 @@ const reminders = new Reminders(
 
 Here you can read in five lines what the program is made of. Inside, nobody creates the things they depend on.
 
+Notice how cleanly this pairs with keeping pure rules separate from I/O: if your core logic takes plain data, a deterministic `Clock`, and small ports like `Loans` and `Notify`, you can test every edge case in memory with zero sleeps and zero mocking frameworks.
+
 ## Not for everything
 
 If you pass in everything, you end up with constructors with nine parameters and interfaces with one class each. Pass in what's **slow, random, costs money, or belongs to someone else**:

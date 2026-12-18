@@ -79,6 +79,8 @@ assert.equal(failures, 2);
 
 A new extra is **one** class, and it works with all kinds. Something wrapped in something of the same shape is called a **decorator**. The general idea is **composition**: an object *has* parts, and doesn't *inherit* them.
 
+<Diagram id="decorator-stack" caption="Stacking extras: each wrapper implements Sender and delegates to the next." />
+
 ## Why inheritance ties so tightly
 
 A subclass sees the inside of its parent and depends on it. A well-known example: a list that counts how many things were ever added.
@@ -152,6 +154,18 @@ assert.equal(cityCentre(10), 2000);
 ```
 
 In books, this is the **strategy** pattern: how something is done gets passed in. In TypeScript and Python, it's often just a function in a parameter. Say the name if you know it, and write the simple version.
+
+## Where to leave a seam (and where YAGNI wins)
+
+A common trap in class-design interviews is wrapping *every* helper in an interface "for extensibility". That burns five precious minutes and buries simple logic under boilerplate. **YAGNI** ("you aren't gonna need it") beats speculative abstraction.
+
+Introduce an extensibility seam (a strategy function or small interface) when **at least one** of these is true:
+
+- **The prompt explicitly hints at variation:** "pricing rules will change", "support multiple split methods", "different eviction policies".
+- **There are already two or more concrete variants** in scope right now.
+- **Tests need to swap it out:** clocks, randomness, payment providers, or databases.
+
+Everything else stays a plain, private method until a follow-up requirement asks for a second version. Say that aloud: *"I'm keeping space selection as a private method for now; if we add EV charging or nearest-entrance rules later, I'll promote it to a strategy parameter."* Interviewers love pragmatic judgement over premature patterns.
 
 <Takeaways>
 

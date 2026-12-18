@@ -145,4 +145,90 @@ export const designs: Record<string, Diagram> = {
       { from: 'api', to: 'work', text: '2.' },
     ],
   },
+  'rate-limiter-class': {
+    kind: 'parts',
+    label: 'RateLimiter holds one Bucket per user and asks an injected Clock for the current time.',
+    parts: [
+      {
+        id: 'limiter',
+        title: 'RateLimiter',
+        at: [0, 0],
+        look: 'class',
+        lines: ['check(user)', 'forgetIdle()'],
+        here: true,
+      },
+      {
+        id: 'bucket',
+        title: 'Bucket',
+        at: [1.55, 0],
+        look: 'class',
+        lines: ['tokens, updated', 'take(now)'],
+      },
+      { id: 'clock', title: 'Clock', at: [0, 1.35], lines: ['() => number'] },
+    ],
+    links: [
+      { from: 'limiter', to: 'bucket', text: 'by user' },
+      { from: 'limiter', to: 'clock', text: 'now()' },
+    ],
+  },
+  'nearby-places': {
+    kind: 'parts',
+    label:
+      'Users query the search API, which reads a cell cache first and falls back to geospatial read replicas. Business owners update the primary database, which replicates changes and evicts stale cache cells.',
+    parts: [
+      { id: 'user', title: 'User', at: [0, 0], look: 'person' },
+      { id: 'search', title: 'Search API', at: [1, 0], here: true },
+      { id: 'cache', title: 'Geo cache', at: [2, 0], look: 'store', lines: ['by cell'] },
+      { id: 'owner', title: 'Owner', at: [0, 1.3], look: 'person' },
+      { id: 'write', title: 'Write API', at: [1, 1.3] },
+      { id: 'replicas', title: 'Geo replicas', at: [2, 1.3], look: 'store', lines: ['PostGIS'] },
+      { id: 'primary', title: 'Primary DB', at: [1, 2.5], look: 'store', lines: ['places'] },
+      { id: 'events', title: 'Updates', at: [2, 2.5], look: 'queue' },
+    ],
+    links: [
+      { from: 'user', to: 'search' },
+      { from: 'search', to: 'cache', text: 'first' },
+      { from: 'search', to: 'replicas', text: 'if missing' },
+      { from: 'owner', to: 'write' },
+      { from: 'write', to: 'primary' },
+      { from: 'primary', to: 'replicas', later: true },
+      { from: 'primary', to: 'events', later: true },
+      { from: 'events', to: 'cache', text: 'evict', later: true },
+    ],
+  },
+  splitwise: {
+    kind: 'parts',
+    label:
+      'ExpenseBook uses a SplitRule to create immutable Expenses and produces simplified Transfers.',
+    parts: [
+      {
+        id: 'book',
+        title: 'ExpenseBook',
+        at: [0, 0],
+        look: 'class',
+        lines: ['addExpense()', 'balanceOf()', 'simplifyDebts()'],
+        here: true,
+      },
+      {
+        id: 'expense',
+        title: 'Expense',
+        at: [1.55, 0],
+        look: 'class',
+        lines: ['payer, totalCents', 'shares'],
+      },
+      { id: 'rule', title: 'SplitRule', at: [0, 1.45], lines: ['equal / exact / %'] },
+      {
+        id: 'transfer',
+        title: 'Transfer',
+        at: [1.55, 1.45],
+        look: 'class',
+        lines: ['from, to', 'cents'],
+      },
+    ],
+    links: [
+      { from: 'book', to: 'expense', text: 'many' },
+      { from: 'book', to: 'rule', text: 'uses' },
+      { from: 'book', to: 'transfer', text: 'produces', later: true },
+    ],
+  },
 };

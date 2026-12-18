@@ -37,10 +37,12 @@ The last line is the interesting one. "Nothing is dealt" means that we check fir
 - **`Deck`** knows which cards are left, and in what order.
 - **`Hand`** knows the cards of one player, and what they're worth **in blackjack**.
 
-And the rules:
+And the rules (invariants):
 
-- A card is never in two places. Only `deal` gives cards away, and it removes them.
-- The deck never hands out its own list.
+- A card is an immutable value; it is never in two places at once inside a single game.
+- Only `deal` removes cards from the deck, and it checks `count` before mutating — so a failed call leaves the deck untouched.
+- Neither `Deck` nor `Hand` ever hands out a mutable reference to its internal array (defensive copies on both input and output).
+- A hand's state (`playing`, `blackjack`, `bust`) is derived directly from its cards, so stored flags and card lists can never disagree.
 
 What an ace is worth doesn't belong in `Card`. In another game it's something else. The card is the same, but the game is different. This is the decision they look at most closely here.
 
@@ -56,6 +58,8 @@ interface Card {
   readonly suit: (typeof SUITS)[number];
   readonly rank: (typeof RANKS)[number];
 }
+
+type HandStatus = 'playing' | 'blackjack' | 'bust';
 
 class Deck {
   #cards: Card[];
@@ -93,7 +97,12 @@ class Hand {
     this.#cards = [...cards];
   }
 
+  get cards(): readonly Card[] {
+    return [...this.#cards];
+  }
+
   add(card: Card): void {
+    if (this.isBust) throw new Error('Cannot hit a bust hand');
     this.#cards.push(card);
   }
 
@@ -106,6 +115,12 @@ class Hand {
   get isBust(): boolean {
     return this.value > 21;
   }
+
+  get status(): HandStatus {
+    if (this.isBust) return 'bust';
+    if (this.#cards.length === 2 && this.value === 21) return 'blackjack';
+    return 'playing';
+  }
 }
 
 function lowValue({ rank }: Card): number {
@@ -116,7 +131,7 @@ function lowValue({ rank }: Card): number {
 
 The ace looks harder than it is. Count every ace as 1. Then **one** of them may become 11, if there's room. Never two, because that would be 22 already. So it's a single check, and no trying out.
 
-**Why a `random` parameter?** So that a test can decide what's drawn. In a real casino, you'd pass in a source that can't be predicted.
+**Why a `random` parameter?** So that a test can decide what's drawn. In a real casino, you'd pass in a cryptographically secure RNG (`crypto.randomInt`) instead of `Math.random`.
 
 ## Test
 
@@ -124,18 +139,27 @@ The ace looks harder than it is. Count every ace as 1. Then **one** of them may 
 const of = (...ranks: Card['rank'][]): Hand =>
   new Hand(ranks.map((rank) => ({ suit: '♠', rank })));
 
-of('A', 'K').value; // 21
+of('A', 'K').status; // 'blackjack'
 of('A', 'A').value; // 12, one is 11 and one is 1
 of('A', '9', '5').value; // 15, 11 would be too much
-of('K', 'Q', '2').isBust; // true
+of('K', 'Q', '2').status; // 'bust'
 ```
 
 ```typescript check
 assert.equal(of('A', 'K').value, 21);
+assert.equal(of('A', 'K').status, 'blackjack');
+assert.equal(of('7', '7', '7').status, 'playing'); // 21 in 3 cards is not natural blackjack
 assert.equal(of('A', 'A').value, 12);
 assert.equal(of('A', '9', '5').value, 15);
-assert.equal(of('K', 'Q', '2').isBust, true);
+const bust = of('K', 'Q', '2');
+assert.equal(bust.isBust, true);
+assert.equal(bust.status, 'bust');
+assert.throws(() => bust.add({ suit: '♥', rank: '2' }), /bust/);
 assert.equal(of().value, 0);
+// Defensive copy on Hand.cards
+const h = of('5');
+(h.cards as Card[]).push({ suit: '♠', rank: 'K' });
+assert.equal(h.value, 5);
 const deck = Deck.standard();
 assert.equal(deck.left, 52);
 deck.shuffle(() => 0.999);
@@ -153,18 +177,21 @@ start.pop();
 assert.equal(d2.left, 1);
 ```
 
-For the deck, I'd check three things:
+For the deck and hand, I'd check four things:
 
 - After shuffling and dealing everything, there are 52 **different** cards. That holds for every shuffle, so it can run with real chance.
 - With `random = () => 0.999`, nothing moves, and the first card is the ace of spades.
 - `deal(52)` with 51 left fails, and there are still 51 left.
+- Hitting a bust hand is rejected, and mutating the returned `hand.cards` copy cannot corrupt the hand.
 
 ## Change it
 
-**"Use six decks, like in a casino."** Nothing in the classes changes. `new Deck(...)` takes any cards, so you give it six times as many.
+**"Use six decks, like in a casino."** Nothing in the classes changes. `new Deck(...)` takes any card list, so you pass six standard decks concatenated (a shoe).
 
-**"Add jokers."** `Card` becomes one of two kinds: a normal one with suit and rank, or a joker. `lowValue` no longer compiles until you've said what a joker is worth, which is just what you want.
+**"Add jokers."** `Card` becomes a discriminated union: `{ kind: 'standard'; suit; rank } | { kind: 'joker' }`. `lowValue` refuses to compile until you've said what a joker is worth — the compiler finds every affected switch for you.
 
-**"Support poker."** Poker judges hands in a completely different way. So `Hand` becomes `BlackjackHand`, and poker gets its own. `Card` and `Deck` stay. Should the two hands have a common parent? Only if something uses both without asking which one it has. I don't see that yet.
+**"Support poker."** Poker ranks 5-card combinations completely differently. Keep `Card` and `Deck` untouched, rename `Hand` to `BlackjackHand`, and add `PokerHand`. Don't add a shared base class or `ScoringStrategy` interface unless a caller genuinely handles both games polymorphically — YAGNI until that caller exists.
 
-**What I'd say if I had time:** the value is worked out each time. That's fine for ten cards. I wouldn't store it, because then there'd be two things that could disagree.
+**"Two players click 'hit' at the same table at the same instant?"** In a multi-threaded server (Java/Python), `Deck.deal` and `Hand.add` are not atomic together. Give each **table** its own mutex (or single-threaded actor queue) so one table's actions run one at a time without blocking other tables. Never use one global lock across the whole casino.
+
+**What I'd say if I had time:** `value` and `status` are computed on demand rather than cached as fields. For a handful of cards that's instant, and there's zero risk of cached state drifting out of sync with `#cards`.

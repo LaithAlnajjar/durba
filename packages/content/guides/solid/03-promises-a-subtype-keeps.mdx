@@ -146,6 +146,8 @@ That's the I, the **interface segregation principle**: nobody should have to dep
 
 Don't cut up everything. Cut where somebody really can do only one half, or really needs only one half.
 
+In interviews, this trap shows up often in inheritance hierarchies: a `GuestUser extends User` that throws on `chargeCard()`, or a `FreeParkingSpace extends ParkingSpace` whose `hourlyRate()` has to be special-cased by callers. The fix is the same every time — don't force an object to inherit a promise it cannot keep; narrow the interface or model the difference with composition.
+
 ## One test for all
 
 If a promise can't be put into the type, put it into a test, and run **the same test for each kind**:

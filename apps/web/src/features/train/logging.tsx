@@ -31,6 +31,7 @@ import { Body } from './body';
 import { ExerciseForm } from './exercise-form';
 import { NumberField } from './number-field';
 import { PickExercise } from './pick-exercise';
+import { RestCount, RestSetting, startRest } from './rest';
 import { Sending } from './sending';
 
 /** A workout in progress: one list, with the exercise you're on open in place. */
@@ -124,6 +125,7 @@ export function Logging({
             />
           ))}
         </ol>
+        <RestCount session={session.id} />
       </header>
 
       {view === 'leave' && (
@@ -187,10 +189,11 @@ export function Logging({
         );
       })}
 
-      <div className="mt-1 border-t border-line pt-1">
+      <div className="mt-1 flex flex-wrap justify-between gap-x-3 border-t border-line pt-1">
         <button type="button" className="health-text" onClick={() => setView('add')}>
           Add an exercise
         </button>
+        <RestSetting log={log} />
       </div>
       {session.exercises.length > 0 && session.open === null && (
         <button type="button" className="health-main mt-3" onClick={end}>
@@ -231,7 +234,9 @@ function OpenExercise({
   const weightOf = (weight: number) => changeWeight(session, weight, exercise.repMin);
   const { unit } = entry;
   const card = useRef<HTMLElement>(null);
-  useEffect(() => card.current?.scrollIntoView({ block: 'nearest' }), []);
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   return (
     <section ref={card} className="health-card log-card" aria-label={exercise.name}>
@@ -335,7 +340,10 @@ function OpenExercise({
         <button
           type="button"
           className="health-main mt-2"
-          onClick={() => step(logSet(session, new Date()))}
+          onClick={() => {
+            if (session.fixing === null) startRest(session.id, log);
+            step(logSet(session, new Date()));
+          }}
         >
           {session.fixing === null ? `Log set ${current + 1}` : `Save set ${current + 1}`}
         </button>
@@ -352,7 +360,10 @@ function OpenExercise({
           <button
             type="button"
             className="health-text"
-            onClick={() => step(logUncounted(session, new Date()))}
+            onClick={() => {
+              if (session.fixing === null) startRest(session.id, log);
+              step(logUncounted(session, new Date()));
+            }}
           >
             Did it, didn’t count
           </button>

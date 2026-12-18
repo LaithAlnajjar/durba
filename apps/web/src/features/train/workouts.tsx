@@ -9,38 +9,60 @@ import { reopen } from '@/shared/health/session-rules';
 import { repsText, whenText } from '@/shared/health/text';
 import { dayOf } from '@/shared/progress/schedule';
 import { Top, weightsText } from './exercises';
+import { history } from './run-rules';
+import { runText } from './runs';
 import { useTop } from './use-top';
 import { back, go, home } from './use-view';
 
-/** Every workout, by month. */
+/** Every workout and run, by month, newest first. */
 export function WorkoutList({ log }: { log: HealthLog }) {
   useTop();
   const today = dayOf(new Date());
-  const months = Map.groupBy(log.workouts, (w) => w.startedAt.slice(0, 7));
+  const all = history(log.workouts, log.runs);
+  const months = Map.groupBy(all, (done) => done.at.slice(0, 7));
   return (
     <main id="main">
-      <Top title="Workouts" />
-      {log.workouts.length === 0 && <p>None yet.</p>}
-      {[...months].map(([month, workouts]) => (
+      <Top title={log.runs.length > 0 ? 'Workouts and runs' : 'Workouts'} />
+      {all.length === 0 && <p>None yet.</p>}
+      {[...months].map(([month, done]) => (
         <section key={month} className="mb-5">
           <h2 className="mb-2">{monthYear(month)}</h2>
-          {workouts.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              className="train-choice"
-              onClick={() => go({ show: 'workout', id: w.id })}
-            >
-              <span>
-                <b>{w.name}</b>
-                <span className="health-note">
-                  {whenText(w.startedAt, today)},{' '}
-                  {w.exercises.length === 1 ? '1 exercise' : `${w.exercises.length} exercises`}
+          {done.map((d) =>
+            d.kind === 'run' ? (
+              <button
+                key={d.run.id}
+                type="button"
+                className="train-choice"
+                onClick={() => go({ show: 'run', id: d.run.id })}
+              >
+                <span>
+                  <b>Run</b>
+                  <span className="health-note">
+                    {whenText(d.at, today)}, {runText(d.run)}
+                  </span>
                 </span>
-              </span>
-              <ChevronRight size={18} aria-hidden className="text-muted" />
-            </button>
-          ))}
+                <ChevronRight size={18} aria-hidden className="text-muted" />
+              </button>
+            ) : (
+              <button
+                key={d.workout.id}
+                type="button"
+                className="train-choice"
+                onClick={() => go({ show: 'workout', id: d.workout.id })}
+              >
+                <span>
+                  <b>{d.workout.name}</b>
+                  <span className="health-note">
+                    {whenText(d.at, today)},{' '}
+                    {d.workout.exercises.length === 1
+                      ? '1 exercise'
+                      : `${d.workout.exercises.length} exercises`}
+                  </span>
+                </span>
+                <ChevronRight size={18} aria-hidden className="text-muted" />
+              </button>
+            ),
+          )}
         </section>
       ))}
     </main>

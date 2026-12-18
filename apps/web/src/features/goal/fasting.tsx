@@ -7,6 +7,7 @@ import { dateOfDay, dayOfDate } from '@/shared/health/days';
 import { heldByFasting, isFasting, mealsOn } from '@/shared/health/fasting-rules';
 import { change } from '@/shared/health/health';
 import { dayText, fastingDays, heldSpans } from './goal-rules';
+import { PrayerTimes } from './prayer-times';
 import { saveSettings } from './settings';
 
 type FastingValue = NonNullable<HealthSettings['fasting']>;
@@ -67,6 +68,7 @@ export function Fasting({ log, today }: { log: HealthLog; today: string }) {
           : 'On fasting days, meals are suhoor, iftar and evening.'}{' '}
         Food after midnight counts towards the evening before, until you log suhoor.
       </p>
+      <PrayerTimes log={log} today={today} />
       <p>
         {heldByFasting(log.settings, today) ? 'The calorie target is held now. ' : ''}
         It’s held from {dayText(during[0])} to {dayText(during[1])} and from {dayText(after[0])} to{' '}

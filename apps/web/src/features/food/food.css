@@ -1,0 +1,163 @@
+/* The food log. Sand is calories, blue is protein. */
+.food-add {
+  background: var(--kcal);
+  color: var(--on-kcal);
+}
+.food-numbers {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.food-kcal {
+  color: var(--kcal-text);
+}
+.food-protein {
+  color: var(--protein-text);
+}
+.food-lane {
+  & b {
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  &[data-of="kcal"] b {
+    color: var(--kcal-text);
+  }
+  &[data-of="protein"] b {
+    color: var(--protein-text);
+  }
+}
+.food-bar {
+  height: 0.5rem;
+  margin-top: 0.375rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  .food-lane[data-of="kcal"] & {
+    background: var(--kcal-dim);
+    & span {
+      background: var(--kcal);
+    }
+  }
+  .food-lane[data-of="protein"] & {
+    background: var(--protein-dim);
+    & span {
+      background: var(--protein);
+    }
+  }
+  & span {
+    display: block;
+    height: 100%;
+  }
+}
+.food-meal {
+  & > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.25rem;
+    & h2 {
+      font-size: 1.125rem;
+    }
+  }
+}
+.food-entry {
+  border-top: 1px solid var(--line);
+  & > button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.375rem 0;
+    text-align: left;
+  }
+}
+.food-estimated {
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--kcal-dim);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.food-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.25rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.food-list-title {
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+/* Choose one: meals, servings, what the numbers are for. */
+.food-meals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  & button {
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border-radius: 1.375rem;
+    background: var(--control);
+    font-size: 0.9375rem;
+    &[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--page);
+      font-weight: 600;
+    }
+  }
+}
+.food-states {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  & button {
+    min-height: 3rem;
+    padding: 0 0.5rem;
+    border-radius: 0.875rem;
+    background: var(--control);
+    font-weight: 600;
+    &[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--page);
+    }
+  }
+}
+/* The day's name opens the phone's own date picker. */
+.health .food-date {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+}
+.food-camera {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.375rem;
+  background: #000;
+  aspect-ratio: 4 / 3;
+  & video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Where to hold the barcode. */
+  & span {
+    position: absolute;
+    inset: 35% 12%;
+    border: 2px solid var(--kcal);
+    border-radius: 0.75rem;
+  }
+}

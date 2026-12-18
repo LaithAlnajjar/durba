@@ -27,7 +27,7 @@ export default function SystemDesignPage() {
       <Kerb seed={23} lamp plants={[{ x: 120, kind: 'olive' }]} />
       <section className="mt-16">
         <h2 className="mb-3 text-2xl">
-          <Sign>Practice</Sign>
+          <Sign arabic="التدريب">Practice</Sign>
         </h2>
         <ol className="divide-y divide-line">
           {getDesigns().map(({ slug, href, title, kind, summary }) => (

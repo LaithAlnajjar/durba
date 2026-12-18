@@ -42,6 +42,7 @@ export function Street({
       <div>
         <Building
           name="Review"
+          arabic="المراجعة"
           title={due > 0 ? `${dueText(toAnswer, toSolve)} due` : 'Nothing due today'}
           text={
             due > 0
@@ -55,6 +56,7 @@ export function Street({
         </Building>
         <Building
           name="Practice"
+          arabic="التدريب"
           title={problem?.title ?? 'Choose a problem'}
           text={
             problemTopic
@@ -69,6 +71,7 @@ export function Street({
         {design && (
           <Building
             name="System design"
+            arabic="تصميم الأنظمة"
             title={`${designRead} of ${designShare.length} topics read`}
             text="How big systems are built, for the second half of the interview."
             href={design.map.href}
@@ -84,6 +87,7 @@ export function Street({
 
 function Building({
   name,
+  arabic,
   title,
   text,
   href,
@@ -91,6 +95,7 @@ function Building({
   children,
 }: {
   name: string;
+  arabic?: string;
   title: string;
   text: string;
   href: string;
@@ -100,7 +105,7 @@ function Building({
   return (
     <article>
       <div className="home-plot">{children}</div>
-      <Sign>{name}</Sign>
+      <Sign arabic={arabic}>{name}</Sign>
       <h3>{title}</h3>
       <p>{text}</p>
       <Link href={href}>

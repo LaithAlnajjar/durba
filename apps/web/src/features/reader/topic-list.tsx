@@ -10,7 +10,7 @@ export function TopicList({ parts }: { parts: Part[] }) {
   return parts.map((part) => (
     <section key={part.title} className="mt-16">
       <h2 className="mb-3 flex items-center gap-4 text-2xl">
-        <Sign>{part.title}</Sign>
+        <Sign arabic={part.arabic}>{part.title}</Sign>
         {part.optional && <span className="text-xl text-muted">Optional</span>}
       </h2>
       <ul className="divide-y divide-line">

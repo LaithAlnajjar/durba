@@ -1,20 +1,20 @@
 # Health stages 2 to 4: progress
 
-Read this first on every run. The plan is [PLAN-2.md](PLAN-2.md). Integration branch: `feat/health-stage-2`
+Read this first on every run. Each session works in its own worktree under `.claude/worktrees/`; its branch is named in the table. The plan is [PLAN-2.md](PLAN-2.md). Integration branch: `feat/health-stage-2`
 (from `feat/health-weight`). Nothing is pushed.
 
 ## Parts
 
-| #   | Part                | Branch                  | State       | Session |
-| --- | ------------------- | ----------------------- | ----------- | ------- |
-| 1   | Shared data         | `feat/health-food-data` | in progress | main    |
-| 2   | Food log and search | `feat/health-food-log`  | not started |         |
-| 3   | Recipes and labels  | `feat/health-recipes`   | not started |         |
-| 4   | Estimated meals     | `feat/health-estimates` | not started |         |
-| 5   | Lanes on Today      | `feat/health-lanes`     | not started |         |
-| 6   | Goals and fasting   | `feat/health-goals`     | not started |         |
-| 7   | Check-in            | `feat/health-check-in`  | not started |         |
-| 8   | Later (stage 4)     | `feat/health-later`     | not started |         |
+| #   | Part                | Branch                  | State       | Session                                                  |
+| --- | ------------------- | ----------------------- | ----------- | -------------------------------------------------------- |
+| 1   | Shared data         | `feat/health-food-data` | merged      | main                                                     |
+| 2   | Food log and search | `feat/health-food-log`  | in progress | `food-log` (local_2e59a675-ea63-4e6c-b46f-0f0f143ced2e)  |
+| 3   | Recipes and labels  | `feat/health-recipes`   | not started |                                                          |
+| 4   | Estimated meals     | `feat/health-estimates` | in progress | `estimates` (local_e3d0f95f-e06c-4aca-8eac-2d59426ea87c) |
+| 5   | Lanes on Today      | `feat/health-lanes`     | in progress | `lanes` (local_61cc8351-f980-422c-8749-6e533598aace)     |
+| 6   | Goals and fasting   | `feat/health-goals`     | in progress | `goals` (local_aa40d59b-8dd3-42f2-a9a6-98f554f035fc)     |
+| 7   | Check-in            | `feat/health-check-in`  | not started |                                                          |
+| 8   | Later (stage 4)     | `feat/health-later`     | not started |                                                          |
 
 ## Migrations to run on the dev database
 
@@ -47,3 +47,6 @@ Run `pnpm db:migrate` once for each, after merging. None have been run on the de
   at the same time don't wipe each other's.
 - **Browser checks by sessions use their own ports and database:** part n uses web `32n0`, API `42n0`, database
   `life_tracker_part<n>`.
+- **Health API tests from part 1 on use `food.api.test.ts`** beside `health.api.test.ts`; the API takes JSON up to 9 MB,
+  for photos.
+- **Sessions don't edit this file;** they report their decisions, and the coordinator copies them here on merging.

@@ -89,14 +89,19 @@
       padding: 0.75rem 3rem;
     }
   }
-  @media (width >= 68rem) {
-    --pane: 6rem;
+  /* Wide screens put two columns of windows each side of the door. Open shutters stand out a fifth
+     of a window past it, so the gap between windows is at least the two shutters, the page keeps a
+     margin for the outer ones, and the door keeps room on each side for its lanterns. */
+  @media (width >= 64rem) {
+    --pane: 4.5rem;
+    --between: 2rem;
     & > main {
       display: grid;
-      grid-template-columns: var(--pane) var(--pane) minmax(0, 35rem) var(--pane) var(--pane);
+      grid-template-columns: var(--pane) var(--pane) minmax(0, 38rem) var(--pane) var(--pane);
       grid-template-rows: 1fr auto auto auto 1fr;
       justify-content: center;
-      gap: 1.25rem clamp(2.25rem, 3.4vw, 3.5rem);
+      gap: 1.25rem var(--between);
+      padding-inline: 1.75rem;
     }
     & ol {
       display: contents;
@@ -123,6 +128,14 @@
       }
     }
   }
+  @media (width >= 80rem) {
+    --pane: 5.25rem;
+    --between: 2.5rem;
+  }
+  @media (width >= 90rem) {
+    --pane: 6rem;
+    --between: 2.75rem;
+  }
 }
 
 /* A lamp post and an olive tree on the pavement, either side, where there's room. */
@@ -137,12 +150,18 @@
   }
 }
 .pavement-lamp {
-  left: max(0.25rem, 50% - 42rem);
-  height: 15rem;
+  left: max(0.5rem, 50% - 44rem);
+  height: 13rem;
+  @media (width >= 90rem) {
+    height: 15rem;
+  }
 }
 .olive-tree {
-  right: max(0rem, 50% - 42rem);
-  height: 9rem;
+  right: max(0rem, 50% - 44rem);
+  height: 8rem;
+  @media (width >= 90rem) {
+    height: 9rem;
+  }
 }
 
 /* The doorstep, with a lantern on the wall and a pot on the pavement each side of the door, and a
@@ -181,10 +200,12 @@
       height: 2.1rem;
     }
   }
-  @media (width >= 68rem) {
+  @media (width >= 64rem) {
     grid-row: 1 / -1;
     grid-column: 3;
     align-self: end;
+    justify-self: center;
+    width: calc(100% - 3rem);
   }
 }
 .door-lantern {
@@ -208,6 +229,14 @@
     width: 2.4rem;
     &[data-side="right"] {
       right: -3.25rem;
+    }
+  }
+  /* Beside the windows, closer in and smaller, so it clears their shutters. */
+  @media (width >= 64rem) {
+    left: -2.35rem;
+    width: 2rem;
+    &[data-side="right"] {
+      right: -2.35rem;
     }
   }
 }

@@ -22,6 +22,7 @@ const MORE_IN_PREP = [
   { href: '/learn/patterns', name: 'Patterns' },
   { href: '/learn/glossary', name: 'Glossary' },
   { href: '/learn/notes', name: 'My notes', signedIn: true },
+  { href: '/you#prep', name: 'Prep settings' },
 ];
 
 /**
@@ -118,6 +119,19 @@ export function RoomSwitcher({ room, signOut }: { room: Module | null; signOut?:
                 ))}
               </ul>
             </>
+          )}
+          {room === 'health' && (
+            <div className="visitor:hidden">
+              <p className="room-menu-heading">More in Health</p>
+              <ul className="room-more">
+                <li>
+                  <Link href="/you#health" onClick={close}>
+                    Health settings
+                    <ChevronRight size={18} aria-hidden />
+                  </Link>
+                </li>
+              </ul>
+            </div>
           )}
         </nav>
         <div className="room-menu-foot">

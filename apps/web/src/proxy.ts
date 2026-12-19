@@ -22,9 +22,9 @@ function readSecret(): string {
 }
 
 /**
- * Every page is open. This only tells pages whether someone is signed in, shows visitors the landing
- * page at home, and sends people who are signed in from home to the room they used last. The API
- * checks the session before returning any personal data.
+ * Every page is open. This only tells pages whether someone is signed in, and sends people who are
+ * signed in from the homepage to the room they used last. The API checks the session before returning
+ * any personal data.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const secret = readSecret();
@@ -53,8 +53,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
     return response;
   }
-  const response =
-    pathname === '/' ? NextResponse.rewrite(new URL('/welcome', request.url)) : NextResponse.next();
+  const response = NextResponse.next();
   if (marked) {
     response.cookies.set(SIGNED_IN_COOKIE, '', {
       path: '/',

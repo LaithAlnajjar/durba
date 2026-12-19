@@ -1,0 +1,680 @@
+/* The homepage: Darb's street, with Health's gym standing in it. The gym keeps a hint of Night gym's
+   charcoal and coral, by night and by day. These are its own names, so nothing here turns the rest of
+   the page into Health. */
+.hp,
+.hp-end {
+  --hp-edge: max(1.25rem, (100vw - 85rem) / 2 + 3rem);
+  --gym-wall: #2a2728;
+  --gym-trim: #423c3d;
+  --gym-trim-dark: #141213;
+  --gym-iron: #0c0b0b;
+  --gym-lit: #4a332c;
+  --gym-dark: #1c1a1b;
+  --gym-coral: #ff9270;
+  --gym-on-coral: #2a120a;
+  --gym-awning-light: #f7f2ee;
+  --gym-bar: #f7f2ee;
+  --gym-door: #a14f38;
+  --gym-board: #1c1a1b;
+  --gym-board-ink: #f3cf9b;
+  [data-theme="light"] & {
+    --gym-wall: #e6dedb;
+    --gym-trim: #cdc3bf;
+    --gym-trim-dark: #a89d99;
+    --gym-iron: #3a3233;
+    --gym-lit: #d4e5e8;
+    --gym-dark: #b9cdd1;
+    --gym-awning-light: #ffffff;
+    --gym-bar: #6a5f5c;
+    --gym-door: #c2411f;
+    --gym-board: #2a2728;
+  }
+  @media (width >= 40rem) {
+    --hp-edge: max(3rem, (100vw - 85rem) / 2 + 3rem);
+  }
+}
+
+.hp {
+  & h2 {
+    font-size: clamp(2.625rem, 5vw, 4rem);
+    font-weight: 700;
+    line-height: 0.98;
+    text-transform: uppercase;
+  }
+  & p {
+    font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  & [lang="ar"] {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+}
+.hp-muted {
+  color: var(--muted);
+}
+
+/* === The headline and the street === */
+
+.hp-hero {
+  background: var(--sky);
+  & .hp-street {
+    display: block;
+    width: 100%;
+    height: clamp(18rem, 40vw, 35rem);
+    margin-top: -1rem;
+  }
+}
+.hp-hero-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem 0;
+  text-align: center;
+  @media (width >= 40rem) {
+    padding-top: 5.5rem;
+  }
+  & h1 {
+    font-size: clamp(3rem, 7.4vw, 6.25rem);
+    font-weight: 700;
+    line-height: 0.93;
+    text-transform: uppercase;
+  }
+  & .hp-lede {
+    max-width: 38rem;
+    color: var(--ink);
+    font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+  }
+}
+.hp-eyebrow {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  & [lang="ar"] {
+    font-size: 1.15em;
+  }
+}
+.hp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  & .main-button {
+    min-height: 3.5rem;
+    padding: 0 1.75rem;
+    font-size: 1.5rem;
+  }
+  @media (width < 30rem) {
+    align-self: stretch;
+    flex-direction: column;
+    & > * {
+      justify-content: center;
+    }
+  }
+}
+.hp-second {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0 1.5rem;
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--heading) 40%, transparent);
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  &:hover {
+    box-shadow: inset 0 0 0 2px var(--heading);
+  }
+}
+.hp-street .hp-sign {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.hp-street .hp-board {
+  fill: var(--gym-board-ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* === What the word means === */
+
+.hp-word {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem 2.5rem;
+  padding: 2.5rem var(--hp-edge) 2.75rem;
+  border-block: 1px solid var(--line);
+  background: var(--nav);
+  color: var(--nav-muted);
+  text-align: center;
+  & strong,
+  & em {
+    color: var(--nav-ink);
+  }
+  & em {
+    font-style: normal;
+    font-weight: 600;
+  }
+  & .hp-muted {
+    color: var(--nav-muted);
+  }
+  & p {
+    max-width: 40rem;
+  }
+  & > div {
+    display: grid;
+    gap: 0.5rem;
+  }
+  @media (width >= 56rem) {
+    grid-template-columns: auto minmax(0, 44rem);
+    justify-content: center;
+    align-items: center;
+    text-align: left;
+  }
+}
+.hp .hp-word-arabic {
+  color: var(--nav-ink);
+  font-size: clamp(4rem, 9vw, 6.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* === Try it === */
+
+.hp-intro {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 5rem 1.25rem 3rem;
+  text-align: center;
+  & p {
+    max-width: 38rem;
+  }
+  @media (width >= 40rem) {
+    padding: 7rem 3rem 3.5rem;
+  }
+}
+
+.hp .rain-words {
+  & .sign {
+    font-size: 1.375rem;
+  }
+  & h3 {
+    max-width: 8em;
+    font-size: clamp(2.75rem, 5.5vw, 4.75rem);
+    font-weight: 700;
+    line-height: 0.95;
+  }
+  & p {
+    max-width: 30rem;
+  }
+}
+.hp-more {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  &::after {
+    content: " →";
+  }
+}
+
+/* Health's half of trying it: the gym's colours, mobile first like Health. */
+.hp-gym {
+  --g-page: #1c1a1b;
+  --g-raised: #2a2728;
+  --g-line: #383334;
+  --g-ink: #f7f2ee;
+  --g-muted: #b9b0ab;
+  --g-control: #423c3d;
+  --g-accent: #ff9270;
+  background: var(--g-page);
+  color: var(--g-ink);
+  & h3 {
+    color: var(--g-ink);
+  }
+  & .hp-more {
+    color: var(--g-accent);
+  }
+  :focus-visible {
+    outline-color: var(--g-ink);
+  }
+  [data-theme="light"] & {
+    --g-page: #ffffff;
+    --g-raised: #f5f1f0;
+    --g-line: #e6dfdd;
+    --g-ink: #231d1c;
+    --g-muted: #6a5f5c;
+    --g-control: #e8e0de;
+    --g-accent: #b23f20;
+  }
+}
+.hp-gym-band {
+  display: grid;
+  gap: 2rem;
+  padding: 3.5rem 1.25rem 4rem;
+  border-top: 1.25rem solid var(--gym-trim-dark);
+  @media (width >= 40rem) {
+    padding: 4.5rem var(--hp-edge) 5rem;
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    align-items: center;
+    column-gap: 5rem;
+  }
+}
+.hp-gym-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  & h3 {
+    max-width: 8em;
+    font-size: clamp(2.75rem, 5.5vw, 4.75rem);
+    font-weight: 700;
+    line-height: 0.95;
+  }
+  & p {
+    max-width: 30rem;
+    color: var(--g-ink);
+  }
+}
+.hp-gym-sign {
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.2rem;
+  background: var(--gym-coral);
+  box-shadow:
+    inset 0 0 0 2px var(--gym-coral),
+    inset 0 0 0 3.5px var(--gym-on-coral);
+  color: var(--gym-on-coral);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.hp-gym-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--gym-coral);
+  color: var(--gym-on-coral);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+.hp-gym-plain {
+  background: var(--g-control);
+  color: var(--g-ink);
+}
+
+/* The sample exercise, laid out like Health's logging card. */
+.hp-set {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-radius: 1.375rem;
+  background: var(--g-raised);
+  & ol {
+    display: grid;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    border-top: 1px solid var(--g-line);
+    color: var(--g-muted);
+    &[data-state="now"] {
+      min-height: 4rem;
+      color: var(--g-ink);
+      font-weight: 600;
+    }
+    &[data-state="done"] {
+      color: var(--g-ink);
+      & svg {
+        color: var(--g-accent);
+      }
+    }
+    & b {
+      margin-left: auto;
+      color: var(--g-accent);
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & p {
+    color: var(--g-muted);
+  }
+}
+.hp-set-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  & h3 {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  & p {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+  }
+}
+.hp-set-sample {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--g-control);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hp-set-weight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--g-line);
+  font-weight: 600;
+}
+.hp-set-name {
+  width: 3.25rem;
+  flex: none;
+}
+.hp-set-last {
+  flex: 1;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.hp .hp-set-done {
+  color: var(--g-ink);
+  font-size: 1.0625rem;
+}
+.hp-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  & button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background: var(--g-control);
+    color: var(--g-ink);
+  }
+  & output {
+    min-width: 3.25rem;
+    color: var(--g-ink);
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: center;
+  }
+  &[data-big] output {
+    min-width: 4.25rem;
+    font-size: 1.875rem;
+  }
+}
+
+/* === Two rooms === */
+
+.hp-rooms-pair {
+  display: grid;
+  @media (width >= 56rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.hp-room {
+  padding: 3.5rem 1.25rem 4rem;
+  & > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.1rem;
+    max-width: 32rem;
+  }
+  & h3 {
+    font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  & ol {
+    display: grid;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    counter-reset: step;
+  }
+  & li {
+    display: flex;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--line);
+    counter-increment: step;
+    &::before {
+      content: "0" counter(step);
+      flex: none;
+      width: 1.75rem;
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+  }
+  @media (width >= 56rem) {
+    padding: 5rem 4rem 5.5rem;
+  }
+}
+.hp-room-prep {
+  background: var(--raised);
+  @media (width >= 56rem) {
+    display: flex;
+    justify-content: flex-end;
+    padding-left: var(--hp-edge);
+  }
+}
+.hp-room-health {
+  & li {
+    border-color: var(--g-line);
+    &::before {
+      color: var(--g-accent);
+    }
+  }
+  & p {
+    color: var(--g-ink);
+  }
+  @media (width >= 56rem) {
+    padding-right: var(--hp-edge);
+  }
+}
+.hp-room-picture {
+  width: 12rem;
+  margin-bottom: 0.5rem;
+  overflow: visible;
+}
+
+/* === How the key works === */
+
+.hp-key {
+  max-width: 85rem;
+  margin: 0 auto;
+  padding: 5rem 1.25rem 4rem;
+  text-align: center;
+  @media (width >= 40rem) {
+    padding: 7rem 3rem 5rem;
+  }
+  & ol {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 2.75rem;
+    text-align: left;
+    @media (width >= 56rem) {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+    }
+  }
+  & li {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    padding: 1.5rem 1.5rem 1.75rem;
+    border-radius: 0.4rem;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  & h3 {
+    color: var(--accent);
+    font-size: 1.625rem;
+    font-weight: 700;
+  }
+  [data-theme="light"] & h3 {
+    color: var(--heading);
+  }
+}
+.hp-key-picture {
+  width: 10rem;
+  margin-bottom: 0.5rem;
+  overflow: visible;
+}
+
+/* === What Durba holds to === */
+
+.hp-principles {
+  border-block: 1px solid var(--line);
+  background: var(--raised);
+  & ul {
+    display: grid;
+    gap: 2rem 2.5rem;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem;
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, 1fr);
+      padding: 4.5rem 3rem;
+    }
+    @media (width >= 72rem) {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  & li {
+    padding-left: 1.5rem;
+    border-left: 3px solid var(--read);
+  }
+  & h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+}
+
+/* === The end of the street === */
+
+.hp-end {
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 8.75rem;
+    margin-top: 2rem;
+    overflow: visible;
+  }
+}
+.hp-end-ask {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  padding: 3rem 1.25rem 0;
+  text-align: center;
+  & h2 {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  & .main-button {
+    min-height: 3.5rem;
+    padding: 0 1.75rem;
+    font-size: 1.5rem;
+  }
+  & p {
+    font-size: 1.125rem;
+  }
+  & p a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.hp-end-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 2rem var(--hp-edge) 3rem;
+  background: var(--pavement);
+  & nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  & nav a {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+.hp-mark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  & svg {
+    align-self: center;
+    width: 1.6rem;
+  }
+  & [lang="ar"] {
+    margin-left: 0.4rem;
+    color: var(--muted);
+    font-family: var(--font-arabic);
+    font-size: 1.4rem;
+  }
+}

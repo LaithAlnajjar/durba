@@ -138,7 +138,7 @@ function Solution() {
   const rain = algorithms['trap-rain'];
   if (!rain) throw new Error('The walkthrough on the landing page is gone');
   return (
-    <CodePair>
+    <CodePair ask={false}>
       <CompiledText
         source={`\`\`\`python\n${readMarkers(rain.python).code}\n\`\`\``}
         format="md"

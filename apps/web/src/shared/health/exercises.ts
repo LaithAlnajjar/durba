@@ -158,3 +158,20 @@ export const muscleNames: Record<Muscle, string> = {
   hamstrings: 'Hamstrings',
   calves: 'Calves',
 };
+
+interface Named {
+  name: string;
+  otherNames: string[];
+}
+
+/** The exercise with this name. "Biceps Curl" and "bicep curls" are the same one. */
+export const findExercise = <T extends Named>(name: string, exercises: T[]): T | undefined =>
+  exercises.find((e) => [e.name, ...e.otherNames].some((n) => nameKey(n) === nameKey(name)));
+
+/** Without capitals, spaces, marks and plurals. */
+const nameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[^\p{L}\d]+/u)
+    .map((word) => word.replace(/s$/, ''))
+    .join('');

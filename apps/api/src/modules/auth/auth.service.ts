@@ -1,7 +1,6 @@
 import {
   type AccountSetup,
   SESSION_TTL_SECONDS,
-  SETUP_BEFORE,
   SETUP_NEW,
   signSessionToken,
   verifySessionToken,
@@ -79,7 +78,7 @@ export class AuthService implements OnModuleInit {
     return { token, expiresAt, user: toAuthUser(user) };
   }
 
-  /** Resolves a token to its live session and user; null when invalid, expired or revoked. */
+  /** Saves which rooms are set up and the language for code. */
   async saveSetup(userId: string, setup: AccountSetup): Promise<AuthUser> {
     const [user] = await this.db
       .update(users)
@@ -91,6 +90,7 @@ export class AuthService implements OnModuleInit {
     return toAuthUser(user);
   }
 
+  /** Resolves a token to its live session and user; null when invalid, expired or revoked. */
   async resolve(token: string | undefined): Promise<{ sessionId: string; user: AuthUser } | null> {
     const payload = await verifySessionToken(token, this.env.AUTH_SECRET);
     if (!payload) return null;
@@ -131,6 +131,6 @@ function toAuthUser(user: User): AuthUser {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
-    setup: user.setup ?? SETUP_BEFORE,
+    setup: user.setup,
   };
 }

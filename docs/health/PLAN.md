@@ -97,10 +97,8 @@ One branch and pull request each, in this order. Each leaves the app working.
 **If time runs short,** parts 1 to 4 are enough to stop using Notes on 1 January. Start would then be one tap further
 away, on Train.
 
-**Setting up.** There is no setup wizard. You paste your notes, one day or many, and check what it found. Workouts that
-share more than half of their exercises are taken as the same one, so the plan comes out of the paste and you only name
-its workouts. They also give the first session numbers to beat. They become the start of the history, and can be deleted
-once part 4 shows it.
+**Setting up.** Pasting notes was removed on 2026-12-19. Health now has a short setup the first time it opens
+(goal, body, weight, training), and the plan is written in the plan editor.
 
 **In a workout,** an exercise can be swapped for another or done later, which moves it after the others still to do.
 A saved workout can be opened again to fix a number. It keeps its date.

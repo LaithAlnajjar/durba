@@ -1,16 +1,15 @@
 'use client';
 
-import { type Module, modules } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { saveSetup, useAccount } from '@/shared/account';
+import { useAccount } from '@/shared/account';
+import { useCodeLanguage } from '@/shared/language-switch';
 import type { CodeLanguage, Preferences } from '@/shared/preference-options';
-
-type Theme = Preferences['theme'];
-
 import { usePreference } from '@/shared/preferences';
 import { SignInLink } from '@/shared/sign-in-link';
+
+type Theme = Preferences['theme'];
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
@@ -22,16 +21,11 @@ const LANGUAGES: { value: CodeLanguage; label: string }[] = [
   { value: 'java', label: 'Java' },
 ];
 
-const MODULE_NAMES: Record<Module, { name: string; words: string }> = {
-  prep: { name: 'Interview prep', words: 'Guides, problems and reviews.' },
-  health: { name: 'Health', words: 'Training, food and weight.' },
-};
-
-/** The account, how Durba looks, each module's settings, your data, and signing out. */
+/** The account, how Durba looks, the code language, Health's settings, your data, and signing out. */
 export function You({ signOut }: { signOut: ReactNode }) {
   const { state, me } = useAccount();
   const [theme, setTheme] = usePreference('theme');
-  const [code, setCode] = usePreference('code');
+  const { language: code, choose: setCode } = useCodeLanguage();
   return (
     <main id="main" className="you" aria-busy={state === 'loading'}>
       <header className="health-top">
@@ -68,43 +62,6 @@ export function You({ signOut }: { signOut: ReactNode }) {
         </div>
       </section>
 
-      {me && (
-        <section aria-labelledby="you-modules">
-          <h2 id="you-modules" className="you-heading">
-            What you use Durba for
-          </h2>
-          <div className="health-card you-settings">
-            {modules.map((module) => {
-              const on = me.setup.modules.includes(module);
-              return (
-                <label key={module} className="you-switch">
-                  <span className="flex-1">
-                    <b className="block">{MODULE_NAMES[module].name}</b>
-                    <span className="health-note">{MODULE_NAMES[module].words}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-checked={on}
-                    checked={on}
-                    // At least one stays on.
-                    disabled={on && me.setup.modules.length === 1}
-                    onChange={() =>
-                      saveSetup({
-                        ...me.setup,
-                        modules: on
-                          ? me.setup.modules.filter((m) => m !== module)
-                          : [...me.setup.modules, module],
-                      })
-                    }
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {state !== 'visitor' && (
         <>
           <section aria-labelledby="you-health">
@@ -115,6 +72,7 @@ export function You({ signOut }: { signOut: ReactNode }) {
               <Row href="/health/goal">Goal, body and targets</Row>
               <Row href="/health/goal#fasting">Fasting and prayer times</Row>
               <Row href="/health/check-in">Weekly check-in</Row>
+              <Row href="/health/setup">Set up Health again</Row>
             </ul>
           </section>
 

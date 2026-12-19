@@ -1,7 +1,7 @@
 'use client';
 
 import type { HealthLog, Plan, Workout } from '@lt/shared';
-import { ChevronRight, ClipboardPaste, Footprints, Plus } from 'lucide-react';
+import { ChevronRight, Footprints, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { keepSession, useHealth } from '@/shared/health/health';
 import { nextWorkout, thisWeek } from '@/shared/health/plan-rules';
@@ -13,13 +13,14 @@ import { BodyMap } from './body-map';
 import { ExerciseList, ExercisePage } from './exercises';
 import { Finished } from './finished';
 import { Logging } from './logging';
-import { Paste } from './paste';
 import { PlanEditor } from './plan-editor';
 import { history } from './run-rules';
 import { Runs } from './runs';
 import { Sending } from './sending';
 import { go, home, useView } from './use-view';
 import { WorkoutList, WorkoutPage } from './workouts';
+
+const EMPTY = { id: null, name: 'Workout', exercises: [] };
 
 /**
  * Everything about training on one page. A workout opens in place, so starting one never waits for a
@@ -29,14 +30,13 @@ export function Train() {
   const { state, log, session } = useHealth();
   const view = useView();
   const [finished, setFinished] = useState<{ workout: Workout; session: Session }>();
-  const [pasting, setPasting] = useState(false);
 
-  // Today's Start opens `/health/train?start=…`.
+  // Today's Start opens `/health/train?start=…`, and setting up `?start=empty`.
   const starting = view.start;
   useEffect(() => {
     if (state !== 'ready' || !starting) return;
     home();
-    const workout = log.plan.workouts.find((w) => w.id === starting);
+    const workout = starting === 'empty' ? EMPTY : log.plan.workouts.find((w) => w.id === starting);
     if (workout && !session)
       keepSession(startSession(workout, log, crypto.randomUUID(), new Date()));
   }, [state, starting, log, session]);
@@ -60,18 +60,6 @@ export function Train() {
         log={log}
         onBack={() => keepSession(finished.session)}
         onClose={() => setFinished(undefined)}
-      />
-    );
-  }
-  // Setting up opens `/health/train?show=paste`.
-  if (pasting || view.show === 'paste') {
-    return (
-      <Paste
-        log={log}
-        onClose={() => {
-          setPasting(false);
-          if (view.show === 'paste') home();
-        }}
       />
     );
   }
@@ -100,13 +88,13 @@ export function Train() {
       {state === 'offline' && (
         <p>Your workouts can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && <Start log={log} onPaste={() => setPasting(true)} />}
+      {state === 'ready' && <Start log={log} />}
       <Sending />
     </main>
   );
 }
 
-function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
+function Start({ log }: { log: HealthLog }) {
   const { plan, workouts } = log;
   const today = dayOf(new Date());
   const next = nextWorkout(plan, workouts);
@@ -139,14 +127,19 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
         </button>
       ) : (
         <section className="health-card">
-          <h2>Set up your plan</h2>
+          <h2>Your first workout</h2>
           <p className="my-2">
-            Paste a few workouts from your notes. It finds the ones that repeat, and you’ll see last
-            time’s numbers when you train.
+            Start an empty workout and add exercises as you go. Next time, last time’s numbers are
+            there to beat. Write down your plan when you know it.
           </p>
-          <button type="button" className="health-main" onClick={onPaste}>
-            Paste your workouts
-          </button>
+          <div className="flex flex-col gap-2">
+            <button type="button" className="health-main" onClick={() => start(EMPTY)}>
+              Start a workout
+            </button>
+            <button type="button" className="health-plain" onClick={() => go({ show: 'plan' })}>
+              Write your plan
+            </button>
+          </div>
         </section>
       )}
 
@@ -169,24 +162,16 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
         </section>
       )}
       <div className="train-actions">
-        <button
-          type="button"
-          className="health-chip"
-          onClick={() => start({ id: null, name: 'Workout', exercises: [] })}
-        >
-          <Plus size={18} aria-hidden />
-          Empty workout
-        </button>
+        {next && (
+          <button type="button" className="health-chip" onClick={() => start(EMPTY)}>
+            <Plus size={18} aria-hidden />
+            Empty workout
+          </button>
+        )}
         <button type="button" className="health-chip" onClick={() => go({ show: 'run' })}>
           <Footprints size={18} aria-hidden />
           Log a run
         </button>
-        {plan.workouts.length > 0 && (
-          <button type="button" className="health-chip" onClick={onPaste}>
-            <ClipboardPaste size={18} aria-hidden />
-            Paste a workout
-          </button>
-        )}
       </div>
 
       {workouts.length > 0 && <BodyMap log={log} today={today} />}

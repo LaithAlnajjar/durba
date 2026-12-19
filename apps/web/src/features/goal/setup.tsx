@@ -1,8 +1,10 @@
 'use client';
 
 import { type Goal, goals, type HealthLog, healthSettingsSchema, sexes } from '@lt/shared';
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
-import { saveSetup, useAccount } from '@/shared/account';
+import { saveSetup, settingUp, useAccount } from '@/shared/account';
+import { Figure } from '@/shared/health/body';
 import { targets } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
@@ -24,19 +26,22 @@ const GOAL_WORDS: Record<Goal, string> = {
 const NUMBER = new Intl.NumberFormat('en-GB');
 
 /**
- * Setting up Health, after Durba's own setting up: a goal, the body for the starting formula, today's
- * weight (which gives the first targets), and how to start training. Any step can wait.
+ * Health's setup, the first time you open Health: a goal, the body for the starting formula, today's
+ * weight (which gives the first targets), and how to start training. Every step can be skipped, and
+ * finishing or skipping marks Health as set up.
  */
 export function HealthSetup() {
   const { state, log } = useHealth();
   const { me } = useAccount();
+  const router = useRouter();
   const [step, setStep] = useState<Step>('goal');
+  const [failed, setFailed] = useState(false);
   const today = localDate(new Date());
   const next = () => setStep(STEPS[STEPS.indexOf(step) + 1] ?? 'training');
 
-  async function done(href: string) {
-    if (me) await saveSetup({ ...me.setup, done: true });
-    window.location.assign(href);
+  async function done(href = '/health') {
+    if (me && !(await saveSetup(settingUp(me.setup, 'health')))) return setFailed(true);
+    router.replace(href);
   }
 
   if (state === 'visitor') {
@@ -52,7 +57,12 @@ export function HealthSetup() {
     <main id="main" className="setup" aria-busy={state === 'loading'}>
       <div className="setup-steps">
         <p>
-          Health, step {number} of {STEPS.length}
+          Setting up Health, step {number} of {STEPS.length}
+          {state === 'ready' && (
+            <button type="button" className="health-text" onClick={() => done()}>
+              Skip setup
+            </button>
+          )}
         </p>
         <ol aria-hidden>
           {STEPS.map((each, i) => (
@@ -62,6 +72,7 @@ export function HealthSetup() {
       </div>
       {state === 'ready' && (
         <>
+          <Art step={step} />
           {step === 'goal' && (
             <GoalStep
               onPick={(goal) => {
@@ -78,6 +89,11 @@ export function HealthSetup() {
           {step === 'training' && <TrainingStep onPick={done} />}
           {(step === 'goal' || step === 'body') && <Skip onClick={next} />}
         </>
+      )}
+      {failed && (
+        <p role="alert" className="health-note">
+          That couldn’t be saved. Check the connection and try again.
+        </p>
       )}
     </main>
   );
@@ -276,31 +292,80 @@ function Skip({ onClick }: { onClick: () => void }) {
 function TrainingStep({ onPick }: { onPick: (href: string) => void }) {
   return (
     <>
-      <h1>How do you want to start training?</h1>
+      <h1>Ready to train?</h1>
       <p className="setup-lead">
-        Durba learns your plan from the workouts you log, and shows last time’s numbers when you
-        train.
+        Start an empty workout and add exercises as you go. Next time, last time’s numbers are there
+        to beat.
       </p>
       <div className="setup-choices">
-        <button type="button" onClick={() => onPick('/health/train?show=paste')}>
+        <button type="button" onClick={() => onPick('/health/train?start=empty')}>
           <span>
-            <b>Paste workouts from your notes</b>
-            Your plan comes out of the ones that repeat.
-          </span>
-        </button>
-        <button type="button" onClick={() => onPick('/health/train')}>
-          <span>
-            <b>Start with an empty workout</b>
-            Add exercises as you go.
+            <b>Start a workout now</b>
+            An empty one, ready for your first exercise.
           </span>
         </button>
         <button type="button" onClick={() => onPick('/health')}>
           <span>
-            <b>Not now</b>
-            Go to Today. Train is always one tap away.
+            <b>Later</b>
+            Go to Health’s home. Train is always one tap away.
           </span>
         </button>
       </div>
     </>
+  );
+}
+
+/** A drawing for each step, in Health's colours: the track Today shows, you, the scale, the bar. */
+function Art({ step }: { step: Step }) {
+  return (
+    <div className="setup-art">
+      {step === 'goal' && (
+        <svg viewBox="0 0 240 96" aria-hidden="true">
+          <rect x="24" y="12" width="192" height="72" rx="36" className="setup-lane" />
+          <rect x="44" y="28" width="152" height="40" rx="20" className="setup-lane" />
+          <path d="M120 84H60a36 36 0 0 1 0-72h60" className="setup-lane" data-kcal />
+          <path d="M120 68H64a20 20 0 0 1 0-40h56" className="setup-lane" data-protein />
+          <path d="M120 4v88" className="setup-finish" />
+        </svg>
+      )}
+      {step === 'body' && (
+        <div className="flex h-full gap-6">
+          <Figure
+            side="front"
+            fill={(m) => (m === 'chest' ? 'var(--muscle-on)' : 'var(--muscle)')}
+          />
+          <Figure side="back" fill={(m) => (m === 'back' ? 'var(--muscle-on)' : 'var(--muscle)')} />
+        </div>
+      )}
+      {step === 'weight' && (
+        <svg viewBox="0 0 240 96" aria-hidden="true">
+          <rect x="78" y="10" width="84" height="80" rx="16" className="setup-scale" />
+          <rect x="96" y="22" width="48" height="22" rx="5" className="setup-dial" />
+          <text x="120" y="39" textAnchor="middle" className="setup-digits">
+            80.0
+          </text>
+          <ellipse cx="102" cy="68" rx="11" ry="14" className="setup-foot" />
+          <ellipse cx="138" cy="68" rx="11" ry="14" className="setup-foot" />
+        </svg>
+      )}
+      {step === 'training' && (
+        <svg viewBox="0 0 240 96" aria-hidden="true">
+          <path d="M20 48h200" className="setup-bar" />
+          {[44, 58, 182, 168].map((x, i) => (
+            <rect
+              key={x}
+              x={x - 6}
+              y={i % 2 ? 24 : 12}
+              width="12"
+              height={i % 2 ? 48 : 72}
+              rx="3"
+              className="setup-plate"
+            />
+          ))}
+          <rect x="66" y="40" width="6" height="16" rx="1" className="setup-collar" />
+          <rect x="154" y="40" width="6" height="16" rx="1" className="setup-collar" />
+        </svg>
+      )}
+    </div>
   );
 }

@@ -52,39 +52,3 @@
     }
   }
 }
-.you-switch {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  & input {
-    appearance: none;
-    flex: none;
-    position: relative;
-    width: 3.25rem;
-    height: 2rem;
-    border-radius: 999px;
-    background: var(--control);
-    transition: background 0.15s;
-    &::after {
-      content: "";
-      position: absolute;
-      top: 0.25rem;
-      left: 0.25rem;
-      width: 1.5rem;
-      height: 1.5rem;
-      border-radius: 50%;
-      background: var(--muted);
-      transition: transform 0.15s;
-    }
-    &:checked {
-      background: var(--ink);
-      &::after {
-        background: var(--page);
-        transform: translateX(1.25rem);
-      }
-    }
-    &:disabled {
-      opacity: 0.55;
-    }
-  }
-}

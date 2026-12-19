@@ -10,8 +10,8 @@ export const users = platform.table('users', {
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   displayName: text('display_name'),
-  /** Null for accounts made before setting up existed: they use everything. */
-  setup: jsonb('setup').$type<AccountSetup>(),
+  /** The rooms that are set up, and the language for code. */
+  setup: jsonb('setup').$type<AccountSetup>().notNull().default(sql`'{"setUp":[]}'::jsonb`),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

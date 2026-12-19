@@ -9,6 +9,6 @@ export function BarsUnlessBusy({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { session } = useHealth();
   if (session && pathname === '/health/train') return null;
-  if (pathname === '/start' || pathname.startsWith('/start/')) return null;
+  if (pathname === '/health/setup') return null;
   return children;
 }

@@ -1,4 +1,4 @@
-import { SESSION_COOKIE, SETUP_BEFORE, SETUP_NEW, signSessionToken } from '@lt/shared';
+import { SESSION_COOKIE, SETUP_NEW, signSessionToken } from '@lt/shared';
 import { Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
@@ -38,30 +38,27 @@ it('keeps every route closed to strangers, apart from these', async () => {
 });
 
 describe('setting up', () => {
-  it('starts a new account with nothing picked and setting up to do', async () => {
+  it('starts a new account with no room set up', async () => {
     const visitor = await signedIn();
     expect(await visitor.json('GET', '/auth/me')).toMatchObject({ setup: SETUP_NEW });
   });
 
-  it('keeps the modules picked, and the account says so from then on', async () => {
+  it('keeps the rooms set up and the language for code', async () => {
     const visitor = await signedIn();
-    const setup = { modules: ['health'], done: true };
+    const setup = { setUp: ['health', 'prep'], code: 'typescript' };
     expect(await visitor.json('PUT', '/auth/me/setup', setup)).toMatchObject({ setup });
     expect(await visitor.json('GET', '/auth/me')).toMatchObject({ setup });
   });
 
-  it('treats an account from before setting up existed as using everything', async () => {
+  it('refuses rooms or languages that do not exist, or a room twice', async () => {
     const visitor = await signedIn();
-    const { id } = await visitor.json<{ id: string }>('GET', '/auth/me');
-    const db = getApp().get<Database>(DB);
-    await db.update(users).set({ setup: null }).where(eq(users.id, id));
-    expect(await visitor.json('GET', '/auth/me')).toMatchObject({ setup: SETUP_BEFORE });
-  });
-
-  it('refuses modules that do not exist, or one twice', async () => {
-    const visitor = await signedIn();
-    for (const modules of [['habits'], ['prep', 'prep']]) {
-      const sent = await visitor.send('PUT', '/auth/me/setup', { modules, done: true });
+    for (const setup of [
+      { setUp: ['habits'] },
+      { setUp: ['prep', 'prep'] },
+      { setUp: ['prep'], code: 'cobol' },
+      { modules: ['prep'], done: true },
+    ]) {
+      const sent = await visitor.send('PUT', '/auth/me/setup', setup);
       expect(sent.status).toBe(400);
     }
   });

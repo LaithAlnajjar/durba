@@ -2,9 +2,13 @@
 
 import type { Exercise } from '@lt/shared';
 import { useState } from 'react';
-import { newExercise, starterExercises, unknownExercise } from '@/shared/health/exercises';
+import {
+  findExercise,
+  newExercise,
+  starterExercises,
+  unknownExercise,
+} from '@/shared/health/exercises';
 import { change } from '@/shared/health/health';
-import { findExercise } from '@/shared/health/read-rules';
 import { useTop } from './use-top';
 
 /** Finds one of your exercises, adds a common one, or makes a new one. */

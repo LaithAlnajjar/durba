@@ -4,6 +4,7 @@ import type { Exercise, HealthLog, Workout } from '@lt/shared';
 import { Check, Pencil, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { shortDate } from '@/shared/dates';
+import { Body } from '@/shared/health/body';
 import { muscleNames } from '@/shared/health/exercises';
 import { finish, keepSession } from '@/shared/health/health';
 import { advice, timesDone } from '@/shared/health/progression-rules';
@@ -27,7 +28,6 @@ import {
   swapExercise,
 } from '@/shared/health/session-rules';
 import { repsText, weightText } from '@/shared/health/text';
-import { Body } from './body';
 import { ExerciseForm } from './exercise-form';
 import { NumberField } from './number-field';
 import { PickExercise } from './pick-exercise';

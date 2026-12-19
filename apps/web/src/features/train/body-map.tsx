@@ -3,10 +3,10 @@
 import type { HealthLog, Muscle } from '@lt/shared';
 import { ChevronDown, X } from 'lucide-react';
 import { useState } from 'react';
+import { Figure } from '@/shared/health/body';
 import { muscleNames } from '@/shared/health/exercises';
 import { leastTrained, muscleExercises, muscleSets, shade } from '@/shared/health/muscle-rules';
 import { type Day } from '@/shared/progress/schedule';
-import { Figure } from './body';
 import { go } from './use-view';
 
 const SHADES = { none: 'var(--muscle)', some: 'var(--train-dim)', plenty: 'var(--muscle-on)' };

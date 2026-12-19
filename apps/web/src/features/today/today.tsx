@@ -3,7 +3,6 @@
 import type { HealthLog } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useAccount } from '@/shared/account';
 import { checkInDue } from '@/shared/health/check-in-rules';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
@@ -30,7 +29,6 @@ const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
 /** Health's home: what today holds for training, food and weight. */
 export function Today() {
   const { state, log, session } = useHealth();
-  const { me } = useAccount();
   const now = new Date();
   const today = dayOf(now);
   const date = localDate(now);
@@ -51,7 +49,6 @@ export function Today() {
           Your log can’t be loaded. Connect once, and from then on it works offline.
         </p>
       )}
-      {me && !me.setup.done && <FinishSetup health={me.setup.modules.includes('health')} />}
       {state === 'ready' && (
         <>
           <Track log={log} date={whenEaten(log, now).date} />
@@ -87,23 +84,6 @@ export function Today() {
         </div>
       )}
     </main>
-  );
-}
-
-/** Until setting up is done or dismissed: where it stopped. */
-function FinishSetup({ health }: { health: boolean }) {
-  return (
-    <Link href={health ? '/start/health' : '/start'} className="today-row today-setup">
-      <span className="flex-1">
-        <b className="block">Finish setting up</b>
-        <span className="health-note">
-          {health
-            ? 'Your goal, body and weight give your first targets.'
-            : 'Pick what Durba is for.'}
-        </span>
-      </span>
-      <ChevronRight size={18} aria-hidden className="text-muted" />
-    </Link>
   );
 }
 
@@ -276,13 +256,13 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
   if (day.kind === 'setup') {
     return (
       <section className="health-card">
-        <h2>Set up your training</h2>
+        <h2>Your first workout</h2>
         <p className="my-2">
-          Paste a few workouts from your notes. The plan comes out of them, and the next workout
+          Start an empty one and add exercises as you go. Once you have a plan, the next workout
           shows here.
         </p>
-        <Link href="/health/train" className="health-main">
-          Go to Train
+        <Link href="/health/train?start=empty" className="health-main">
+          Start a workout
         </Link>
       </section>
     );

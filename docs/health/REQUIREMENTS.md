@@ -82,9 +82,8 @@ Priority: **P0** = first release of that stage, **P1** = next, **P2** = later.
   row shows last time and today side by side.
 - W3. **The plan is a rotation.** Upper A, Lower A, Upper B, Lower B, or any other list. The app suggests the one
   you did longest ago. You can pick another, or start an empty workout.
-- W4. **Pasting a workout.** A workout written the way the notes are (`Bench 95 8-8`) can be pasted, to set up the plan
-  or add an old session. It shows what it understood before saving. There is no typing during a workout: the
-  buttons were enough when it was tried.
+- W4. ~~Pasting a workout.~~ Removed on 2026-12-19 at Laith's request. A plan is written in the plan editor, or
+  the first workouts are logged from empty.
 - W5. **Units per exercise,** kg or lbs. History keeps what was entered. Comparisons convert.
 - W6. **Uncounted sets.** An exercise can be marked as done without reps. It counts as training that day and is
   left out of records and suggestions.

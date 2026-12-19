@@ -3,12 +3,12 @@
 import type { Exercise, HealthLog } from '@lt/shared';
 import { ChevronRight, Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { Body } from '@/shared/health/body';
 import { muscleNames } from '@/shared/health/exercises';
 import { change } from '@/shared/health/health';
 import { exerciseHistory, record } from '@/shared/health/records-rules';
 import { repsText, weightText, whenText } from '@/shared/health/text';
 import { dayOf } from '@/shared/progress/schedule';
-import { Body } from './body';
 import { ExerciseForm } from './exercise-form';
 import { PickExercise } from './pick-exercise';
 import { ProgressChart } from './progress-chart';

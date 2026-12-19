@@ -182,48 +182,6 @@
     max-width: 100%;
   }
 }
-.setup-lane {
-  fill: none;
-  stroke: var(--control);
-  stroke-width: 10;
-  &[data-kcal] {
-    stroke: var(--kcal);
-  }
-  &[data-protein] {
-    stroke: var(--protein);
-  }
-}
-.setup-finish {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-.setup-scale {
-  fill: var(--control);
-}
-.setup-dial {
-  fill: var(--page);
-}
-.setup-digits {
-  fill: var(--kcal-text);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-}
-.setup-foot {
-  fill: var(--muscle);
-}
-.setup-bar {
-  stroke: var(--muted);
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-.setup-plate {
-  fill: var(--train);
-}
-.setup-collar {
-  fill: var(--muted);
-}
 .setup-lead {
   margin-top: 0.5rem;
   color: var(--muted);
@@ -302,6 +260,41 @@
     }
   }
 }
+.setup-body {
+  display: contents;
+}
+/* On wider screens the drawing stands beside the question. */
+@media (width >= 56rem) {
+  .setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "art steps"
+      "art body";
+    gap: 1.5rem 4rem;
+    align-items: start;
+    max-width: 66rem;
+    margin-inline: auto;
+    padding-top: 4rem;
+  }
+  .setup-steps {
+    grid-area: steps;
+  }
+  .setup-art {
+    grid-area: art;
+    position: sticky;
+    top: 4rem;
+    height: 26rem;
+    padding: 3rem;
+  }
+  .setup-body {
+    grid-area: body;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+}
 .setup-targets {
   display: grid;
   gap: 0.75rem;
@@ -311,5 +304,187 @@
   font-size: 1.0625rem;
   & b {
     font-size: 2.75rem;
+  }
+}
+
+/* Wider screens. Health is laid out for the phone first; from about 900px each page sets its own
+   columns, and a column's pieces come in the same order as on the phone. */
+.health-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* On the phone a column is not a box: its pieces sit in the page's one column. */
+.health-col {
+  display: contents;
+}
+@media (width >= 56rem) {
+  .health {
+    max-width: 80rem;
+    padding-inline: 2rem;
+  }
+  .health-top {
+    padding-top: 1.75rem;
+  }
+  .health-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem 2rem;
+    align-items: start;
+    & > .health-top {
+      grid-column: 1 / -1;
+    }
+    /* A main column, and a narrower one beside it. */
+    &[data-side] {
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    }
+  }
+  /* A card beside the main column, held in view while the page scrolls. */
+  .health-col[data-card] {
+    position: sticky;
+    top: 5.5rem;
+    padding: 1.25rem;
+    border-radius: 1.375rem;
+    background: var(--raised);
+  }
+  .health-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+}
+
+/* A page that is one task, like a form: the task on the left, and beside it a drawing with a word
+   on how it works. The side only shows on wider screens. */
+.health-aside {
+  display: none;
+}
+@media (width >= 56rem) {
+  .health-split {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(15rem, 1fr);
+    gap: 1.25rem 3rem;
+    align-items: start;
+  }
+  .health-aside {
+    position: sticky;
+    top: 5.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 5.25rem;
+    padding: 1.5rem;
+    border-radius: 1.375rem;
+    background: var(--raised);
+    color: var(--muted);
+    & svg {
+      width: 100%;
+      max-height: 10rem;
+      margin-bottom: 0.5rem;
+    }
+    & h2 {
+      color: var(--ink);
+      font-size: 1.375rem;
+    }
+  }
+}
+
+/* Nothing here yet: a drawing, what goes here, and one button to the first entry. */
+.health-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: 1.375rem;
+  background: var(--raised);
+  text-align: center;
+  & h2 {
+    font-size: 1.375rem;
+  }
+  & > p {
+    max-width: 26rem;
+    text-wrap: pretty;
+  }
+  & > :is(a, button) {
+    margin-top: 0.5rem;
+  }
+}
+.health-empty-art {
+  width: 100%;
+  max-width: 11rem;
+  margin-bottom: 0.25rem;
+  & svg {
+    display: block;
+    width: 100%;
+    max-height: 6.5rem;
+  }
+}
+@media (width >= 56rem) {
+  .health-empty-art {
+    max-width: 14rem;
+    & svg {
+      max-height: 8.5rem;
+    }
+  }
+}
+
+/* The drawings' few moving parts: the gym's sign hums, the pot steams. Still, if you ask for less
+   motion, and never on a screen you log on. */
+.art-glow {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--train) 55%, transparent));
+}
+.art-lamp {
+  filter: drop-shadow(0 0 4px var(--kcal));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art-glow {
+    animation: art-hum 7s steps(1, end) infinite;
+  }
+  .art-steam {
+    animation: art-steam 3.2s ease-in-out infinite;
+  }
+}
+@keyframes art-hum {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  61% {
+    opacity: 0.55;
+  }
+  62% {
+    opacity: 1;
+  }
+  64% {
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 1;
+  }
+}
+@keyframes art-steam {
+  0% {
+    transform: translateY(4px);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-5px);
+    opacity: 0.2;
+  }
+}
+/* A drawing that only shows on wider screens, where there is room beside the task. */
+.est-art {
+  display: none;
+}
+@media (width >= 56rem) {
+  .est-art {
+    display: block;
+    width: 100%;
+    max-height: 8rem;
   }
 }

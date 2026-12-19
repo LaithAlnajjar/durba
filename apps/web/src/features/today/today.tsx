@@ -1,12 +1,17 @@
 'use client';
 
-import type { HealthLog } from '@lt/shared';
+import { type HealthLog, meals, type Plan } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { BarArt, PlateArt } from '@/shared/health/art';
 import { checkInDue } from '@/shared/health/check-in-rules';
+import { Empty } from '@/shared/health/empty';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
 import { change, useHealth } from '@/shared/health/health';
+import { nextWorkout } from '@/shared/health/plan-rules';
+import { timesDone } from '@/shared/health/progression-rules';
+import { repsText, weightText } from '@/shared/health/text';
 import { type TrendPoint, weightTrend } from '@/shared/health/weight-rules';
 import { type Day, dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
@@ -36,7 +41,12 @@ export function Today() {
   const add = addFood(log, now);
 
   return (
-    <main id="main" className="today" aria-busy={state === 'loading'}>
+    <main
+      id="main"
+      className="today"
+      aria-busy={state === 'loading'}
+      data-ready={state === 'ready' || undefined}
+    >
       <header className="health-top">
         <h1 suppressHydrationWarning>{WEEKDAY.format(now)}</h1>
         <span className="text-muted" suppressHydrationWarning>
@@ -51,37 +61,40 @@ export function Today() {
       )}
       {state === 'ready' && (
         <>
-          <Track log={log} date={whenEaten(log, now).date} />
-          {session ? (
-            <section className="health-card">
-              <h2>{session.name}</h2>
-              <p className="health-note mb-3">In progress</p>
-              <Link href="/health/train" className="health-main">
-                Back to it
+          <div className="health-col today-lanes">
+            <Track log={log} date={whenEaten(log, now).date} />
+          </div>
+          <div className="health-col today-rest">
+            {session ? (
+              <section className="health-card">
+                <h2>{session.name}</h2>
+                <p className="health-note mb-3">In progress</p>
+                <Link href="/health/train" className="health-main">
+                  Back to it
+                </Link>
+              </section>
+            ) : (
+              <Training log={log} today={today} fasting={fasting} />
+            )}
+            <Weight log={log} today={today} />
+            {checkInDue(log, date) && (
+              <Link href="/health/check-in" className="today-row">
+                <b className="flex-1">Weekly check-in</b>
+                <ChevronRight size={18} aria-hidden className="text-muted" />
               </Link>
-            </section>
-          ) : (
-            <Training log={log} today={today} fasting={fasting} />
-          )}
-          <Weight log={log} today={today} />
-          {checkInDue(log, date) && (
-            <Link href="/health/check-in" className="today-row">
-              <b className="flex-1">Weekly check-in</b>
-              <ChevronRight size={18} aria-hidden className="text-muted" />
+            )}
+            {fasting && <NotFasting log={log} date={date} />}
+          </div>
+          <div className="today-actions">
+            <Link href={add.href} className="today-add">
+              {add.label}
             </Link>
-          )}
+            <Link href="/health/trend?weigh=1" className="health-plain">
+              Weigh in
+            </Link>
+          </div>
+          <DayLog log={log} date={whenEaten(log, now).date} today={today} />
         </>
-      )}
-      {fasting && <NotFasting log={log} date={date} />}
-      {state === 'ready' && (
-        <div className="today-actions">
-          <Link href={add.href} className="today-add">
-            {add.label}
-          </Link>
-          <Link href="/health/trend?weigh=1" className="health-plain">
-            Weigh in
-          </Link>
-        </div>
       )}
     </main>
   );
@@ -256,11 +269,16 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
   if (day.kind === 'setup') {
     return (
       <section className="health-card">
-        <h2>Your first workout</h2>
-        <p className="my-2">
-          Start an empty one and add exercises as you go. Once you have a plan, the next workout
-          shows here.
-        </p>
+        <div className="today-first">
+          <div>
+            <h2>Your first workout</h2>
+            <p className="my-2">
+              Start an empty one and add exercises as you go. Once you have a plan, the next workout
+              shows here.
+            </p>
+          </div>
+          <BarArt />
+        </div>
         <Link href="/health/train?start=empty" className="health-main">
           Start a workout
         </Link>
@@ -268,6 +286,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
     );
   }
   const { done, planned } = day;
+  const upcoming = day.kind === 'next' ? day.workout : nextWorkout(log.plan, log.workouts);
   let name = 'Rest day';
   let note = `All ${planned} workouts done this week`;
   let action = (
@@ -297,13 +316,108 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
     );
   }
   return (
-    <section className="health-card today-next">
-      <div>
-        <h2>{name}</h2>
-        <p className="health-note">{note}</p>
-        <Marks done={done} planned={planned} />
-      </div>
-      {action}
+    <>
+      <section className="health-card today-next">
+        <div>
+          <h2>{name}</h2>
+          <p className="health-note">{note}</p>
+          <Marks done={done} planned={planned} />
+        </div>
+        {action}
+      </section>
+      <NextExercises log={log} workout={upcoming} next={day.kind !== 'next'} />
+    </>
+  );
+}
+
+/** On wider screens: what the next workout holds, and what you did last time. */
+function NextExercises({
+  log,
+  workout,
+  next,
+}: {
+  log: HealthLog;
+  workout: Plan['workouts'][number] | undefined;
+  /** Whether it's for another day: said above the list. */
+  next: boolean;
+}) {
+  if (!workout) return null;
+  const rows = workout.exercises.flatMap(({ exerciseId }) => {
+    const exercise = log.exercises.find((e) => e.id === exerciseId);
+    if (!exercise) return [];
+    const [last] = timesDone(exerciseId, log.workouts);
+    const weight = last?.sets.findLast((s) => s.weight !== null)?.weight ?? null;
+    return [{ exercise, last, weight }];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <section
+      className="health-card today-wide today-exercises"
+      aria-label={`${workout.name}, last time`}
+    >
+      {next && <h2 className="today-heads-title">Next time: {workout.name}</h2>}
+      <p className="today-heads">
+        <span>Exercise</span>
+        <span>Last time</span>
+      </p>
+      <ul>
+        {rows.map(({ exercise, last, weight }) => (
+          <li key={exercise.id}>
+            <span>
+              <b>{exercise.name}</b> {last && <small>{weightText(weight, last.unit)}</small>}
+            </span>
+            <span className="text-muted tabular-nums">{last ? repsText(last.sets) : 'New'}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** On wider screens, beside the lanes: everything logged today, as it was logged. */
+function DayLog({ log, date, today }: { log: HealthLog; date: string; today: Day }) {
+  const entries = log.foodEntries.filter((e) => e.date === date);
+  const trained = log.workouts.filter((w) => dayOf(w.startedAt) === today);
+  const weighIn = log.weighIns.find((w) => w.date === localDate(new Date()));
+  if (entries.length === 0 && trained.length === 0 && !weighIn) {
+    return (
+      <Empty art={<PlateArt />} title="Nothing logged yet today" className="today-log">
+        What you eat, lift and weigh today shows here as you log it. Add food is beside the track.
+      </Empty>
+    );
+  }
+  const shown = meals.filter((m) => entries.some((e) => e.meal === m));
+  return (
+    <section className="health-card today-log" aria-labelledby="day-log">
+      <h2 id="day-log">So far today</h2>
+      {weighIn && (
+        <Link href="/health/trend" className="today-log-row">
+          <span>Weighed in</span>
+          <b className="tabular-nums">{weighIn.kg} kg</b>
+        </Link>
+      )}
+      {trained.map((w) => (
+        <Link key={w.id} href="/health/train" className="today-log-row" data-train>
+          <span>{w.name}</span>
+          <span className="text-muted">
+            {w.exercises.length === 1 ? '1 exercise' : `${w.exercises.length} exercises`}
+          </span>
+        </Link>
+      ))}
+      {shown.map((meal) => {
+        const eaten = entries.filter((e) => e.meal === meal);
+        return (
+          <Link key={meal} href="/health/food" className="today-log-meal">
+            <span className="today-log-row">
+              <b>{meal.charAt(0).toUpperCase() + meal.slice(1)}</b>
+              <span className="text-[var(--kcal-text)] tabular-nums">
+                {n(eaten.reduce((sum, e) => sum + e.nutrients.kcal, 0))} kcal
+              </span>
+            </span>
+            <span className="health-note">{eaten.map((e) => e.name).join(', ')}</span>
+          </Link>
+        );
+      })}
     </section>
   );
 }

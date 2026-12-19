@@ -3,6 +3,8 @@
 import type { Food } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { KitchenScaleArt, PotArt } from '@/shared/health/art';
+import { Empty } from '@/shared/health/empty';
 import { useHealth } from '@/shared/health/health';
 import { SignInTo } from '@/shared/sign-in-link';
 import { Editor } from './editor';
@@ -20,42 +22,62 @@ export function Recipes() {
   }
 
   const { shown, hidden } = recipesOf(log.foods);
+  const none = shown.length === 0 && hidden.length === 0;
+  const start = (
+    <button
+      type="button"
+      className="health-main !bg-[var(--ink)] !text-[var(--page)]"
+      onClick={() => open('new')}
+    >
+      New recipe
+    </button>
+  );
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-4">
-      <header className="health-top !pb-0">
-        <h1>Recipes</h1>
-        <Link href="/health/food" className="health-text text-muted">
-          Back to food
-        </Link>
-      </header>
-      {state === 'visitor' && <SignInTo>keep your recipes</SignInTo>}
-      {state === 'offline' && (
-        <p>Your recipes can’t be loaded. Connect once, and from then on this works offline.</p>
-      )}
-      {state === 'ready' && (
-        <>
-          <p className="health-note">
+    <main id="main" aria-busy={state === 'loading'} className="health-split">
+      <div className="flex flex-col gap-4">
+        <header className="health-top !pb-0">
+          <h1>Recipes</h1>
+          <Link href="/health/food" className="health-text text-muted">
+            Back to food
+          </Link>
+        </header>
+        {state === 'visitor' && <SignInTo>keep your recipes</SignInTo>}
+        {state === 'offline' && (
+          <p>Your recipes can’t be loaded. Connect once, and from then on this works offline.</p>
+        )}
+        {state === 'ready' && none && (
+          <Empty art={<PotArt />} title="No recipes yet" action={start}>
             Weigh what goes into the pot, then the pot when it’s cooked. A portion is then logged by
             its weight, like any food.
-          </p>
-          <button
-            type="button"
-            className="health-main !bg-[var(--ink)] !text-[var(--page)]"
-            onClick={() => open('new')}
-          >
-            New recipe
-          </button>
-          {shown.length > 0 && <RecipeList recipes={shown} />}
-          {hidden.length > 0 && (
-            <details>
-              <summary className="health-text flex cursor-pointer items-center text-muted">
-                Hidden ({hidden.length})
-              </summary>
-              <RecipeList recipes={hidden} />
-            </details>
-          )}
-        </>
-      )}
+          </Empty>
+        )}
+        {state === 'ready' && !none && (
+          <>
+            <p className="health-note">
+              Weigh what goes into the pot, then the pot when it’s cooked. A portion is then logged
+              by its weight, like any food.
+            </p>
+            {start}
+            {shown.length > 0 && <RecipeList recipes={shown} />}
+            {hidden.length > 0 && (
+              <details>
+                <summary className="health-text flex cursor-pointer items-center text-muted">
+                  Hidden ({hidden.length})
+                </summary>
+                <RecipeList recipes={hidden} />
+              </details>
+            )}
+          </>
+        )}
+      </div>
+      <aside className="health-aside">
+        <KitchenScaleArt digits="1,840 g" />
+        <h2>Cook by weight</h2>
+        <p>
+          A pot of mansaf or lentil soup is one recipe. Log a bowl by weighing it, and the numbers
+          follow from what went in.
+        </p>
+      </aside>
     </main>
   );
 }

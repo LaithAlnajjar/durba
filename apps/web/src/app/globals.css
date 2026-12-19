@@ -17,6 +17,7 @@
 @import "../features/roadmap/roadmap.css" layer(features);
 @import "../features/search/search.css" layer(features);
 @import "../features/today/today.css" layer(features);
+@import "../features/trend/trend.css" layer(features);
 @import "../features/train/train.css" layer(features);
 @import "../features/you/you.css" layer(features);
 

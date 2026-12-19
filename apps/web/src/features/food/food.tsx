@@ -3,6 +3,8 @@
 import type { DayState, FoodDay, HealthLog } from '@lt/shared';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import Link from 'next/link';
+import { PlateArt } from '@/shared/health/art';
+import { Empty } from '@/shared/health/empty';
 import { targets } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
@@ -31,8 +33,15 @@ export function Food() {
   if (state === 'ready' && address.step === 'copy') {
     return <CopyFood log={log} date={date} meal={address.meal} />;
   }
+  const eaten = log.foodEntries.some((e) => e.date === date);
+  const add = () => go({ add: true, date: address.date });
   return (
-    <main id="main" className="flex flex-col gap-4" aria-busy={state === 'loading'}>
+    <main
+      id="main"
+      className="health-page food-page"
+      aria-busy={state === 'loading'}
+      data-ready={state === 'ready' || undefined}
+    >
       <header className="health-top">
         <h1>Food</h1>
         {state === 'ready' && <DayPicker date={date} today={today} />}
@@ -43,27 +52,46 @@ export function Food() {
       )}
       {state === 'ready' && (
         <>
-          {date === today && <AskAboutYesterday log={log} />}
-          <Totals log={log} date={date} />
-          <Meals log={log} date={date} />
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              className="health-main food-add"
-              onClick={() => go({ add: true, date: address.date })}
-            >
-              Add food
-            </button>
-            <button
-              type="button"
-              className="health-chip self-center"
-              onClick={() => go({ step: 'copy', date: address.date })}
-            >
-              <Copy size={18} aria-hidden />
-              Copy from another day
-            </button>
+          <div className="health-col food-sum">
+            {date === today && <AskAboutYesterday log={log} />}
+            <Totals log={log} date={date} />
           </div>
-          <CloseDay date={date} day={log.days.find((d) => d.date === date)} />
+          <div className="health-col food-day">
+            {eaten ? (
+              <Meals log={log} date={date} />
+            ) : (
+              <Empty
+                art={<PlateArt />}
+                title={date === today ? 'Nothing logged today' : 'Nothing logged this day'}
+                action={
+                  <button type="button" className="health-main food-add" onClick={add}>
+                    Add food
+                  </button>
+                }
+              >
+                Search, scan a barcode or estimate a meal. The foods you use most come first next
+                time, so the same breakfast is quicker the second time.
+              </Empty>
+            )}
+          </div>
+          <div className="health-col food-do">
+            <div className="flex flex-col gap-2">
+              {eaten && (
+                <button type="button" className="health-main food-add" onClick={add}>
+                  Add food
+                </button>
+              )}
+              <button
+                type="button"
+                className="health-chip self-center"
+                onClick={() => go({ step: 'copy', date: address.date })}
+              >
+                <Copy size={18} aria-hidden />
+                Copy from another day
+              </button>
+            </div>
+            <CloseDay date={date} day={log.days.find((d) => d.date === date)} />
+          </div>
         </>
       )}
     </main>

@@ -166,3 +166,82 @@
     border-radius: 0.75rem;
   }
 }
+
+/* The day's meals, and beside them on wider screens the totals and what to do next. */
+.food-meal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+@media (width >= 56rem) {
+  .food-page[data-ready] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "top top"
+      "day sum"
+      "day do";
+    gap: 1.25rem 2rem;
+    align-items: start;
+    & > .health-top {
+      grid-area: top;
+    }
+  }
+  .food-sum {
+    grid-area: sum;
+  }
+  .food-day {
+    grid-area: day;
+  }
+  .food-do {
+    grid-area: do;
+  }
+  .food-meal {
+    padding: 0.875rem 1rem 1rem;
+    border-radius: 1.375rem;
+    background: var(--raised);
+  }
+}
+@media (width >= 75rem) {
+  .food-meal-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+}
+
+/* Add food: finding a food, and the other ways beside it on wider screens. */
+.add-other-title {
+  display: none;
+}
+@media (width >= 56rem) {
+  .add-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-areas:
+      "top top"
+      "find other";
+    gap: 1.25rem 2.5rem;
+    align-items: start;
+    & > .health-top {
+      grid-area: top;
+    }
+  }
+  .add-find {
+    grid-area: find;
+  }
+  .add-other {
+    grid-area: other;
+    position: sticky;
+    top: 5.5rem;
+    padding: 1.25rem;
+    border-radius: 1.375rem;
+    background: var(--raised);
+  }
+  .add-other-title {
+    display: block;
+    font-size: 1.25rem;
+  }
+}

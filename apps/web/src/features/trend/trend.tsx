@@ -4,7 +4,9 @@ import type { WeighIn } from '@lt/shared';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { ScaleArt } from '@/shared/health/art';
 import { dateOfDay, dayOfDate } from '@/shared/health/days';
+import { Empty } from '@/shared/health/empty';
 import { change, useHealth } from '@/shared/health/health';
 import { weightTrend } from '@/shared/health/weight-rules';
 import { dayOf } from '@/shared/progress/schedule';
@@ -30,7 +32,12 @@ export function Trend() {
   const thisWeek = log.weighIns.filter((w) => dayOfDate(w.date) > dayOfDate(today) - 7).length;
 
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-4">
+    <main
+      id="main"
+      aria-busy={state === 'loading'}
+      className="health-page trend-page"
+      data-ready={state === 'ready' || undefined}
+    >
       <header className="health-top !pb-0">
         <h1>Trend</h1>
         {state === 'ready' && (
@@ -48,27 +55,41 @@ export function Trend() {
       )}
       {state === 'ready' && (
         <>
-          {now ? (
-            <section>
-              <p className="figure text-[3.25rem]">
-                {now.trend.toFixed(1)} <span className="text-2xl font-semibold">kg</span>
+          <div className="health-col trend-now">
+            {now ? (
+              <section>
+                <p className="figure text-[3.25rem]">
+                  {now.trend.toFixed(1)} <span className="text-2xl font-semibold">kg</span>
+                </p>
+                <p className="health-note mt-1">{speedText(now.kgPerWeek)}</p>
+              </section>
+            ) : (
+              <p>
+                Weigh yourself in the morning, after the toilet and before eating. The trend shows
+                after the first one, and how fast it moves after a week.
               </p>
-              <p className="health-note mt-1">{speedText(now.kgPerWeek)}</p>
-            </section>
-          ) : (
-            <p>
-              Weigh yourself in the morning, after the toilet and before eating. The trend shows
-              after the first one, and how fast it moves after a week.
-            </p>
-          )}
-          <WeighInForm weighIns={log.weighIns} today={today} />
-          {points.length > 1 && (
-            <section className="health-card">
-              <TrendChart points={points} />
-            </section>
-          )}
-          <History weighIns={log.weighIns} />
-          <Waist waists={log.waists} today={today} />
+            )}
+            <WeighInForm weighIns={log.weighIns} today={today} />
+          </div>
+          <div className="health-col trend-main">
+            {points.length > 1 ? (
+              <section className="health-card">
+                <TrendChart points={points} />
+              </section>
+            ) : (
+              <Empty
+                art={<ScaleArt digits={now ? now.kg.toFixed(1) : '--.-'} />}
+                title="Your trend line starts here"
+              >
+                It needs a second weigh-in to draw a line, and a week of them to say how fast your
+                weight moves. Single days go up and down; the line is what counts.
+              </Empty>
+            )}
+            <Waist waists={log.waists} today={today} />
+          </div>
+          <div className="health-col trend-side">
+            <History weighIns={log.weighIns} />
+          </div>
         </>
       )}
     </main>

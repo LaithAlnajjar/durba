@@ -4,6 +4,7 @@ import { type FoodEntryInput, type Meal, type MealSize, mealSizes } from '@lt/sh
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { GuessArt } from '@/shared/health/art';
 import { localDate, mealsOn, whenEaten } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
 import { SignInTo } from '@/shared/sign-in-link';
@@ -93,7 +94,12 @@ export function EstimateMeal() {
   }
 
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-5">
+    <main
+      id="main"
+      aria-busy={state === 'loading'}
+      className="health-page health-grid !gap-x-10 gap-y-5"
+      data-side
+    >
       <header className="health-top !pb-0">
         <h1>Estimate a meal</h1>
         <Link href={back} className="health-text text-muted">
@@ -106,31 +112,36 @@ export function EstimateMeal() {
       )}
       {state === 'ready' && where && (
         <>
-          <WhereLine
-            where={where}
-            meals={mealsOn(log, where.date)}
-            onMeal={(meal) => setWhere({ ...where, meal })}
-          />
-          {available === 'yes' && (
-            <Describe
-              key={where.id}
-              description={where.description}
-              onOffline={() => setAvailable('offline')}
-              onNotSetUp={() => setAvailable('not-set-up')}
-              onSave={save}
+          <div className="health-col !gap-5">
+            <WhereLine
+              where={where}
+              meals={mealsOn(log, where.date)}
+              onMeal={(meal) => setWhere({ ...where, meal })}
             />
-          )}
-          {available === 'not-set-up' && (
-            <p className="health-note">
-              Estimating from a photo or a description isn’t set up yet. Save it by size for now.
-            </p>
-          )}
-          {available === 'offline' && (
-            <p className="health-note">
-              No signal. Save it by size now, and describe it later from the food log.
-            </p>
-          )}
-          <BySize meal={where.meal} onSave={save} />
+            {available === 'yes' && (
+              <Describe
+                key={where.id}
+                description={where.description}
+                onOffline={() => setAvailable('offline')}
+                onNotSetUp={() => setAvailable('not-set-up')}
+                onSave={save}
+              />
+            )}
+            {available === 'not-set-up' && (
+              <p className="health-note">
+                Estimating from a photo or a description isn’t set up yet. Save it by size for now.
+              </p>
+            )}
+            {available === 'offline' && (
+              <p className="health-note">
+                No signal. Save it by size now, and describe it later from the food log.
+              </p>
+            )}
+          </div>
+          <div className="health-col" data-card>
+            <GuessArt className="est-art" />
+            <BySize meal={where.meal} onSave={save} />
+          </div>
         </>
       )}
     </main>

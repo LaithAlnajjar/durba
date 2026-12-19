@@ -274,3 +274,98 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Train's front page: what to start, the body map, then history. Side by side on wider screens. */
+.train-home {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.train-gym {
+  display: block;
+  width: 100%;
+  max-width: 13rem;
+  margin: 0 auto 0.75rem;
+}
+@media (width < 56rem) {
+  .train-choice[data-later] {
+    display: none;
+  }
+}
+@media (width >= 56rem) {
+  .train-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "begin side"
+      "more side";
+    gap: 1.5rem 2rem;
+    align-items: start;
+  }
+  .train-gym {
+    max-width: 17rem;
+  }
+  .train-begin {
+    grid-area: begin;
+  }
+  .train-side {
+    grid-area: side;
+  }
+  .train-more {
+    grid-area: more;
+  }
+}
+
+/* The logging screen on wider screens: the list, and beside it the exercise you're on. Nothing here
+   moves or waits. */
+.log-aside {
+  display: none;
+}
+@media (width >= 56rem) {
+  .log {
+    display: grid;
+    grid-template-columns: minmax(0, 40rem) minmax(16rem, 22rem);
+    gap: 0 3rem;
+    justify-content: center;
+    align-items: start;
+  }
+  .log-top {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .log-aside {
+    position: sticky;
+    top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border-radius: 1.375rem;
+    background: var(--raised);
+    & > svg {
+      width: 100%;
+      max-height: 6rem;
+    }
+    & h2 {
+      font-size: 1.375rem;
+    }
+    & li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 2.5rem;
+      align-items: center;
+      border-top: 1px solid var(--line);
+    }
+    & small {
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+    & b {
+      color: var(--train-text);
+      font-weight: 600;
+    }
+  }
+}

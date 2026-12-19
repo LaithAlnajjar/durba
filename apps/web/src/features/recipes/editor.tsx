@@ -4,6 +4,7 @@ import type { Food, Nutrients } from '@lt/shared';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { PotArt } from '@/shared/health/art';
 import { nutrientsOf } from '@/shared/health/food-rules';
 import { change, useHealth } from '@/shared/health/health';
 import { NewFood } from './new-food';
@@ -117,143 +118,157 @@ export function Editor({ recipe, onClose }: { recipe: Food | undefined; onClose:
   }
 
   return (
-    <main id="main" className="flex flex-col gap-5">
-      <header className="health-top !pb-0">
-        <h1>{recipe ? 'Recipe' : 'New recipe'}</h1>
-        <button type="button" className="health-text text-muted" onClick={onClose}>
-          {changed && stored ? 'Cancel' : 'Done'}
-        </button>
-      </header>
-
-      <label>
-        <span className="health-label">Name</span>
-        <input
-          value={draft.name}
-          maxLength={80}
-          placeholder="Lentil soup"
-          onChange={(e) => set({ name: e.target.value })}
-        />
-      </label>
-
-      <section className="flex flex-col gap-2">
-        <h2>What went in</h2>
-        {cookedAgain && (
-          <p className="health-note">
-            Change what went in if it was different this time, then weigh the new pot.
-          </p>
-        )}
-        {draft.rows.length > 0 && (
-          <ul>
-            {draft.rows.map((row) => {
-              const food = log.foods.find((f) => f.id === row.foodId);
-              const grams = gramsOf(row.grams, 50_000);
-              return (
-                <li key={row.key} className="flex items-center gap-2 border-t border-line py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{food?.name ?? 'A food no longer here'}</span>
-                    <span className="text-sm text-[var(--kcal-text)] tabular-nums">
-                      {food && grams ? `${nutrientsOf(food.per100g, grams).kcal} kcal` : ' '}
-                    </span>
-                  </span>
-                  <label className="flex w-28 items-center gap-1">
-                    <input
-                      aria-label={`Grams of ${food?.name ?? 'this food'}`}
-                      inputMode="decimal"
-                      className="tabular-nums"
-                      placeholder="–"
-                      // biome-ignore lint/a11y/noAutofocus: the grams are what you type right after picking it
-                      autoFocus={row.key === focus}
-                      value={row.grams}
-                      onChange={(e) => setRow(row.key, e.target.value)}
-                    />
-                    <span className="text-muted">g</span>
-                  </label>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${food?.name ?? 'this food'}`}
-                    className="-mr-2 grid size-11 shrink-0 place-items-center text-muted"
-                    onClick={() => set({ rows: draft.rows.filter((r) => r.key !== row.key) })}
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <AddIngredient foods={log.foods} without={id} onPick={addIngredient} />
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2>The finished pot</h2>
-        <label>
-          <span className="health-label">It weighs, cooked</span>
-          <span className="flex items-center gap-2">
-            <input
-              ref={cookedField}
-              inputMode="decimal"
-              className="min-w-0 tabular-nums"
-              placeholder="–"
-              value={draft.cooked}
-              onChange={(e) => set({ cooked: e.target.value })}
-            />
-            <span className="text-muted">g</span>
-          </span>
-        </label>
-        <p className="health-note">
-          Without the pot: weigh the empty pot once and take it off.
-          {cooked && numbers.raw > 0 && (cooked < numbers.raw / 3 || cooked > numbers.raw * 4)
-            ? ` That’s far from the ${numbers.raw} g that went in, so check it.`
-            : ''}
-        </p>
-      </section>
-
-      <Numbers
-        raw={numbers.raw}
-        total={numbers.total}
-        per100g={numbers.per100g}
-        portion={numbers.portion}
-        portionText={draft.portion}
-        onPortion={(text) => set({ portion: text })}
-      />
-
-      {changed ? (
-        <button
-          type="button"
-          className="health-main !bg-[var(--ink)] !text-[var(--page)]"
-          disabled={!valid}
-          onClick={save}
-        >
-          Save recipe
-        </button>
-      ) : (
-        <Link
-          href={`/health/food?add=1&food=${id}`}
-          className="health-main !bg-[var(--ink)] !text-[var(--page)]"
-        >
-          Log a portion
-        </Link>
-      )}
-      {!valid && changed && (
-        <p className="health-note -mt-3">
-          It needs a name, the grams of each thing that went in, and the weight of the pot.
-        </p>
-      )}
-      {stored && (
-        <div className="flex flex-wrap justify-between gap-x-4">
-          <button type="button" className="health-text" onClick={cookAgain}>
-            Cooked it again
+    <main id="main" className="health-split">
+      <div className="flex flex-col gap-5">
+        <header className="health-top !pb-0">
+          <h1>{recipe ? 'Recipe' : 'New recipe'}</h1>
+          <button type="button" className="health-text text-muted" onClick={onClose}>
+            {changed && stored ? 'Cancel' : 'Done'}
           </button>
+        </header>
+
+        <label>
+          <span className="health-label">Name</span>
+          <input
+            value={draft.name}
+            maxLength={80}
+            placeholder="Lentil soup"
+            onChange={(e) => set({ name: e.target.value })}
+          />
+        </label>
+
+        <section className="flex flex-col gap-2">
+          <h2>What went in</h2>
+          {cookedAgain && (
+            <p className="health-note">
+              Change what went in if it was different this time, then weigh the new pot.
+            </p>
+          )}
+          {draft.rows.length > 0 && (
+            <ul>
+              {draft.rows.map((row) => {
+                const food = log.foods.find((f) => f.id === row.foodId);
+                const grams = gramsOf(row.grams, 50_000);
+                return (
+                  <li key={row.key} className="flex items-center gap-2 border-t border-line py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">
+                        {food?.name ?? 'A food no longer here'}
+                      </span>
+                      <span className="text-sm text-[var(--kcal-text)] tabular-nums">
+                        {food && grams ? `${nutrientsOf(food.per100g, grams).kcal} kcal` : ' '}
+                      </span>
+                    </span>
+                    <label className="flex w-28 items-center gap-1">
+                      <input
+                        aria-label={`Grams of ${food?.name ?? 'this food'}`}
+                        inputMode="decimal"
+                        className="tabular-nums"
+                        placeholder="–"
+                        // biome-ignore lint/a11y/noAutofocus: the grams are what you type right after picking it
+                        autoFocus={row.key === focus}
+                        value={row.grams}
+                        onChange={(e) => setRow(row.key, e.target.value)}
+                      />
+                      <span className="text-muted">g</span>
+                    </label>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${food?.name ?? 'this food'}`}
+                      className="-mr-2 grid size-11 shrink-0 place-items-center text-muted"
+                      onClick={() => set({ rows: draft.rows.filter((r) => r.key !== row.key) })}
+                    >
+                      <X size={16} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <AddIngredient foods={log.foods} without={id} onPick={addIngredient} />
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h2>The finished pot</h2>
+          <label>
+            <span className="health-label">It weighs, cooked</span>
+            <span className="flex items-center gap-2">
+              <input
+                ref={cookedField}
+                inputMode="decimal"
+                className="min-w-0 tabular-nums"
+                placeholder="–"
+                value={draft.cooked}
+                onChange={(e) => set({ cooked: e.target.value })}
+              />
+              <span className="text-muted">g</span>
+            </span>
+          </label>
+          <p className="health-note">
+            Without the pot: weigh the empty pot once and take it off.
+            {cooked && numbers.raw > 0 && (cooked < numbers.raw / 3 || cooked > numbers.raw * 4)
+              ? ` That’s far from the ${numbers.raw} g that went in, so check it.`
+              : ''}
+          </p>
+        </section>
+
+        <Numbers
+          raw={numbers.raw}
+          total={numbers.total}
+          per100g={numbers.per100g}
+          portion={numbers.portion}
+          portionText={draft.portion}
+          onPortion={(text) => set({ portion: text })}
+        />
+
+        {changed ? (
           <button
             type="button"
-            className="health-text text-muted"
-            onClick={() => hide(!stored.hidden)}
+            className="health-main !bg-[var(--ink)] !text-[var(--page)]"
+            disabled={!valid}
+            onClick={save}
           >
-            {stored.hidden ? 'Show it again' : 'Hide this recipe'}
+            Save recipe
           </button>
-        </div>
-      )}
-      {stored?.hidden && <p className="health-note">Hidden: it doesn’t show when you add food.</p>}
+        ) : (
+          <Link
+            href={`/health/food?add=1&food=${id}`}
+            className="health-main !bg-[var(--ink)] !text-[var(--page)]"
+          >
+            Log a portion
+          </Link>
+        )}
+        {!valid && changed && (
+          <p className="health-note -mt-3">
+            It needs a name, the grams of each thing that went in, and the weight of the pot.
+          </p>
+        )}
+        {stored && (
+          <div className="flex flex-wrap justify-between gap-x-4">
+            <button type="button" className="health-text" onClick={cookAgain}>
+              Cooked it again
+            </button>
+            <button
+              type="button"
+              className="health-text text-muted"
+              onClick={() => hide(!stored.hidden)}
+            >
+              {stored.hidden ? 'Show it again' : 'Hide this recipe'}
+            </button>
+          </div>
+        )}
+        {stored?.hidden && (
+          <p className="health-note">Hidden: it doesn’t show when you add food.</p>
+        )}
+      </div>
+      <aside className="health-aside">
+        <PotArt />
+        <h2>Weigh as you go</h2>
+        <p>
+          Zero the scale with the empty pot on it, and weigh each thing as it goes in. The cooked
+          weight is what makes portions right, because water boils off.
+        </p>
+      </aside>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 # One Durba: navigation, onboarding and one look
 
-> Status: written 2026-12-19, being built on `feat/platform-cohesion`.
+> Status: written and built 2026-12-19 on `feat/platform-cohesion`. Migration `0010_account_setup` adds the account setup.
 
 ## What was wrong (audit, 2026-12-19)
 
@@ -63,10 +63,10 @@ jarring wasn't the colours but everything else changing too: the bar, the type, 
 
 ## Parts
 
-| #   | Part                                                                       | State       |
-| --- | -------------------------------------------------------------------------- | ----------- |
-| 1   | The shell: one bar, module rows, the You page                              | built       |
-| 2   | One look: shared type and components, Health moved onto them               | built       |
-| 3   | Onboarding: modules on the account, `/start`, Health and Prep setup, Today | built       |
-| 4   | Health polish, screen by screen                                            | built       |
-| 5   | Checks, docs                                                               | not started |
+| #   | Part                                                                       | State |
+| --- | -------------------------------------------------------------------------- | ----- |
+| 1   | The shell: one bar, module rows, the You page                              | built |
+| 2   | One look: shared type and components, Health moved onto them               | built |
+| 3   | Onboarding: modules on the account, `/start`, Health and Prep setup, Today | built |
+| 4   | Health polish, screen by screen                                            | built |
+| 5   | Checks, docs                                                               | built |

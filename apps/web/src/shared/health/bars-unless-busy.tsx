@@ -8,7 +8,7 @@ import { useHealth } from './health';
 export function BarsUnlessBusy({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { session } = useHealth();
-  if (session && pathname === '/train') return null;
+  if (session && pathname === '/health/train') return null;
   if (pathname === '/start' || pathname.startsWith('/start/')) return null;
   return children;
 }

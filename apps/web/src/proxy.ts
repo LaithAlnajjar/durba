@@ -1,6 +1,10 @@
 import { SESSION_COOKIE, verifySessionToken } from '@lt/shared';
 import { type NextRequest, NextResponse } from 'next/server';
+import { ROOM_HOME, roomOf } from '@/shared/places';
 import { SIGNED_IN_COOKIE } from '@/shared/visitor';
+
+/** The room you were in last, so signing in and the home page take you back to it. */
+const ROOM_COOKIE = 'durba-room';
 
 const YEAR = 365 * 24 * 60 * 60;
 const PLACEHOLDER_SECRETS = new Set([
@@ -21,8 +25,9 @@ function readSecret(): string {
 }
 
 /**
- * Every page is open. This only tells pages whether someone is signed in, and shows visitors the landing
- * page at home. The API checks the session before returning any personal data.
+ * Every page is open. This only tells pages whether someone is signed in, shows visitors the landing
+ * page at home, and sends people who are signed in from home to the room they used last. The API
+ * checks the session before returning any personal data.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const secret = readSecret();
@@ -33,8 +38,23 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, secret);
   const marked = request.cookies.has(SIGNED_IN_COOKIE);
+  const { pathname } = request.nextUrl;
   if (session) {
+    const last = request.cookies.get(ROOM_COOKIE)?.value;
+    if (pathname === '/') {
+      const home = last === 'health' ? ROOM_HOME.health : ROOM_HOME.prep;
+      return NextResponse.redirect(new URL(home, request.url));
+    }
     const response = NextResponse.next();
+    const room = roomOf(pathname);
+    if (room && room !== last) {
+      response.cookies.set(ROOM_COOKIE, room, {
+        path: '/',
+        maxAge: YEAR,
+        sameSite: 'lax',
+        secure: isHttps,
+      });
+    }
     if (!marked) {
       response.cookies.set(SIGNED_IN_COOKIE, '1', {
         path: '/',
@@ -46,9 +66,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return response;
   }
   const response =
-    request.nextUrl.pathname === '/'
-      ? NextResponse.rewrite(new URL('/welcome', request.url))
-      : NextResponse.next();
+    pathname === '/' ? NextResponse.rewrite(new URL('/welcome', request.url)) : NextResponse.next();
   if (marked) {
     response.cookies.set(SIGNED_IN_COOKIE, '', {
       path: '/',

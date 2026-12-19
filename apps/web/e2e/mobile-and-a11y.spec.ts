@@ -25,19 +25,25 @@ test.describe('mobile responsiveness and WCAG accessibility', () => {
       expect(overflow, `${url} should not overflow horizontally at 375px`).toBeLessThanOrEqual(1);
     }
 
-    // The same four places at the bottom everywhere, and the module's own places at the top.
+    // Each room has its own places at the bottom; the mark switches rooms.
     await page.goto('/learn');
-    const places = page.getByRole('navigation', { name: 'Main' });
-    await expect(places).toBeVisible();
-    for (const name of ['Today', 'Health', 'Prep', 'You']) {
-      await expect(places.getByRole('link', { name })).toBeVisible();
+    const prep = page.getByRole('navigation', { name: 'Prep' });
+    await expect(prep).toBeVisible();
+    for (const name of ['Home', 'Guides', 'Problems', 'Review', 'Roadmap']) {
+      await expect(prep.getByRole('link', { name })).toBeVisible();
     }
-    await expect(places.getByRole('link', { name: 'Prep' })).toHaveAttribute(
+    await expect(prep.getByRole('link', { name: 'Guides' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    await page.getByRole('button', { name: /Durba/ }).click();
+    await page
+      .getByRole('navigation', { name: 'Rooms' })
+      .getByRole('link', { name: /Health/ })
+      .click();
+    await expect(page).toHaveURL(/\/health$/);
     await expect(
-      page.getByRole('navigation', { name: 'Prep' }).getByRole('link', { name: 'Guides' }),
+      page.getByRole('navigation', { name: 'Health' }).getByRole('link', { name: 'Today' }),
     ).toHaveAttribute('aria-current', 'page');
   });
 

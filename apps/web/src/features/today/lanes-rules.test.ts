@@ -80,7 +80,7 @@ it('asks for iftar on a fasting day until it is logged', () => {
   const afternoon = new Date(2027, 1, 11, 15);
   expect(addFood(fasting([]), afternoon)).toEqual({
     label: 'Add iftar',
-    href: '/food?add=1&meal=iftar',
+    href: '/health/food?add=1&meal=iftar',
   });
   expect(addFood(fasting([entry('2027-02-11', 900, 'iftar')]), afternoon).label).toBe('Add food');
   // After midnight, before suhoor, food goes to the evening before: the food page works that out.

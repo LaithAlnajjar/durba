@@ -22,7 +22,7 @@ type Step =
 
 /**
  * A product nobody knows yet (F4): photograph its nutrition label, in Arabic or English, check what was
- * read, and it's saved as your food under its barcode. Opened as `/food/label?barcode=…`, or without one.
+ * read, and it's saved as your food under its barcode. Opened as `/health/food/label?barcode=…`, or without one.
  */
 export function Label() {
   const { state, log } = useHealth();
@@ -103,7 +103,7 @@ export function Label() {
     <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-5">
       <header className="health-top !pb-0">
         <h1>{step.name === 'check' ? 'Check the numbers' : 'Read a label'}</h1>
-        <Link href="/food?add=1" className="health-text text-muted">
+        <Link href="/health/food?add=1" className="health-text text-muted">
           {step.name === 'saved' ? 'Done' : 'Cancel'}
         </Link>
       </header>
@@ -120,7 +120,7 @@ export function Label() {
                   You already have <strong className="text-[var(--ink)]">{known.name}</strong> under
                   barcode {barcode}. Reading the label again replaces it.{' '}
                   <Link
-                    href={`/food?add=1&food=${known.id}`}
+                    href={`/health/food?add=1&food=${known.id}`}
                     className="health-text text-[var(--ink)]"
                   >
                     Log it
@@ -184,12 +184,12 @@ export function Label() {
                 .
               </p>
               <Link
-                href={`/food?add=1&food=${step.food.id}`}
+                href={`/health/food?add=1&food=${step.food.id}`}
                 className="health-main !bg-[var(--ink)] !text-[var(--page)]"
               >
                 Log it now
               </Link>
-              <Link href="/food" className="health-text text-center">
+              <Link href="/health/food" className="health-text text-center">
                 Back to food
               </Link>
             </section>

@@ -228,7 +228,7 @@ export function Editor({ recipe, onClose }: { recipe: Food | undefined; onClose:
         </button>
       ) : (
         <Link
-          href={`/food?add=1&food=${id}`}
+          href={`/health/food?add=1&food=${id}`}
           className="health-main !bg-[var(--ink)] !text-[var(--page)]"
         >
           Log a portion

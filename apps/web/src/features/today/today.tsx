@@ -3,15 +3,12 @@
 import type { HealthLog } from '@lt/shared';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useAccount, uses } from '@/shared/account';
+import { useAccount } from '@/shared/account';
 import { checkInDue } from '@/shared/health/check-in-rules';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
 import { change, useHealth } from '@/shared/health/health';
 import { type TrendPoint, weightTrend } from '@/shared/health/weight-rules';
-import type { WrittenChapter } from '@/shared/progress/chapters';
-import { dueProblems, dueQuestions, dueText, type QuestionRef } from '@/shared/progress/due';
-import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf } from '@/shared/progress/schedule';
 import { SignInTo } from '@/shared/sign-in-link';
 import {
@@ -30,17 +27,10 @@ import { speedText, trainingDay } from './today-rules';
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
-/** The signed-in home page: what today holds in every module. */
-export function Today({
-  chapters,
-  questions,
-}: {
-  chapters: WrittenChapter[];
-  questions: QuestionRef[];
-}) {
+/** Health's home: what today holds for training, food and weight. */
+export function Today() {
   const { state, log, session } = useHealth();
   const { me } = useAccount();
-  const health = uses(me?.setup, 'health');
   const now = new Date();
   const today = dayOf(now);
   const date = localDate(now);
@@ -62,14 +52,14 @@ export function Today({
         </p>
       )}
       {me && !me.setup.done && <FinishSetup health={me.setup.modules.includes('health')} />}
-      {state === 'ready' && health && (
+      {state === 'ready' && (
         <>
           <Track log={log} date={whenEaten(log, now).date} />
           {session ? (
             <section className="health-card">
               <h2>{session.name}</h2>
               <p className="health-note mb-3">In progress</p>
-              <Link href="/train" className="health-main">
+              <Link href="/health/train" className="health-main">
                 Back to it
               </Link>
             </section>
@@ -78,21 +68,20 @@ export function Today({
           )}
           <Weight log={log} today={today} />
           {checkInDue(log, date) && (
-            <Link href="/check-in" className="today-row">
+            <Link href="/health/check-in" className="today-row">
               <b className="flex-1">Weekly check-in</b>
               <ChevronRight size={18} aria-hidden className="text-muted" />
             </Link>
           )}
         </>
       )}
-      {uses(me?.setup, 'prep') && <Prep chapters={chapters} questions={questions} today={today} />}
-      {fasting && health && <NotFasting log={log} date={date} />}
-      {state === 'ready' && health && (
+      {fasting && <NotFasting log={log} date={date} />}
+      {state === 'ready' && (
         <div className="today-actions">
           <Link href={add.href} className="today-add">
             {add.label}
           </Link>
-          <Link href="/trend?weigh=1" className="health-plain">
+          <Link href="/health/trend?weigh=1" className="health-plain">
             Weigh in
           </Link>
         </div>
@@ -193,7 +182,7 @@ function Middle({ state, kcal, protein }: { state: LanesState; kcal: Lane; prote
   if (state === 'no-target' || kcal.target === null || kcal.left === null) {
     return (
       <>
-        <Link href="/goal" className="today-goal">
+        <Link href="/health/goal" className="today-goal">
           Set your goal
         </Link>
         <p>to get a calorie target</p>
@@ -292,7 +281,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
           Paste a few workouts from your notes. The plan comes out of them, and the next workout
           shows here.
         </p>
-        <Link href="/train" className="health-main">
+        <Link href="/health/train" className="health-main">
           Go to Train
         </Link>
       </section>
@@ -302,7 +291,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
   let name = 'Rest day';
   let note = `All ${planned} workouts done this week`;
   let action = (
-    <Link href="/train" className="today-action">
+    <Link href="/health/train" className="today-action">
       Train anyway
     </Link>
   );
@@ -310,7 +299,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
     name = `${day.name} done`;
     note = `${done} of ${planned} this week`;
     action = (
-      <Link href="/train" className="today-action">
+      <Link href="/health/train" className="today-action">
         See it
       </Link>
     );
@@ -319,7 +308,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
     note = `${fasting ? 'After iftar' : 'Next workout'}, ${done} of ${planned} done`;
     action = (
       <Link
-        href={`/train?${new URLSearchParams({ start: day.workout.id })}`}
+        href={`/health/train?${new URLSearchParams({ start: day.workout.id })}`}
         className="today-action"
         data-start={!fasting || undefined}
       >
@@ -356,7 +345,7 @@ function Weight({ log, today }: { log: HealthLog; today: Day }) {
   const last = points.at(-1);
   if (!last) {
     return (
-      <Link href="/trend?weigh=1" className="today-row">
+      <Link href="/health/trend?weigh=1" className="today-row">
         <span className="flex-1">
           <b>Weight</b>
           <span className="health-note block">No weigh-ins yet. Mornings are best.</span>
@@ -368,7 +357,7 @@ function Weight({ log, today }: { log: HealthLog; today: Day }) {
   const speed =
     last.kgPerWeek === undefined ? 'Speed after a week of weigh-ins' : speedText(last.kgPerWeek);
   return (
-    <Link href="/trend" className="today-row">
+    <Link href="/health/trend" className="today-row">
       <span className="flex-1">
         <b>{last.trend.toFixed(1)} kg</b>
         <span className="health-note block">{speed}</span>
@@ -400,35 +389,5 @@ function Line({ points }: { points: TrendPoint[] }) {
         strokeLinejoin="round"
       />
     </svg>
-  );
-}
-
-/** Prep's reviews that are due, as one line. */
-function Prep({
-  chapters,
-  questions,
-  today,
-}: {
-  chapters: WrittenChapter[];
-  questions: QuestionRef[];
-  today: Day;
-}) {
-  const { state, chapters: read, problems: tried, questions: answers } = useProgress();
-  if (state !== 'ready') return null;
-  const toAnswer = dueQuestions(questions, answers, chapters, read, today).length;
-  const toSolve = dueProblems([...tried.values()], tried, today).length;
-  const due = toAnswer + toSolve > 0;
-  return (
-    <Link href={due ? '/review' : '/prep'} className="today-row">
-      <span className="flex-1">
-        <b>Prep</b>
-        <span className="health-note block">
-          {due
-            ? `${dueText(toAnswer, toSolve)} to review`
-            : 'Nothing to review today. Keep reading.'}
-        </span>
-      </span>
-      <ChevronRight size={18} aria-hidden className="text-muted" />
-    </Link>
   );
 }

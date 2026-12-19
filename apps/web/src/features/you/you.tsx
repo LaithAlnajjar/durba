@@ -112,9 +112,9 @@ export function You({ signOut }: { signOut: ReactNode }) {
               Health
             </h2>
             <ul className="health-list">
-              <Row href="/goal">Goal, body and targets</Row>
-              <Row href="/goal#fasting">Fasting and prayer times</Row>
-              <Row href="/check-in">Weekly check-in</Row>
+              <Row href="/health/goal">Goal, body and targets</Row>
+              <Row href="/health/goal#fasting">Fasting and prayer times</Row>
+              <Row href="/health/check-in">Weekly check-in</Row>
             </ul>
           </section>
 

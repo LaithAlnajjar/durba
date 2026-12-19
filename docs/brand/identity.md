@@ -60,16 +60,24 @@ in its lower half, standing on a sill (`shared/logo.tsx`). Its frame takes the c
 beside it. The app icon (`app/icon.svg`) and the PWA and Apple PNG icons (`public/icon-512.png`,
 `public/icon-maskable.png`, `app/apple-icon.png`) all render the same window.
 
-**Navbar** (chosen on 2026-12-12, canvas page "Navbar", option 1): a dark band of its own in both
-themes. The logo is on the left, the places are centred in capitals, and search, theme and signing
-out are on the right. The page you're on is white, with a lit amber step under it. On phones the
-places move to a tab bar at the bottom, each with a small window that lights for the page you're on.
-The rest (companies, system design, patterns, glossary, notes, theme, sign out) is under the menu
-button.
+**Navbar** (chosen on 2026-12-12, canvas page "Navbar", option 1; rooms since 2026-12-19): a dark band of its
+own in both themes. The logo is on the left and opens the room switcher (the rooms, Prep's other places,
+each room's settings, theme, account, sign out). Prep's places are centred in capitals, with search, theme and
+account on the right. The page you're on is white, with a lit amber step under it. On phones the places move
+to a tab bar at the bottom, each with a small window that lights for the page you're on. Health has a bar of
+its own in Night gym. See `docs/platform/ROOMS.md`.
 
-**Home** (chosen on 2026-12-11, canvas page "Home page"):
+**Durba's homepage** (chosen on 2026-12-19, homepage canvas
+https://claude.ai/artifact/NSBKncKZcGkNVdtxMBrVVB, artboard "Chosen · A + D + C"): visitors at `/` see the
+headline over a night street (the same street by day in light mode) with Prep's house, the grandest in town,
+and Health's gym beside it in Night gym charcoal and coral, with neighbours, lamps, olive trees and the town
+behind. Then the meaning of دُرْبَة, a try-it section (the rain question and a sample set to log), "Two rooms.
+One key." with each room in its own colours, "How the key works", the principles and one button. The canvas is
+a sketch; the page is drawn from the kit at full detail.
 
-- **Visitors** see one interview question, how much rain stays on the roofs. The houses are the input,
+**Prep's home** (chosen on 2026-12-11, canvas page "Home page"):
+
+- **Visitors** at `/prep` see one interview question, how much rain stays on the roofs. The houses are the input,
   the water is the answer, and the rest of the page follows that one problem. The town stands behind
   the seven houses, with a moon at night and a lamp post at the end of the street. Below it, every
   section is drawn from the same kit: the one roof between its two walls with the heights marked, the
@@ -91,13 +99,24 @@ builds on and light once that topic is done; they're measured from the windows o
 always meet them. Only "You are here" and a small badge for problems due sit on the map; the counts
 are in the panel that opens on a topic. On phones it is one path in study order.
 
-**Signing in and registering** (chosen on 2026-12-11, canvas page "Sign in and register"): the form stands in
-the open door of a house. While you choose a password, each character lights a window.
+**Signing in and registering** (chosen on 2026-12-11, canvas page "Sign in and register"; more of the house
+on 2026-12-19): the form stands in the open door of a house with a stone frame and a fanlight, which lights once
+the email is valid. Twelve kit windows with keystones, sills, flower boxes and balconies stand around it; while
+you choose a password, each character lights a window (shutters open by day). A vine climbs the arch, lanterns
+hang beside the door, and wide screens get a street lamp and an olive tree. Phones keep the flower boxes and drop
+the shutters.
+
+**You** (2026-12-19): your own house, with a window per room that's lit once you use it, your initial on the
+plaque and a key by the door, beside an enamel sign "Your house / بيتك". Below it, each room's settings and the
+theme.
+
+**Health is not Darb.** Health uses Night gym (charcoal, coral, sand, blue) and its own drawings; it appears in
+Darb only as the gym on the homepage street and as its window on You.
 
 ## Platform and modules
 
-The platform is **Durba**. Modules are named "Durba" plus one plain word. **Durba Prep** (interview
-prep) is the first. Later areas are undecided; "Durba Habits" and "Durba Money" are only examples.
+The platform is **Durba**. Modules, called rooms, are named "Durba" plus one plain word. **Durba Prep** (interview
+prep) was the first; **Durba Health** (training, food and weight) is the second. Later areas are undecided; "Durba Habits" and "Durba Money" are only examples.
 
 The repository is `durba`. Package names stay `@lt/*` and the database stays `life_tracker` for now.
 

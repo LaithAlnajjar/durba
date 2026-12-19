@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LabelArt } from '@/shared/health/art';
 import { change, useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
+import { isVisitor } from '@/shared/visitor';
 import { FoodForm } from './food-form';
 import { barcodeOf, EMPTY, type Typed, typedOf } from './label-rules';
 import { shrink } from './photo';
@@ -36,6 +37,7 @@ export function Label() {
 
   useEffect(() => {
     setBarcode(barcodeOf(new URLSearchParams(window.location.search).get('barcode')));
+    if (isVisitor()) return;
     fetch('/api/health/labels/ready', { signal: AbortSignal.timeout(10_000) })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
@@ -109,7 +111,9 @@ export function Label() {
             {step.name === 'saved' ? 'Done' : 'Cancel'}
           </Link>
         </header>
-        {state === 'visitor' && <SignInTo>keep your foods</SignInTo>}
+        {state === 'visitor' && (
+          <SignUpTo health>read nutrition labels from a photo and keep your foods</SignUpTo>
+        )}
         {state === 'offline' && (
           <p>Your foods can’t be loaded. Connect once, and from then on this works offline.</p>
         )}

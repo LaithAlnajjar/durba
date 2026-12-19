@@ -136,6 +136,11 @@
       font-size: 1.375rem;
     }
   }
+  /* Each room's sign in its own colours: Health's is Night gym's coral, as on the homepage. */
+  & #health .sign {
+    --sign: #ff9270;
+    --on-sign: #2a120a;
+  }
 }
 
 /* The room's window: amber once the room is in use, closed until then. */

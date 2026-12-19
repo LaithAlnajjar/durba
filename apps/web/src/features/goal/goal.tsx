@@ -11,8 +11,7 @@ import { type FormEvent, useState } from 'react';
 import { TrackArt } from '@/shared/health/art';
 import { currentPhase, targets, weightNow } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
-import { change, useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
+import { change, signUpFirst, useHealth } from '@/shared/health/health';
 import { Body } from './body';
 import { Fasting } from './fasting';
 import { dayText, GOAL_NAMES, kcalSource, newPhase, startPhase } from './goal-rules';
@@ -29,11 +28,10 @@ export function Goal() {
       <header className="health-top !pb-0">
         <h1>Goal</h1>
       </header>
-      {state === 'visitor' && <SignInTo>set your goal</SignInTo>}
       {state === 'offline' && (
         <p>Your goal can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && (
+      {(state === 'ready' || state === 'visitor') && (
         <>
           <div className="health-col">
             <Current log={log} today={today} />
@@ -100,11 +98,19 @@ function Current({ log, today }: { log: HealthLog; today: string }) {
         </>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="health-chip" onClick={() => setEditing('new')}>
+        <button
+          type="button"
+          className="health-chip"
+          onClick={() => signUpFirst('set your own goal') || setEditing('new')}
+        >
           {phase ? 'New goal' : 'Pick a goal'}
         </button>
         {phase && (
-          <button type="button" className="health-chip" onClick={() => setEditing('this')}>
+          <button
+            type="button"
+            className="health-chip"
+            onClick={() => signUpFirst('set your own goal') || setEditing('this')}
+          >
             Change this one
           </button>
         )}

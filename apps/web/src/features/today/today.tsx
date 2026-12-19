@@ -8,13 +8,12 @@ import { checkInDue } from '@/shared/health/check-in-rules';
 import { Empty } from '@/shared/health/empty';
 import { heldByFasting, isFasting, localDate, whenEaten } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
-import { change, useHealth } from '@/shared/health/health';
+import { change, signUpFirst, useHealth } from '@/shared/health/health';
 import { nextWorkout } from '@/shared/health/plan-rules';
 import { timesDone } from '@/shared/health/progression-rules';
 import { repsText, weightText } from '@/shared/health/text';
 import { type TrendPoint, weightTrend } from '@/shared/health/weight-rules';
 import { type Day, dayOf } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
 import {
   addFood,
   fastDay,
@@ -37,7 +36,9 @@ export function Today() {
   const now = new Date();
   const today = dayOf(now);
   const date = localDate(now);
-  const fasting = state === 'ready' && isFasting(log, date);
+  // A visitor sees a sample week in the same places.
+  const shown = state === 'ready' || state === 'visitor';
+  const fasting = shown && isFasting(log, date);
   const add = addFood(log, now);
 
   return (
@@ -45,7 +46,7 @@ export function Today() {
       id="main"
       className="today"
       aria-busy={state === 'loading'}
-      data-ready={state === 'ready' || undefined}
+      data-ready={shown || undefined}
     >
       <header className="health-top">
         <h1 suppressHydrationWarning>{WEEKDAY.format(now)}</h1>
@@ -53,13 +54,12 @@ export function Today() {
           {fasting ? `Fasting, day ${fastDay(log, date)}` : DATE.format(now)}
         </span>
       </header>
-      {state === 'visitor' && <SignInTo>see your day</SignInTo>}
       {state === 'offline' && (
         <p className="health-note">
           Your log can’t be loaded. Connect once, and from then on it works offline.
         </p>
       )}
-      {state === 'ready' && (
+      {shown && (
         <>
           <div className="health-col today-lanes">
             <Track log={log} date={whenEaten(log, now).date} />
@@ -86,10 +86,18 @@ export function Today() {
             {fasting && <NotFasting log={log} date={date} />}
           </div>
           <div className="today-actions">
-            <Link href={add.href} className="today-add">
+            <Link
+              href={add.href}
+              className="today-add"
+              onClick={(e) => signUpFirst('log what you eat', e)}
+            >
               {add.label}
             </Link>
-            <Link href="/health/trend?weigh=1" className="health-plain">
+            <Link
+              href="/health/trend?weigh=1"
+              className="health-plain"
+              onClick={(e) => signUpFirst('keep track of your weight', e)}
+            >
               Weigh in
             </Link>
           </div>
@@ -279,7 +287,11 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
           </div>
           <BarArt />
         </div>
-        <Link href="/health/train?start=empty" className="health-main">
+        <Link
+          href="/health/train?start=empty"
+          className="health-main"
+          onClick={(e) => signUpFirst('log your workouts', e)}
+        >
           Start a workout
         </Link>
       </section>
@@ -310,6 +322,7 @@ function Training({ log, today, fasting }: { log: HealthLog; today: Day; fasting
         href={`/health/train?${new URLSearchParams({ start: day.workout.id })}`}
         className="today-action"
         data-start={!fasting || undefined}
+        onClick={(e) => signUpFirst('log your workouts', e)}
       >
         Start
       </Link>

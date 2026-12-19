@@ -6,12 +6,11 @@ import { useEffect, useState } from 'react';
 import { GymArt } from '@/shared/health/art';
 import { Figure } from '@/shared/health/body';
 import { Empty } from '@/shared/health/empty';
-import { keepSession, useHealth } from '@/shared/health/health';
+import { keepSession, signUpFirst, useHealth } from '@/shared/health/health';
 import { nextWorkout, thisWeek } from '@/shared/health/plan-rules';
 import { type Session, startSession } from '@/shared/health/session-rules';
 import { whenText } from '@/shared/health/text';
 import { dayOf } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
 import { BodyMap } from './body-map';
 import { ExerciseList, ExercisePage } from './exercises';
 import { Finished } from './finished';
@@ -33,16 +32,18 @@ export function Train() {
   const { state, log, session } = useHealth();
   const view = useView();
   const [finished, setFinished] = useState<{ workout: Workout; session: Session }>();
+  // A visitor sees a sample week, and can look around it but not change it.
+  const shown = state === 'ready' || state === 'visitor';
 
   // Today's Start opens `/health/train?start=…`, and setting up `?start=empty`.
   const starting = view.start;
   useEffect(() => {
-    if (state !== 'ready' || !starting) return;
+    if (!shown || !starting) return;
     home();
     const workout = starting === 'empty' ? EMPTY : log.plan.workouts.find((w) => w.id === starting);
     if (workout && !session)
       keepSession(startSession(workout, log, crypto.randomUUID(), new Date()));
-  }, [state, starting, log, session]);
+  }, [shown, starting, log, session]);
 
   if (session) {
     // While you go back to a workout you finished, it's not its own last time.
@@ -66,11 +67,13 @@ export function Train() {
       />
     );
   }
-  if (state === 'ready') {
+  if (shown) {
     if (view.show === 'exercises') return <ExerciseList log={log} />;
     if (view.show === 'exercise') return <ExercisePage id={view.id} log={log} />;
     if (view.show === 'workouts') return <WorkoutList log={log} />;
     if (view.show === 'workout') return <WorkoutPage id={view.id} log={log} />;
+  }
+  if (state === 'ready') {
     if (view.show === 'plan') return <PlanEditor log={log} />;
     if (view.show === 'run') return <Runs id={view.id} log={log} />;
   }
@@ -81,17 +84,16 @@ export function Train() {
     <main id="main" aria-busy={state === 'loading'}>
       <header className="health-top">
         <h1>Train</h1>
-        {state === 'ready' && log.plan.workouts.length > 0 && (
+        {shown && log.plan.workouts.length > 0 && (
           <span className="text-muted">
             {week.done} of {week.planned} this week
           </span>
         )}
       </header>
-      {state === 'visitor' && <SignInTo>log your workouts</SignInTo>}
       {state === 'offline' && (
         <p>Your workouts can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && <Start log={log} />}
+      {shown && <Start log={log} />}
       <Sending />
     </main>
   );
@@ -173,7 +175,11 @@ function Start({ log }: { log: HealthLog }) {
               Empty workout
             </button>
           )}
-          <button type="button" className="health-chip" onClick={() => go({ show: 'run' })}>
+          <button
+            type="button"
+            className="health-chip"
+            onClick={() => signUpFirst('log your runs') || go({ show: 'run' })}
+          >
             <Footprints size={18} aria-hidden />
             Log a run
           </button>
@@ -248,7 +254,10 @@ function Start({ log }: { log: HealthLog }) {
           </li>
           {plan.workouts.length > 0 && (
             <li>
-              <button type="button" onClick={() => go({ show: 'plan' })}>
+              <button
+                type="button"
+                onClick={() => signUpFirst('change your plan') || go({ show: 'plan' })}
+              >
                 <span className="flex-1">Change the plan</span>
                 <ChevronRight size={18} aria-hidden className="text-muted" />
               </button>

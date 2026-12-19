@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { mealsOn } from '@/shared/health/fasting-rules';
 import { addNutrients } from '@/shared/health/food-rules';
-import { change } from '@/shared/health/health';
+import { change, signUpFirst } from '@/shared/health/health';
 import { regrammed } from './day-rules';
 import { gramsText, MEAL_NAMES } from './text';
 import { go } from './use-address';
@@ -53,7 +53,7 @@ function MealCard({ meal, date, entries }: { meal: Meal; date: string; entries: 
         type="button"
         className="health-chip mt-1 self-start"
         aria-label={`Add to ${MEAL_NAMES[meal].toLowerCase()}`}
-        onClick={() => go({ add: true, meal, date })}
+        onClick={() => signUpFirst('log what you eat') || go({ add: true, meal, date })}
       >
         <Plus size={18} aria-hidden />
         Add

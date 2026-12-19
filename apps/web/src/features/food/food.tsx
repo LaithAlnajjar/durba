@@ -8,8 +8,7 @@ import { Empty } from '@/shared/health/empty';
 import { targets } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
 import { dayTotal } from '@/shared/health/food-rules';
-import { change, useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
+import { change, signUpFirst, useHealth } from '@/shared/health/health';
 import { AddFood } from './add-food';
 import { CopyFood } from './copy-food';
 import { dayAfter, dayToAsk } from './day-rules';
@@ -26,6 +25,8 @@ export function Food() {
   const address = useAddress();
   const today = localDate(new Date());
   const date = address.date ?? today;
+  // A visitor sees a sample week in the same places.
+  const shown = state === 'ready' || state === 'visitor';
 
   if (state === 'ready' && address.add) {
     return <AddFood log={log} address={address} />;
@@ -34,23 +35,22 @@ export function Food() {
     return <CopyFood log={log} date={date} meal={address.meal} />;
   }
   const eaten = log.foodEntries.some((e) => e.date === date);
-  const add = () => go({ add: true, date: address.date });
+  const add = () => signUpFirst('log what you eat') || go({ add: true, date: address.date });
   return (
     <main
       id="main"
       className="health-page food-page"
       aria-busy={state === 'loading'}
-      data-ready={state === 'ready' || undefined}
+      data-ready={shown || undefined}
     >
       <header className="health-top">
         <h1>Food</h1>
-        {state === 'ready' && <DayPicker date={date} today={today} />}
+        {shown && <DayPicker date={date} today={today} />}
       </header>
-      {state === 'visitor' && <SignInTo>keep track of what you eat</SignInTo>}
       {state === 'offline' && (
         <p>Your food can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && (
+      {shown && (
         <>
           <div className="health-col food-sum">
             {date === today && <AskAboutYesterday log={log} />}
@@ -84,7 +84,9 @@ export function Food() {
               <button
                 type="button"
                 className="health-chip self-center"
-                onClick={() => go({ step: 'copy', date: address.date })}
+                onClick={() =>
+                  signUpFirst('log what you eat') || go({ step: 'copy', date: address.date })
+                }
               >
                 <Copy size={18} aria-hidden />
                 Copy from another day

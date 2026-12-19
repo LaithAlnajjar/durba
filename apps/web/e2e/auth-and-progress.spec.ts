@@ -158,7 +158,7 @@ test.describe('authenticated Durba Prep flows', () => {
     page,
   }) => {
     await page.goto('/health');
-    await expect(page.getByText('to see your day')).toBeVisible();
+    await expect(page.locator('.health-sample')).toContainText('Sample week');
     await expect(page).toHaveURL(/\/health$/);
 
     const registered = await page.request.post('/api/auth/register', {

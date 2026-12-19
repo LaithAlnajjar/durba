@@ -12,7 +12,9 @@ const A11Y_PAGES = [
 ];
 
 test.describe('mobile responsiveness and WCAG accessibility', () => {
-  test('mobile viewport has no horizontal overflow and accessible phone menu', async ({ page }) => {
+  test('mobile viewport has no horizontal overflow and the same places on every page', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 812 });
 
     for (const url of MOBILE_PAGES) {
@@ -23,18 +25,20 @@ test.describe('mobile responsiveness and WCAG accessibility', () => {
       expect(overflow, `${url} should not overflow horizontally at 375px`).toBeLessThanOrEqual(1);
     }
 
-    // Bottom navigation & phone menu keyboard behavior
+    // The same four places at the bottom everywhere, and the module's own places at the top.
     await page.goto('/learn');
-    await expect(page.locator('nav.main-nav')).toBeVisible();
-    const menuButton = page.getByRole('button', { name: 'Menu' });
-    await expect(menuButton).toBeVisible();
-    await menuButton.click();
-    await expect(page.locator('.phone-sheet')).toBeVisible();
-
-    // Pressing Escape closes the menu and restores focus to the trigger button
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.phone-sheet')).toBeHidden();
-    await expect(menuButton).toBeFocused();
+    const places = page.getByRole('navigation', { name: 'Main' });
+    await expect(places).toBeVisible();
+    for (const name of ['Today', 'Health', 'Prep', 'You']) {
+      await expect(places.getByRole('link', { name })).toBeVisible();
+    }
+    await expect(places.getByRole('link', { name: 'Prep' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(
+      page.getByRole('navigation', { name: 'Prep' }).getByRole('link', { name: 'Guides' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 
   for (const theme of ['dark', 'light'] as const) {

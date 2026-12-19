@@ -1,7 +1,7 @@
 'use client';
 
 import type { HealthLog, Plan, Workout } from '@lt/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ClipboardPaste, Footprints, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { keepSession, useHealth } from '@/shared/health/health';
 import { nextWorkout, thisWeek } from '@/shared/health/plan-rules';
@@ -63,7 +63,18 @@ export function Train() {
       />
     );
   }
-  if (pasting) return <Paste log={log} onClose={() => setPasting(false)} />;
+  // Setting up opens `/train?show=paste`.
+  if (pasting || view.show === 'paste') {
+    return (
+      <Paste
+        log={log}
+        onClose={() => {
+          setPasting(false);
+          if (view.show === 'paste') home();
+        }}
+      />
+    );
+  }
   if (state === 'ready') {
     if (view.show === 'exercises') return <ExerciseList log={log} />;
     if (view.show === 'exercise') return <ExercisePage id={view.id} log={log} />;
@@ -157,39 +168,28 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
             ))}
         </section>
       )}
-      {plan.workouts.length > 0 && (
-        <div className="-mt-2 flex justify-between gap-3 px-1">
-          <button type="button" className="health-text" onClick={() => go({ show: 'plan' })}>
-            Change the plan
-          </button>
-          <button type="button" className="health-text" onClick={onPaste}>
-            Paste a workout
-          </button>
-        </div>
-      )}
-
-      {workouts.length > 0 && <BodyMap log={log} today={today} />}
-
-      <div className="flex gap-2.5">
+      <div className="train-actions">
         <button
           type="button"
-          className="health-plain"
+          className="health-chip"
           onClick={() => start({ id: null, name: 'Workout', exercises: [] })}
         >
+          <Plus size={18} aria-hidden />
           Empty workout
         </button>
-        <button type="button" className="health-plain" onClick={() => go({ show: 'exercises' })}>
-          Exercises
+        <button type="button" className="health-chip" onClick={() => go({ show: 'run' })}>
+          <Footprints size={18} aria-hidden />
+          Log a run
         </button>
+        {plan.workouts.length > 0 && (
+          <button type="button" className="health-chip" onClick={onPaste}>
+            <ClipboardPaste size={18} aria-hidden />
+            Paste a workout
+          </button>
+        )}
       </div>
 
-      <button
-        type="button"
-        className="health-text -mt-2 self-start px-1"
-        onClick={() => go({ show: 'run' })}
-      >
-        Log a run
-      </button>
+      {workouts.length > 0 && <BodyMap log={log} today={today} />}
 
       {lately.length > 0 && (
         <section>
@@ -225,6 +225,23 @@ function Start({ log, onPaste }: { log: HealthLog; onPaste: () => void }) {
           </button>
         </section>
       )}
+
+      <ul className="health-list" aria-label="More">
+        <li>
+          <button type="button" onClick={() => go({ show: 'exercises' })}>
+            <span className="flex-1">Exercises</span>
+            <ChevronRight size={18} aria-hidden className="text-muted" />
+          </button>
+        </li>
+        {plan.workouts.length > 0 && (
+          <li>
+            <button type="button" onClick={() => go({ show: 'plan' })}>
+              <span className="flex-1">Change the plan</span>
+              <ChevronRight size={18} aria-hidden className="text-muted" />
+            </button>
+          </li>
+        )}
+      </ul>
     </div>
   );
 }

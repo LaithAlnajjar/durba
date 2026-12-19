@@ -24,8 +24,28 @@ export const registerRequestSchema = loginRequestSchema.extend({
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
+/** Durba's modules. Each account picks the ones it uses. */
+export const modules = ['prep', 'health'] as const;
+export type Module = (typeof modules)[number];
+
+/** What you told Durba when you started: the modules you use, and whether setting up is behind you. */
+export const accountSetupSchema = z.object({
+  modules: z
+    .array(z.enum(modules))
+    .max(modules.length)
+    .refine((list) => new Set(list).size === list.length),
+  done: z.boolean(),
+});
+export type AccountSetup = z.infer<typeof accountSetupSchema>;
+
+/** Accounts from before setting up existed use everything, and have nothing left to set up. */
+export const SETUP_BEFORE: AccountSetup = { modules: ['prep', 'health'], done: true };
+/** A new account starts here, and `/start` asks the rest. */
+export const SETUP_NEW: AccountSetup = { modules: [], done: false };
+
 export interface MeResponse {
   id: string;
   email: string;
   displayName: string | null;
+  setup: AccountSetup;
 }

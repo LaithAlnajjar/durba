@@ -66,8 +66,8 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
         body: JSON.stringify({ email, password }),
       });
       if (response.ok) {
-        // Full navigation, so the proxy sees the new cookie.
-        window.location.assign(next);
+        // Full navigation, so the proxy sees the new cookie. A new account sets up first.
+        window.location.assign(registering ? '/start' : next);
         return;
       }
       setProblem(problemFor(mode, response.status));

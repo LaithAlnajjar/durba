@@ -12,6 +12,12 @@
   --danger: #ffb4a0;
   --control: #423c3d;
   --here: #f7f2ee;
+  /* The bar is dark in both themes, like Prep's. */
+  --nav: #141213;
+  --nav-edge: #2c2829;
+  --nav-ink: #f7f2ee;
+  --nav-muted: #b9b0ab;
+  --nav-here: #f7f2ee;
 
   --train: #ff9270;
   --on-train: #2a120a;
@@ -43,6 +49,11 @@
   --danger: #a3271a;
   --control: #e8e0de;
   --here: #231d1c;
+  --nav: #141213;
+  --nav-edge: #2c2829;
+  --nav-ink: #f7f2ee;
+  --nav-muted: #b9b0ab;
+  --nav-here: #f7f2ee;
 
   --train-text: #b23f20;
   --train-dim: #f6ab93;

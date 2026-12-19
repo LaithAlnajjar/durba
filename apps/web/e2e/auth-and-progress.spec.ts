@@ -14,8 +14,19 @@ test.describe('authenticated Durba Prep flows', () => {
     await expect(page.locator('.facade li[data-lit]')).toHaveCount(12);
     await page.getByRole('button', { name: 'Create account' }).click();
 
-    // Lands on signed-in home / (not /welcome) with bilingual topic sign
+    // A new account sets up first: Prep only, code in Python, then Today.
+    await expect(page).toHaveURL(/\/start$/);
+    await page.getByRole('button', { name: /Interview prep/ }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Python' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Health' }),
+    ).toHaveCount(0);
+
+    // Prep's home has the next chapter, with its bilingual topic sign
+    await page.goto('/prep');
     await expect(page.locator('.home-next')).toBeVisible();
     await expect(page.locator('.home-next .sign [lang="ar"][dir="rtl"]')).toBeVisible();
 
@@ -48,7 +59,7 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.goto('/problems');
     await expect(page.locator('.sign [lang="ar"][dir="rtl"]').first()).toBeVisible();
     await page.getByRole('searchbox', { name: /search problems/i }).fill('Contains Duplicate');
-    await page.getByRole('link', { name: /Contains Duplicate/i }).click();
+    await page.locator('a[data-problem-link][href="/problems/contains-duplicate"]').click();
     await expect(page).toHaveURL(/\/problems\/contains-duplicate/);
     await expect(page.locator('.sign [lang="ar"][dir="rtl"]')).toContainText('التجزئة');
 
@@ -63,7 +74,7 @@ test.describe('authenticated Durba Prep flows', () => {
     // 4. System design bank (17 designs) + News Feed timer, Q&A, diagram, and scorecard
     await page.goto('/design');
     await expect(page.getByRole('link', { name: /News feed/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Elevator system/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Elevator controller/i })).toBeVisible();
     await page.getByRole('link', { name: /News feed/i }).click();
     await expect(page).toHaveURL(/\/design\/news-feed/);
 
@@ -97,7 +108,8 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 
-    // 6. Sign out -> wrong password error -> valid sign in
+    // 6. Sign out (on You) -> wrong password error -> valid sign in
+    await page.goto('/you');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText('دُرْبَة')).toBeVisible();
@@ -106,11 +118,13 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill('wrong password here');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toContainText('Email or password is incorrect.');
+    await expect(page.locator('#password-error')).toContainText('Email or password is incorrect.');
 
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('.home-next')).toBeVisible();
+    // Today, for an account that only uses Prep: Prep's line, and nothing of Health.
+    await expect(page.locator('main .today-row', { hasText: 'Prep' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Add food' })).toHaveCount(0);
   });
 });

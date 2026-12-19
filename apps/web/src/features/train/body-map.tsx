@@ -1,7 +1,7 @@
 'use client';
 
 import type { HealthLog, Muscle } from '@lt/shared';
-import { X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useState } from 'react';
 import { muscleNames } from '@/shared/health/exercises';
 import { leastTrained, muscleExercises, muscleSets, shade } from '@/shared/health/muscle-rules';
@@ -70,8 +70,9 @@ export function BodyMap({ log, today }: { log: HealthLog; today: Day }) {
         ))}
       </ul>
       <details className="mt-2">
-        <summary className="health-text flex cursor-pointer items-center text-muted">
+        <summary className="health-text flex cursor-pointer items-center gap-1 text-muted [&::-webkit-details-marker]:hidden [[open]>&>svg]:rotate-180">
           Every muscle
+          <ChevronDown size={18} aria-hidden className="transition-transform" />
         </summary>
         {(Object.keys(muscleNames) as Muscle[]).map((m) => (
           <MuscleRow key={m} name={muscleNames[m]} sets={sets[m]} onClick={() => choose(m)} />

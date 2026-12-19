@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 import { MainNav } from './main-nav';
-import { PhoneMenu } from './phone-menu';
-import { SignInLink } from './sign-in-link';
+import { ModuleNav } from './module-nav';
 import { ThemeToggle } from './theme-toggle';
 
 /**
- * The bar at the top of every page. Search and signing out come from features, so the page passes
- * them in.
+ * The bar at the top of every page: Durba's four places (at the bottom on phones), and under them the
+ * places of the module you're in. Search comes from a feature, so the page passes it in.
  */
-export function SiteHeader({ search, signOut }: { search: ReactNode; signOut: ReactNode }) {
+export function SiteHeader({ search }: { search?: ReactNode }) {
   return (
     <header className="site-header">
       <div className="site-bar">
@@ -20,11 +19,9 @@ export function SiteHeader({ search, signOut }: { search: ReactNode; signOut: Re
           <span className="site-wide">
             <ThemeToggle />
           </span>
-          <span className="site-wide visitor:hidden">{signOut}</span>
-          <SignInLink className="site-sign-in hidden visitor:inline-flex">Sign in</SignInLink>
-          <PhoneMenu signOut={signOut} />
         </div>
       </div>
+      <ModuleNav />
     </header>
   );
 }

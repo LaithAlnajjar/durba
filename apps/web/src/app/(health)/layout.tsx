@@ -1,15 +1,21 @@
-import '@fontsource-variable/rubik';
 import type { ReactNode } from 'react';
-import { HealthBar } from '@/shared/health/health-bar';
+import { SearchDialog } from '@/features/search/search-dialog';
+import { BarsUnlessBusy } from '@/shared/health/bars-unless-busy';
 import { KeepOffline } from '@/shared/keep-offline';
+import { SiteHeader } from '@/shared/site-header';
 
-/** Health and Today have their own look, so they don't share the header of the guides. */
+/** Today, You and Health: Night gym's room, under the same bar as everything else. */
 export default function HealthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="health">
-      <HealthBar />
-      {children}
+    <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <BarsUnlessBusy>
+        <SiteHeader search={<SearchDialog />} />
+      </BarsUnlessBusy>
+      <div className="health">{children}</div>
       <KeepOffline />
-    </div>
+    </>
   );
 }

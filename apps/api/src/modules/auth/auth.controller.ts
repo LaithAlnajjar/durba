@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
+  type AccountSetup,
+  accountSetupSchema,
   type LoginRequest,
   loginRequestSchema,
   type MeResponse,
@@ -18,6 +20,7 @@ import {
   Inject,
   Logger,
   Post,
+  Put,
   Req,
   Res,
   UnauthorizedException,
@@ -121,6 +124,15 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): MeResponse {
     return user;
+  }
+
+  /** The modules you use, and whether setting up is done. Saved whole. */
+  @Put('me/setup')
+  saveSetup(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(accountSetupSchema)) setup: AccountSetup,
+  ): Promise<MeResponse> {
+    return this.auth.saveSetup(user.id, setup);
   }
 
   private signIn(res: Response, session: IssuedSession): AuthUser {

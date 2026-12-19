@@ -50,7 +50,7 @@ export function Trend() {
         <>
           {now ? (
             <section>
-              <p className="text-[2.75rem] font-bold leading-none tabular-nums">
+              <p className="figure text-[3.25rem]">
                 {now.trend.toFixed(1)} <span className="text-2xl font-semibold">kg</span>
               </p>
               <p className="health-note mt-1">{speedText(now.kgPerWeek)}</p>
@@ -134,24 +134,24 @@ function WeighInForm({ weighIns, today }: { weighIns: WeighIn[]; today: string }
           {existing ? 'Change' : 'Save'}
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4">
+      <div className="flex flex-wrap items-center gap-2">
         {date === today ? (
           <button
             type="button"
-            className="health-text text-muted"
+            className="health-chip"
             onClick={() => pick(dateOfDay(dayOfDate(today) - 1))}
           >
             It was yesterday
           </button>
         ) : (
-          <button type="button" className="health-text text-muted" onClick={() => pick(today)}>
+          <button type="button" className="health-chip" onClick={() => pick(today)}>
             Back to today
           </button>
         )}
         {existing && (
           <button
             type="button"
-            className="health-text text-muted"
+            className="health-chip"
             onClick={() => {
               change({ kind: 'weigh-in', date, kg: null });
               pick(today);
@@ -203,7 +203,7 @@ function History({ weighIns }: { weighIns: WeighIn[] }) {
         ))}
       </ul>
       {newest.length > shown.length && (
-        <button type="button" className="health-text" onClick={() => setAll(true)}>
+        <button type="button" className="health-chip mt-2" onClick={() => setAll(true)}>
           All {newest.length}
         </button>
       )}

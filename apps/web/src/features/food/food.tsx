@@ -1,7 +1,7 @@
 'use client';
 
 import type { DayState, FoodDay, HealthLog } from '@lt/shared';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { targets } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
@@ -56,9 +56,10 @@ export function Food() {
             </button>
             <button
               type="button"
-              className="health-text text-muted"
+              className="health-chip self-center"
               onClick={() => go({ step: 'copy', date: address.date })}
             >
+              <Copy size={18} aria-hidden />
               Copy from another day
             </button>
           </div>

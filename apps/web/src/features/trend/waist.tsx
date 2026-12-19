@@ -1,7 +1,7 @@
 'use client';
 
 import type { Waist as WaistValue } from '@lt/shared';
-import { X } from 'lucide-react';
+import { Ruler, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { change } from '@/shared/health/health';
 import { waistChange, waistDue } from './waist-rules';
@@ -18,11 +18,8 @@ export function Waist({ waists, today }: { waists: WaistValue[]; today: string }
 
   if (!last && !measuring) {
     return (
-      <button
-        type="button"
-        className="health-text self-start text-muted"
-        onClick={() => setMeasuring(true)}
-      >
+      <button type="button" className="health-chip self-start" onClick={() => setMeasuring(true)}>
+        <Ruler size={18} aria-hidden />
         Measure your waist too
       </button>
     );
@@ -50,7 +47,8 @@ export function Waist({ waists, today }: { waists: WaistValue[]; today: string }
       {measuring ? (
         <WaistForm waists={waists} today={today} onDone={() => setMeasuring(false)} />
       ) : (
-        <button type="button" className="health-text" onClick={() => setMeasuring(true)}>
+        <button type="button" className="health-chip self-start" onClick={() => setMeasuring(true)}>
+          <Ruler size={18} aria-hidden />
           Measure
         </button>
       )}

@@ -24,14 +24,16 @@ export function LogoutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={logout}
-      aria-label={failed ? "Couldn't sign out. Try again" : 'Sign out'}
-      title={failed ? "Couldn't sign out. Try again" : 'Sign out'}
-      className={`icon-button ${failed ? 'text-danger' : ''}`}
-    >
-      <LogOut size={18} aria-hidden />
-    </button>
+    <>
+      <button type="button" onClick={logout} className="health-plain gap-2">
+        <LogOut size={18} aria-hidden />
+        Sign out
+      </button>
+      {failed && (
+        <p role="alert" className="health-note mt-2 text-danger">
+          Couldn’t sign out. Check the connection and try again.
+        </p>
+      )}
+    </>
   );
 }

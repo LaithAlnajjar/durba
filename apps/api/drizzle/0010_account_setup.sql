@@ -1,0 +1,1 @@
+ALTER TABLE "platform"."users" ADD COLUMN "setup" jsonb;

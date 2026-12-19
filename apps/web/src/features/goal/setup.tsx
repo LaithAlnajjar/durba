@@ -1,0 +1,306 @@
+'use client';
+
+import { type Goal, goals, type HealthLog, healthSettingsSchema, sexes } from '@lt/shared';
+import { type FormEvent, useState } from 'react';
+import { saveSetup, useAccount } from '@/shared/account';
+import { targets } from '@/shared/health/energy-rules';
+import { localDate } from '@/shared/health/fasting-rules';
+import { change, useHealth } from '@/shared/health/health';
+import { SignInTo } from '@/shared/sign-in-link';
+import { ACTIVITY_LEVELS, GOAL_NAMES, newPhase, startPhase } from './goal-rules';
+import { saveSettings } from './settings';
+
+const STEPS = ['goal', 'body', 'weight', 'training'] as const;
+type Step = (typeof STEPS)[number];
+
+const GOAL_WORDS: Record<Goal, string> = {
+  lose: 'Eat a little under what you burn, and keep the muscle.',
+  build: 'Eat a little over what you burn, and train to grow.',
+  both: 'Eat about what you burn, with plenty of protein.',
+  maintain: 'Keep your weight where it is.',
+  race: 'Eat for the training, and keep your weight steady.',
+};
+
+const NUMBER = new Intl.NumberFormat('en-GB');
+
+/**
+ * Setting up Health, after Durba's own setting up: a goal, the body for the starting formula, today's
+ * weight (which gives the first targets), and how to start training. Any step can wait.
+ */
+export function HealthSetup() {
+  const { state, log } = useHealth();
+  const { me } = useAccount();
+  const [step, setStep] = useState<Step>('goal');
+  const today = localDate(new Date());
+  const next = () => setStep(STEPS[STEPS.indexOf(step) + 1] ?? 'training');
+
+  async function done(href: string) {
+    if (me) await saveSetup({ ...me.setup, done: true });
+    window.location.assign(href);
+  }
+
+  if (state === 'visitor') {
+    return (
+      <main id="main" className="setup">
+        <SignInTo>set up Health</SignInTo>
+      </main>
+    );
+  }
+
+  const number = STEPS.indexOf(step) + 1;
+  return (
+    <main id="main" className="setup" aria-busy={state === 'loading'}>
+      <div className="setup-steps">
+        <p>
+          Health, step {number} of {STEPS.length}
+        </p>
+        <ol aria-hidden>
+          {STEPS.map((each, i) => (
+            <li key={each} data-done={i < number || undefined} />
+          ))}
+        </ol>
+      </div>
+      {state === 'ready' && (
+        <>
+          {step === 'goal' && (
+            <GoalStep
+              onPick={(goal) => {
+                const saves = startPhase(log.phases, newPhase(goal, today), () =>
+                  crypto.randomUUID(),
+                );
+                change(...saves.map((s) => ({ kind: 'phase' as const, ...s })));
+                next();
+              }}
+            />
+          )}
+          {step === 'body' && <BodyStep log={log} onDone={next} />}
+          {step === 'weight' && <WeightStep log={log} today={today} onDone={next} />}
+          {step === 'training' && <TrainingStep onPick={done} />}
+          {(step === 'goal' || step === 'body') && <Skip onClick={next} />}
+        </>
+      )}
+    </main>
+  );
+}
+
+function GoalStep({ onPick }: { onPick: (goal: Goal) => void }) {
+  return (
+    <>
+      <h1>What’s your goal?</h1>
+      <p className="setup-lead">
+        It sets how fast your weight should move and how much protein to eat. Change it any time.
+      </p>
+      <div className="setup-choices">
+        {goals.map((goal) => (
+          <button key={goal} type="button" onClick={() => onPick(goal)}>
+            <span>
+              <b>{GOAL_NAMES[goal]}</b>
+              {GOAL_WORDS[goal]}
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+type BodyValue = NonNullable<HealthLog['settings']['body']>;
+
+function BodyStep({ log, onDone }: { log: HealthLog; onDone: () => void }) {
+  const body = log.settings.body;
+  const [sex, setSex] = useState<BodyValue['sex']>(body?.sex ?? 'male');
+  const [year, setYear] = useState(body ? String(body.birthYear) : '');
+  const [height, setHeight] = useState(body ? String(body.heightCm) : '');
+  const [activity, setActivity] = useState(body?.activity ?? 1.375);
+  const [wrong, setWrong] = useState(false);
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    const checked = healthSettingsSchema.shape.body.safeParse({
+      sex,
+      birthYear: Number(year),
+      heightCm: Number(height.replace(',', '.')),
+      activity,
+    });
+    if (!checked.success || !checked.data) return setWrong(true);
+    saveSettings(log, { body: checked.data });
+    onDone();
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-5">
+      <div>
+        <h1>About you</h1>
+        <p className="setup-lead">
+          Your starting calorie target comes from these. After a few weeks, your own weigh-ins take
+          over.
+        </p>
+      </div>
+      <fieldset className="setup-choices" data-row>
+        <legend className="health-label">Sex</legend>
+        {sexes.map((s) => (
+          <button key={s} type="button" aria-pressed={sex === s} onClick={() => setSex(s)}>
+            <b>{s === 'male' ? 'Male' : 'Female'}</b>
+          </button>
+        ))}
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          <span className="health-label">Year born</span>
+          <input
+            inputMode="numeric"
+            placeholder="1995"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="health-label">Height, cm</span>
+          <input
+            inputMode="decimal"
+            placeholder="175"
+            value={height}
+            onChange={(e) => setHeight(e.target.value)}
+          />
+        </label>
+      </div>
+      <fieldset className="setup-choices">
+        <legend className="health-label">How active you are</legend>
+        {ACTIVITY_LEVELS.map((level) => (
+          <button
+            key={level.activity}
+            type="button"
+            aria-pressed={activity === level.activity}
+            onClick={() => setActivity(level.activity)}
+          >
+            <span>{level.words}</span>
+          </button>
+        ))}
+      </fieldset>
+      {wrong && (
+        <p role="alert" className="health-note">
+          A year like 1995, and your height in cm, between 100 and 250.
+        </p>
+      )}
+      <button type="submit" className="health-main setup-next">
+        Continue
+      </button>
+    </form>
+  );
+}
+
+function WeightStep({ log, today, onDone }: { log: HealthLog; today: string; onDone: () => void }) {
+  const [text, setText] = useState('');
+  const [saved, setSaved] = useState(false);
+  const kg = Number(text.replace(',', '.'));
+  const valid = text.trim() !== '' && kg >= 20 && kg <= 400;
+  const { kcal, protein } = targets(log, today);
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!valid) return;
+    change({ kind: 'weigh-in', date: today, kg: Math.round(kg * 100) / 100 });
+    setSaved(true);
+  }
+
+  if (saved) {
+    return (
+      <div className="flex flex-col gap-5">
+        <h1>Your starting targets</h1>
+        {kcal !== null && protein !== null ? (
+          <div className="setup-targets">
+            <p>
+              <b className="figure text-[var(--kcal-text)]">{NUMBER.format(kcal)}</b> kcal a day
+            </p>
+            <p>
+              <b className="figure text-[var(--protein-text)]">{NUMBER.format(protein)} g</b>{' '}
+              protein a day
+            </p>
+          </div>
+        ) : (
+          <p className="setup-lead">
+            {protein !== null && (
+              <>
+                <b className="figure text-[var(--protein-text)]">{NUMBER.format(protein)} g</b>{' '}
+                protein a day.{' '}
+              </>
+            )}
+            A calorie target needs your body numbers: add them on Goal when you’re ready.
+          </p>
+        )}
+        <p className="setup-lead">
+          Weigh yourself most mornings. Each week a check-in compares what you ate with what your
+          weight did, and adjusts the target, a little at a time.
+        </p>
+        <button type="button" className="health-main setup-next" onClick={onDone}>
+          Continue
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-5">
+      <div>
+        <h1>Your weight today</h1>
+        <p className="setup-lead">
+          In the morning, after the toilet and before eating, is best. Any time is fine today.
+        </p>
+      </div>
+      <label>
+        <span className="health-label">Weight, kg</span>
+        <input
+          inputMode="decimal"
+          placeholder="80.0"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="figure !text-[1.75rem]"
+        />
+      </label>
+      <button type="submit" className="health-main setup-next" disabled={!valid}>
+        Continue
+      </button>
+      <Skip onClick={onDone} />
+    </form>
+  );
+}
+
+function Skip({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="health-text setup-back" onClick={onClick}>
+      Skip for now
+    </button>
+  );
+}
+
+function TrainingStep({ onPick }: { onPick: (href: string) => void }) {
+  return (
+    <>
+      <h1>How do you want to start training?</h1>
+      <p className="setup-lead">
+        Durba learns your plan from the workouts you log, and shows last time’s numbers when you
+        train.
+      </p>
+      <div className="setup-choices">
+        <button type="button" onClick={() => onPick('/train?show=paste')}>
+          <span>
+            <b>Paste workouts from your notes</b>
+            Your plan comes out of the ones that repeat.
+          </span>
+        </button>
+        <button type="button" onClick={() => onPick('/train')}>
+          <span>
+            <b>Start with an empty workout</b>
+            Add exercises as you go.
+          </span>
+        </button>
+        <button type="button" onClick={() => onPick('/')}>
+          <span>
+            <b>Not now</b>
+            Go to Today. Train is always one tap away.
+          </span>
+        </button>
+      </div>
+    </>
+  );
+}

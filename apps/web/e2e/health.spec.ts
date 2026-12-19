@@ -14,15 +14,20 @@ const PAGES = [
   '/health/check-in',
 ];
 
-/** A new account with Health already set up, signed in on this page. */
-async function newAccount(page: Page) {
-  const registered = await page.request.post('/api/auth/register', {
-    data: {
-      email: `e2e-health-${Date.now()}@example.com`,
-      password: 'steady practice builds skill',
-    },
-  });
-  expect(registered.ok()).toBe(true);
+const ACCOUNT = {
+  email: `e2e-health-${Date.now()}@example.com`,
+  password: 'steady practice builds skill',
+};
+
+/**
+ * Signs this page in to one account with Health set up and nothing logged. Every test shares it,
+ * because signing up is rate limited.
+ */
+async function emptyAccount(page: Page) {
+  const signedIn = await page.request.post('/api/auth/login', { data: ACCOUNT });
+  if (signedIn.ok()) return;
+  const made = await page.request.post('/api/auth/register', { data: ACCOUNT });
+  expect(made.ok()).toBe(true);
   const setUp = await page.request.put('/api/auth/me/setup', { data: { setUp: ['health'] } });
   expect(setUp.ok()).toBe(true);
 }
@@ -31,7 +36,7 @@ test.describe('Health on a phone and on a desktop', () => {
   test('every page fits the screen, and an empty account is told what goes where', async ({
     page,
   }) => {
-    await newAccount(page);
+    await emptyAccount(page);
 
     for (const width of [375, 900, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -78,7 +83,7 @@ test.describe('Health on a phone and on a desktop', () => {
   });
 
   test('an empty workout leads straight to its first set', async ({ page }) => {
-    await newAccount(page);
+    await emptyAccount(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/health/train?start=empty');
     await expect(page.getByRole('heading', { name: 'An empty workout' })).toBeVisible();
@@ -89,13 +94,15 @@ test.describe('Health on a phone and on a desktop', () => {
     await expect(page.getByRole('button', { name: 'Log set 2' })).toBeVisible();
   });
 
-  for (const theme of ['dark', 'light'] as const) {
-    test(`Health's pages pass an axe audit on a desktop, ${theme}`, async ({ page }) => {
-      await newAccount(page);
-      await page.addInitScript((chosen) => localStorage.setItem('lt:theme', chosen), theme);
-      await page.setViewportSize({ width: 1280, height: 900 });
+  test('Health’s pages pass an axe audit on a desktop, in both themes', async ({ page }) => {
+    await emptyAccount(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/health');
+    for (const theme of ['dark', 'light'] as const) {
+      await page.evaluate((chosen) => localStorage.setItem('lt:theme', chosen), theme);
       for (const url of ['/health', '/health/train', '/health/food', '/health/trend']) {
         await page.goto(url);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('main')).toBeVisible();
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -108,6 +115,6 @@ test.describe('Health on a phone and on a desktop', () => {
           `${url} (${theme})`,
         ).toEqual([]);
       }
-    });
-  }
+    }
+  });
 });

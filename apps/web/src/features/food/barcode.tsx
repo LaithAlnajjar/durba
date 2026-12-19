@@ -3,6 +3,7 @@
 import type { FoundFood, HealthLog, Meal } from '@lt/shared';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { BarcodeArt } from '@/shared/health/art';
 import type { Picked } from './add-food';
 import { byBarcode } from './add-rules';
 import { back, go } from './use-address';
@@ -55,66 +56,76 @@ export function Barcode({
 
   const scanning = looking.state === 'idle';
   return (
-    <main id="main" className="flex flex-col gap-4">
-      <header className="health-top !pb-0">
-        <h1>Barcode</h1>
-        <button type="button" className="health-text" onClick={() => back({ add: true })}>
-          Back
-        </button>
-      </header>
-      {scanning && <Camera onCode={(code) => void find(code)} />}
-      <form onSubmit={submit} className="flex items-end gap-2">
-        <label className="flex-1">
-          <span className="health-label">Or type the number</span>
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
-          />
-        </label>
-        <button type="submit" className="health-plain !w-auto" disabled={!valid}>
-          Find
-        </button>
-      </form>
-      <div role="status" className="empty:hidden">
-        {looking.state === 'looking' && <p className="health-note">Looking up {looking.code}…</p>}
-        {looking.state === 'failed' && (
-          <p className="health-note">
-            {looking.code} isn’t among your foods, and there’s no connection to look further.{' '}
-            <button type="button" className="underline" onClick={() => void find(looking.code)}>
-              Try again
-            </button>
-          </p>
-        )}
-        {looking.state === 'unknown' && (
-          <section className="health-card flex flex-col gap-3">
-            <p>{looking.code} isn’t known anywhere yet.</p>
-            <Link
-              href={`/health/food/label?${new URLSearchParams({ barcode: looking.code, ...where })}`}
-              className="health-main food-add"
-            >
-              Photograph the label
-            </Link>
-            <button
-              type="button"
-              className="health-plain"
-              onClick={() => go({ add: true, ...where, step: 'hand', barcode: looking.code })}
-            >
-              Add by hand
-            </button>
-          </section>
+    <main id="main" className="health-split">
+      <div className="flex flex-col gap-4">
+        <header className="health-top !pb-0">
+          <h1>Barcode</h1>
+          <button type="button" className="health-text" onClick={() => back({ add: true })}>
+            Back
+          </button>
+        </header>
+        {scanning && <Camera onCode={(code) => void find(code)} />}
+        <form onSubmit={submit} className="flex items-end gap-2">
+          <label className="flex-1">
+            <span className="health-label">Or type the number</span>
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
+            />
+          </label>
+          <button type="submit" className="health-plain !w-auto" disabled={!valid}>
+            Find
+          </button>
+        </form>
+        <div role="status" className="empty:hidden">
+          {looking.state === 'looking' && <p className="health-note">Looking up {looking.code}…</p>}
+          {looking.state === 'failed' && (
+            <p className="health-note">
+              {looking.code} isn’t among your foods, and there’s no connection to look further.{' '}
+              <button type="button" className="underline" onClick={() => void find(looking.code)}>
+                Try again
+              </button>
+            </p>
+          )}
+          {looking.state === 'unknown' && (
+            <section className="health-card flex flex-col gap-3">
+              <p>{looking.code} isn’t known anywhere yet.</p>
+              <Link
+                href={`/health/food/label?${new URLSearchParams({ barcode: looking.code, ...where })}`}
+                className="health-main food-add"
+              >
+                Photograph the label
+              </Link>
+              <button
+                type="button"
+                className="health-plain"
+                onClick={() => go({ add: true, ...where, step: 'hand', barcode: looking.code })}
+              >
+                Add by hand
+              </button>
+            </section>
+          )}
+        </div>
+        {looking.state !== 'idle' && looking.state !== 'looking' && (
+          <button
+            type="button"
+            className="health-text text-muted"
+            onClick={() => setLooking({ state: 'idle' })}
+          >
+            Scan another
+          </button>
         )}
       </div>
-      {looking.state !== 'idle' && looking.state !== 'looking' && (
-        <button
-          type="button"
-          className="health-text text-muted"
-          onClick={() => setLooking({ state: 'idle' })}
-        >
-          Scan another
-        </button>
-      )}
+      <aside className="health-aside">
+        <BarcodeArt />
+        <h2>Scan it</h2>
+        <p>
+          Hold the barcode inside the frame, in good light. Known products come with their numbers;
+          an unknown one can be read from its label and kept under that barcode.
+        </p>
+      </aside>
     </main>
   );
 }

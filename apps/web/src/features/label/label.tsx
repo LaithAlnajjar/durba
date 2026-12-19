@@ -4,6 +4,7 @@ import type { Food, FoodInput, ReadLabel } from '@lt/shared';
 import { Camera } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { LabelArt } from '@/shared/health/art';
 import { change, useHealth } from '@/shared/health/health';
 import { SignInTo } from '@/shared/sign-in-link';
 import { FoodForm } from './food-form';
@@ -100,102 +101,113 @@ export function Label() {
   );
 
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-5">
-      <header className="health-top !pb-0">
-        <h1>{step.name === 'check' ? 'Check the numbers' : 'Read a label'}</h1>
-        <Link href="/health/food?add=1" className="health-text text-muted">
-          {step.name === 'saved' ? 'Done' : 'Cancel'}
-        </Link>
-      </header>
-      {state === 'visitor' && <SignInTo>keep your foods</SignInTo>}
-      {state === 'offline' && (
-        <p>Your foods can’t be loaded. Connect once, and from then on this works offline.</p>
-      )}
-      {state === 'ready' && (
-        <>
-          {barcode && step.name !== 'saved' && (
-            <p className="health-note">
-              {known ? (
-                <>
-                  You already have <strong className="text-[var(--ink)]">{known.name}</strong> under
-                  barcode {barcode}. Reading the label again replaces it.{' '}
-                  <Link
-                    href={`/health/food?add=1&food=${known.id}`}
-                    className="health-text text-[var(--ink)]"
-                  >
-                    Log it
-                  </Link>
-                </>
-              ) : (
-                `Barcode ${barcode} isn’t known yet. It will be saved under it.`
-              )}
-            </p>
-          )}
-
-          {photo && (step.name === 'reading' || step.name === 'check') && (
-            // biome-ignore lint/performance/noImgElement: a photo only on this phone, never sent to the image server
-            <img
-              src={`data:image/jpeg;base64,${photo}`}
-              alt="The label"
-              className="max-h-64 w-full rounded-[1.375rem] object-contain bg-[var(--raised)]"
-            />
-          )}
-
-          {step.name === 'photo' && (
-            <PhotoStep
-              available={available}
-              problem={problem}
-              onPick={(file) => void read(file)}
-              onHand={() => setStep({ name: 'hand' })}
-            />
-          )}
-          {step.name === 'reading' && (
-            <p role="status" className="health-note">
-              Reading the label…
-            </p>
-          )}
-          {step.name === 'check' && (
-            <>
+    <main id="main" className="health-split" aria-busy={state === 'loading'}>
+      <div className="flex flex-col gap-5">
+        <header className="health-top !pb-0">
+          <h1>{step.name === 'check' ? 'Check the numbers' : 'Read a label'}</h1>
+          <Link href="/health/food?add=1" className="health-text text-muted">
+            {step.name === 'saved' ? 'Done' : 'Cancel'}
+          </Link>
+        </header>
+        {state === 'visitor' && <SignInTo>keep your foods</SignInTo>}
+        {state === 'offline' && (
+          <p>Your foods can’t be loaded. Connect once, and from then on this works offline.</p>
+        )}
+        {state === 'ready' && (
+          <>
+            {barcode && step.name !== 'saved' && (
               <p className="health-note">
-                Read from the photo. Check each number against the label before saving.
+                {known ? (
+                  <>
+                    You already have <strong className="text-[var(--ink)]">{known.name}</strong>{' '}
+                    under barcode {barcode}. Reading the label again replaces it.{' '}
+                    <Link
+                      href={`/health/food?add=1&food=${known.id}`}
+                      className="health-text text-[var(--ink)]"
+                    >
+                      Log it
+                    </Link>
+                  </>
+                ) : (
+                  `Barcode ${barcode} isn’t known yet. It will be saved under it.`
+                )}
               </p>
-              {form(typedOf(step.label), 'label', step.label.servings)}
-            </>
-          )}
-          {step.name === 'hand' && (
-            <>
-              {available === 'not-set-up' && (
+            )}
+
+            {photo && (step.name === 'reading' || step.name === 'check') && (
+              // biome-ignore lint/performance/noImgElement: a photo only on this phone, never sent to the image server
+              <img
+                src={`data:image/jpeg;base64,${photo}`}
+                alt="The label"
+                className="max-h-64 w-full rounded-[1.375rem] object-contain bg-[var(--raised)]"
+              />
+            )}
+
+            {step.name === 'photo' && (
+              <PhotoStep
+                available={available}
+                problem={problem}
+                onPick={(file) => void read(file)}
+                onHand={() => setStep({ name: 'hand' })}
+              />
+            )}
+            {step.name === 'reading' && (
+              <p role="status" className="health-note">
+                Reading the label…
+              </p>
+            )}
+            {step.name === 'check' && (
+              <>
                 <p className="health-note">
-                  Reading labels from a photo isn’t set up yet. Type the numbers in from the label.
+                  Read from the photo. Check each number against the label before saving.
                 </p>
-              )}
-              {form({ ...EMPTY, name: known?.name ?? '' }, 'own', [])}
-            </>
-          )}
-          {step.name === 'saved' && (
-            <section className="flex flex-col gap-3">
-              <p>
-                <strong>{step.food.name}</strong> is saved as your food
-                {step.food.barcode && `, under barcode ${step.food.barcode}`}: 100 g gives{' '}
-                <span className="text-[var(--kcal-text)]">{step.food.per100g.kcal} kcal</span> and{' '}
-                <span className="text-[var(--protein-text)]">
-                  {step.food.per100g.protein} g protein
-                </span>
-                .
-              </p>
-              <Link
-                href={`/health/food?add=1&food=${step.food.id}`}
-                className="health-main !bg-[var(--ink)] !text-[var(--page)]"
-              >
-                Log it now
-              </Link>
-              <Link href="/health/food" className="health-text text-center">
-                Back to food
-              </Link>
-            </section>
-          )}
-        </>
-      )}
+                {form(typedOf(step.label), 'label', step.label.servings)}
+              </>
+            )}
+            {step.name === 'hand' && (
+              <>
+                {available === 'not-set-up' && (
+                  <p className="health-note">
+                    Reading labels from a photo isn’t set up yet. Type the numbers in from the
+                    label.
+                  </p>
+                )}
+                {form({ ...EMPTY, name: known?.name ?? '' }, 'own', [])}
+              </>
+            )}
+            {step.name === 'saved' && (
+              <section className="flex flex-col gap-3">
+                <p>
+                  <strong>{step.food.name}</strong> is saved as your food
+                  {step.food.barcode && `, under barcode ${step.food.barcode}`}: 100 g gives{' '}
+                  <span className="text-[var(--kcal-text)]">{step.food.per100g.kcal} kcal</span> and{' '}
+                  <span className="text-[var(--protein-text)]">
+                    {step.food.per100g.protein} g protein
+                  </span>
+                  .
+                </p>
+                <Link
+                  href={`/health/food?add=1&food=${step.food.id}`}
+                  className="health-main !bg-[var(--ink)] !text-[var(--page)]"
+                >
+                  Log it now
+                </Link>
+                <Link href="/health/food" className="health-text text-center">
+                  Back to food
+                </Link>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+      <aside className="health-aside">
+        <LabelArt />
+        <h2>Read a label</h2>
+        <p>
+          Lay the packet flat, in good light, with the whole table in the photo. Arabic and English
+          both work. You check every number before it is saved.
+        </p>
+      </aside>
     </main>
   );
 }

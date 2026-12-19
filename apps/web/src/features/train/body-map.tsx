@@ -27,14 +27,14 @@ export function BodyMap({ log, today }: { log: HealthLog; today: Day }) {
           fill={fill}
           chosen={chosen}
           onMuscle={choose}
-          className="h-44 w-[4.25rem] flex-none min-[22.5rem]:h-56 min-[22.5rem]:w-[5.5rem]"
+          className="h-44 w-[4.25rem] flex-none min-[22.5rem]:h-56 min-[22.5rem]:w-[5.5rem] min-[56rem]:h-72 min-[56rem]:w-[7rem]"
         />
         <Figure
           side="back"
           fill={fill}
           chosen={chosen}
           onMuscle={choose}
-          className="h-44 w-[4.25rem] flex-none min-[22.5rem]:h-56 min-[22.5rem]:w-[5.5rem]"
+          className="h-44 w-[4.25rem] flex-none min-[22.5rem]:h-56 min-[22.5rem]:w-[5.5rem] min-[56rem]:h-72 min-[56rem]:w-[7rem]"
         />
         <div className="min-w-0 flex-1 pl-2">
           {chosen ? (

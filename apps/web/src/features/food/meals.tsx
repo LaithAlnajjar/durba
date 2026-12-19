@@ -18,7 +18,7 @@ export function Meals({ log, date }: { log: HealthLog; date: string }) {
   // Food logged at a meal the day no longer has, as when fasting was turned on later, still shows.
   const shown = meals.filter((m) => usual.includes(m) || entries.some((e) => e.meal === m));
   return (
-    <div className="flex flex-col gap-3">
+    <div className="food-meal-list">
       {shown.map((meal) => (
         <MealCard
           key={meal}

@@ -2,8 +2,10 @@
 
 import type { CheckInInput, CheckIn as Done, HealthLog } from '@lt/shared';
 import { type FormEvent, useState } from 'react';
+import { WeekArt } from '@/shared/health/art';
 import { checkInDate, suggestion, weekOf } from '@/shared/health/check-in-rules';
 import { dateOfDay, dayOfDate } from '@/shared/health/days';
+import { Empty } from '@/shared/health/empty';
 import { localDate } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
 import { SignInTo } from '@/shared/sign-in-link';
@@ -29,7 +31,7 @@ export function CheckIn() {
   const day = dayOfDate(date);
 
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-4">
+    <main id="main" aria-busy={state === 'loading'} className="health-page health-grid">
       <header className="health-top !pb-0">
         <h1>Check-in</h1>
         {state === 'ready' && (
@@ -42,10 +44,14 @@ export function CheckIn() {
       )}
       {state === 'ready' && (
         <>
-          <Week log={log} date={date} />
-          <Suggest key={date} log={log} date={date} today={today} />
-          <CheckInDay log={log} />
-          <History log={log} />
+          <div className="health-col">
+            <Week log={log} date={date} />
+            <Suggest key={date} log={log} date={date} today={today} />
+            <CheckInDay log={log} />
+          </div>
+          <div className="health-col">
+            <History log={log} />
+          </div>
         </>
       )}
     </main>
@@ -263,7 +269,14 @@ function CheckInDay({ log }: { log: HealthLog }) {
 /** Past check-ins, newest first. */
 function History({ log }: { log: HealthLog }) {
   const past = log.checkIns.slice(-8).reverse();
-  if (past.length === 0) return null;
+  if (past.length === 0) {
+    return (
+      <Empty art={<WeekArt />} title="Your first check-in">
+        Once a week, on your check-in day, the week’s weigh-ins are set against what you ate, and
+        the calorie target moves a little if it should. Past weeks show here.
+      </Empty>
+    );
+  }
   return (
     <section>
       <h2 className="mb-2">Past check-ins</h2>

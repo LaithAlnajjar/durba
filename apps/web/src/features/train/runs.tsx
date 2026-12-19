@@ -3,6 +3,7 @@
 import type { HealthLog, HealthRun } from '@lt/shared';
 import { type FormEvent, useState } from 'react';
 import { shortDate } from '@/shared/dates';
+import { TrackArt } from '@/shared/health/art';
 import { localDate } from '@/shared/health/fasting-rules';
 import { change } from '@/shared/health/health';
 import { Top } from './exercises';
@@ -26,12 +27,21 @@ export function Runs({ id, log }: { id?: string; log: HealthLog }) {
 
   if (!id || editing) {
     return (
-      <main id="main">
-        <Top title={editing ? 'Change the run' : 'Log a run'} parent={{ show: 'workouts' }} />
-        <RunForm
-          run={run}
-          onDone={() => (editing ? setEditing(false) : back({ show: 'workouts' }))}
-        />
+      <main id="main" className="health-split">
+        <div>
+          <Top title={editing ? 'Change the run' : 'Log a run'} parent={{ show: 'workouts' }} />
+          <RunForm
+            run={run}
+            onDone={() => (editing ? setEditing(false) : back({ show: 'workouts' }))}
+          />
+        </div>
+        <aside className="health-aside">
+          <TrackArt />
+          <h2>Runs</h2>
+          <p>
+            Distance, time and how it felt, typed in. Runs sit in the same history as your workouts.
+          </p>
+        </aside>
       </main>
     );
   }
@@ -44,48 +54,57 @@ export function Runs({ id, log }: { id?: string; log: HealthLog }) {
     );
   }
   return (
-    <main id="main" className="flex flex-col gap-4">
-      <Top title="Run" parent={{ show: 'workouts' }} />
-      <p className="health-note -mt-3">{shortDate(run.startedAt)}</p>
-      <section className="health-card flex flex-col gap-1">
-        <p className="text-[1.75rem] font-bold leading-tight tabular-nums">{run.km} km</p>
-        <p className="tabular-nums">
-          {timeText(run.seconds)}, {paceText(run.km, run.seconds)}
-        </p>
-        <p className="health-note">Felt: {FEELS[run.feel - 1]?.toLowerCase()}</p>
-        {run.note && <p className="mt-2 whitespace-pre-line">{run.note}</p>}
-      </section>
-      <button type="button" className="health-plain" onClick={() => setEditing(true)}>
-        Change
-      </button>
-      {deleting ? (
-        <section className="health-card" aria-live="polite">
-          <p className="mb-3 font-semibold">Delete this run? It can’t be brought back.</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="health-plain !text-danger"
-              onClick={() => {
-                change({ kind: 'run', id: run.id, value: null });
-                back({ show: 'workouts' });
-              }}
-            >
-              Delete
-            </button>
-            <button type="button" className="health-plain" onClick={() => setDeleting(false)}>
-              Keep it
-            </button>
-          </div>
+    <main id="main" className="health-split">
+      <div className="flex flex-col gap-4">
+        <Top title="Run" parent={{ show: 'workouts' }} />
+        <p className="health-note -mt-3">{shortDate(run.startedAt)}</p>
+        <section className="health-card flex flex-col gap-1">
+          <p className="text-[1.75rem] font-bold leading-tight tabular-nums">{run.km} km</p>
+          <p className="tabular-nums">
+            {timeText(run.seconds)}, {paceText(run.km, run.seconds)}
+          </p>
+          <p className="health-note">Felt: {FEELS[run.feel - 1]?.toLowerCase()}</p>
+          {run.note && <p className="mt-2 whitespace-pre-line">{run.note}</p>}
         </section>
-      ) : (
-        <button
-          type="button"
-          className="health-text self-start text-muted"
-          onClick={() => setDeleting(true)}
-        >
-          Delete this run
+        <button type="button" className="health-plain" onClick={() => setEditing(true)}>
+          Change
         </button>
-      )}
+        {deleting ? (
+          <section className="health-card" aria-live="polite">
+            <p className="mb-3 font-semibold">Delete this run? It can’t be brought back.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="health-plain !text-danger"
+                onClick={() => {
+                  change({ kind: 'run', id: run.id, value: null });
+                  back({ show: 'workouts' });
+                }}
+              >
+                Delete
+              </button>
+              <button type="button" className="health-plain" onClick={() => setDeleting(false)}>
+                Keep it
+              </button>
+            </div>
+          </section>
+        ) : (
+          <button
+            type="button"
+            className="health-text self-start text-muted"
+            onClick={() => setDeleting(true)}
+          >
+            Delete this run
+          </button>
+        )}
+      </div>
+      <aside className="health-aside">
+        <TrackArt />
+        <h2>Runs</h2>
+        <p>
+          Distance, time and how it felt, typed in. Runs sit in the same history as your workouts.
+        </p>
+      </aside>
     </main>
   );
 }

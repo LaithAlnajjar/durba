@@ -8,6 +8,7 @@ import {
   phaseInputSchema,
 } from '@lt/shared';
 import { type FormEvent, useState } from 'react';
+import { TrackArt } from '@/shared/health/art';
 import { currentPhase, targets, weightNow } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
@@ -24,7 +25,7 @@ export function Goal() {
   const today = localDate(new Date());
 
   return (
-    <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-4">
+    <main id="main" aria-busy={state === 'loading'} className="health-page health-grid">
       <header className="health-top !pb-0">
         <h1>Goal</h1>
       </header>
@@ -34,12 +35,16 @@ export function Goal() {
       )}
       {state === 'ready' && (
         <>
-          <Current log={log} today={today} />
-          <Targets log={log} today={today} />
-          <OwnNumbers log={log} />
-          <Body log={log} today={today} />
-          <Fasting log={log} today={today} />
-          <PastPhases log={log} today={today} />
+          <div className="health-col">
+            <Current log={log} today={today} />
+            <Targets log={log} today={today} />
+            <OwnNumbers log={log} />
+          </div>
+          <div className="health-col">
+            <Body log={log} today={today} />
+            <Fasting log={log} today={today} />
+            <PastPhases log={log} today={today} />
+          </div>
         </>
       )}
     </main>
@@ -87,6 +92,7 @@ function Current({ log, today }: { log: HealthLog; today: string }) {
         </>
       ) : (
         <>
+          <TrackArt className="mx-auto mb-3 block w-full max-w-[14rem]" />
           <h2>No goal yet</h2>
           <p className="mt-1">
             Pick one, and it sets how fast your weight should move and how much protein to eat.

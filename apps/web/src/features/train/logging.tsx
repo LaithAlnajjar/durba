@@ -1,10 +1,12 @@
 'use client';
 
-import type { Exercise, HealthLog, Workout } from '@lt/shared';
+import type { Exercise, HealthLog, Muscle, Workout } from '@lt/shared';
 import { Check, Pencil, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { shortDate } from '@/shared/dates';
-import { Body } from '@/shared/health/body';
+import { BarArt, ChalkArt } from '@/shared/health/art';
+import { Body, Figure } from '@/shared/health/body';
+import { Empty } from '@/shared/health/empty';
 import { muscleNames } from '@/shared/health/exercises';
 import { finish, keepSession } from '@/shared/health/health';
 import { advice, timesDone } from '@/shared/health/progression-rules';
@@ -27,7 +29,8 @@ import {
   type SessionExercise,
   swapExercise,
 } from '@/shared/health/session-rules';
-import { repsText, weightText } from '@/shared/health/text';
+import { repsText, weightText, whenText } from '@/shared/health/text';
+import { dayOf } from '@/shared/progress/schedule';
 import { ExerciseForm } from './exercise-form';
 import { NumberField } from './number-field';
 import { PickExercise } from './pick-exercise';
@@ -100,108 +103,206 @@ export function Logging({
   }
 
   return (
-    <main id="main">
-      <header className="log-top">
-        <div>
-          <h1>{session.name}</h1>
-          {past.length > 0 && (
-            <button type="button" className="health-text" onClick={undo}>
-              Undo
-            </button>
-          )}
-          <button type="button" className="health-text" onClick={end}>
-            Finish
-          </button>
-        </div>
-        {session.past && <p className="health-note -mt-1">{shortDate(session.startedAt)}</p>}
-        <ol
-          className="log-marks"
-          aria-label={`${session.exercises.filter(isDone).length} of ${session.exercises.length} exercises done`}
-        >
-          {session.exercises.map((e, i) => (
-            <li
-              key={e.exerciseId}
-              data-state={isDone(e) ? 'done' : i === session.open ? 'open' : undefined}
-            />
-          ))}
-        </ol>
-        <RestCount session={session.id} />
-      </header>
-
-      {view === 'leave' && (
-        <section className="health-card my-3">
-          <h2>Nothing is logged yet</h2>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="health-plain" onClick={() => keepSession(null)}>
-              Throw it away
-            </button>
-            <button type="button" className="health-plain" onClick={() => setView('list')}>
-              Keep going
+    <main id="main" className="log">
+      <div className="log-list">
+        <header className="log-top">
+          <div>
+            <h1>{session.name}</h1>
+            {past.length > 0 && (
+              <button type="button" className="health-text" onClick={undo}>
+                Undo
+              </button>
+            )}
+            <button type="button" className="health-text" onClick={end}>
+              Finish
             </button>
           </div>
-        </section>
-      )}
-
-      <div className="log-heads" aria-hidden="true">
-        <span>Exercise</span>
-        <span>Last</span>
-        <span>Today</span>
-      </div>
-      {session.exercises.map((entry, i) => {
-        const exercise = exerciseOf(entry.exerciseId);
-        if (!exercise) return null;
-        const [last] = timesDone(exercise.id, log.workouts);
-        if (i === session.open) {
-          return (
-            <OpenExercise
-              key={entry.exerciseId}
-              exercise={exercise}
-              entry={entry}
-              session={session}
-              log={log}
-              step={step}
-              onEdit={() => setView('edit')}
-              onRemove={() => step(removeExercise(session, i))}
-              onSwap={() => setView('swap')}
-              onLater={
-                session.exercises.some((e, j) => j !== i && !isDone(e))
-                  ? () => step(doLater(session, i))
-                  : undefined
-              }
-            />
-          );
-        }
-        const done = entry.sets.filter((s) => s.done);
-        const weight = (done.at(-1) ?? entry.sets[0])?.weight ?? null;
-        return (
-          <button
-            key={entry.exerciseId}
-            type="button"
-            className="log-row"
-            onClick={() => keepSession(openExercise(session, i))}
+          {session.past && <p className="health-note -mt-1">{shortDate(session.startedAt)}</p>}
+          <ol
+            className="log-marks"
+            aria-label={`${session.exercises.filter(isDone).length} of ${session.exercises.length} exercises done`}
           >
-            <span>
-              <b>{exercise.name}</b> <small>{weightText(weight, entry.unit)}</small>
-            </span>
-            <span className="log-last">{last && repsText(last.sets)}</span>
-            <span className="log-today">{repsText(done)}</span>
-          </button>
-        );
-      })}
+            {session.exercises.map((e, i) => (
+              <li
+                key={e.exerciseId}
+                data-state={isDone(e) ? 'done' : i === session.open ? 'open' : undefined}
+              />
+            ))}
+          </ol>
+          <RestCount session={session.id} />
+        </header>
 
-      <div className="mt-1 flex flex-wrap justify-between gap-x-3 border-t border-line pt-1">
-        <button type="button" className="health-text" onClick={() => setView('add')}>
-          Add an exercise
-        </button>
-        <RestSetting log={log} />
+        {view === 'leave' && (
+          <section className="health-card my-3">
+            <h2>Nothing is logged yet</h2>
+            <div className="mt-3 flex gap-2">
+              <button type="button" className="health-plain" onClick={() => keepSession(null)}>
+                Throw it away
+              </button>
+              <button type="button" className="health-plain" onClick={() => setView('list')}>
+                Keep going
+              </button>
+            </div>
+          </section>
+        )}
+
+        {session.exercises.length === 0 ? (
+          <Empty
+            art={<ChalkArt />}
+            title="An empty workout"
+            className="mt-2"
+            action={
+              <button type="button" className="health-main" onClick={() => setView('add')}>
+                Add an exercise
+              </button>
+            }
+          >
+            Add exercises as you go. Next time they’re here, with today’s numbers to beat.
+          </Empty>
+        ) : (
+          <div className="log-heads" aria-hidden="true">
+            <span>Exercise</span>
+            <span>Last</span>
+            <span>Today</span>
+          </div>
+        )}
+        {session.exercises.map((entry, i) => {
+          const exercise = exerciseOf(entry.exerciseId);
+          if (!exercise) return null;
+          const [last] = timesDone(exercise.id, log.workouts);
+          if (i === session.open) {
+            return (
+              <OpenExercise
+                key={entry.exerciseId}
+                exercise={exercise}
+                entry={entry}
+                session={session}
+                log={log}
+                step={step}
+                onEdit={() => setView('edit')}
+                onRemove={() => step(removeExercise(session, i))}
+                onSwap={() => setView('swap')}
+                onLater={
+                  session.exercises.some((e, j) => j !== i && !isDone(e))
+                    ? () => step(doLater(session, i))
+                    : undefined
+                }
+              />
+            );
+          }
+          const done = entry.sets.filter((s) => s.done);
+          const weight = (done.at(-1) ?? entry.sets[0])?.weight ?? null;
+          return (
+            <button
+              key={entry.exerciseId}
+              type="button"
+              className="log-row"
+              onClick={() => keepSession(openExercise(session, i))}
+            >
+              <span>
+                <b>{exercise.name}</b> <small>{weightText(weight, entry.unit)}</small>
+              </span>
+              <span className="log-last">{last && repsText(last.sets)}</span>
+              <span className="log-today">{repsText(done)}</span>
+            </button>
+          );
+        })}
+
+        <div className="mt-1 flex flex-wrap justify-between gap-x-3 border-t border-line pt-1">
+          {session.exercises.length > 0 && (
+            <button type="button" className="health-text" onClick={() => setView('add')}>
+              Add an exercise
+            </button>
+          )}
+          <RestSetting log={log} />
+        </div>
+        {session.exercises.length > 0 && session.open === null && (
+          <button type="button" className="health-main mt-3" onClick={end}>
+            Finish workout
+          </button>
+        )}
+        <Sending />
       </div>
-      {session.exercises.length > 0 && session.open === null && (
-        <button type="button" className="health-main mt-3" onClick={end}>
-          Finish workout
-        </button>
-      )}
-      <Sending />
+      <Beside session={session} log={log} exercise={openedExercise} />
     </main>
+  );
+}
+
+/**
+ * On wider screens, beside the list: the exercise you're on, from both sides, and the last times you
+ * did it. Worked out from what's already on the phone, so it never waits.
+ */
+function Beside({
+  session,
+  log,
+  exercise,
+}: {
+  session: Session;
+  log: HealthLog;
+  exercise: Exercise | undefined;
+}) {
+  if (session.exercises.length === 0) {
+    return (
+      <aside className="log-aside" aria-label="How logging works">
+        <BarArt />
+        <h2>How it works</h2>
+        <p className="health-note">
+          The exercise you’re on opens in the list. Log a set with one tap when it went like last
+          time, or change the reps and weight first. Any number can be typed.
+        </p>
+      </aside>
+    );
+  }
+  const today = dayOf(new Date());
+  const sets = session.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).length, 0);
+  const done = session.exercises.filter(isDone).length;
+  const summary = (
+    <p className="health-note">
+      {sets === 1 ? '1 set' : `${sets} sets`} logged, {done} of {session.exercises.length} exercises
+      done.
+    </p>
+  );
+  if (!exercise) {
+    return (
+      <aside className="log-aside" aria-label="This workout">
+        <BarArt />
+        <h2>{session.name}</h2>
+        {summary}
+      </aside>
+    );
+  }
+  const times = log.workouts
+    .flatMap((w) =>
+      w.exercises.filter((e) => e.exerciseId === exercise.id).map((e) => ({ at: w.startedAt, e })),
+    )
+    .slice(0, 4);
+  const lit = (m: Muscle) => (exercise.muscles.includes(m) ? 'var(--muscle-on)' : 'var(--muscle)');
+  return (
+    <aside className="log-aside" aria-label={`${exercise.name}, earlier`}>
+      <span className="flex justify-center gap-3">
+        <Figure side="front" fill={lit} className="h-40" />
+        <Figure side="back" fill={lit} className="h-40" />
+      </span>
+      <h2>{exercise.name}</h2>
+      {times.length === 0 ? (
+        <p className="health-note">The first time. Whatever you log today is the number to beat.</p>
+      ) : (
+        <ul>
+          {times.map(({ at, e }) => (
+            <li key={at}>
+              <span>{whenText(at, today)}</span>
+              <span className="tabular-nums">
+                <small>
+                  {weightText(Math.max(...e.sets.map((s) => s.weight ?? 0)) || null, e.unit)}
+                </small>{' '}
+                <b>{repsText(e.sets)}</b>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {summary}
+    </aside>
   );
 }
 

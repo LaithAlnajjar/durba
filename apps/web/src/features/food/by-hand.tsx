@@ -2,6 +2,7 @@
 
 import type { Food } from '@lt/shared';
 import { type FormEvent, useState } from 'react';
+import { LabelArt } from '@/shared/health/art';
 import { change } from '@/shared/health/health';
 import { handFood } from './add-rules';
 import { back } from './use-address';
@@ -72,72 +73,82 @@ export function ByHand({
   }
 
   return (
-    <main id="main">
-      <header className="health-top">
-        <h1>Add by hand</h1>
-        <button type="button" className="health-text" onClick={() => back({ add: true })}>
-          Back
-        </button>
-      </header>
-      <form onSubmit={save} className="flex flex-col gap-4">
-        <label>
-          <span className="health-label">Name</span>
-          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          <span className="health-label">
-            Brand <span className="health-note font-normal">if any</span>
-          </span>
-          <input value={brand} maxLength={80} onChange={(e) => setBrand(e.target.value)} />
-        </label>
-        {barcode && <p className="health-note">Saved under barcode {barcode}.</p>}
-        <fieldset className="food-meals">
-          <legend className="health-label">The numbers are for</legend>
-          <button type="button" aria-pressed={!perServing} onClick={() => setPerServing(false)}>
-            100 g
+    <main id="main" className="health-split">
+      <div>
+        <header className="health-top">
+          <h1>Add by hand</h1>
+          <button type="button" className="health-text" onClick={() => back({ add: true })}>
+            Back
           </button>
-          <button type="button" aria-pressed={perServing} onClick={() => setPerServing(true)}>
-            One serving
-          </button>
-        </fieldset>
-        {perServing && (
+        </header>
+        <form onSubmit={save} className="flex flex-col gap-4">
+          <label>
+            <span className="health-label">Name</span>
+            <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label>
+            <span className="health-label">
+              Brand <span className="health-note font-normal">if any</span>
+            </span>
+            <input value={brand} maxLength={80} onChange={(e) => setBrand(e.target.value)} />
+          </label>
+          {barcode && <p className="health-note">Saved under barcode {barcode}.</p>}
+          <fieldset className="food-meals">
+            <legend className="health-label">The numbers are for</legend>
+            <button type="button" aria-pressed={!perServing} onClick={() => setPerServing(false)}>
+              100 g
+            </button>
+            <button type="button" aria-pressed={perServing} onClick={() => setPerServing(true)}>
+              One serving
+            </button>
+          </fieldset>
+          {perServing && (
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className="health-label">Serving</span>
+                <input
+                  value={serving.name}
+                  maxLength={80}
+                  onChange={(e) => setServing({ ...serving, name: e.target.value })}
+                />
+              </label>
+              <label>
+                <span className="health-label">It weighs, g</span>
+                <input
+                  inputMode="decimal"
+                  value={serving.grams}
+                  onChange={(e) => setServing({ ...serving, grams: e.target.value })}
+                />
+              </label>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <label>
-              <span className="health-label">Serving</span>
-              <input
-                value={serving.name}
-                maxLength={80}
-                onChange={(e) => setServing({ ...serving, name: e.target.value })}
-              />
-            </label>
-            <label>
-              <span className="health-label">It weighs, g</span>
-              <input
-                inputMode="decimal"
-                value={serving.grams}
-                onChange={(e) => setServing({ ...serving, grams: e.target.value })}
-              />
-            </label>
+            {FIELDS.map(({ key, name: label, required }) => (
+              <label key={key}>
+                <span className="health-label">
+                  {label} {!required && <span className="health-note font-normal">optional</span>}
+                </span>
+                <input
+                  inputMode="decimal"
+                  value={typed[key]}
+                  onChange={(e) => setTyped({ ...typed, [key]: e.target.value })}
+                />
+              </label>
+            ))}
           </div>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          {FIELDS.map(({ key, name: label, required }) => (
-            <label key={key}>
-              <span className="health-label">
-                {label} {!required && <span className="health-note font-normal">optional</span>}
-              </span>
-              <input
-                inputMode="decimal"
-                value={typed[key]}
-                onChange={(e) => setTyped({ ...typed, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-        </div>
-        <button type="submit" className="health-main food-add" disabled={!valid}>
-          Save and choose how much
-        </button>
-      </form>
+          <button type="submit" className="health-main food-add" disabled={!valid}>
+            Save and choose how much
+          </button>
+        </form>
+      </div>
+      <aside className="health-aside">
+        <LabelArt />
+        <h2>From the packet</h2>
+        <p>
+          Most labels give the numbers per 100 g. Calories and protein matter most; carbs, fat and
+          fibre are shown but are not targets.
+        </p>
+      </aside>
     </main>
   );
 }

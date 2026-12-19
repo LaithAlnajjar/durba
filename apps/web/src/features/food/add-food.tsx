@@ -3,6 +3,8 @@
 import type { Food, FoundFood, HealthLog, Meal } from '@lt/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { KitchenScaleArt } from '@/shared/health/art';
+import { Empty } from '@/shared/health/empty';
 import { localDate, mealsOn } from '@/shared/health/fasting-rules';
 import { addTo, newFound, quickFoods, searchOwn } from './add-rules';
 import { Amount } from './amount';
@@ -47,46 +49,51 @@ export function AddFood({ log, address }: { log: HealthLog; address: Address }) 
   }
 
   return (
-    <main id="main" className="flex flex-col gap-4">
+    <main id="main" className="health-page add-page">
       <header className="health-top !pb-0">
         <h1>Add food</h1>
         <button type="button" className="health-text" onClick={done}>
           Cancel
         </button>
       </header>
-      <MealPicker
-        meals={mealsOn(log, date)}
-        meal={meal}
-        onPick={(m) => replace({ add: true, date: address.date, meal: m })}
-      />
-      <Search log={log} meal={meal} today={localDate(now)} onPick={setPicked} />
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          className="health-plain"
-          onClick={() => go({ add: true, ...where, step: 'barcode' })}
-        >
-          Scan a barcode
-        </button>
-        <button
-          type="button"
-          className="health-plain"
-          onClick={() => go({ add: true, ...where, step: 'hand' })}
-        >
-          Add by hand
-        </button>
+      <div className="health-col add-find">
+        <MealPicker
+          meals={mealsOn(log, date)}
+          meal={meal}
+          onPick={(m) => replace({ add: true, date: address.date, meal: m })}
+        />
+        <Search log={log} meal={meal} today={localDate(now)} onPick={setPicked} />
       </div>
-      <p className="flex flex-wrap gap-x-5">
-        <Link
-          href={`/health/food/estimate?${new URLSearchParams(where)}`}
-          className="health-text inline-flex items-center"
-        >
-          Estimate a meal
-        </Link>
-        <Link href="/health/food/recipes" className="health-text inline-flex items-center">
-          Recipes
-        </Link>
-      </p>
+      <div className="health-col add-other">
+        <h2 className="add-other-title">Other ways</h2>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className="health-plain"
+            onClick={() => go({ add: true, ...where, step: 'barcode' })}
+          >
+            Scan a barcode
+          </button>
+          <button
+            type="button"
+            className="health-plain"
+            onClick={() => go({ add: true, ...where, step: 'hand' })}
+          >
+            Add by hand
+          </button>
+        </div>
+        <p className="flex flex-wrap gap-x-5">
+          <Link
+            href={`/health/food/estimate?${new URLSearchParams(where)}`}
+            className="health-text inline-flex items-center"
+          >
+            Estimate a meal
+          </Link>
+          <Link href="/health/food/recipes" className="health-text inline-flex items-center">
+            Recipes
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }
@@ -147,6 +154,12 @@ function Search({
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
+      {!searching && log.foods.length === 0 && (
+        <Empty art={<KitchenScaleArt />} title="Your foods will show here">
+          Search for one above, or scan its barcode. Every food you use is kept, and the ones you
+          eat most come first.
+        </Empty>
+      )}
       {searching && (
         <>
           <FoodList title="Yours" foods={yours} onPick={(food) => onPick({ food })} />

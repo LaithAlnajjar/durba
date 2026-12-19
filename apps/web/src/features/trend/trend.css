@@ -1,0 +1,26 @@
+/* Trend on wider screens: the chart wide, with today's number, the weigh-in and the list beside it. */
+@media (width >= 56rem) {
+  .trend-page[data-ready] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "top top"
+      "main now"
+      "main side";
+    gap: 1.25rem 2rem;
+    align-items: start;
+    & > .health-top {
+      grid-area: top;
+    }
+  }
+  .trend-now {
+    grid-area: now;
+  }
+  .trend-main {
+    grid-area: main;
+  }
+  .trend-side {
+    grid-area: side;
+  }
+}

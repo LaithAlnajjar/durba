@@ -4,6 +4,7 @@ import { type Goal, goals, type HealthLog, healthSettingsSchema, sexes } from '@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { saveSetup, settingUp, useAccount } from '@/shared/account';
+import { GymArt, ScaleArt, TrackArt } from '@/shared/health/art';
 import { Figure } from '@/shared/health/body';
 import { targets } from '@/shared/health/energy-rules';
 import { localDate } from '@/shared/health/fasting-rules';
@@ -70,31 +71,33 @@ export function HealthSetup() {
           ))}
         </ol>
       </div>
-      {state === 'ready' && (
-        <>
-          <Art step={step} />
-          {step === 'goal' && (
-            <GoalStep
-              onPick={(goal) => {
-                const saves = startPhase(log.phases, newPhase(goal, today), () =>
-                  crypto.randomUUID(),
-                );
-                change(...saves.map((s) => ({ kind: 'phase' as const, ...s })));
-                next();
-              }}
-            />
-          )}
-          {step === 'body' && <BodyStep log={log} onDone={next} />}
-          {step === 'weight' && <WeightStep log={log} today={today} onDone={next} />}
-          {step === 'training' && <TrainingStep onPick={done} />}
-          {(step === 'goal' || step === 'body') && <Skip onClick={next} />}
-        </>
-      )}
-      {failed && (
-        <p role="alert" className="health-note">
-          That couldn’t be saved. Check the connection and try again.
-        </p>
-      )}
+      {state === 'ready' && <Art step={step} />}
+      <div className="setup-body">
+        {state === 'ready' && (
+          <>
+            {step === 'goal' && (
+              <GoalStep
+                onPick={(goal) => {
+                  const saves = startPhase(log.phases, newPhase(goal, today), () =>
+                    crypto.randomUUID(),
+                  );
+                  change(...saves.map((s) => ({ kind: 'phase' as const, ...s })));
+                  next();
+                }}
+              />
+            )}
+            {step === 'body' && <BodyStep log={log} onDone={next} />}
+            {step === 'weight' && <WeightStep log={log} today={today} onDone={next} />}
+            {step === 'training' && <TrainingStep onPick={done} />}
+            {(step === 'goal' || step === 'body') && <Skip onClick={next} />}
+          </>
+        )}
+        {failed && (
+          <p role="alert" className="health-note">
+            That couldn’t be saved. Check the connection and try again.
+          </p>
+        )}
+      </div>
     </main>
   );
 }
@@ -319,15 +322,7 @@ function TrainingStep({ onPick }: { onPick: (href: string) => void }) {
 function Art({ step }: { step: Step }) {
   return (
     <div className="setup-art">
-      {step === 'goal' && (
-        <svg viewBox="0 0 240 96" aria-hidden="true">
-          <rect x="24" y="12" width="192" height="72" rx="36" className="setup-lane" />
-          <rect x="44" y="28" width="152" height="40" rx="20" className="setup-lane" />
-          <path d="M120 84H60a36 36 0 0 1 0-72h60" className="setup-lane" data-kcal />
-          <path d="M120 68H64a20 20 0 0 1 0-40h56" className="setup-lane" data-protein />
-          <path d="M120 4v88" className="setup-finish" />
-        </svg>
-      )}
+      {step === 'goal' && <TrackArt />}
       {step === 'body' && (
         <div className="flex h-full gap-6">
           <Figure
@@ -337,35 +332,8 @@ function Art({ step }: { step: Step }) {
           <Figure side="back" fill={(m) => (m === 'back' ? 'var(--muscle-on)' : 'var(--muscle)')} />
         </div>
       )}
-      {step === 'weight' && (
-        <svg viewBox="0 0 240 96" aria-hidden="true">
-          <rect x="78" y="10" width="84" height="80" rx="16" className="setup-scale" />
-          <rect x="96" y="22" width="48" height="22" rx="5" className="setup-dial" />
-          <text x="120" y="39" textAnchor="middle" className="setup-digits">
-            80.0
-          </text>
-          <ellipse cx="102" cy="68" rx="11" ry="14" className="setup-foot" />
-          <ellipse cx="138" cy="68" rx="11" ry="14" className="setup-foot" />
-        </svg>
-      )}
-      {step === 'training' && (
-        <svg viewBox="0 0 240 96" aria-hidden="true">
-          <path d="M20 48h200" className="setup-bar" />
-          {[44, 58, 182, 168].map((x, i) => (
-            <rect
-              key={x}
-              x={x - 6}
-              y={i % 2 ? 24 : 12}
-              width="12"
-              height={i % 2 ? 48 : 72}
-              rx="3"
-              className="setup-plate"
-            />
-          ))}
-          <rect x="66" y="40" width="6" height="16" rx="1" className="setup-collar" />
-          <rect x="154" y="40" width="6" height="16" rx="1" className="setup-collar" />
-        </svg>
-      )}
+      {step === 'weight' && <ScaleArt />}
+      {step === 'training' && <GymArt />}
     </div>
   );
 }

@@ -5,14 +5,16 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { Logo } from '@/shared/logo';
 import { ThemeToggle } from '@/shared/theme-toggle';
-import { DoorLantern, DoorPlant } from './stoop';
-
-type Mode = 'sign-in' | 'register';
-
-interface Problem {
-  field: 'email' | 'password';
-  text: string;
-}
+import { type Mode, NETWORK_PROBLEM, type Problem, problemFor } from './problem';
+import {
+  CorniceStrip,
+  DoorLantern,
+  DoorPlant,
+  DoorVine,
+  FacadeWindow,
+  OliveTree,
+  PavementLamp,
+} from './stoop';
 
 const WINDOWS = Array.from({ length: PASSWORD_MIN }, (_, i) => i);
 
@@ -36,10 +38,12 @@ const COPY = {
 /**
  * The front of a house, with the form in its open door. While you choose a password, each character
  * lights a window, and the house has as many windows as a password needs characters. Once it is
- * long enough, the lanterns by the door light too.
+ * long enough, the lanterns by the door light too. The fanlight over the door lights once the email
+ * looks like one.
  */
 export function Doorway({ mode, next }: { mode: Mode; next: string }) {
   const [password, setPassword] = useState('');
+  const [emailOk, setEmailOk] = useState(false);
   const [visible, setVisible] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
@@ -66,16 +70,14 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
         body: JSON.stringify({ email, password }),
       });
       if (response.ok) {
-        // Full navigation, so the proxy sees the new cookie. A new account sets up first.
-        window.location.assign(registering ? '/start' : next);
+        // Full navigation, so the proxy sees the new cookie. A new account goes back to where it
+        // came from, or else to Prep, since it has no last room for `/` to send it to yet.
+        window.location.assign(registering && next === '/' ? '/prep' : next);
         return;
       }
       setProblem(problemFor(mode, response.status));
     } catch {
-      setProblem({
-        field: 'password',
-        text: 'Can’t reach the server right now. Check your connection and try again.',
-      });
+      setProblem({ field: 'password', text: NETWORK_PROBLEM });
     }
     setPending(false);
   }
@@ -89,18 +91,23 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
         <Logo />
         <ThemeToggle />
       </header>
+      <CorniceStrip />
       <main id="main">
         <ol aria-hidden="true">
           {WINDOWS.map((i) => (
-            <li key={i} data-lit={i < lit || undefined} />
+            <li key={i} data-lit={i < lit || undefined}>
+              <FacadeWindow lit={i < lit} seed={i * 5 + 3} />
+            </li>
           ))}
         </ol>
         <div className="stoop">
+          <DoorVine />
           <DoorLantern side="left" lit={lit >= PASSWORD_MIN} />
           <DoorLantern side="right" lit={lit >= PASSWORD_MIN} />
           <DoorPlant side="left" />
           <DoorPlant side="right" />
-          <div className="doorway">
+          <div className="doorway" data-lit={emailOk || undefined}>
+            <div className="fanlight" />
             <form onSubmit={submit} onChange={() => setProblem(null)}>
               <div>
                 <h1>{copy.title}</h1>
@@ -116,6 +123,9 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
                   aria-invalid={problem?.field === 'email' || undefined}
                   aria-describedby={problem?.field === 'email' ? 'email-error' : undefined}
                   required
+                  onChange={(event) =>
+                    setEmailOk(event.target.value !== '' && event.target.validity.valid)
+                  }
                 />
                 <ProblemText problem={problem} field="email" />
               </div>
@@ -164,6 +174,8 @@ export function Doorway({ mode, next }: { mode: Mode; next: string }) {
           </div>
         </div>
       </main>
+      <PavementLamp />
+      <OliveTree />
     </div>
   );
 }
@@ -182,21 +194,6 @@ function hintFor(length: number): string {
   if (length === 0) return `Use at least ${PASSWORD_MIN} characters.`;
   if (missing > 1) return `${missing} more characters.`;
   return missing === 1 ? 'One more character.' : 'That’s long enough.';
-}
-
-function problemFor(mode: Mode, status: number): Problem {
-  if (status === 403 && mode === 'register')
-    return { field: 'email', text: 'New accounts are currently closed.' };
-  if (status === 409) return { field: 'email', text: 'This email already has an account.' };
-  if (status === 400 && mode === 'register')
-    return { field: 'email', text: 'Check the email address, then try again.' };
-  return { field: 'password', text: messageFor(status) };
-}
-
-function messageFor(status: number): string {
-  if (status === 429) return 'Too many attempts. Wait a minute, then try again.';
-  if (status === 400 || status === 401) return 'Email or password is incorrect.';
-  return 'Something went wrong. Please try again in a moment.';
 }
 
 function pathWithNext(path: string, next: string): string {

@@ -44,6 +44,12 @@ const config: NextConfig = {
       headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
     },
   ],
+  // Health's pages moved under /health when each module became a room of its own (2026-12-19).
+  redirects: async () =>
+    ['train', 'food', 'trend', 'goal', 'check-in'].flatMap((place) => [
+      { source: `/${place}`, destination: `/health/${place}`, permanent: false },
+      { source: `/${place}/:rest*`, destination: `/health/${place}/:rest*`, permanent: false },
+    ]),
   // The browser only talks to this origin, so the session cookie stays first-party.
   rewrites: async () => [{ source: '/api/:path*', destination: `${apiUrl}/:path*` }],
 };

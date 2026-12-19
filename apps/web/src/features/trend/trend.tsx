@@ -36,7 +36,7 @@ export function Trend() {
         {state === 'ready' && (
           <span className="text-muted">
             {thisWeek < 4 ? `${thisWeek} of 4 this week` : `${thisWeek} this week`} ·{' '}
-            <Link href="/goal" className="font-semibold text-[var(--ink)]">
+            <Link href="/health/goal" className="font-semibold text-[var(--ink)]">
               Goal
             </Link>
           </span>
@@ -82,7 +82,7 @@ function speedText(kgPerWeek: number | undefined) {
   return `${kgPerWeek < 0 ? 'Down' : 'Up'} ${by} kg a week`;
 }
 
-/** One number, with the last weight filled in. Opens ready to type at `/trend?weigh`. */
+/** One number, with the last weight filled in. Opens ready to type at `/health/trend?weigh`. */
 function WeighInForm({ weighIns, today }: { weighIns: WeighIn[]; today: string }) {
   const last = weighIns.at(-1);
   const [date, setDate] = useState(today);

@@ -204,7 +204,7 @@ function FewerWorkouts({ log, end }: { log: HealthLog; end: string }) {
     return (
       <p>
         Your plan asks for {FASTING_PER_WEEK} a week now. Set it back to {before} in{' '}
-        <Link href="/train" className="font-semibold underline">
+        <Link href="/health/train" className="font-semibold underline">
           your plan
         </Link>{' '}
         after {dayText(end)}.

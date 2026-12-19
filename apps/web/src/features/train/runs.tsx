@@ -17,7 +17,7 @@ const FEELS = ['Easy', 'Comfortable', 'Steady', 'Hard', 'All I had'];
 export const runText = (run: HealthRun) =>
   `${run.km} km in ${timeText(run.seconds)}, ${paceText(run.km, run.seconds)}`;
 
-/** Log a run (`/train?show=run`), or one run and the way to change or delete it (`&id=…`). */
+/** Log a run (`/health/train?show=run`), or one run and the way to change or delete it (`&id=…`). */
 export function Runs({ id, log }: { id?: string; log: HealthLog }) {
   useTop();
   const run = log.runs.find((r) => r.id === id);

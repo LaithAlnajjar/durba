@@ -91,7 +91,7 @@ export function Barcode({
           <section className="health-card flex flex-col gap-3">
             <p>{looking.code} isn’t known anywhere yet.</p>
             <Link
-              href={`/food/label?${new URLSearchParams({ barcode: looking.code, ...where })}`}
+              href={`/health/food/label?${new URLSearchParams({ barcode: looking.code, ...where })}`}
               className="health-main food-add"
             >
               Photograph the label

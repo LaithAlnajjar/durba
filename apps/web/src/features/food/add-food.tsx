@@ -17,7 +17,7 @@ export type Picked = { food: Food; found?: undefined } | { food?: undefined; fou
 
 /**
  * Add food (F2): your recent and frequent foods first, then search, then a barcode, then by hand.
- * Opens at `/food?add=1`, with `&meal=…&date=…` to say where it goes.
+ * Opens at `/health/food?add=1`, with `&meal=…&date=…` to say where it goes.
  */
 export function AddFood({ log, address }: { log: HealthLog; address: Address }) {
   useTop();
@@ -78,12 +78,12 @@ export function AddFood({ log, address }: { log: HealthLog; address: Address }) 
       </div>
       <p className="flex flex-wrap gap-x-5">
         <Link
-          href={`/food/estimate?${new URLSearchParams(where)}`}
+          href={`/health/food/estimate?${new URLSearchParams(where)}`}
           className="health-text inline-flex items-center"
         >
           Estimate a meal
         </Link>
-        <Link href="/food/recipes" className="health-text inline-flex items-center">
+        <Link href="/health/food/recipes" className="health-text inline-flex items-center">
           Recipes
         </Link>
       </p>

@@ -31,7 +31,7 @@ export function Train() {
   const [finished, setFinished] = useState<{ workout: Workout; session: Session }>();
   const [pasting, setPasting] = useState(false);
 
-  // Today's Start opens `/train?start=…`.
+  // Today's Start opens `/health/train?start=…`.
   const starting = view.start;
   useEffect(() => {
     if (state !== 'ready' || !starting) return;
@@ -63,7 +63,7 @@ export function Train() {
       />
     );
   }
-  // Setting up opens `/train?show=paste`.
+  // Setting up opens `/health/train?show=paste`.
   if (pasting || view.show === 'paste') {
     return (
       <Paste

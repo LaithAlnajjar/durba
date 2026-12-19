@@ -282,19 +282,19 @@ function TrainingStep({ onPick }: { onPick: (href: string) => void }) {
         train.
       </p>
       <div className="setup-choices">
-        <button type="button" onClick={() => onPick('/train?show=paste')}>
+        <button type="button" onClick={() => onPick('/health/train?show=paste')}>
           <span>
             <b>Paste workouts from your notes</b>
             Your plan comes out of the ones that repeat.
           </span>
         </button>
-        <button type="button" onClick={() => onPick('/train')}>
+        <button type="button" onClick={() => onPick('/health/train')}>
           <span>
             <b>Start with an empty workout</b>
             Add exercises as you go.
           </span>
         </button>
-        <button type="button" onClick={() => onPick('/')}>
+        <button type="button" onClick={() => onPick('/health')}>
           <span>
             <b>Not now</b>
             Go to Today. Train is always one tap away.

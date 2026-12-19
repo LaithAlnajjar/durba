@@ -91,7 +91,7 @@ export function addFood(log: HealthLog, now: Date): { label: string; href: strin
   const { date, meal } = whenEaten(log, now);
   const iftar = log.foodEntries.some((e) => e.date === date && e.meal === 'iftar');
   if (!meal && isFasting(log, date) && !iftar) {
-    return { label: 'Add iftar', href: '/food?add=1&meal=iftar' };
+    return { label: 'Add iftar', href: '/health/food?add=1&meal=iftar' };
   }
-  return { label: 'Add food', href: '/food?add=1' };
+  return { label: 'Add food', href: '/health/food?add=1' };
 }

@@ -14,16 +14,14 @@ test.describe('authenticated Durba Prep flows', () => {
     await expect(page.locator('.facade li[data-lit]')).toHaveCount(12);
     await page.getByRole('button', { name: 'Create account' }).click();
 
-    // A new account sets up first: Prep only, code in Python, then Today.
+    // A new account sets up first: Prep only, code in Python, then Prep's room.
+    // TODO(part A): setup moves to first use; this becomes register -> /prep.
     await expect(page).toHaveURL(/\/start$/);
     await page.getByRole('button', { name: /Interview prep/ }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('button', { name: 'Python' }).click();
     await page.getByRole('button', { name: 'Done' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(
-      page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Health' }),
-    ).toHaveCount(0);
+    await expect(page).toHaveURL(/\/prep$/);
 
     // Prep's home has the next chapter, with its bilingual topic sign
     await page.goto('/prep');
@@ -122,9 +120,7 @@ test.describe('authenticated Durba Prep flows', () => {
 
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    // Today, for an account that only uses Prep: Prep's line, and nothing of Health.
-    await expect(page.locator('main .today-row', { hasText: 'Prep' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Add food' })).toHaveCount(0);
+    // Signing in goes back to the room used last.
+    await expect(page).toHaveURL(/\/prep$/);
   });
 });

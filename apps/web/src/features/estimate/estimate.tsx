@@ -36,7 +36,7 @@ const mealsText = (meal: Meal) =>
 
 /**
  * A meal that couldn't be weighed (F6, F7): estimated from a photo or a few words, or saved as small,
- * normal or big. Opened as `/food/estimate?date=…&meal=…`, or `?entry=…` to describe one saved by size.
+ * normal or big. Opened as `/health/food/estimate?date=…&meal=…`, or `?entry=…` to describe one saved by size.
  */
 export function EstimateMeal() {
   const { state, log } = useHealth();

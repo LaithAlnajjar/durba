@@ -24,7 +24,7 @@ export function Recipes() {
     <main id="main" aria-busy={state === 'loading'} className="flex flex-col gap-4">
       <header className="health-top !pb-0">
         <h1>Recipes</h1>
-        <Link href="/food" className="health-text text-muted">
+        <Link href="/health/food" className="health-text text-muted">
           Back to food
         </Link>
       </header>

@@ -153,7 +153,7 @@ function Lane({
       {target === null ? (
         <p className="health-note">
           {missing}{' '}
-          <Link href="/goal" className="underline">
+          <Link href="/health/goal" className="underline">
             Goal
           </Link>
         </p>

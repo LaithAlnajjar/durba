@@ -84,7 +84,7 @@ function EntryRow({ entry }: { entry: FoodEntry }) {
         </span>
       </button>
       {entry.size && (
-        <Link href={`/food/estimate?entry=${entry.id}`} className="health-text inline-flex">
+        <Link href={`/health/food/estimate?entry=${entry.id}`} className="health-text inline-flex">
           Describe it
         </Link>
       )}

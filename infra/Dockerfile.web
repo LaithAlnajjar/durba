@@ -17,6 +17,9 @@ RUN pnpm install --frozen-lockfile --filter @lt/web...
 FROM deps AS builder
 ARG API_URL=http://api:4100
 ENV API_URL=${API_URL}
+# Share cards need absolute links, and most pages are built ahead of time, so the address is needed here.
+ARG APP_ORIGIN
+ENV APP_ORIGIN=${APP_ORIGIN}
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY packages/shared packages/shared
 COPY packages/content packages/content

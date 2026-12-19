@@ -1,11 +1,13 @@
 import { SESSION_COOKIE, SETUP_BEFORE, SETUP_NEW, signSessionToken } from '@lt/shared';
+import { Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getApp, getUrl, newEmail, PASSWORD, signedIn, useApi, Visitor } from '../../../test/api';
 import { createApp } from '../../app';
 import type { Database } from '../../platform/db/client';
 import { DB } from '../../platform/db/db.module';
 import { sessions, users } from './auth.schema';
+import { AuthService } from './auth.service';
 
 useApi();
 
@@ -150,6 +152,30 @@ describe('signing in', () => {
     const statuses = [];
     for (let i = 0; i < 6; i++) statuses.push(await guess());
     expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+  });
+
+  it('does not count tries the server failed, only the ones it turned down', async () => {
+    const auth = getApp().get(AuthService);
+    const broken = () => Promise.reject(new Error('the database is down'));
+    const visitor = new Visitor();
+    const login = async (password: string) =>
+      (await visitor.send('POST', '/auth/login', { email: 'b@example.com', password })).status;
+    const register = async () =>
+      (await visitor.send('POST', '/auth/register', { email: newEmail(), password: PASSWORD }))
+        .status;
+
+    const failing = [vi.spyOn(auth, 'login'), vi.spyOn(auth, 'register')];
+    for (const spy of failing) spy.mockImplementation(broken);
+    const quiet = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    const statuses = [];
+    for (let i = 0; i < 8; i++) statuses.push(await login('x'), await register());
+    for (const spy of [...failing, quiet]) spy.mockRestore();
+    expect(statuses).toEqual(Array(16).fill(500));
+
+    expect(await register()).toBe(201);
+    const guesses = [];
+    for (let i = 0; i < 6; i++) guesses.push(await login('x'));
+    expect(guesses).toEqual([401, 401, 401, 401, 401, 429]);
   });
 
   it('locks an account after 10 failed logins even across different IPs', async () => {

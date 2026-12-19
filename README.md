@@ -12,9 +12,12 @@ Needs Node 24, pnpm 10 and Docker.
 ```bash
 pnpm install
 pnpm setup:env                                  # writes local .env files with a fresh secret
-pnpm db:up && pnpm db:migrate
 pnpm dev                                        # web: http://127.0.0.1:3100
 ```
+
+`pnpm dev` starts Postgres in Docker and applies any migrations the database hasn't had yet before it
+starts the web app and the API. If a migration fails, it stops there and says why. `pnpm db:migrate` does
+the migration step on its own.
 
 Open http://127.0.0.1:3100, not localhost: Next listens on IPv4 only. Create your account at `/register`. If you forget the password, `pnpm user:create -- --email you@example.com`
 sets a new one.

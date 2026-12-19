@@ -24,24 +24,29 @@ export const registerRequestSchema = loginRequestSchema.extend({
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
-/** Durba's modules. Each account picks the ones it uses. */
+/** Durba's rooms. Each is set up the first time you use it. */
 export const modules = ['prep', 'health'] as const;
 export type Module = (typeof modules)[number];
 
-/** What you told Durba when you started: the modules you use, and whether setting up is behind you. */
+/** The languages Prep shows code in. */
+export const codeLanguages = ['python', 'typescript', 'java'] as const;
+export type CodeLanguage = (typeof codeLanguages)[number];
+
+/**
+ * The rooms that are set up. Health is set up once its setup is finished or skipped; Prep once you
+ * pick the language for code, which it asks the first time it shows some.
+ */
 export const accountSetupSchema = z.object({
-  modules: z
+  setUp: z
     .array(z.enum(modules))
     .max(modules.length)
     .refine((list) => new Set(list).size === list.length),
-  done: z.boolean(),
+  code: z.enum(codeLanguages).optional(),
 });
 export type AccountSetup = z.infer<typeof accountSetupSchema>;
 
-/** Accounts from before setting up existed use everything, and have nothing left to set up. */
-export const SETUP_BEFORE: AccountSetup = { modules: ['prep', 'health'], done: true };
-/** A new account starts here, and `/start` asks the rest. */
-export const SETUP_NEW: AccountSetup = { modules: [], done: false };
+/** A new account starts here. */
+export const SETUP_NEW: AccountSetup = { setUp: [] };
 
 export interface MeResponse {
   id: string;

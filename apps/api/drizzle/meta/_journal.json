@@ -78,6 +78,13 @@
       "when": 1797632802813,
       "tag": "0010_account_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797672866092,
+      "tag": "0011_setup_per_room",
+      "breakpoints": true
     }
   ]
 }

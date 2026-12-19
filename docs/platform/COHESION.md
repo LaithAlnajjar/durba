@@ -34,20 +34,23 @@ Why: a hub with modules scales to a third module (Habits) without a sixth tab. E
 food, start the workout, weigh in) is one tap from Today, so moving Train and Food one level down costs nothing
 day to day. Nothing important is only on wide screens.
 
-### 2. Onboarding: one for Durba, then one per module that needs it
+### 2. Onboarding: each room sets itself up the first time you use it
 
-- **Durba** (after registering, `/start`): what you want Durba for, Interview prep, Health, or both. Saved on
-  the account, so the phone and the laptop agree. Modules you didn't pick are hidden from the bar, and can be
-  turned on in You.
-- **Health** needs numbers before it can help, so it has a short setup (`/start/health`): goal, body, today's
-  weight (which gives the first calorie and protein target, shown with what it means), then training: paste
-  workouts, start empty, or later. Every step can be skipped.
-- **Prep** needs nothing to start reading, so its setup is one question: which language for code.
-- Anything skipped stays on Today as one "Finish setting up" card until it's done or dismissed.
-- Accounts that existed before this count as set up with both modules, so nobody is sent through it twice.
+> Changed 2026-12-19 (`feat/setup-on-first-use`, migration `0011_setup_per_room`): Laith rejected `/start`
+> asking about both rooms at once. `/start` now only redirects to Prep.
 
-Why: one platform step tells Durba what to show; module steps only where a module can't work without them.
-Forcing Prep users through Health questions (or the other way) is the main thing that makes onboarding feel long.
+- The account keeps which rooms are set up (`setup.setUp`) and the language for code (`setup.code`).
+- **Health**: the first visit to any Health page, signed in, goes to `/health/setup`: goal, body, today's weight
+  (which gives the first calorie and protein target, shown with what it means), then training: start an empty
+  workout, or later. Every step can be skipped, and so can the whole setup. Finishing or skipping marks Health
+  set up and lands on Health's home. Visitors are not sent there.
+- **Prep** needs nothing to start reading. The first time it shows code with a language switch, it asks which
+  language you code in, right there. The answer is kept on the account (and in the browser for visitors), and
+  can be changed on any code block or in You.
+- Accounts that existed before this count as set up in both rooms, so nobody is sent through it twice.
+
+Why: setting up only when you first use a room keeps each room separate, and nobody answers questions about a
+room they haven't opened.
 
 ### 3. One look, two rooms
 
@@ -63,10 +66,10 @@ jarring wasn't the colours but everything else changing too: the bar, the type, 
 
 ## Parts
 
-| #   | Part                                                                       | State |
-| --- | -------------------------------------------------------------------------- | ----- |
-| 1   | The shell: one bar, module rows, the You page                              | built |
-| 2   | One look: shared type and components, Health moved onto them               | built |
-| 3   | Onboarding: modules on the account, `/start`, Health and Prep setup, Today | built |
-| 4   | Health polish, screen by screen                                            | built |
-| 5   | Checks, docs                                                               | built |
+| #   | Part                                                         | State |
+| --- | ------------------------------------------------------------ | ----- |
+| 1   | The shell: one bar, module rows, the You page                | built |
+| 2   | One look: shared type and components, Health moved onto them | built |
+| 3   | Onboarding: setup per room on first use (replaced `/start`)  | built |
+| 4   | Health polish, screen by screen                              | built |
+| 5   | Checks, docs                                                 | built |

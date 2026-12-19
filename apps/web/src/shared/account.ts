@@ -1,6 +1,6 @@
 'use client';
 
-import type { AccountSetup, MeResponse } from '@lt/shared';
+import type { AccountSetup, MeResponse, Module } from '@lt/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { isVisitor } from './visitor';
 
@@ -52,7 +52,7 @@ export function setMe(me: MeResponse): void {
   set({ state: 'ready', me });
 }
 
-/** Saves what you picked while setting up. Returns false when it couldn't be saved. */
+/** Saves which rooms are set up and the language for code. Returns false when it couldn't be saved. */
 export async function saveSetup(setup: AccountSetup): Promise<boolean> {
   const response = await fetch('/api/auth/me/setup', {
     method: 'PUT',
@@ -64,6 +64,8 @@ export async function saveSetup(setup: AccountSetup): Promise<boolean> {
   return true;
 }
 
-/** Whether a module is in use. Before anything is picked, everything is. */
-export const uses = (setup: AccountSetup | undefined, module: AccountSetup['modules'][number]) =>
-  !setup || setup.modules.length === 0 || setup.modules.includes(module);
+/** Marks a room as set up, keeping the rest. */
+export const settingUp = (setup: AccountSetup, room: Module): AccountSetup => ({
+  ...setup,
+  setUp: setup.setUp.includes(room) ? setup.setUp : [...setup.setUp, room],
+});

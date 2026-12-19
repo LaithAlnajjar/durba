@@ -14,13 +14,7 @@ test.describe('authenticated Durba Prep flows', () => {
     await expect(page.locator('.facade li[data-lit]')).toHaveCount(12);
     await page.getByRole('button', { name: 'Create account' }).click();
 
-    // A new account sets up first: Prep only, code in Python, then Prep's room.
-    // TODO(part A): setup moves to first use; this becomes register -> /prep.
-    await expect(page).toHaveURL(/\/start$/);
-    await page.getByRole('button', { name: /Interview prep/ }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Python' }).click();
-    await page.getByRole('button', { name: 'Done' }).click();
+    // A new account goes straight to Prep: nothing to set up before using it.
     await expect(page).toHaveURL(/\/prep$/);
 
     // Prep's home has the next chapter, with its bilingual topic sign
@@ -32,6 +26,26 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.goto('/learn/shortest-paths/a-star');
     await expect(page.locator('.guide-hero .sign [lang="ar"][dir="rtl"]')).toContainText(
       'أقصر المسارات',
+    );
+
+    // The first code Prep shows asks which language you code in, once, and the account keeps it.
+    const ask = page
+      .getByRole('group', { name: 'Which language do you code in?' })
+      .filter({ visible: true })
+      .first();
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: 'TypeScript' }).click();
+    await expect(page.getByRole('group', { name: 'Which language do you code in?' })).toHaveCount(
+      0,
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-code', 'typescript');
+    await expect
+      .poll(async () => (await (await page.request.get('/api/auth/me')).json()).setup)
+      .toEqual({ setUp: ['prep'], code: 'typescript' });
+    await page.reload();
+    await expect(page.locator('.code-switch').first()).toBeAttached();
+    await expect(page.getByRole('group', { name: 'Which language do you code in?' })).toHaveCount(
+      0,
     );
 
     const viz = page.locator('section.viz').first();
@@ -122,5 +136,48 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     // Signing in goes back to the room used last.
     await expect(page).toHaveURL(/\/prep$/);
+
+    // 7. The first visit to Health runs its setup; every step can be skipped, and then it's done.
+    await page.goto('/health');
+    await expect(page).toHaveURL(/\/health\/setup$/);
+    await expect(page.getByRole('heading', { name: 'What’s your goal?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(page.getByRole('heading', { name: 'Your weight today' })).toBeVisible();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(page.getByRole('heading', { name: 'Ready to train?' })).toBeVisible();
+    await page.getByRole('button', { name: /Later/ }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await page.goto('/health/train');
+    await expect(page.getByRole('heading', { name: 'Train' })).toBeVisible();
+    await expect(page).toHaveURL(/\/health\/train$/);
+  });
+
+  test('a visitor sees Health as it is, and a new account can skip all of Health’s setup at once', async ({
+    page,
+  }) => {
+    await page.goto('/health');
+    await expect(page.getByText('to see your day')).toBeVisible();
+    await expect(page).toHaveURL(/\/health$/);
+
+    const registered = await page.request.post('/api/auth/register', {
+      data: {
+        email: `e2e-skip-${Date.now()}@example.com`,
+        password: 'steady practice builds skill',
+      },
+    });
+    expect(registered.ok()).toBe(true);
+
+    // Any Health page sends a new account to setup first.
+    await page.goto('/health/trend');
+    await expect(page).toHaveURL(/\/health\/setup$/);
+    await page.getByRole('button', { name: 'Skip setup' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(page.getByRole('heading', { name: 'Your first workout' })).toBeVisible();
+
+    // Skipped counts as set up: Health opens as usual from now on.
+    await page.goto('/health/trend');
+    await expect(page).toHaveURL(/\/health\/trend$/);
   });
 });

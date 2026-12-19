@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { Start } from '@/features/start/start';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Start' };
-
+/** Setting up moved to the first visit of each room. Old links and bookmarks go to Prep. */
 export default function StartPage() {
-  return <Start />;
+  redirect('/prep');
 }

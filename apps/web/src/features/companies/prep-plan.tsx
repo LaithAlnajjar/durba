@@ -7,7 +7,7 @@ import { timesAsked } from '@/shared/problems/report-list';
 import { SolvedCount } from '@/shared/problems/solved-count';
 import { useProgress } from '@/shared/progress/progress';
 import { dayOf } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { FillWindow, WithPlant } from '@/shared/town-widgets';
 import { askedTopics, type PlanStep, planFor } from './plan-rules';
 
@@ -38,7 +38,11 @@ export function PrepPlan({
   return (
     // Your progress decides the order, so nothing is shown until it's known.
     <div className={state === 'loading' ? 'invisible' : undefined}>
-      {state === 'visitor' && <SignInTo>leave out what you have solved</SignInTo>}
+      {state === 'visitor' && (
+        <div className="mb-8">
+          <SignUpTo>leave out what you have solved, so the plan only shows what’s left</SignUpTo>
+        </div>
+      )}
       {plan.length > 0 ? (
         <PracticeList
           problems={plan.map(({ problem: { must, ...p }, why }) => ({

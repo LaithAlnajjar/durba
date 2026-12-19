@@ -58,14 +58,15 @@ export function useCodeLanguage() {
 
 /**
  * Java is only offered where there is Java to show. Elsewhere, choosing it shows Python. The first time
- * code shows, it asks which language you code in instead.
+ * code shows, it asks which language you code in instead, unless `ask` is false: a page that only
+ * shows off some code shouldn't stop to ask.
  */
-export function LanguageSwitch({ java = false }: { java?: boolean }) {
+export function LanguageSwitch({ java = false, ask = true }: { java?: boolean; ask?: boolean }) {
   const { language, choose, asked } = useCodeLanguage();
   const id = useId();
   const options = java ? [...OPTIONS, JAVA] : OPTIONS;
 
-  if (!asked) {
+  if (ask && !asked) {
     return (
       <fieldset
         aria-describedby={id}

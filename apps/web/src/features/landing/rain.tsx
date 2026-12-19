@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ArchedWindow,
   Door,
@@ -17,13 +17,28 @@ import { HEIGHTS, VISITS, waterAfter } from './roofs';
 const PAUSE = 1800;
 const LAST = VISITS.length + 1;
 
-/** The question from the headline, answered one roof at a time. Plays once until you take over. */
+/**
+ * The question, answered one roof at a time. Plays once, from when it first comes into view, until
+ * you take over.
+ */
 export function Rain({ children }: { children: ReactNode }) {
   const [step, setStep] = useState(0);
+  const [seen, setSeen] = useState(false);
   const [playing, setPlaying] = useState(true);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!playing) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setSeen(true);
+      observer.disconnect();
+    });
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !seen) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setPlaying(false);
       setStep(LAST);
@@ -32,7 +47,7 @@ export function Rain({ children }: { children: ReactNode }) {
     if (step === LAST) return setPlaying(false);
     const timer = setTimeout(() => setStep(step + 1), PAUSE);
     return () => clearTimeout(timer);
-  }, [playing, step]);
+  }, [playing, seen, step]);
 
   function go(to: number) {
     setPlaying(false);
@@ -41,9 +56,9 @@ export function Rain({ children }: { children: ReactNode }) {
 
   const done = step === LAST;
   const here = VISITS[step - 1];
-  const seen = VISITS.slice(0, step);
+  const walked = VISITS.slice(0, step);
   return (
-    <div className="rain">
+    <div className="rain" ref={box}>
       <Drops />
       <div className="rain-words">{children}</div>
       <div
@@ -60,7 +75,7 @@ export function Rain({ children }: { children: ReactNode }) {
             style={
               {
                 '--height': height,
-                '--water': seen.find((v) => v.house === house)?.holds ?? 0,
+                '--water': walked.find((v) => v.house === house)?.holds ?? 0,
                 '--wall': `var(--wall-${[4, 1, 2, 5, 1, 4, 2][house]})`,
               } as CSSProperties
             }

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { shortDate } from '@/shared/dates';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { addDesignAttempt, removeDesignAttempt, useProgress } from '@/shared/progress/progress';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { type Clock, elapsed } from './clock-rules';
 
 export function Scores({
@@ -70,7 +70,7 @@ export function Scores({
         />
       ))}
       {state === 'visitor' ? (
-        <SignInTo>save this try</SignInTo>
+        <SignUpTo>save this try and compare it with your next one</SignUpTo>
       ) : (
         <>
           <label className="notes">

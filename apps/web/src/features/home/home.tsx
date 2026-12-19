@@ -53,7 +53,7 @@ export function Home({
   const parts = next ? partsOf(next.chapter, read) : [];
 
   return (
-    <main id="main">
+    <>
       <div className="home">
         <div className="home-words" aria-busy={loading}>
           {!loading && (
@@ -106,7 +106,7 @@ export function Home({
           chapters={chapters}
         />
       )}
-    </main>
+    </>
   );
 }
 

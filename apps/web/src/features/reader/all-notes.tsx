@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { EmptyLot } from './empty-lot';
 import { NoteList } from './margin-notes';
 
@@ -11,7 +11,13 @@ import { NoteList } from './margin-notes';
 export function AllNotes({ chapters }: { chapters: { href: string; title: string }[] }) {
   const { state, marginNotes } = useProgress();
   if (state === 'loading') return null;
-  if (state === 'visitor') return <SignInTo />;
+  if (state === 'visitor') {
+    return (
+      <SignUpTo>
+        highlight words in a guide and write notes beside them. They all gather here
+      </SignUpTo>
+    );
+  }
   if (state === 'offline') return <p className="text-lg text-muted">{CANT_LOAD}</p>;
   if (marginNotes.length === 0) {
     return (

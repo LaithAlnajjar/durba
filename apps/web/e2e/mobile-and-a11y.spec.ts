@@ -1,9 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const MOBILE_PAGES = ['/', '/learn', '/learn/dp-grids-strings', '/problems', '/design/news-feed'];
+const MOBILE_PAGES = [
+  '/',
+  '/prep',
+  '/learn',
+  '/learn/dp-grids-strings',
+  '/problems',
+  '/design/news-feed',
+];
 const A11Y_PAGES = [
   '/',
+  '/prep',
   '/learn',
   '/learn/shortest-paths/a-star',
   '/problems',

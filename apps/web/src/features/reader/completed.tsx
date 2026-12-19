@@ -5,7 +5,7 @@ import { dayAndMonth } from '@/shared/dates';
 import { isRead } from '@/shared/progress/chapters';
 import { CANT_SAVE } from '@/shared/progress/messages';
 import { completeChapter, useProgress } from '@/shared/progress/progress';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 
 /** Marks a guide as completed, whatever parts of it were read. */
 export function Completed({
@@ -19,12 +19,19 @@ export function Completed({
 }) {
   const { state, chapters } = useProgress();
   const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(false);
   if (state === 'loading' || state === 'offline') return null;
   if (state === 'visitor') {
     return (
-      <div className="no-print mt-16">
-        <SignInTo />
-      </div>
+      <section className="no-print mt-16" aria-label="Completed">
+        {asked ? (
+          <SignUpTo focus>mark guides as completed and keep your place in every one</SignUpTo>
+        ) : (
+          <button type="button" className="quiet-button" onClick={() => setAsked(true)}>
+            Mark as completed
+          </button>
+        )}
+      </section>
     );
   }
   const completedAt = chapters.get(`${topic}/${chapter}`)?.completedAt;

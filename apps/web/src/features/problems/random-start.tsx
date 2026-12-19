@@ -9,7 +9,7 @@ import { ListSelect } from '@/shared/problems/list-select';
 import { ownLists, withOwnLists } from '@/shared/problems/own-lists';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { saveRun, useProgress } from '@/shared/progress/progress';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { FillWindow, WithPlant } from '@/shared/town-widgets';
 import { listName, startRun } from './random-rules';
 
@@ -20,11 +20,9 @@ export function RandomStart({ problems: all }: { problems: { slug: string; lists
   const [list, setList] = useState<string>(DEFAULT_LIST);
   const [skipSolved, setSkipSolved] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(false);
 
   if (state === 'loading') return null;
-  if (state === 'visitor') {
-    return <SignInTo>start. Your place in each list is saved to your account</SignInTo>;
-  }
   if (state === 'offline') {
     return <p className="text-lg">{CANT_LOAD}</p>;
   }
@@ -38,6 +36,7 @@ export function RandomStart({ problems: all }: { problems: { slug: string; lists
   const started = runs.some((r) => r.list === list && r.remaining.length > 0);
 
   async function start() {
+    if (state === 'visitor') return setAsked(true);
     const run = startRun(chosen);
     try {
       await saveRun(list, run);
@@ -87,6 +86,11 @@ export function RandomStart({ problems: all }: { problems: { slug: string; lists
           <WithPlant>
             <p className="text-lg">You have solved every problem in this list.</p>
           </WithPlant>
+        )}
+        {asked && (
+          <div className="mt-6">
+            <SignUpTo focus>work through a list in random order. Your place in it is kept</SignUpTo>
+          </div>
         )}
         {started && chosen.length > 0 && (
           <p className="mt-3 text-muted">This replaces where you are in this list now.</p>

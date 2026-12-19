@@ -124,7 +124,7 @@ test.describe('authenticated Durba Prep flows', () => {
     await page.goto('/you');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByText('دُرْبَة')).toBeVisible();
+    await expect(page.locator('.hp-word-arabic')).toHaveText('دُرْبَة');
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);

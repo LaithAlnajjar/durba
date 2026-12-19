@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('visitor experience, security headers, PWA, theme, and search', () => {
-  test('serves visitor landing at / with bilingual Arabic signs and security headers', async ({
+  test('serves the homepage at / with the meaning of the name and security headers', async ({
     page,
   }) => {
     const response = await page.goto('/');
@@ -14,16 +14,71 @@ test.describe('visitor experience, security headers, PWA, theme, and search', ()
     expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(headers['x-powered-by']).toBeUndefined();
 
-    // Landing hero + Arabic brand mark + Arabic street signs
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[lang="ar"][dir="rtl"]').first()).toBeVisible();
-    await expect(page.getByText('دُرْبَة')).toBeVisible();
+    // The headline, the name in Arabic and what it means, and a way in
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Get good at hard things by coming back to them',
+    );
+    await expect(page.locator('.hp-word-arabic[lang="ar"][dir="rtl"]')).toHaveText('دُرْبَة');
+    await expect(page.getByText(/skill gained through practice/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Create your account' }).first()).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    await expect(page.getByRole('heading', { name: 'Two rooms. One key.' })).toBeVisible();
 
-    // Step through the interactive rain-between-roofs walkthrough on the landing page
+    // Shared links get a card with a picture
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      /\/og\.png$/,
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    );
+
+    // The rain question can be stepped through
     const nextRoof = page.getByRole('button', { name: 'Next roof' });
-    await expect(nextRoof).toBeVisible();
     await nextRoof.click();
     await expect(page.getByRole('button', { name: 'Back' })).toBeEnabled();
+
+    // Logging a sample set works and sends nothing
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/')) sent.push(r.url());
+    });
+    const set = page.getByRole('region', { name: /Squat/ });
+    await set.getByRole('button', { name: 'Log set 1' }).click();
+    await set.getByRole('button', { name: 'Log set 2' }).click();
+    await set.getByRole('button', { name: 'Log set 3' }).click();
+    await expect(set.getByText(/Squat done: 8, 8, 7 at 80 kg/)).toBeVisible();
+    expect(sent).toEqual([]);
+
+    // The old address of the visitors' page leads here
+    await page.goto('/welcome');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('shows visitors the rain question at /prep, and asks them to sign up to save', async ({
+    page,
+  }) => {
+    await page.goto('/prep');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'How much rain stays on the roofs?' }),
+    ).toBeVisible();
+    await expect(page.locator('.home-next')).toBeHidden();
+    await page.getByRole('button', { name: 'Next roof' }).click();
+
+    await page.goto('/learn/arrays-strings/dynamic-arrays');
+    await page.getByRole('button', { name: 'Mark as completed' }).click();
+    await expect(page.getByText('Keep it with an account')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/register?next=%2Flearn%2Farrays-strings%2Fdynamic-arrays',
+    );
+    await expect(page.getByRole('link', { name: 'I have one: sign in' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Flearn%2Farrays-strings%2Fdynamic-arrays',
+    );
   });
 
   test('exposes health, PWA manifest, service worker, robots, and offline fallback', async ({

@@ -11,7 +11,7 @@ import { KnewIt } from '@/shared/progress/knew-it';
 import { CANT_LOAD } from '@/shared/progress/messages';
 import { useProgress } from '@/shared/progress/progress';
 import { type Day, dayOf, problemDue, questionDue } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { Activity } from './activity';
 import type { ReviewCard } from './questions';
 import { DueLantern, RoundWindows } from './review-town';
@@ -69,9 +69,9 @@ export function Review({
       <ReviewHead lit={questionsDue.length + problemsDue.length > 0} />
       {state === 'visitor' ? (
         <div className="mt-5">
-          <SignInTo>
+          <SignUpTo>
             be asked again about what you have read and solved, before you forget it
-          </SignInTo>
+          </SignUpTo>
         </div>
       ) : (
         <p className="mt-3 text-xl text-muted" aria-live="polite">

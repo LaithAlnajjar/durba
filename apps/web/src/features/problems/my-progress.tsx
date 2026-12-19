@@ -8,7 +8,7 @@ import { resultNames } from '@/shared/problems/results';
 import { CANT_LOAD, CANT_SAVE } from '@/shared/progress/messages';
 import { addAttempt, removeAttempt, saveNotes, useProgress } from '@/shared/progress/progress';
 import { dayOf, problemDue } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 
 const CONFIDENCE = ['Lost', 'Shaky', 'Okay', 'Good', 'Could teach it'];
 
@@ -35,7 +35,7 @@ export function StarButton({ slug }: { slug: string }) {
 export function MyTries({ slug }: { slug: string }) {
   const { state, problems } = useProgress();
   const [error, setError] = useState<string>();
-  if (state === 'visitor') return <SignInTo />;
+  if (state === 'visitor') return <VisitorTries />;
   if (state === 'offline') {
     return <p className="text-muted">{CANT_LOAD}</p>;
   }
@@ -72,6 +72,26 @@ export function MyTries({ slug }: { slug: string }) {
         </ul>
       )}
       <NextReview attempts={attempts} />
+    </div>
+  );
+}
+
+/** The same form, so a visitor can try it. Saving asks them to make an account instead. */
+function VisitorTries() {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div className="grid gap-6">
+      <AttemptForm
+        onSave={async () => {
+          setAsked(true);
+          return false;
+        }}
+      />
+      {asked && (
+        <SignUpTo focus>
+          save your tries. Durba then brings the problem back when it’s time to solve it again
+        </SignUpTo>
+      )}
     </div>
   );
 }

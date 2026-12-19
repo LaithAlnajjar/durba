@@ -34,12 +34,12 @@ const NAMED: { slug: string; name?: string }[] = [
   { slug: 'bits' },
 ];
 
-/** What visitors see first. The whole page follows one problem: the rain between the roofs. */
+/** Prep's front page for visitors. The whole page follows one problem: the rain between the roofs. */
 export function Landing() {
   const start = getChapters()[0]?.href ?? '/learn';
   return (
     <>
-      <main id="main" className="landing">
+      <div className="landing">
         <Rain>
           <h1>How much rain stays on the roofs?</h1>
           <p>
@@ -115,7 +115,7 @@ export function Landing() {
             Start learning
           </Link>
         </section>
-      </main>
+      </div>
       <LandingFooter start={start} />
     </>
   );

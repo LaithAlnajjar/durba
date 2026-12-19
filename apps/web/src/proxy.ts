@@ -1,10 +1,7 @@
 import { SESSION_COOKIE, verifySessionToken } from '@lt/shared';
 import { type NextRequest, NextResponse } from 'next/server';
-import { ROOM_HOME, roomOf } from '@/shared/places';
+import { ROOM_COOKIE, ROOM_HOME } from '@/shared/places';
 import { SIGNED_IN_COOKIE } from '@/shared/visitor';
-
-/** The room you were in last, so signing in and the home page take you back to it. */
-const ROOM_COOKIE = 'durba-room';
 
 const YEAR = 365 * 24 * 60 * 60;
 const PLACEHOLDER_SECRETS = new Set([
@@ -46,15 +43,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       return NextResponse.redirect(new URL(home, request.url));
     }
     const response = NextResponse.next();
-    const room = roomOf(pathname);
-    if (room && room !== last) {
-      response.cookies.set(ROOM_COOKIE, room, {
-        path: '/',
-        maxAge: YEAR,
-        sameSite: 'lax',
-        secure: isHttps,
-      });
-    }
     if (!marked) {
       response.cookies.set(SIGNED_IN_COOKIE, '1', {
         path: '/',

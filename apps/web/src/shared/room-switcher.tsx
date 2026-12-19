@@ -5,7 +5,7 @@ import { BookOpen, ChevronDown, ChevronRight, CircleUser, HeartPulse } from 'luc
 import Link from 'next/link';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { LogoMark } from './logo';
-import { ROOM_HOME } from './places';
+import { ROOM_COOKIE, ROOM_HOME } from './places';
 import { usePreference } from './preferences';
 import { useShownPath } from './shown-path';
 import { SignInLink } from './sign-in-link';
@@ -38,6 +38,13 @@ export function RoomSwitcher({ room, signOut }: { room: Module | null; signOut?:
   const open = openAt === pathname;
   const close = () => setOpenAt(null);
   const here = ROOMS.find((each) => each.room === room);
+
+  useEffect(() => {
+    if (!room) return;
+    const secure = window.location.protocol === 'https:' ? '; secure' : '';
+    // biome-ignore lint/suspicious/noDocumentCookie: one plain cookie the proxy reads; no need for the Cookie Store API
+    document.cookie = `${ROOM_COOKIE}=${room}; path=/; max-age=31536000; samesite=lax${secure}`;
+  }, [room]);
 
   useEffect(() => {
     if (!open) return;

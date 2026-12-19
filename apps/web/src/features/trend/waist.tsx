@@ -3,7 +3,7 @@
 import type { Waist as WaistValue } from '@lt/shared';
 import { Ruler, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { change } from '@/shared/health/health';
+import { change, signUpFirst } from '@/shared/health/health';
 import { waistChange, waistDue } from './waist-rules';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -12,13 +12,14 @@ const dayText = (date: string) => DAY.format(new Date(date));
 /** Your waist every two weeks or so (B4), below the weight and out of its way. */
 export function Waist({ waists, today }: { waists: WaistValue[]; today: string }) {
   const [measuring, setMeasuring] = useState(false);
+  const measure = () => signUpFirst('keep track of your waist') || setMeasuring(true);
   const last = waists.at(-1);
   const due = waistDue(waists, today);
   const moved = waistChange(waists);
 
   if (!last && !measuring) {
     return (
-      <button type="button" className="health-chip self-start" onClick={() => setMeasuring(true)}>
+      <button type="button" className="health-chip self-start" onClick={measure}>
         <Ruler size={18} aria-hidden />
         Measure your waist too
       </button>
@@ -47,7 +48,7 @@ export function Waist({ waists, today }: { waists: WaistValue[]; today: string }
       {measuring ? (
         <WaistForm waists={waists} today={today} onDone={() => setMeasuring(false)} />
       ) : (
-        <button type="button" className="health-chip self-start" onClick={() => setMeasuring(true)}>
+        <button type="button" className="health-chip self-start" onClick={measure}>
           <Ruler size={18} aria-hidden />
           Measure
         </button>

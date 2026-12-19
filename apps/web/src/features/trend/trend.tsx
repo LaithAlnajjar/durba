@@ -10,7 +10,6 @@ import { Empty } from '@/shared/health/empty';
 import { change, useHealth } from '@/shared/health/health';
 import { weightTrend } from '@/shared/health/weight-rules';
 import { dayOf } from '@/shared/progress/schedule';
-import { SignInTo } from '@/shared/sign-in-link';
 import { TrendChart } from './trend-chart';
 import { Waist } from './waist';
 
@@ -30,17 +29,19 @@ export function Trend() {
   const points = weightTrend(log.weighIns);
   const now = points.at(-1);
   const thisWeek = log.weighIns.filter((w) => dayOfDate(w.date) > dayOfDate(today) - 7).length;
+  // A visitor sees a sample week in the same places.
+  const shown = state === 'ready' || state === 'visitor';
 
   return (
     <main
       id="main"
       aria-busy={state === 'loading'}
       className="health-page trend-page"
-      data-ready={state === 'ready' || undefined}
+      data-ready={shown || undefined}
     >
       <header className="health-top !pb-0">
         <h1>Trend</h1>
-        {state === 'ready' && (
+        {shown && (
           <span className="text-muted">
             {thisWeek < 4 ? `${thisWeek} of 4 this week` : `${thisWeek} this week`} ·{' '}
             <Link href="/health/goal" className="font-semibold text-[var(--ink)]">
@@ -49,11 +50,10 @@ export function Trend() {
           </span>
         )}
       </header>
-      {state === 'visitor' && <SignInTo>keep track of your weight</SignInTo>}
       {state === 'offline' && (
         <p>Your weight can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && (
+      {shown && (
         <>
           <div className="health-col trend-now">
             {now ? (

@@ -1,14 +1,19 @@
 'use client';
 
 import { EMPTY_LOG, type HealthLog, type MeResponse } from '@lt/shared';
-import { useEffect, useSyncExternalStore } from 'react';
+import { type MouseEvent, useEffect, useSyncExternalStore } from 'react';
 import { isVisitor, markVisitor } from '../visitor';
 import { addChange, applyChange, type Change, requestOf } from './change-rules';
 import { type Kept, readKept, writeKept } from './kept';
+import { sampleLog } from './sample';
 import type { Session } from './session-rules';
+import { askToSignUp } from './sign-up';
 
 interface Health extends Kept {
-  /** `offline` means there is nothing on this phone yet and the API can't be reached. */
+  /**
+   * `offline` means there is nothing on this phone yet and the API can't be reached. `visitor` means
+   * nobody is signed in: `log` is then a sample, and nothing can be changed.
+   */
   state: 'loading' | 'ready' | 'visitor' | 'offline';
   /** Why changes don't reach the account: no connection, the session ended, or the API refused one. */
   problem: 'offline' | 'signed-out' | 'refused' | undefined;
@@ -56,7 +61,7 @@ function start(): void {
   showKept();
   // Signing out clears what is kept. So if there is something, the session only ended.
   if (health.state === 'loading' && isVisitor()) {
-    update({ state: 'visitor' });
+    visiting();
     return;
   }
 
@@ -81,7 +86,30 @@ function showKept(): void {
   update({ ...found.kept, state: 'ready' });
 }
 
+/** Nobody is signed in, so the API isn't asked: Health shows a sample week instead. */
+function visiting(): void {
+  update({ state: 'visitor', log: sampleLog(new Date()) });
+}
+
+/** True when what is shown is the sample, and nothing can be saved. */
+const sample = () => health.state === 'visitor';
+
+/**
+ * For a link or button that opens a way to log something: a visitor is asked to make an account
+ * instead, so they never fill in something that can't be kept. Returns true when it asked.
+ */
+export function signUpFirst(what: string, event?: MouseEvent): boolean {
+  if (!sample()) return false;
+  event?.preventDefault();
+  askToSignUp(what);
+  return true;
+}
+
 export function change(...changes: Change[]): void {
+  if (sample()) {
+    askToSignUp('keep what you log');
+    return;
+  }
   keep({
     log: changes.reduce(applyChange, health.log),
     waiting: changes.reduce(addChange, health.waiting),
@@ -90,7 +118,13 @@ export function change(...changes: Change[]): void {
 }
 
 /** Keeps a workout in progress, or null when there is none. */
-export const keepSession = (session: Session | null): void => keep({ session });
+export function keepSession(session: Session | null): void {
+  if (sample()) {
+    askToSignUp('log your workouts');
+    return;
+  }
+  keep({ session });
+}
 
 /** Saves a finished workout, and lets go of the one in progress. */
 export function finish(finished: Change & { kind: 'workout' }): void {
@@ -166,7 +200,7 @@ function signedOut(): void {
   if (health.state === 'ready') update({ problem: 'signed-out' });
   else {
     markVisitor();
-    update({ state: 'visitor' });
+    visiting();
   }
 }
 

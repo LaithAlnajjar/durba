@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { dateOfDay, dayOfDate } from '@/shared/health/days';
 import { heldByFasting, isFasting, mealsOn } from '@/shared/health/fasting-rules';
-import { change } from '@/shared/health/health';
+import { change, signUpFirst } from '@/shared/health/health';
 import { dayText, fastingDays, heldSpans } from './goal-rules';
 import { PrayerTimes } from './prayer-times';
 import { saveSettings } from './settings';
@@ -45,7 +45,11 @@ export function Fasting({ log, today }: { log: HealthLog; today: string }) {
               target is held while the scale settles. The first day depends on the moon, so you turn
               it on.
             </p>
-            <button type="button" className="health-plain" onClick={() => setEditing(true)}>
+            <button
+              type="button"
+              className="health-plain"
+              onClick={() => signUpFirst('turn on fasting') || setEditing(true)}
+            >
               Turn on
             </button>
           </>
@@ -90,7 +94,11 @@ export function Fasting({ log, today }: { log: HealthLog; today: string }) {
         </ul>
       </details>
       <div className="flex flex-wrap gap-x-4">
-        <button type="button" className="health-text" onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="health-text"
+          onClick={() => signUpFirst('turn on fasting') || setEditing(true)}
+        >
           Change
         </button>
         <button

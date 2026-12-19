@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { GuessArt } from '@/shared/health/art';
 import { localDate, mealsOn, whenEaten } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
+import { isVisitor } from '@/shared/visitor';
 import { Describe } from './describe';
 import { mealAt, sizesOf } from './size-rules';
 
@@ -70,6 +71,7 @@ export function EstimateMeal() {
   }, [state, log, where]);
 
   useEffect(() => {
+    if (isVisitor()) return;
     fetch('/api/health/estimates/ready', { signal: AbortSignal.timeout(10_000) })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
@@ -106,7 +108,9 @@ export function EstimateMeal() {
           Cancel
         </Link>
       </header>
-      {state === 'visitor' && <SignInTo>log what you eat</SignInTo>}
+      {state === 'visitor' && (
+        <SignUpTo health>estimate meals from a photo or a few words, and keep them</SignUpTo>
+      )}
       {state === 'offline' && (
         <p>Your food can’t be loaded. Connect once, and from then on this works offline.</p>
       )}

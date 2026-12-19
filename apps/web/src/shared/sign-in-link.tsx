@@ -32,11 +32,14 @@ export function SignInTo({ children = 'save your progress' }: { children?: strin
 export function SignUpTo({
   children,
   focus = false,
+  health = false,
 }: {
   /** What the account is for, after "Make an account to". */
   children: string;
   /** Whether it appeared because of something the visitor did, so they hear it at once. */
   focus?: boolean;
+  /** In Health's room: its round cards and coral button. */
+  health?: boolean;
 }) {
   const pathname = useShownPath();
   const next = new URLSearchParams({ next: pathname });
@@ -49,7 +52,7 @@ export function SignUpTo({
     <div
       ref={box}
       tabIndex={focus ? -1 : undefined}
-      className="flex max-w-2xl gap-4 rounded-md bg-raised p-5 shadow-[inset_0_0_0_1px_var(--line)] outline-none sm:gap-5 sm:p-6"
+      className={`flex max-w-2xl gap-4 bg-raised p-5 outline-none sm:gap-5 sm:p-6 ${health ? 'rounded-[1.375rem]' : 'rounded-md shadow-[inset_0_0_0_1px_var(--line)]'}`}
     >
       <LogoMark className="mt-1 h-auto w-7 flex-none self-start text-heading" />
       <div className="grid gap-2">
@@ -60,7 +63,10 @@ export function SignUpTo({
           Make an account to {children}. It only takes an email and a password.
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href={`/register?${next}`} className="main-button">
+          <Link
+            href={`/register?${next}`}
+            className={health ? 'health-main !min-h-12 !w-auto' : 'main-button'}
+          >
             Create an account
           </Link>
           <Link

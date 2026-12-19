@@ -8,7 +8,6 @@ import { dateOfDay, dayOfDate } from '@/shared/health/days';
 import { Empty } from '@/shared/health/empty';
 import { localDate } from '@/shared/health/fasting-rules';
 import { change, useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dayText = (date: string) => DAY.format(new Date(date));
@@ -29,20 +28,21 @@ export function CheckIn() {
   const today = localDate(new Date());
   const date = checkInDate(log, today);
   const day = dayOfDate(date);
+  // A visitor sees a sample week in the same places.
+  const shown = state === 'ready' || state === 'visitor';
 
   return (
     <main id="main" aria-busy={state === 'loading'} className="health-page health-grid">
       <header className="health-top !pb-0">
         <h1>Check-in</h1>
-        {state === 'ready' && (
+        {shown && (
           <span className="text-muted">{weekText(dateOfDay(day - 7), dateOfDay(day - 1))}</span>
         )}
       </header>
-      {state === 'visitor' && <SignInTo>check in on your week</SignInTo>}
       {state === 'offline' && (
         <p>Your check-in can’t be loaded. Connect once, and from then on this works offline.</p>
       )}
-      {state === 'ready' && (
+      {shown && (
         <>
           <div className="health-col">
             <Week log={log} date={date} />

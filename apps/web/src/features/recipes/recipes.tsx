@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { KitchenScaleArt, PotArt } from '@/shared/health/art';
 import { Empty } from '@/shared/health/empty';
 import { useHealth } from '@/shared/health/health';
-import { SignInTo } from '@/shared/sign-in-link';
+import { SignUpTo } from '@/shared/sign-in-link';
 import { Editor } from './editor';
 import { recipesOf } from './recipe-rules';
 import { close, open, useOpen } from './use-open';
@@ -41,7 +41,7 @@ export function Recipes() {
             Back to food
           </Link>
         </header>
-        {state === 'visitor' && <SignInTo>keep your recipes</SignInTo>}
+        {state === 'visitor' && <SignUpTo health>weigh your recipes and keep them</SignUpTo>}
         {state === 'offline' && (
           <p>Your recipes can’t be loaded. Connect once, and from then on this works offline.</p>
         )}
